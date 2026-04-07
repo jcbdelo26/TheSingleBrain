@@ -52,6 +52,8 @@
 
 ### Days 1-2: Time-Boxed Decisions (15 min each)
 
+> **PRD cross-reference**: Task Board W1-17 through W1-25 map to PRD §6 time-boxed items #16 through #24 respectively (PRD numbering continues from the hard gate list at #16).
+
 | ID | Decision | Default | Status |
 |----|----------|---------|--------|
 | W1-17 | Finalize pattern taxonomy (15 categories) | Use PRD list | [ ] |
@@ -157,7 +159,7 @@
 | W5-03 | Validation Query 3: "Stakeholder dynamics flagged for [client]" | Fathom + Slack + CAIO notes, named individuals | [ ] |
 | W5-04 | Validation Query 4: "Patterns across clients with first-30-day friction" | Cross-client signal records (defer to Week 6-7 if < 2 clients with 30+ days) | [ ] |
 | W5-05 | All 4 validation queries passing; engagement legibility score computed per client (>70% gate); email gap documented in W5-08 config document | No noise, coherent results; legibility score ≥70% for all test clients; email gap estimate recorded | [ ] |
-| W5-06 | Operational metrics green (ingestion freshness, query relevance, permissions, health) | All thresholds met | [ ] |
+| W5-06 | Operational metrics green | (1) All ingestion sources updated within 2× trigger interval; (2) 18/20 spot-check queries return relevant results; (3) Permission isolation confirmed — public cannot see restricted/executive/world_agent; (4) All 7 sources reporting status daily in health monitor | [ ] |
 | W5-07 | Query interface documented for agent team | Documentation complete | [ ] |
 | W5-08 | Final configuration documented | Chunking strategy, metadata mappings, embedding model confirmed | [ ] |
 
