@@ -1,6 +1,35 @@
+================================================================================
+‚ö†Ô∏è  IMPORTANT ‚Äî READ BEFORE BUILDING
+================================================================================
+
+This document is superseded by:
+  docs/superpowers/specs/2026-04-06-single-brain-prd.md
+
+CRITICAL CORRECTION (Section 6 ‚Äî Shared Embedding Pattern):
+The code samples use the Claude Messages API to generate embeddings.
+Claude chat models do NOT produce vector embeddings ‚Äî this will fail silently.
+Use OpenAI text-embedding-3-small (1536 dim, $0.02/1M tokens) per PRD Decision #1
+(RESOLVED in ¬ß8 of the PRD).
+
+Metadata fields in the PRD that are NOT in this Build Spec (use PRD as authoritative):
+  - match_confidence, match_method (required on every record)
+  - engagement_config_id, prompt_version (conditional fields)
+  - sensitivity=world_agent (5th sensitivity level)
+  - phase="portfolio" enum value
+  - record_type: pattern, prediction, email_message (new types)
+
+Namespace correction: PRD ¬ß4 specifies TWO namespaces:
+  - caio-engagements  (primary ingestion namespace ‚Äî ALL records go here)
+  - caio-unmatched    (quarantine namespace ‚Äî low-confidence matches only)
+  The Build Spec only mentions caio-unmatched. Create both before Week 2.
+
+For all schema and architecture decisions, follow the PRD, not this document.
+
+================================================================================
+
 THE SINGLE BRAIN
 BUILD SPECIFICATION
-Intelligence Layer Foundation ∑ ChiefAIOfficer.com For AI Developer Implementation
+Intelligence Layer Foundation ÔøΩ ChiefAIOfficer.com For AI Developer Implementation
 
 PREPARED FOR
 AI Developer
@@ -681,17 +710,17 @@ Returns cross-client signal domain records from multiple engagements. This valid
 
 10 -- BUILD SEQUENCE (5 WEEKS)
 
-Week 1 Days 1≠2
+Week 1 Days 1ÔøΩ2
 
 DECISIONS (no code)
 Choose vector store (Pinecone recommended). Confirm Google Drive folder naming convention (/Clients/[GHL_ID]_[ClientName]/). Add client_id custom field to all ClickUp task templates. Establish Slack client channel naming convention (#client-[ghl_id]). Define which ClickUp task list names map to which domains. Confirm HUB API availability. Document all decisions in a config file.
 
-Week 1 Days 3≠5
+Week 1 Days 3ÔøΩ5
 
 INFRASTRUCTURE SETUP
 Create Pinecone account and index (see Section 3). Store Pinecone credentials in n8n. Store Claude API credentials in n8n. Register Fathom webhook  n8n webhook URL. Register ClickUp webhook  n8n webhook URL. Create Google Drive /Clients/ folder structure for 3 test clients. Create #client-[id] Slack channels for same 3 test clients. Apply client_id custom field to all existing active ClickUp tasks for test clients.
 
-Week 2 Days 1≠2
+Week 2 Days 1ÔøΩ2
 
 WF-01: GHL Ingestion Build GHL ingestion workflow. Test against 3 existing client records. Verify records appear in Pinecone with correct metadata. Run a test query -- confirm semantic search returns relevant content.
 
@@ -699,7 +728,7 @@ WF-01: GHL Ingestion Build GHL ingestion workflow. Test against 3 existing clien
 
 WF-02: Fathom Ingestion Configure Fathom webhook. Test with one existing transcript. Verify chunking produces coherent 500-token segments with correct overlap. Verify client matching by email works. Check chunk retrieval quality.
 
-Week 2 Days 4≠5
+Week 2 Days 4ÔøΩ5
 
 WF-03: ClickUp Ingestion Build ClickUp ingestion workflow. Test against 5 existing client tasks. Verify client_id field is populated on all test tasks. Confirm domain mapping from task list names is correct.
 
@@ -715,15 +744,15 @@ Week 3 Day 3
 
 WF-07: Google Calendar Ingestion Build calendar monitor. Test against one CAIO's upcoming kickoff calendar. Set up OAuth or service account for CAIO calendars. Verify attendance tracking for past events.
 
-Week 3 Days 4≠5
+Week 3 Days 4ÔøΩ5
 
 WF-06: HUB Ingestion Investigate HUB API. Build ingestion if API exists. Build manual export workaround if API not available. Define minimum viable HUB data set and document limitations.
 
-Week 4 Days 1≠2
+Week 4 Days 1ÔøΩ2
 
 WF-08: Health Monitor Build daily health monitor workflow. Configure Slack #ops-alerts channel notifications. Test all 7 source status checks. Confirm DM escalation for critical failures.
 
-Week 4 Days 3≠4
+Week 4 Days 3ÔøΩ4
 
 End-to-End Validation Verify all 7 sources are populating Pinecone. Run 20 test queries across different client IDs and domains. Confirm permission filtering -- test that a public-level query cannot return restricted records. Fix any metadata inconsistencies found.
 
@@ -802,7 +831,7 @@ $0  ~$70
 
 Free tier covers initial build. Upgrade to Standard at ~500K vectors (
 
-~$30≠50
+~$30ÔøΩ50
 
 Based on 15-min ingestion cycles across 7 sources, 10 active clients
 
@@ -812,11 +841,11 @@ $0 additional
 
 Your existing n8n handles all 8 workflows. No additional compute ne
 
-Drive + Calendar API $0≠5
+Drive + Calendar API $0ÔøΩ5
 
 Both APIs have generous free tiers. Cost only if exceeding read quo
 
-~$100≠125/month This is the entire intelligence layer foundation. All 6 agents run
+~$100ÔøΩ125/month This is the entire intelligence layer foundation. All 6 agents run
 
 13 -- CRITICAL PRE-BUILD CHECKLIST
 Complete every item below before writing a single workflow node. These are decisions that affect the entire architecture. Changing them later requires re-ingesting all data.
@@ -836,6 +865,6 @@ Chris Daigle -- CEO, ChiefAIOfficer.com
 
 Date: _______________
 
-ChiefAIOfficer.com ∑ Single Brain Build Specification ∑ April 2026 ∑ Confidential -- For AI Developer Use Only ∑ Do Not Distribute
+ChiefAIOfficer.com ÔøΩ Single Brain Build Specification ÔøΩ April 2026 ÔøΩ Confidential -- For AI Developer Use Only ÔøΩ Do Not Distribute
 
 
