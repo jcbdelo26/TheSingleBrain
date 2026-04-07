@@ -222,6 +222,10 @@ availability — investigated in Week 3, not Week 1.
 
 **How it matches**: Client identifier from CSV or API response
 
+**How it matches**: Confirmed during Week 3 Day 4 investigation
+- If client_id is directly provided by the API/CSV: `match_confidence=high`, `match_method=custom_field`
+- If client can only be matched by name: `match_confidence=low`, `match_method=name_parse` → route to quarantine + alert
+
 **What breaks it**: If HUB data is entirely unavailable, the Monitor Agent cannot
 compute full engagement health. The health monitor degrades HUB signal rather than
 bypassing the Single Brain — no agent ever queries HUB directly.
@@ -267,12 +271,13 @@ last in Week 3 for this reason).
 
 ### Week 1 Pre-Ingestion Audit
 
-Run this audit in Days 1-3 of Week 1 (Task Board W1-26 through W1-31).
-**All gaps must be resolved before Week 2 begins.**
+Run this audit in Days 1-3 of Week 1. **All gaps must be resolved before Week 2 begins.**
+
+> **Task Board mapping**: Checks 1–8 are data quality audit items (PRD §5) → Task Board W1-26 to W1-30; W1-31 = fix all gaps. Checks 9–10 are infrastructure verification items (PRD §6 Hard Gates) → Task Board W1-13 and W1-14.
 
 | # | Check | How to Verify | Pass Threshold | Task Board |
 |---|-------|--------------|---------------|------------|
-| 1 | GHL contact ID present on all 3 test client contacts | Pull contacts via GHL API, confirm `contact_id` field is populated | 100% | W1-26 |
+| 1 | GHL contact ID present on all 3 test client contacts | Pull contacts via GHL API, confirm `contact_id` field is populated | **100%** — no exceptions; this is the primary key | W1-26 |
 | 2 | GHL field completeness (name, email, company, deal stage, deal notes) | Pull contacts/deals, count populated required fields | Flag any field < 80% | W1-26 |
 | 3 | Fathom participant email = GHL contact email | Compare Fathom participant emails vs. GHL contact email field | 100% match for test clients | W1-27 |
 | 4 | Fathom transcript exists for sales call + at least 1 session per client | List transcripts per client in Fathom | 2+ transcripts per client | W1-27 |
@@ -307,10 +312,19 @@ of known client interactions captured as searchable records in the Single Brain.
 
 **Formula**: `Score = (captured records) / (captured records + email gap estimate)`
 
-**Target**: >80% legibility per active engagement within 30 days of kickoff.
+**Two distinct thresholds — do not confuse them:**
 
-**Week 5 gate**: Compute legibility score for each test client. Any client below
-70% triggers a gap analysis before Phase 2 begins.
+| Threshold | Value | Meaning |
+|-----------|-------|---------|
+| North star target | >80% | Goal per active engagement within 30 days of kickoff |
+| Week 5 Phase 2 gate | ≥70% | Minimum to proceed to agent builds |
+
+A score of **70–79%** is a **conditional pass** — Phase 2 may begin only after a documented
+gap analysis identifying the specific sources causing the deficit and a remediation plan.
+It is not a clean pass. A score below 70% blocks Phase 2 entirely until resolved.
+
+**Week 5 action**: Compute legibility score for each test client and record it in
+the W5-08 configuration document alongside the email gap estimate.
 
 ### What Lowers Your Score
 
