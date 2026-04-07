@@ -1,0 +1,63 @@
+{
+  "_description": "Per-source chunking rules for Single Brain ingestion workflows. Consumed by WF-02 (Fathom) and WF-05 (Drive) for text splitting. See PRD §4 and Implementation Plan Week 1 decision #24.",
+  "_updated": "2026-04-07",
+  "token_estimation": {
+    "method": "character_count",
+    "chars_per_token": 4,
+    "description": "Approximate token count via character count. 1 token ≈ 4 characters."
+  },
+  "sources": {
+    "fathom": {
+      "chunking_enabled": true,
+      "primary_split": "speaker_turns",
+      "primary_split_description": "Split transcript on speaker turn boundaries. Each speaker turn becomes a candidate chunk.",
+      "max_tokens": 500,
+      "overlap_tokens": 50,
+      "subdivision_rule": "If any speaker turn exceeds max_tokens, subdivide at sentence boundaries with overlap_tokens overlap.",
+      "metadata_fields": ["chunk_index", "total_chunks", "source_doc_id"],
+      "record_id_pattern": "fathom_[transcript_id]_chunk_[index]"
+    },
+    "gdrive": {
+      "chunking_enabled": true,
+      "primary_split": "headings",
+      "primary_split_description": "Split document on heading boundaries (H1, H2, H3). Each section becomes a candidate chunk. If no headings, split on paragraph boundaries.",
+      "max_tokens": 500,
+      "overlap_tokens": 50,
+      "subdivision_rule": "If any section exceeds max_tokens, subdivide at paragraph boundaries with overlap_tokens overlap.",
+      "metadata_fields": ["chunk_index", "total_chunks", "source_doc_id"],
+      "record_id_pattern": "gdrive_[file_id]_chunk_[index]"
+    },
+    "slack": {
+      "chunking_enabled": false,
+      "grouping": "thread_ts",
+      "grouping_description": "Group messages by thread_ts. Combine all messages in a thread into a single text block. Top-level messages without replies are individual records.",
+      "record_id_pattern": "slack_[channel_id]_[thread_ts]"
+    },
+    "ghl": {
+      "chunking_enabled": false,
+      "description": "Single record per contact/deal. No chunking needed — GHL records are structured data, not long text.",
+      "record_id_pattern": "ghl_[contact_id]_[timestamp]"
+    },
+    "clickup": {
+      "chunking_enabled": false,
+      "description": "Single record per task. Upsert with same ID overwrites previous version. No chunking needed.",
+      "record_id_pattern": "clickup_[task_id]"
+    },
+    "gcal": {
+      "chunking_enabled": false,
+      "description": "Single record per calendar event. No chunking needed.",
+      "record_id_pattern": "gcal_[event_id]"
+    },
+    "hub": {
+      "chunking_enabled": false,
+      "description": "Single record per client per day. Embedded as descriptive text (e.g., 'Client X logged in 5 times this week'). No chunking needed.",
+      "record_id_pattern": "hub_[client_id]_[date]"
+    },
+    "gmail": {
+      "chunking_enabled": false,
+      "grouping": "thread_id",
+      "grouping_description": "Group by thread_id. Store individual messages with thread context. Not built until Week 6.",
+      "record_id_pattern": "gmail_[thread_id]_[message_id]"
+    }
+  }
+}
