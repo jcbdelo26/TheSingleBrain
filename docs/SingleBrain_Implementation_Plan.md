@@ -162,7 +162,9 @@ Run across 3 test clients. Can overlap with infrastructure setup.
 **Secondary validation**: For matched client channels, confirm client has active deal in GHL. If matched but no active deal, alert `#ops-alerts` (do not quarantine — channel match is deterministic).
 **Thread grouping**: Group by `thread_ts`, combine into single text block.
 **Record ID**: `slack_[channel_id]_[thread_ts]`
-**Metadata**: `source=slack`, `record_type=message`, `sensitivity=internal`, `match_confidence=high` (for #client-* channels), `match_method=channel_name`
+**Metadata**: `source=slack`, `record_type=message`, `sensitivity=internal`
+- `#client-*` channels: `match_confidence=high`, `match_method=channel_name`
+- Shared/unrecognized channels: `match_confidence=low`, `match_method=name_parse` → route to quarantine
 
 ### Day 3: WF-07 — Google Calendar Ingestion
 
@@ -179,6 +181,10 @@ Run across 3 test clients. Can overlap with infrastructure setup.
 **Data**: Embed with descriptive text ("Client X logged in 5 times this week, completed 3/4 videos").
 **Frequency**: Daily (6 AM UTC)
 **Record ID**: `hub_[client_id]_[date]`
+**Metadata**: `source=hub`, `record_type=activity`, `domain=relationship`, `sensitivity=internal`
+- If client_id is directly provided by API/CSV field: `match_confidence=high`, `match_method=custom_field`
+- If client must be matched by name: `match_confidence=low`, `match_method=name_parse` → route to quarantine + alert
+- Note: confirm match_method during Week 3 Day 4 API investigation and document in n8n env vars.
 **Day 5**: Buffer / catch-up on any slipped workflows.
 
 ---
