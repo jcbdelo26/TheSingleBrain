@@ -1,0 +1,841 @@
+THE SINGLE BRAIN
+BUILD SPECIFICATION
+Intelligence Layer Foundation · ChiefAIOfficer.com For AI Developer Implementation
+
+PREPARED FOR
+AI Developer
+
+PROJECT
+ChiefAIOfficer. com -- Single Brain
+
+FRAMEWORK
+Dorsey / Botha Intelligence Model
+
+PRIORITY
+Build Before All Agent Work
+
+DATE
+April 2026
+
+1 -- WHAT YOU ARE BUILDING
+The Single Brain is the intelligence layer foundation for ChiefAIOfficer.com. It is a continuously updated vector database that ingests data from every platform in the company's stack every 15 minutes and makes it semantically queryable by every AI agent in the system.
+This is not a dashboard, a search tool, or a reporting system. It is the shared memory layer that all agents read from and write to -- so that no agent ever needs to query GHL, ClickUp, Slack, or Google Drive directly. One source of truth. All context flows in. All agents read from the same place.
+CRITICAL: This must be built and validated before any agent workflow is constructed. Every agent in the system depends on this. Build the brain first.
+
+COMPONENT Vector Store Ingestion Layer Query Interface Permission Model Health Monitor
+
+WHAT IT IS
+
+YOUR TOOL
+
+The database that holds all embedded content Pinecone (start)  Qdrant (later)
+
+7 n8n workflows -- one per data source
+
+n8n + Claude API for embeddings
+
+Reusable n8n subworkflow all agents call
+
+n8n + Pinecone query API
+
+Metadata filters controlling agent data access Pinecone metadata + n8n logic
+
+Daily ingestion status check + Slack alert
+
+n8n + Slack MCP
+
+2 -- DATA SOURCES (7 INGESTION STREAMS)
+
+GHL
+CRM & Pipeline
+
+CONTENT
+Deal records, contact records, pipeline stages, deal notes, custom fields, communication history, invoice status, tags
+
+API / TRIGGER ACCESS
+GHL API -- REST, authenticated with API key. Pull contacts and deals updated in last 15 min using `updatedAt` filter.
+
+Fathom
+Meeting Intelligence
+
+CONTENT
+Call transcripts (full text), call summaries, action items, speaker-labeled dialogue, meeting metadata, participant emails
+
+API / TRIGGER ACCESS
+Fathom webhook -- configure in Fathom settings to POST to n8n webhook URL on transcript ready event.
+
+ClickUp
+Task & Project Intelligence
+
+CONTENT
+Task name, description, status, assignee, due date, comments, custom fields, completion history, time entries
+
+API / TRIGGER ACCESS
+ClickUp webhook -- configure in ClickUp settings to fire on task created, updated, commented. POSTs to n8n webhook URL.
+
+Slack
+Internal Communication
+
+CONTENT
+Messages from defined channels: #new-client-handover, #caio-updates, #escalations, #client-[id] channels. Thread context preserved.
+
+API / TRIGGER ACCESS
+Slack API -- pull messages via conversations.history endpoint. Schedule every 15 min. Filter bot messages.
+
+Google Drive
+Document Intelligence
+
+CONTENT
+SOW documents, FORM-001/002/003/004, CAIO session notes, CEO Strategic Alignment Summaries, AI Readiness Assessments, Gemini meeting notes
+
+API / TRIGGER ACCESS
+Google Drive webhook -- watch /Clients/ folder for file created or modified events. Export Google Docs as plain text.
+
+HUB
+Engagement Behavioral Signals
+
+CONTENT
+Member login frequency, project updates, video completion status, AI Council activity signals
+
+API / TRIGGER ACCESS
+HUB API if available. If not: daily manual export or scraping fallback until API access confirmed. Flag this on Day 1.
+
+Google Calendar
+Scheduling & Attendance Intelligence
+
+CONTENT
+Meeting schedules, confirmed vs. actual attendance, office hours bookings, kickoff dates, 90-day milestone dates
+
+API / TRIGGER ACCESS
+Google Calendar API -- pull events created or modified in last 30 min across all CAIO calendars. Requires OAuth per CAIO.
+
+3 -- VECTOR STORE SETUP (PINECONE)
+
+START HERE
+
+Use Pinecone to start. It is managed infrastructure, integrates directly with n8n via HTTP, and requires zero server management. Once the architecture is validated, migrate to self-hosted Qdrant to eliminate per-query costs. Do not optimize infrastructure before the loop is proven.
+
+PINECONE INDEX CONFIGURATION
+
+# Pinecone Index Setup # Go to: app.pinecone.io  Create Index
+
+Index Name: Dimensions: Metric: Pod Type: Replicas:
+
+single-brain 1536 cosine p1.x1 1
+
+# Claude embedding output size # Semantic similarity measurement # Start here -- upgrade as data grows # Increase for production redundancy
+
+# After creation, copy: # - API Key (Settings  API Keys) # - Environment (e.g., "us-east-1-aws") # - Index Host URL
+
+# Store all three in n8n Credentials as: # Name: "Pinecone - Single Brain" # Type: HTTP Header Auth # Header Name: Api-Key # Header Value: [your api key]
+
+4 -- THE METADATA SCHEMA (EVERY RECORD)
+Every record ingested into Pinecone must carry this metadata envelope. This is non-negotiable. The metadata is what allows agents to filter before semantic search -- so they can query "only records for client X, in the delivery domain, at internal clearance" without reading everything. Missing or inconsistent metadata breaks agent queries.
+
+{ "id": "uuid-v4", "vector": [...],
+
+// unique per record -- use uuid.v4() // 1536-dim embedding from Claude API
+
+"metadata": {
+
+// REQUIRED -- every record
+
+"client_id": "ghl_contact_id",
+
+"client_name": "Acme Corp",
+
+"source":
+
+"fathom",
+
+"record_type": "transcript",
+
+| event
+
+"phase":
+
+"1",
+
+"domain":
+
+"strategic",
+
+"sensitivity": "internal",
+
+"created_at": "2026-04-05T...",
+
+"updated_at": "2026-04-05T...",
+
+"author":
+
+"fathom_agent",
+
+"version":
+
+1,
+
+// GHL contact ID -- primary key // human-readable for debugging // ghl | fathom | clickup | slack | gdrive | hub | gcal // transcript | deal_note | task | message | document | activity
+// 0|0.5|1|2|3|4|5|portfolio -- engagement phase when created // relationship|strategic|scope|delivery|signal|build // public|internal|restricted|executive // ISO 8601 UTC // ISO 8601 UTC -- update on every upsert // role or agent name that created this record // increment on update
+
+// CONDITIONAL -- when applicable
+
+"chunk_index":
+
+0,
+
+"total_chunks":
+
+12,
+
+"source_doc_id": "gdrive_id",
+
+"engagement_day": 14,
+
+"caio_id":
+
+"user_id",
+
+"text":
+
+"..."
+
+}
+
+}
+
+// for chunked documents -- chunk position // total chunks for this source document // Google Drive file ID or Fathom transcript ID // day in 90-day cycle (-1 if pre-engagement) // assigned CAIO if applicable // the raw text this vector represents -- for retrieval
+
+The domain field maps to the six Client Intelligence Record domains. The sensitivity field is your permission model. Design these correctly now -- changing them later requires re-ingesting all data.
+
+DOMAIN relationship strategic scope delivery signal build
+
+WHAT IT HOLDS
+
+EXAMPLE RECORDS
+
+Who the client is and how they behave Stakeholder profiles, communication patterns, HUB login frequency
+
+Why they bought and what they need Sales transcript extractions, expressed fears, stated success definitions
+
+What was sold and what is contracted SOW content, KPI agreements, out-of-scope request logs
+
+How the engagement is actually going Task status, AI Council attendance, office hours records, pilot status
+
+Real-time engagement health
+
+Early signal flags, escalation history, health scores, risk trends
+
+What has been built and learned
+
+Tools deployed, AI usage policy, pilot outcomes, drive documents
+
+5 -- PERMISSION MODEL
+Every Pinecone query must include a sensitivity filter. Agents only receive records at or below their clearance level. This is enforced in the query -- not trusted from the agent.
+
+LEVEL
+
+WHO CAN READ
+
+WHAT IT COVERS
+
+public internal restricted executive
+
+All agents
+
+Client name, company, industry, deal stage, service tier, general engagement st
+
+All operational agents (Intake, Handoff, ATrsasnigsncmripetnct,oPntreenpta, rtatsioknn,oMteosn,itsoers)sion logs, HUB activity, calendar attendance,
+
+CS Director agent, AIS Director agent onElsycalation history, scope dispute records, strategic risk assessments, CAIO perf
+
+World Agent + Chris (CEO) only
+
+Cross-portfolio patterns, competitive intelligence, CAIO assignment reasoning, e
+
+6 -- INGESTION WORKFLOW SPECIFICATIONS (n8n)
+One n8n workflow per data source. All workflows follow the same pattern: Trigger  Fetch  Chunk (if needed)  Embed  Upsert to Pinecone  Log. The embedding step uses the Claude API. The upsert uses the Pinecone REST API via n8n HTTP node.
+SHARED PATTERN -- GENERATING AN EMBEDDING (used in every workflow)
+// n8n HTTP Request node -- Claude API embedding call // Use this pattern in EVERY ingestion workflow
+Method: POST URL: https://api.anthropic.com/v1/messages Headers:
+x-api-key: {{ $credentials.anthropicApiKey }} anthropic-version: 2023-06-01 content-type: application/json
+Body: {
+"model": "claude-sonnet-4-6", "max_tokens": 1, "messages": [{
+"role": "user", "content": "Embed this text for vector storage: {{ $json.textToEmbed }}" }], "system": "Return only a JSON array of 1536 floats representing the embedding of the user input. No ot her text." }
+// Note: For production, use Anthropic\'s dedicated embedding endpoint when available. // Current workaround: use claude-sonnet-4-6 with embedding instruction in system prompt. // Alternative: use OpenAI text-embedding-3-small (1536 dim, $0.02/1M tokens) if cost is a concern.
+SHARED PATTERN -- UPSERTING TO PINECONE (used in every workflow)
+
+// n8n HTTP Request node -- Pinecone upsert
+
+Method: POST URL: https://[your-index-host]/vectors/upsert Headers:
+Api-Key: {{ $credentials.pineconeApiKey }} Content-Type: application/json
+
+Body:
+
+{
+
+"vectors": [{
+
+"id": "{{ $json.recordId }}",
+
+"values": {{ $json.embedding }},
+
+"metadata": {
+
+"client_id": "{{ $json.clientId }}",
+
+"client_name": "{{ $json.clientName }}",
+
+"source":
+
+"{{ $json.source }}",
+
+"record_type": "{{ $json.recordType }}",
+
+"phase":
+
+"{{ $json.phase }}",
+
+"domain":
+
+"{{ $json.domain }}",
+
+"sensitivity": "{{ $json.sensitivity }}",
+
+"created_at": "{{ $now.toISO() }}",
+
+"updated_at": "{{ $now.toISO() }}",
+
+"author":
+
+"{{ $json.author }}",
+
+"version":
+
+{{ $json.version }},
+
+"text":
+
+"{{ $json.textToEmbed }}"
+
+}
+
+}],
+
+"namespace": "caio-engagements"
+
+}
+
+WF-01 -- GHL Ingestion
+
+Trigger: Schedule: every 15 minutes
+
+1. Pull updated records 2. For each record 3. Build text block
+4. Set metadata
+5. Embed + Upsert
+
+GHL API: GET /contacts/?updatedAt[gte]=[15_min_ago] GHL API: GET /opportunities/?updatedAt[gte]=[15_min_ago]
+Extract: id, name, company, pipeline_stage, custom_fields, tags, last_activity, deal_value, invoice_status, notes, assigned_user
+Concatenate all fields into a structured text string: "Client: [name] | Stage: [stage] | Tier: [tier] | Problem: [notes] | Tags: [tags]..."
+source=ghl | record_type=deal_note | domain=relationship | sensitivity=internal phase=0 if pre-kickoff, else current engagement phase
+Use shared embedding pattern  shared upsert pattern Record ID: "ghl_[contact_id]_[timestamp]"
+
+s NOTE
+Client ID for all records = GHL contact ID. This is the primary key across the entire Single Brain. Every other
+workflow must map to this ID.
+
+WF-02 -- Fathom Ingestion
+
+Trigger: Webhook: Fathom POST on transcript ready  n8n webhook URL
+
+1. Receive webhook 2. Match to client
+3. Chunk transcript
+4. Set metadata
+5. Embed + Upsert each chunk 6. Trigger check
+
+Payload includes: transcript_text, meeting_title, participants[], date, duration, summary, action_items[]
+Look up participant emails in GHL API  return client_id If no match found: flag to Slack #ops-alerts and skip ingestion
+Split transcript_text into chunks of 500 tokens with 50-token overlap Use n8n Code node with tiktoken or character-based approximation (1 token  4 chars) Store chunk_index and total_chunks in metadata
+source=fathom | record_type=transcript | domain=strategic | sensitivity=internal source_doc_id=[fathom_transcript_id] | engagement_day=[calculate from kickoff date]
+Loop through chunks  embed each  upsert each Record ID: "fathom_[transcript_id]_chunk_[index]"
+If GHL deal stage = "Close Pending": trigger Intake Agent workflow after ingestion complete
+
+s NOTE
+Chunking is critical. A 60-min call transcript  8,000 words. Never embed as a single vector. Overlapping chunks ensure context is not cut at arbitrary boundaries.
+
+WF-03 -- ClickUp Ingestion
+
+Trigger: Webhook: ClickUp POST on task created, updated, or commented
+
+1. Receive webhook
+
+Payload includes: task_id, task_name, status, assignee, due_date, description, comments[], custom_fields[]
+
+2. Match to client
+
+Read "client_id" custom field on task  this is the GHL contact ID If field is empty: flag to Slack #ops-alerts and skip
+
+3. Build text block
+
+Concatenate: task name + description + all comments (newest first) + status + assignee
+
+4. Set metadata 5. Embed + Upsert
+
+source=clickup | record_type=task | sensitivity=internal domain: map by task list name (Deliverydelivery, Escalationsignal, Strategyscope)
+Record ID: "clickup_[task_id]" Upsert (not insert) -- same task ID overwrites previous version, increment version field
+
+s NOTE
+PREREQUISITE: Add "client_id" as a required custom field on all ClickUp client task templates before building
+this workflow. Without it, client matching is impossible.
+
+WF-04 -- Slack Ingestion
+
+Trigger: Schedule: every 15 minutes via Slack API
+
+1. Define channel list
+
+Hardcode monitored channels: #new-client-handover, #caio-updates, #escalations Also pull all channels matching pattern #client-* or #caio-*
+
+2. Fetch recent messages
+
+Slack API: conversations.history for each channel Filter: messages in last 15 minutes, exclude bot messages (subtype=bot_message)
+
+3. Group by thread
+
+Group messages by thread_ts to preserve conversation context Combine thread messages into single text block
+
+4. Match to client
+
+For #client-[id] channels: extract client_id from channel name For shared channels: parse message text for GHL contact ID pattern or client name
+
+5. Set metadata
+
+source=slack | record_type=message | sensitivity=internal domain: map by channel (#escalationssignal, #new-client-handoverscope)
+
+6. Embed + Upsert Record ID: "slack_[channel_id]_[thread_ts]"
+
+s NOTE
+Channel naming convention is load-bearing. Create a naming standard now: #client-[ghl_contact_id] for all
+client-specific channels. This makes client matching deterministic.
+
+WF-05 -- Google Drive Ingestion
+
+Trigger: Google Drive webhook: file created or modified in /Clients/ folder
+
+1. Receive webhook
+
+Google Drive push notification includes: file_id, file_name, mime_type, parent_folder_id, modified_time
+
+2. Extract client ID
+
+Parse folder path: /Clients/[GHL_ID]_[ClientName]/ Extract GHL_ID from folder name -- this is client_id
+
+3. Fetch file content
+
+Google Docs: export as plain text via Drive API (exportLinks[text/plain]) PDFs: use n8n PDF extract node Other: skip and log unsupported format
+
+4. Detect document type
+
+Map file name to record_type: FORM-001deal_note | FORM-003document | SOWdocument Session Notesdocument | Transcripttranscript
+
+5. Chunk content
+
+Split into 500-token chunks with 50-token overlap (same as Fathom) Store chunk_index, total_chunks, source_doc_id=file_id
+
+6. Set metadata
+
+source=gdrive | sensitivity: SOW/FORM-004restricted, session notesinternal domain: map by document type (SOWscope, session notesdelivery)
+
+7. Embed + Upsert each chunk
+
+Record ID: "gdrive_[file_id]_chunk_[index]"
+
+s NOTE
+PREREQUISITE: Google Drive folder naming convention must be established first. Required format: /Clients/[GHL_CONTACT_ID]_[ClientName]/ -- the GHL ID must be in the folder name. Create this structure for all existing client folders before activating this workflow.
+
+WF-06 -- HUB Ingestion
+
+Trigger: Schedule: daily at 6:00 AM UTC
+
+1. CHECK FIRST -- API availability
+
+Before building: confirm whether HUB has a REST API. If yes: authenticate and pull member activity data If no: build CSV export ingestion or flag for manual process
+
+2. Pull activity data
+
+For each active AI Council member: - Login count (last 7 days) - Project updates (last 7 days) - Video completion status (boolean per required video) - Last active timestamp
+
+3. Match to client
+
+Member email  GHL contact lookup  client_id
+
+4. Calculate metrics
+
+logins_per_week, projects_updated_count, videos_completed_ratio Store as JSON in metadata -- not as embedded text (these are structured metrics)
+
+5. Upsert as metrics record
+
+No embedding needed for structured metrics Use Pinecone upsert with a zero vector or store in ClickUp custom fields instead Record ID: "hub_[client_id]_[date]"
+
+s NOTE
+If HUB does not have an API, store engagement metrics in ClickUp as custom fields on the client project. The
+Monitor Agent can then read from ClickUp directly for these signals while you work on the API integration.
+
+WF-07 -- Google Calendar Ingestion
+
+Trigger: Schedule: every 30 minutes
+
+1. Authenticate per CAIO
+
+Requires OAuth token per CAIO Google account List of CAIO calendar IDs must be maintained in n8n environment variables
+
+2. Pull recent events
+
+Calendar API: events.list with updatedMin=[30_min_ago] For each event: title, start, end, attendees[], status (confirmed/cancelled/tentative)
+
+3. Match to client
+
+Parse event title for client name or GHL ID Or: match attendee emails to GHL contacts
+
+4. Post-event: attendance tracking
+
+For events in the past: check attendees[].responseStatus accepted=attended | declined=declined | needsAction=unknown Calculate attendance rate for AI Council meetings
+
+5. Set metadata
+
+source=gcal | record_type=event | domain=delivery | sensitivity=internal event_type: map by title pattern (kickoffkickoff, office hoursoffice_hours, AI Councilcouncil)
+
+6. Embed + Upsert
+
+Text block: "[event_type] with [client_name] on [date] -- attendance: [status]" Record ID: "gcal_[event_id]"
+
+s NOTE
+OAuth setup for multiple CAIO calendars is the most complex part of this workflow. Do this last. Use a service
+account with domain-wide delegation if your Google Workspace allows it -- this eliminates per-user OAuth.
+
+7 -- THE STANDARD QUERY INTERFACE (ALL AGENTS USE THIS)
+Build this as a reusable n8n subworkflow. Every agent calls it instead of querying any platform directly. Inputs: query_text, client_id, agent_clearance, domain_filter (optional). Output: array of relevant text chunks with metadata.
+
+// n8n Subworkflow: "Single Brain Query" // Called by every agent via Execute Workflow node
+
+// INPUT PARAMETERS (passed from calling workflow):
+
+// query_text:
+
+string -- what the agent wants to know
+
+// client_id:
+
+string -- GHL contact ID (or "portfolio" for cross-client queries)
+
+// agent_clearance: string -- public | internal | restricted | executive
+
+// domain_filter: array -- optional, e.g. ["strategic", "relationship"]
+
+// top_k:
+
+number -- how many results to return (default: 10)
+
+// STEP 1: Generate query embedding (same Claude API call as ingestion) POST https://api.anthropic.com/v1/messages {
+"model": "claude-sonnet-4-6", "max_tokens": 1, "system": "Return only a JSON array of 1536 floats as the embedding. No other text.", "messages": [{"role": "user", "content": "{{ $json.query_text }}"}] }
+
+// STEP 2: Build Pinecone filter based on clearance level
+
+// Clearance maps to sensitivity levels allowed:
+
+const clearanceMap = {
+
+"public":
+
+["public"],
+
+"internal": ["public", "internal"],
+
+"restricted": ["public", "internal", "restricted"],
+
+"executive": ["public", "internal", "restricted", "executive"]
+
+};
+
+// STEP 3: Query Pinecone
+
+POST https://[index-host]/query
+
+{
+
+"vector":
+
+{{ $json.embedding }},
+
+"topK":
+
+{{ $json.top_k || 10 }},
+
+"includeMetadata": true,
+
+"namespace":
+
+"caio-engagements",
+
+"filter": {
+
+"client_id": { "$eq": "{{ $json.client_id }}" },
+
+"sensitivity": { "$in": clearanceMap["{{ $json.agent_clearance }}"] },
+
+// Include domain filter only if provided:
+
+"domain":
+
+{ "$in": {{ $json.domain_filter || ["relationship","strategic","scope","delivery","si
+
+gnal","build"] }} }
+
+}
+
+}
+
+// STEP 4: Return formatted context to calling agent // Output: array of { text, source, record_type, domain, created_at, engagement_day } // The calling agent appends this to its Claude API message as context
+
+8 -- INGESTION HEALTH MONITOR WORKFLOW
+
+// WF-08: Single Brain Health Monitor // Trigger: Schedule -- daily at 7:00 AM UTC
+
+// For each of the 7 ingestion workflows, check: // 1. Last successful run timestamp (stored in n8n workflow execution log or ClickUp) // 2. Record count in Pinecone for that source (namespace query with source filter) // 3. Error count in last 24h (n8n execution history)
+
+// Build status object:
+
+const health = {
+
+ghl:
+
+{ last_run: "...", records: 0, errors: 0, status: "ok" },
+
+fathom: { last_run: "...", records: 0, errors: 0, status: "ok" },
+
+clickup: { last_run: "...", records: 0, errors: 0, status: "ok" },
+
+slack: { last_run: "...", records: 0, errors: 0, status: "ok" },
+
+gdrive: { last_run: "...", records: 0, errors: 0, status: "ok" },
+
+hub:
+
+{ last_run: "...", records: 0, errors: 0, status: "warning" },
+
+gcal: { last_run: "...", records: 0, errors: 0, status: "ok" },
+
+};
+
+// Status logic:
+
+// "ok"
+
+= last run < 20 min ago (or < 25h for daily workflows), 0 errors
+
+// "warning" = last run > threshold but < 2x threshold, or 1-2 errors
+
+// "critical" = last run > 2x threshold, or 3+ errors
+
+// Post to Slack #ops-alerts: // "Single Brain Health -- [date] // GHL s Fathom s ClickUp s Drive s Slack s HUB ss GCal s // Total records: 12,847 | New today: 234 | Errors: 1 (HUB timeout) //  HUB last sync: 18h ago. Investigate."
+
+// If any source is "critical": also send DM to Chris directly
+
+9 -- VALIDATION -- DO NOT BUILD AGENTS UNTIL THESE PASS
+After Week 4, run these 4 manual validation queries against a real client. All four must return accurate, coherent, relevant results before any agent workflow is built. If results are noisy or irrelevant, the chunking strategy, metadata, or embedding model needs adjustment.
+
+Query 1
+Relationship + Strategic
+
+QUERY
+"What are the expressed fears and anxieties for [client name]?"
+
+EXPECTED OUTPUT
+Returns content from Fathom transcript chunks and FORM-003 Section B. Should surface specific fears the client expressed -- not generic content.
+
+Query 2
+Delivery + Signal
+
+QUERY
+"What is the current engagement health for [client name]?"
+
+EXPECTED OUTPUT
+Returns ClickUp task status records, HUB activity data, calendar attendance. Should give a picture of where the engagement stands right now.
+
+Query 3
+Signal
+
+QUERY
+"What stakeholder dynamics have been flagged for [client name]?"
+
+EXPECTED OUTPUT
+Returns Fathom transcript content, Slack escalation messages, CAIO session notes. Should surface named individuals and specific dynamics -- not generic summaries.
+
+Query 4
+Cross-client (portfolio)
+
+QUERY
+"What patterns exist across all clients who had friction in their first 30 days?"
+
+EXPECTED OUTPUT
+Returns cross-client signal domain records from multiple engagements. This validates that the Single Brain can synthesize across clients, not just within one.
+
+10 -- BUILD SEQUENCE (5 WEEKS)
+
+Week 1 Days 1­2
+
+DECISIONS (no code)
+Choose vector store (Pinecone recommended). Confirm Google Drive folder naming convention (/Clients/[GHL_ID]_[ClientName]/). Add client_id custom field to all ClickUp task templates. Establish Slack client channel naming convention (#client-[ghl_id]). Define which ClickUp task list names map to which domains. Confirm HUB API availability. Document all decisions in a config file.
+
+Week 1 Days 3­5
+
+INFRASTRUCTURE SETUP
+Create Pinecone account and index (see Section 3). Store Pinecone credentials in n8n. Store Claude API credentials in n8n. Register Fathom webhook  n8n webhook URL. Register ClickUp webhook  n8n webhook URL. Create Google Drive /Clients/ folder structure for 3 test clients. Create #client-[id] Slack channels for same 3 test clients. Apply client_id custom field to all existing active ClickUp tasks for test clients.
+
+Week 2 Days 1­2
+
+WF-01: GHL Ingestion Build GHL ingestion workflow. Test against 3 existing client records. Verify records appear in Pinecone with correct metadata. Run a test query -- confirm semantic search returns relevant content.
+
+Week 2 Day 3
+
+WF-02: Fathom Ingestion Configure Fathom webhook. Test with one existing transcript. Verify chunking produces coherent 500-token segments with correct overlap. Verify client matching by email works. Check chunk retrieval quality.
+
+Week 2 Days 4­5
+
+WF-03: ClickUp Ingestion Build ClickUp ingestion workflow. Test against 5 existing client tasks. Verify client_id field is populated on all test tasks. Confirm domain mapping from task list names is correct.
+
+Week 3 Day 1
+
+WF-05: Google Drive Ingestion Build Drive folder watcher. Test with existing FORM-003 and transcript documents. Verify chunking and metadata (document type detection) are correct. Confirm client_id extraction from folder name works reliably.
+
+Week 3 Day 2
+
+WF-04: Slack Ingestion Build Slack channel monitor. Test against #new-client-handover message history. Verify thread grouping preserves conversation context. Confirm client matching logic for shared channels.
+
+Week 3 Day 3
+
+WF-07: Google Calendar Ingestion Build calendar monitor. Test against one CAIO's upcoming kickoff calendar. Set up OAuth or service account for CAIO calendars. Verify attendance tracking for past events.
+
+Week 3 Days 4­5
+
+WF-06: HUB Ingestion Investigate HUB API. Build ingestion if API exists. Build manual export workaround if API not available. Define minimum viable HUB data set and document limitations.
+
+Week 4 Days 1­2
+
+WF-08: Health Monitor Build daily health monitor workflow. Configure Slack #ops-alerts channel notifications. Test all 7 source status checks. Confirm DM escalation for critical failures.
+
+Week 4 Days 3­4
+
+End-to-End Validation Verify all 7 sources are populating Pinecone. Run 20 test queries across different client IDs and domains. Confirm permission filtering -- test that a public-level query cannot return restricted records. Fix any metadata inconsistencies found.
+
+Week 4 Day 5
+
+Query Interface Subworkflow Build the reusable n8n subworkflow (see Section 7). Test manually with 10 queries across 3 client IDs. Document the query parameters for the agent team.
+
+Week 5 Full week
+
+Validation Queries (Section 9) Run all 4 validation queries against a real active client. All 4 must pass before any agent workflow is built. If any query returns poor results: adjust chunking strategy, metadata, or embedding model. Re-test until all 4 pass. Document the final configuration that works.
+
+11 -- CREDENTIALS & ENVIRONMENT REFERENCE
+Every credential listed below must be configured in n8n before any workflow is built. Store all as n8n credentials -- never hardcode in workflow nodes.
+
+CREDENTIAL NAME
+
+TYPE
+
+WHERE TO GET IT
+
+WORKFLOWS USING IT
+
+Pinecone - Single Brain
+
+HTTP Header Auth app.pinecone.io  Settings  API Keys All WF-01 through WF-07, Query Interface (Api-Key)
+
+Anthropic - Claude API
+
+HTTP Header Auth console.anthropic.com  API Keys (x-api-key)
+
+All embedding calls in all workflows
+
+GHL - Single Brain
+
+HTTP Header Auth GHL Settings  API  Private IntegratioWnsF-01, Client matching in WF-02/04 (Authorization)
+
+Fathom - Webhook
+
+No credential
+
+Register n8n webhook URL in Fathom seWttiFn-g0s2
+
+(inbound webhook)
+
+ClickUp - Single Brain
+
+HTTP Header Auth ClickUp Settings  Apps  API Token WF-03 (Authorization)
+
+Slack - Single Brain
+
+OAuth2 or Bot Tokenapi.slack.com  Your Apps  Bot TokenWF-04, WF-08 (health alerts)
+
+Google Drive - Single Brain OAuth2
+
+Google Cloud Console  OAuth 2.0 ClieWntFID-05
+
+Google Calendar - CAIOs
+
+OAuth2 per CAIO Google Cloud Console  Service AccounWt F-07 (or Service Account)with domain-wide delegation
+
+HUB - Single Brain
+
+TBD -- confirm API HUB platform settings (if available)
+
+WF-06
+
+12 -- COST ESTIMATE
+
+SERVICE Pinecone Claude API (embeddings) n8n Google Cloud TOTAL
+
+TIER Starter  Standard claude-sonnet-4-6
+
+MONTHLY COST NOTES
+
+$0  ~$70
+
+Free tier covers initial build. Upgrade to Standard at ~500K vectors (
+
+~$30­50
+
+Based on 15-min ingestion cycles across 7 sources, 10 active clients
+
+Existing instance
+
+$0 additional
+
+Your existing n8n handles all 8 workflows. No additional compute ne
+
+Drive + Calendar API $0­5
+
+Both APIs have generous free tiers. Cost only if exceeding read quo
+
+~$100­125/month This is the entire intelligence layer foundation. All 6 agents run
+
+13 -- CRITICAL PRE-BUILD CHECKLIST
+Complete every item below before writing a single workflow node. These are decisions that affect the entire architecture. Changing them later requires re-ingesting all data.
+
+s Pinecone account created and index configured (name: single-brain, dimensions: 1536, metric: cosine)
+s All n8n credentials configured (see Section 11) -- test each connection before building s Google Drive folder naming convention decided and applied to all existing client folders:
+/Clients/[GHL_ID]_[ClientName]/
+s "client_id" custom field added to all ClickUp task templates and applied to all active client tasks s Slack channel naming convention decided: #client-[ghl_contact_id] for all client-specific channels s ClickUp task list  domain mapping table documented (which list maps to delivery, signal, scope,
+etc.)
+s HUB API availability confirmed -- document the answer and the fallback plan if API is unavailable s Fathom webhook URL registered in Fathom settings (pointing to n8n webhook URL) s ClickUp webhook registered in ClickUp settings (pointing to n8n webhook URL) s Google OAuth configured for Drive and Calendar access s All 4 metadata sensitivity levels defined and team informed of what each covers s 3 test clients identified -- all with existing GHL records, Fathom transcripts, ClickUp tasks, and Drive
+documents
+s Chris (CEO) has reviewed and approved this specification before build begins
+
+APPROVED FOR BUILD
+
+Chris Daigle -- CEO, ChiefAIOfficer.com
+
+Date: _______________
+
+ChiefAIOfficer.com · Single Brain Build Specification · April 2026 · Confidential -- For AI Developer Use Only · Do Not Distribute
+
+

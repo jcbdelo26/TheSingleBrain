@@ -1,0 +1,266 @@
+SUPPLEMENTAL TECHNICAL ADVISORY
+Architecture Recommendations from Framework Review Session
+Companion document to: Single Brain Build Specification Based on: Dorsey/Botha "From Hierarchy to Intelligence" + Eric Siu Single Brain implementation review
+
+PREPARED FOR
+AI Developer
+
+TYPE
+Supplemental -- Read alongside Build Spec
+
+SOURCE
+Architecture Review Session -- April 2026
+
+STATUS
+Design decisions to incorporate now + future
+
+DATE
+April 2026
+
+PURPOSE OF THIS DOCUMENT
+The Single Brain Build Specification gives you the exact build instructions for the intelligence layer foundation. This supplemental document gives you the architectural recommendations and design decisions that emerged from a review of the Dorsey/Botha "From Hierarchy to Intelligence" framework and Eric Siu's four-month implementation experience at Single Grain.
+Some of these recommendations affect what you build right now. Others are design decisions you need to make now so that future builds don't require rework. Others are future-version capabilities you should know are coming so you architect for them from the start.
+Three categories are used throughout this document:
+
+BUILD NOW
+
+Affects the current Single Brain build. Incorporate immediately.
+
+DESIGN NOW, BUILD LATER
+
+Design decision that affects current architecture but is built in a future sprint.
+
+FUTURE VERSION
+
+Capability planned for a later phase. Architect for it now so you don't have to rework.
+
+ARCHITECTURAL RECOMMENDATIONS
+
+A
+
+Two-Sided World Model -- Design Both Sides Into the Schema
+
+Now
+
+1
+
+Timing: Schema design -- Week 1 · Priority: Build Now
+
+Build Now ADVISORY
+
+The Single Brain Build Specification covers the internal operations side of the world model -- client intelligence, engagement health, delivery signals. This is correct and necessary. But the world model has a second side that must be designed into the schema from day one: customer behavior intelligence -- what the system learns about how client organizations adopt AI. Which stakeholder dynamics predict successful council activation. Which pilot archetypes produce the fastest measurable KPI movement. Which engagement patterns correlate with renewal. Which early warning signals predicted the engagements that failed. This second side is the real moat. A competitor can copy your agents. They cannot copy two years of accumulated engagement pattern data.
+
+DO NOW
+
+In the Pinecone metadata schema (Section 4 of the Build Spec), ensure the following fields are present on all records from the start: (1) phase="portfolio" for cross-client pattern records -- this namespace is reserved for Learning Agent outputs that synthesize across engagements. (2) domain="signal" records must carry an additional field: "pattern_category" -- a taxonomized label the Learning Agent uses to cluster similar signals across clients (e.g., "stakeholder_resistance", "timeline_compression", "council_abandonment"). Define the initial pattern taxonomy now -- 10 to 15 categories -- so the Learning Agent has a consistent vocabulary to write in from its first run. Document the taxonomy in your n8n environment variables as a shared constant.
+
+BUILD LATER
+
+Month 6+: Once the Learning Agent has run across 10+ completed engagements, the portfolio side of the Single Brain becomes queryable for predictive recommendations. The Assignment Agent will use it to surface CAIO match recommendations based on outcome history, not just capacity. The Monitor Agent will use it to identify friction patterns before they escalate. This is the capability that makes the system compound -- but it requires the schema to be right from day one.
+
+A
+
+Local Inference Layer -- Plan for It Now, Build It at Month 4­5
+
+2
+
+Timing: Architecture planning now / Build Month 4­5 · Priority: Design Now, Build Later
+
+Design Now, Build Later
+
+ADVISORY
+DO NOW BUILD LATER
+
+At current scale, running all agent calls through the Claude API is correct. The cost is manageable and the quality is highest with the full Claude model. However, at 20+ active concurrent engagements, the architecture changes. There are two categories of agent calls: HIGH-STAKES REASONING -- extraction prompt runs, strategic risk assessment, CAIO briefing package generation, cross-portfolio pattern analysis. These require Claude API quality. They should always run through Anthropic. HIGH-VOLUME ROUTINE -- health monitoring checks, ingestion record embedding, routine flag evaluation, weekly digest generation, HUB activity scoring. These run dozens or hundreds of times per day across all engagements. Running them through the Claude API at scale compresses margins significantly. Eric Siu's implementation moved from cloud API to local inference for high-volume routine calls and achieved approximately 70% cost reduction on those calls. His stack: DGX Spark GB10 with 128GB RAM for local inference and team agent hosting, with Mac Studio Ultra for client agent fleets and overflow compute.
+Tag every n8n workflow node with its call category in a comment: "CALL_TYPE: high_stakes" or "CALL_TYPE: high_volume_routine". This tagging costs nothing now and makes the migration to local inference straightforward when you reach scale. Also: design the Claude API credential in n8n as a variable reference ("{{$env.INFERENCE_ENDPOINT}}") rather than hardcoding the Anthropic URL. When you add local inference, you change one environment variable, not every workflow node. This is a 5-minute decision that saves significant rework later.
+Month 4­5: Evaluate local inference options based on concurrent engagement count at that time. Options in order of cost and complexity: (1) Ollama on a Mac Mini M4 Pro (36GB) -- lowest cost entry point, suitable for routine calls at 10­15 active engagements. ~$800 hardware one-time. (2) Mac Studio Ultra -- higher throughput, suitable for 20­30 active engagements. (3) NVIDIA DGX Spark equivalent -- for 30+ active engagements with full agent fleet. Recommended models for routine calls: Gemma 3 (Google, open weights), Llama 3.1 (Meta, open weights). High-stakes calls stay on Claude API regardless of scale.
+
+A 3
+Build Now
+
+Agent Security and Conflict Resolution Layer
+Timing: Design Week 1 / Enforce from first agent build · Priority: Build Now
+
+ADVISORY
+DO NOW
+BUILD LATER
+
+Eric Siu's implementation almost emailed a client's financial data to the wrong contact because two agents were operating on the same record simultaneously -- one updating, one reading. They went out of sync. This is not a hypothetical risk. It is a failure mode that happens when multiple agents operate on the same data layer without a conflict resolution protocol. Your system will have the Monitor Agent and the CAIO operating on the same client engagement record simultaneously throughout the 90-day cycle. You will have the Preparation Agent writing to the Single Brain at the same moment the Assignment Agent is reading from it. You need a conflict resolution system and a permission enforcement model before the first agent goes into production -- not after.
+Four things to implement in the first agent build (Intake Agent, Weeks 6­8): (1) Write locks on client records -- when an agent is writing to a client record, implement a simple ClickUp "processing" status flag that other agents check before reading. If flag is set, agent waits 30 seconds and retries. Simple but effective. (2) Agent identity on every write -- every Single Brain upsert must include "author" field set to the agent name. Non-negotiable. This is already in the schema. Enforce it. (3) Sensitivity filter enforcement in the query interface subworkflow -- the permission model is already designed. Ensure the query interface subworkflow enforces it and cannot be bypassed by a calling workflow. (4) Agent action log -- every agent action that produces an external output (Slack message, ClickUp task, email send) must be logged to a dedicated ClickUp task before execution. Log first, act second. This creates an audit trail and a rollback reference.
+Month 3­4: Once 3+ agents are running simultaneously, implement a formal conflict resolution protocol in the World Agent design. Specifically: a priority hierarchy for conflicting agent assessments (e.g., Monitor Agent health flag overrides Preparation Agent go-ahead). Also evaluate kernel-level sandboxing for agent data access -- Eric's team built NemoClaw for this purpose. Equivalent options in your stack: n8n workflow-level credential scoping (each agent workflow uses credentials with minimum required permissions only).
+
+A
+
+DRI Agent Teams Per Client Engagement
+
+Timing: Architecture design now / Implement with Preparation Agent build · Priority: Design Now,
+
+4
+
+Build Later
+
+Design Now, Build Later
+
+ADVISORY
+DO NOW
+BUILD LATER
+
+The Dorsey/Botha DRI (Directly Responsible Individual) concept applies directly to your engagement model. A DRI doesn't have to be a person -- it can be an agent team spun up around a specific goal with a defined deadline. In your model: each 90-day client engagement should be treated as a DRI. When the Preparation Agent fires, it doesn't just configure the Monitor Agent to watch the engagement -- it spins up a client-specific agent configuration that carries the full context of that engagement: the client's KPIs, their stakeholder map, their pilot archetype, their risk flags. When the engagement closes, that configuration is dissolved and the learnings are absorbed back into the Single Brain. This is the mechanism that makes the system get smarter from every engagement, including the ones that don't go well.
+In the Pinecone metadata schema, add one field to all client records: "engagement_config_id" -- a unique identifier for the client's specific engagement configuration (generated when the Preparation Agent fires). This field is what the Monitor Agent uses to scope its queries to a specific engagement context rather than the full client history. Also: design the ClickUp client project structure to have a defined "Engagement Active" status and "Engagement Closed" status. The transition from Active to Closed is the trigger the Learning Agent will listen for. Build this status into the ClickUp structure now.
+Weeks 13­15 (Preparation Agent build): When building the Preparation Agent, implement the DRI configuration as a structured JSON object stored in both ClickUp (as a custom field) and the Single Brain (as a dedicated record). The configuration captures: client_id, caio_id, kickoff_date, kpis[], stakeholder_map, pilot_archetype, risk_flags[], engagement_config_id. Every agent that operates on this engagement reads the config first. At engagement close: the Learning Agent reads the config and compares it against what actually happened -- this delta is the learning signal.
+
+A 5
+Build Now
+
+Three Surfaces Only -- No Dashboard Yet
+Timing: Architecture constraint -- enforce from day one · Priority: Build Now
+
+ADVISORY
+DO NOW
+BUILD LATER
+
+The Dorsey framework is explicit: surfaces are where humans interact with the system, and the system should meet humans where they already work. For ChiefAIOfficer.com, that means three surfaces and only three: Slack (all alerts, flags, and approval requests), ClickUp (all human decisions and task completions that trigger agent workflows), and the Monday digest (weekly portfolio visibility for CS Director and AIS Director). The temptation -- especially as the system produces more data -- is to build a dashboard. Resist it. Dashboards require humans to remember to open them. Slack and ClickUp are already open. A dashboard built before the agents are stable is a distraction that consumes dev time better spent on agent quality. The portfolio intelligence dashboard is a month 7+ build, after the Monitor Agent Phase B is running and producing reliable signal.
+Define the Slack workspace structure for the agent system: #ops-alerts -- all agent error notifications and health warnings. #new-client-handover -- structured agent posts for deal progression. #caio-updates -- CAIO weekly check-ins and session logs. #escalations -- formal escalation flags from the Monitor Agent. #portfolio-digest -- Monday morning digest posts (read-only, agent writes only). Document these channel names and their purposes in your n8n environment variables. Every agent workflow that posts to Slack references the channel via environment variable, not hardcoded name. This means channel renames don't break workflows.
+Month 7+: Portfolio Intelligence Dashboard -- Phase A is a Slack-native digest (the Monday digest, already built as part of Monitor Agent Phase A). Phase B is a visual dashboard interface built only after Phase A has been running for at least 6 weeks and the risk scoring model is validated. Recommended stack for Phase B: a simple web app reading from Pinecone and ClickUp APIs, hosted on Vercel (you have the MCP connected). One page. Five views: portfolio health overview, per-engagement detail, trend charts (4-week rolling), escalation log, Learning Agent pattern summary. No more than that at launch.
+
+A 6
+Build Now
+
+Prompt Versioning and Improvement Loop
+Timing: Implement with first agent build / Run continuously · Priority: Build Now
+
+ADVISORY DO NOW
+BUILD LATER
+
+The extraction prompt you deploy in week 6 (Intake Agent) is not the prompt you will run in month 6. Agent quality compounds only if the prompts improve. Prompts improve only if you measure their output against real outcomes. Eric Siu's implementation surfaced a sales call pattern -- specific keywords in the first five minutes correlating with 3x higher close rates -- that no human had noticed. The system found it because the Learning Agent was comparing agent predictions against actual outcomes over time. Without a prompt improvement loop, you have a static intelligence layer. Month 6 looks the same as month 1. With a prompt improvement loop, every engagement makes every future engagement smarter.
+Three things to implement from the first agent build: (1) Prompt version control -- store all production prompts in a Google Drive "Prompts" folder under /System/Prompts/[agent_name]/. File naming: [agent]_prompt_v[version]_[date].txt. The active production prompt for each agent is always the highest version number. n8n workflows reference the prompt by fetching the current version from Drive -- not hardcoded in the workflow node. (2) Output logging -- every Intake Agent extraction result must be stored in the Single Brain as a "prediction" record with sensitivity=restricted. Fields: predicted_problem, predicted_fears, predicted_stakeholder_dynamics, predicted_risk_level, prompt_version_used. (3) Delta field in Learning Agent -- when the Learning Agent runs at 30 days, it compares prediction records against delivery domain records and writes a "delta_score" back to the Single Brain: percentage of predictions that proved accurate, specific fields that were wrong.
+Monthly (starting month 3): Prompt Review Session. AIS Director and CS Director review the Learning Agent's delta scores for all engagements that completed or hit the 30-day mark that month. Identify the 1­3 fields with the lowest prediction accuracy. Update the extraction prompt to address those specific gaps. Increment the version number. Deploy. The goal: extraction accuracy improving measurably each quarter. By month 12, the Intake Agent's extraction should be accurate enough that Sales confirmation is genuinely an exception handler, not a required step for every deal.
+
+A 7
+Build Now
+
+Sequential Build Validation -- One Agent at a Time
+Timing: Process constraint -- enforce throughout · Priority: Build Now
+
+ADVISORY
+DO NOW
+BUILD LATER
+
+Eric Siu ran parallel agent builds in his first implementation. Multiple agents operating on the same data layer before the data layer was stable produced conflicts, cascading failures, and security gaps that required weeks to resolve. His recommendation -- and the one that applies directly to this build -- is strict sequential validation: one agent built, tested against real data, and confirmed stable before the next agent is started. The build sequence matters as much as the build specification. Single Brain  Intake Agent  Handoff Agent  Assignment Agent  Preparation Agent  Monitor Agent Phase A  Learning Agent  Monitor Agent Phase B  World Agent. This is not a suggestion. Each agent depends on the output quality of the previous one. Building out of sequence produces downstream failures that are expensive to diagnose.
+Define a simple go/no-go validation checklist for each agent before the next build begins. Minimum criteria: (1) Agent has processed 10+ real records without errors, (2) Output quality reviewed by AIS Director or CS Director and confirmed accurate, (3) Single Brain records written by the agent return correct results in the standard query interface test, (4) Agent security -- no records accessed above the agent's clearance level (test this explicitly), (5) Conflict test -- confirm agent behaves correctly when a record it needs is being written by another workflow simultaneously. Store this checklist as a ClickUp task template: "Agent Validation -- [Agent Name]". Only mark it complete when all 5 criteria pass. The next agent build does not start until the task is marked complete.
+Month 5+: Once 4+ agents are running in production simultaneously, implement an agent integration test suite -- a scheduled n8n workflow that runs a synthetic deal through the full pipeline end-to-end and validates that each agent fires correctly, writes to the Single Brain correctly, and triggers the next agent correctly. Run this test weekly. Alert #ops-alerts if any step fails. This becomes your production health check for the full system.
+
+A
+
+The World Agent -- Design Its Data Model Now, Build It Last
+
+8
+
+Timing: Data model design -- Week 1 / Build -- Month 6+ · Priority: Design Now, Build Later
+
+Design Now, Build Later
+
+ADVISORY
+DO NOW
+BUILD LATER
+
+The World Agent is the organizational brain that sits above all six specialized agents. It sees everything in the Single Brain. It coordinates between agents when they conflict. It surfaces cross-portfolio patterns. It tells the CS Director which CAIO has the highest predicted success rate for a specific client profile -- not based on a matrix someone maintains, but based on outcome patterns the system has observed. Eric Siu's equivalent is the World Agent in his org chart above Alfred, Arrow, Oracle, Flash, and Cyborg. He describes it as "the organizational brain that sees everything and coordinates across agents." Do not build this first. Do not build it second. Build it after the other six agents have been running for at least 90 days and the Single Brain contains enough pattern data for the World Agent to synthesize. A World Agent with no data to synthesize is just an expensive routing layer.
+Two schema decisions to make now that the World Agent depends on: (1) All Learning Agent outputs must be tagged "author=learning_agent" and "domain=signal" with "record_type=pattern" -- these are what the World Agent will query first when it goes live. (2) Reserve a "world_agent" sensitivity level above "executive" in your Pinecone metadata design -- this is for records that only the World Agent and Chris should access. You don't need to write any records there yet. Just ensure the filter logic in the query interface subworkflow supports this level so you don't have to rebuild it later. These are both schema decisions that cost nothing to add now and significant rework to add after 50,000 records are already in the index.
+Month 6+: World Agent build. Inputs: full Single Brain access at world_agent clearance. Primary functions: (1) Cross-agent conflict arbitration -- when two agents produce conflicting assessments of the same client, the World Agent resolves based on defined priority rules. (2) Cross-portfolio pattern synthesis -- weekly analysis of Learning Agent pattern records across all completed engagements. (3) Predictive CAIO matching -- query outcome history to recommend CAIO assignment based on similarity to prior successful engagements. (4) Portfolio risk ranking -- the input data for the Portfolio Intelligence Dashboard. Build the World Agent as a scheduled workflow (runs daily) not a real-time agent -- synthesis and pattern analysis do not require real-time execution.
+
+A 9
+Build Now
+
+Data Quality Audit Before First Ingestion
+Timing: Week 1 -- before any ingestion workflow fires · Priority: Build Now
+
+ADVISORY DO NOW
+BUILD LATER
+
+The Single Brain is only as good as the data that flows into it. Both Eric Siu and the Dorsey framework are explicit about this: "the stack matters less than the loop" and "if your system learns from its own output, it compounds. If it doesn't, month 6 looks the same as month 1." Before the first ingestion workflow fires, you need to know the quality of the data you're ingesting. Sparse or inconsistent data in month 1 means the agents produce weak outputs in months 2 and 3 -- which erodes trust in the system at exactly the moment the team needs to be building confidence in it.
+Before Week 2 begins, run this data quality audit across your 3 test clients: (1) GHL completeness: what percentage of required fields are populated per contact and deal record? Flag any field below 80% completion. (2) Fathom coverage: is there a Fathom transcript for every sales call associated with these deals? List the ones that are missing. (3) ClickUp client ID field: is the client_id custom field populated on every task associated with these clients? (4) Google Drive structure: does each client have a folder following the naming convention /Clients/[GHL_ID]_[ClientName]/? (5) CAIO session notes: are notes being written to Google Drive consistently after every client session, or informally stored elsewhere? Document the audit results. Fix the gaps before ingestion starts. The agents can't fix data hygiene. Only the team can.
+Month 2: Once ingestion is running, add a data quality score to the Monday digest. For each active client, show: GHL record completeness %, Fathom transcript coverage %, ClickUp task coverage %, Google Drive document count. Any score below 70% triggers a flag to the relevant team member. Data hygiene is not a one-time fix. It's an ongoing discipline that the system monitors and the Monday digest surfaces.
+
+SUMMARY -- ALL RECOMMENDATIONS AT A GLANCE
+
+# RECOMMENDATION A1 Two-sided world model schema design A2 Local inference layer planning A3 Agent security and conflict resolution A4 DRI agent teams per engagement A5 Three surfaces only -- no dashboard yet A6 Prompt versioning and improvement loop A7 Sequential build validation protocol A8 World Agent data model design A9 Data quality audit before ingestion
+
+CATEGORY Build Now Design Now, Build Later Build Now Design Now, Build Later Build Now Build Now Build Now Design Now, Build Later Build Now
+
+WHEN
+
+AFFECTS
+
+Week 1
+
+Pinecone schema
+
+Month 4­5
+
+Infrastructure
+
+Week 6 (first agent)All agents
+
+Week 13­15
+
+Preparation Agent
+
+Immediate
+
+Slack + ClickUp structure
+
+Week 6 (first agent)All agents
+
+Immediate
+
+Build process
+
+Month 6+
+
+Schema + Learning Agent
+
+Week 1
+
+All ingestion workflows
+
+HOW THESE FIT INTO THE MASTER BUILD TIMELINE
+
+Week 1
+
+Complete data quality audit (A9). Finalize two-sided world model schema including pattern_category taxonomy and engagement_config_id field (A1, A4). Establish Slack channel structure (A5). Tag all n8n workflows with CALL_TYPE comments (A2). Add world_agent sensitivity level to permission model (A8). All from the Build Spec apply plus these supplemental decisions.
+
+Weeks 2­5
+
+Single Brain build per spec. No supplemental additions -- focus entirely on getting all 7 ingestion workflows running and all 4 validation queries passing.
+
+Weeks 6­8
+
+Intake Agent build. First implementation of agent security protocol (A3): write locks, agent identity on every write, sensitivity filter enforcement, action log before external output. First implementation of prompt versioning (A6): prompts in Google Drive, version numbers, output logging to Single Brain. Agent validation checklist (A7) for Intake Agent before Handoff Agent begins.
+
+Weeks 9­12
+
+Handoff Agent and Assignment Agent builds. Validate each sequentially per checklist (A7). Conflict resolution testing becomes important here -- two agents now writing to the same Single Brain records. Test explicitly (A3).
+
+Weeks 13­15
+
+Preparation Agent build. Implement DRI engagement configuration (A4): engagement_config_id generation, structured config JSON, ClickUp Active/Closed status. Three surfaces fully operational by end of this sprint -- all human touchpoints routing through Slack + ClickUp + Monday digest (A5).
+
+Weeks 16­24
+
+Monitor Agent Phase A and Learning Agent builds. Learning Agent implements delta scoring and prompt improvement signal (A6). First Prompt Review Session with AIS Director at month 3 (A6). Data quality scores appear in Monday digest (A9).
+
+Month 4­5
+
+Evaluate local inference layer (A2). If 15+ concurrent engagements: begin Mac Mini local inference setup for high_volume_routine calls. Claude API retained for high_stakes calls. Integration test suite for full agent pipeline (A7 future action).
+
+Month 6+
+
+World Agent build (A8). Inputs: 90+ days of Single Brain data, Learning Agent patterns, CAIO outcome history. Functions: conflict arbitration, pattern synthesis, predictive CAIO matching, portfolio risk ranking. Monitor Agent Phase B and Portfolio Intelligence Dashboard Phase A (Slack digest). Dashboard Phase B (visual interface) follows once Phase A is validated.
+
+NOTE TO DEVELOPER
+
+The Single Brain Build Specification tells you what to build and how to build it. This document tells you what to design into the architecture now so that future builds don't require rework. The most important items to implement immediately before any workflow is built: A1 (two-sided schema), A3 (security from day one), A5 (three surfaces only), A6 (prompt versioning), A7 (sequential validation), and A9 (data audit first). The items marked "Design Now, Build Later" (A2, A4, A8) require design decisions in Week 1 but no code until their scheduled build window. Document the decisions. Reference them when the build window arrives. The stack matters less than the loop. Build the loop correctly from the start.
+
+ChiefAIOfficer.com · Single Brain Supplemental Technical Advisory · April 2026 · Confidential -- For AI Developer Use Only
+
+
