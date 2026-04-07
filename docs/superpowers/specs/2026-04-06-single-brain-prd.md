@@ -254,6 +254,7 @@ These mappings are applied during ingestion. They determine how records are cate
 - SOW --> `document` / `restricted`
 - Session Notes --> `document` / `internal`
 - Transcript --> `transcript` / `internal`
+- **Unrecognized document type** --> `document` / `restricted` (fail-secure default) + alert `#ops-alerts` for manual classification *[Security Review]*
 
 ### Cross-Workflow Triggers
 
@@ -264,7 +265,17 @@ Ingestion workflows can trigger downstream agent workflows:
 
 A reusable n8n subworkflow called by every agent. No agent queries any platform directly.
 
-**Inputs**: `query_text`, `client_id`, `agent_clearance`, `domain_filter` (optional), `top_k` (default 10), `query_type` (optional, default `semantic`) *[Chatroom]*
+**Inputs**: `query_text`, `client_id`, `agent_name`, `domain_filter` (optional), `top_k` (default 10), `query_type` (optional, default `semantic`) *[Chatroom]*
+
+**Security requirements** *[Security Review 2026-04-07]*:
+
+1. **Clearance resolution from lookup table** — the caller supplies `agent_name` only. The subworkflow resolves `agent_clearance` from a trusted lookup table (n8n environment variable mapping `agent_name` → `clearance_level`). The `agent_clearance` parameter is NOT accepted from the caller. Any unrecognized `agent_name` defaults to `public` (fail-secure) and logs to `#ops-alerts`.
+2. **Workflow allowlist** — only production agent workflows registered in an allowlist (n8n env var) may invoke the subworkflow. Calls from unregistered workflows are rejected and logged.
+3. **Mandatory client_id** — `client_id` is required on all queries unless the resolved clearance is `executive` or `world_agent`. Queries without `client_id` from agents below `executive` clearance are rejected.
+4. **Full-record exclusion** — when a record's `sensitivity` exceeds the caller's clearance, the record is excluded entirely from results. No metadata (record ID, pattern_category, author, or any other field) from above-clearance records may be returned.
+5. **Quarantine isolation** — the query subworkflow MUST NOT query the `caio-unmatched` namespace under any circumstances. Quarantine review is a separate admin-only workflow.
+6. **Content delimiters** — all text returned from Pinecone is wrapped with `[BEGIN RETRIEVED CONTEXT]...[END RETRIEVED CONTEXT]` delimiters so agents can distinguish retrieved content from system instructions.
+7. **Query audit logging** — every call logs: `agent_name`, resolved clearance, `client_id`, `query_text`, timestamp to a dedicated append-only audit store. This log is the only detective control for permission abuse.
 
 **Query types** *[Chatroom]*:
 - `semantic` (default) -- Embed query → build clearance filter → query Pinecone → return ranked text chunks with metadata. Used for context, meaning, and pattern queries.
@@ -480,8 +491,8 @@ All 4 validation queries pass + all operational metrics meet their thresholds (i
 5. Google Drive folder naming convention applied: `/Clients/[GHL_ID]_[ClientName]/`
 6. ClickUp `client_id` custom field added to all task templates and backfilled on all active client tasks
 7. Slack channel naming convention established: `#client-[ghl_contact_id]`
-8. Fathom webhook URL registered pointing to n8n
-9. ClickUp webhook registered pointing to n8n
+8. Fathom webhook URL registered pointing to n8n. **Security**: webhook endpoint MUST validate request authenticity via HMAC signature or callback verification. Webhook URLs MUST include a random path component.
+9. ClickUp webhook registered pointing to n8n. **Security**: validate `X-Signature` HMAC header on all incoming payloads. Reject unsigned requests with 401.
 10. Google OAuth configured for Drive and Calendar access
 11. 3 test clients identified with existing GHL records, Fathom transcripts, ClickUp tasks, and Drive documents
 12. All 5 metadata sensitivity levels (including `world_agent`) defined and team informed
