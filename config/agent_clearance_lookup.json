@@ -1,0 +1,24 @@
+{
+  "_description": "Agent clearance lookup table for the Single Brain query interface. The query subworkflow resolves clearance from this table using agent_name. Unrecognized agents default to 'public' (fail-secure). See PRD §4 Security Requirements.",
+  "_updated": "2026-04-07",
+  "default_clearance": "public",
+  "agents": {
+    "intake_agent": "internal",
+    "handoff_agent": "internal",
+    "assignment_agent": "internal",
+    "preparation_agent": "internal",
+    "monitor_agent": "internal",
+    "learning_agent": "internal",
+    "health_monitor": "internal",
+    "cs_director_agent": "restricted",
+    "ais_director_agent": "restricted",
+    "world_agent": "world_agent"
+  },
+  "clearance_hierarchy": {
+    "public": ["public"],
+    "internal": ["public", "internal"],
+    "restricted": ["public", "internal", "restricted"],
+    "executive": ["public", "internal", "restricted", "executive"],
+    "world_agent": ["public", "internal", "restricted", "executive", "world_agent"]
+  }
+}
