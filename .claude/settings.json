@@ -25,7 +25,8 @@
       "WebFetch(domain:json.schemastore.org)",
       "WebFetch(domain:claudelog.com)",
       "WebFetch(domain:www.eesel.ai)",
-      "WebFetch(domain:shipyard.build)"
+      "WebFetch(domain:shipyard.build)",
+      "WebFetch(domain:generativelanguage.googleapis.com)"
     ],
     "deny": [],
     "ask": [
