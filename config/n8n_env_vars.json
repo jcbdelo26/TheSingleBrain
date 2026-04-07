@@ -1,0 +1,126 @@
+{
+  "_description": "n8n environment variable specification for the Single Brain system. All variables must be configured before workflow builds begin. See PRD §4 and Implementation Plan Week 1.",
+  "_updated": "2026-04-07",
+  "variables": [
+    {
+      "name": "EMBEDDING_ENDPOINT",
+      "type": "url",
+      "value": "https://api.openai.com/v1/embeddings",
+      "secret": false,
+      "consumed_by": ["WF-01", "WF-02", "WF-03", "WF-04", "WF-05", "WF-06", "WF-07", "Query Interface"],
+      "description": "OpenAI embedding API endpoint. All ingestion workflows and the query interface embed text through this endpoint."
+    },
+    {
+      "name": "INFERENCE_ENDPOINT",
+      "type": "url",
+      "value": "https://api.anthropic.com/v1/messages",
+      "secret": false,
+      "consumed_by": ["Phase 2 agents"],
+      "description": "Claude API endpoint for agent reasoning calls. Not used in Phase 1 ingestion workflows."
+    },
+    {
+      "name": "PATTERN_TAXONOMY",
+      "type": "json_array",
+      "value": ["stakeholder_resistance", "timeline_compression", "council_abandonment", "pilot_stall", "scope_creep", "champion_loss", "data_access_block", "executive_misalignment", "quick_win_achieved", "high_engagement", "kpi_movement", "renewal_signal", "escalation_pattern", "communication_gap", "resource_constraint"],
+      "secret": false,
+      "consumed_by": ["Learning Agent", "Monitor Agent"],
+      "description": "15 pattern categories for the signal domain. Used by Learning Agent to classify patterns."
+    },
+    {
+      "name": "CLICKUP_DOMAIN_MAPPING",
+      "type": "json_object",
+      "value": {"Delivery": "delivery", "Escalation": "signal", "Strategy": "scope"},
+      "secret": false,
+      "consumed_by": ["WF-03"],
+      "description": "Maps ClickUp task list names to Single Brain domain values."
+    },
+    {
+      "name": "SLACK_CHANNEL_OPS_ALERTS",
+      "type": "string",
+      "value": "ops-alerts",
+      "secret": false,
+      "consumed_by": ["WF-02", "WF-03", "WF-04", "WF-08", "All agents"],
+      "description": "Slack channel for operational alerts, health warnings, and ingestion failures."
+    },
+    {
+      "name": "SLACK_CHANNEL_NEW_CLIENT_HANDOVER",
+      "type": "string",
+      "value": "new-client-handover",
+      "secret": false,
+      "consumed_by": ["WF-04", "Intake Agent", "Handoff Agent"],
+      "description": "Slack channel for structured deal progression posts."
+    },
+    {
+      "name": "SLACK_CHANNEL_CAIO_UPDATES",
+      "type": "string",
+      "value": "caio-updates",
+      "secret": false,
+      "consumed_by": ["WF-04", "Preparation Agent"],
+      "description": "Slack channel for CAIO weekly check-ins and session logs."
+    },
+    {
+      "name": "SLACK_CHANNEL_ESCALATIONS",
+      "type": "string",
+      "value": "escalations",
+      "secret": false,
+      "consumed_by": ["WF-04", "Monitor Agent"],
+      "description": "Slack channel for formal escalation flags."
+    },
+    {
+      "name": "SLACK_CHANNEL_PORTFOLIO_DIGEST",
+      "type": "string",
+      "value": "portfolio-digest",
+      "secret": false,
+      "consumed_by": ["Monitor Agent", "World Agent"],
+      "description": "Slack channel for Monday morning digest (read-only, agent writes only)."
+    },
+    {
+      "name": "AGENT_CLEARANCE_TABLE",
+      "type": "json_object",
+      "value": "See config/agent_clearance_lookup.json",
+      "secret": false,
+      "consumed_by": ["Query Interface"],
+      "description": "Agent name to clearance level lookup. Loaded from config/agent_clearance_lookup.json. Query interface resolves clearance from this table — never from caller."
+    },
+    {
+      "name": "WORKFLOW_ALLOWLIST",
+      "type": "json_array",
+      "value": [],
+      "secret": false,
+      "consumed_by": ["Query Interface"],
+      "description": "Array of n8n workflow IDs authorized to call the query interface. Populated after workflows are created. Empty array blocks all calls until configured."
+    },
+    {
+      "name": "CHUNKING_CONFIG",
+      "type": "json_object",
+      "value": "See config/chunking_config.json",
+      "secret": false,
+      "consumed_by": ["WF-02", "WF-05"],
+      "description": "Per-source chunking rules. Loaded from config/chunking_config.json."
+    },
+    {
+      "name": "PINECONE_INDEX_NAME",
+      "type": "string",
+      "value": "single-brain",
+      "secret": false,
+      "consumed_by": ["All ingestion workflows", "Query Interface"],
+      "description": "Pinecone index name."
+    },
+    {
+      "name": "PINECONE_NAMESPACE_PRIMARY",
+      "type": "string",
+      "value": "caio-engagements",
+      "secret": false,
+      "consumed_by": ["All ingestion workflows", "Query Interface"],
+      "description": "Primary namespace for all matched records."
+    },
+    {
+      "name": "PINECONE_NAMESPACE_QUARANTINE",
+      "type": "string",
+      "value": "caio-unmatched",
+      "secret": false,
+      "consumed_by": ["WF-02", "WF-04", "WF-07"],
+      "description": "Quarantine namespace for low-confidence matches. Query interface must NEVER query this namespace."
+    }
+  ]
+}
