@@ -29,12 +29,18 @@
 
 ## Week 1: Decisions + Infrastructure
 
+### Pre-Build: Security Baseline
+
+| ID | Task | Owner | Status |
+|----|------|-------|--------|
+| W1-00 | **n8n instance security baseline**: (1) Admin authentication enabled and enforced. (2) Webhook endpoints are the only publicly reachable paths — admin UI behind VPN/IP allowlist. (3) Automated backups configured. (4) n8n version current with security patches. Must complete before storing any credentials. | Dev | [ ] |
+
 ### Days 1-2: Hard Gates
 
 | ID | Task | Owner | Status |
 |----|------|-------|--------|
 | W1-01 | Create Pinecone index (`single-brain`, 1536, cosine) + primary namespace `caio-engagements` + quarantine namespace `caio-unmatched` | Dev | [ ] |
-| W1-02 | Store Pinecone credential in n8n + test connection | Dev | [ ] |
+| W1-02 | Store Pinecone credential in n8n + test connection. **Security**: create separate read-only key for query interface and read-write key for ingestion workflows if Pinecone plan supports it. | Dev | [ ] |
 | W1-03 | Store OpenAI embedding credential in n8n + set `EMBEDDING_ENDPOINT` env var | Dev | [ ] |
 | W1-04 | Store Claude API credential in n8n + set `INFERENCE_ENDPOINT` env var | Dev | [ ] |
 | W1-05 | Configure GHL API credential in n8n + test | Dev | [ ] |
@@ -42,7 +48,9 @@
 | W1-07 | Configure ClickUp API credential in n8n + test | Dev | [ ] |
 | W1-08 | Register Fathom webhook → n8n URL + test | Dev | [ ] |
 | W1-09 | Register ClickUp webhook → n8n URL + test | Dev | [ ] |
+| W1-08a | **Webhook authentication**: Implement HMAC signature validation for ClickUp (`X-Signature` header). Verify Fathom webhook signature support — if unavailable, implement callback verification. Add random path component to all webhook URLs. Test: forged payload MUST be rejected with 401. | Dev | [ ] |
 | W1-10 | Configure Google OAuth (Drive + Calendar) + test | Dev | [ ] |
+| W1-10a | **OAuth scope minimization review**: Document minimum required scopes per credential (Google: `drive.readonly` scoped to `/Clients/`, `calendar.events.readonly`; Slack: minimum channel read scopes; GHL/ClickUp: read-only where workflow only reads). Record scope audit in W5-08 config doc. | Dev | [ ] |
 | W1-11 | Apply Drive folder convention for 3 test clients | Team | [ ] |
 | W1-12 | Add `client_id` custom field to ClickUp templates + backfill | Team | [ ] |
 | W1-13 | Create Slack `#client-[id]` channels for 3 test clients | Team | [ ] |
@@ -76,6 +84,7 @@
 | W1-29 | Drive folder structure verification | All 3 clients match convention | [ ] |
 | W1-30 | CAIO session notes location audit | Document where notes actually live | [ ] |
 | W1-31 | Fix all data quality gaps found | All gaps resolved before Week 2 | [ ] |
+| W1-31a | **Data security classification audit**: Spot-check 5 documents per test client — verify document type is correctly identifiable for sensitivity mapping. Confirm FORM-004 and SOW map to `restricted`, not `internal`. Identify any documents in client folders that should be excluded from ingestion. | [ ] |
 
 ### Days 3-5: Infrastructure Setup
 
@@ -84,6 +93,7 @@
 | ~~W1-32~~ | ~~Create Pinecone index (if not done in W1-01)~~ — *Duplicate of W1-01, removed* | — |
 | W1-33 | Test all n8n credentials (round-trip verification) | [ ] |
 | W1-34 | Set all n8n environment variables (channels, endpoints, taxonomy) | [ ] |
+| W1-33a | **Credential security**: Document credential rotation procedure for all 8 credential sets. Verify n8n workflow exports (JSON) do not include credential values. Set 90-day key rotation reminders. Configure n8n execution log retention to 7 days max. | [ ] |
 | W1-35 | Create Agent Validation ClickUp template | [ ] |
 
 ---
@@ -95,8 +105,8 @@
 | W2-01 | **WF-01: GHL Ingestion** — build workflow | Day 1 | Records in Pinecone for 3 test clients | [ ] |
 | W2-02 | GHL: verify metadata (source, domain, sensitivity, match_confidence=high) | Day 1 | Spot-check 5 records | [ ] |
 | W2-03 | GHL: set n8n concurrency to 1 | Day 1 | Verified in workflow settings | [ ] |
-| W2-04 | **Query Interface Subworkflow** — build | Day 2 | 5+ test queries return relevant results | [ ] |
-| W2-05 | Query Interface: verify permission isolation | Day 2 | public query cannot see restricted | [ ] |
+| W2-04 | **Query Interface Subworkflow** — build. **Security (SEC-01, SEC-02)**: Implement agent clearance lookup table (n8n env var mapping `agent_name` → `clearance_level`). Caller supplies `agent_name` only; subworkflow resolves clearance. Implement workflow-ID allowlist — reject calls from unregistered workflows. `client_id` MUST be required on all queries unless resolved clearance is `executive` or `world_agent`. Quarantine namespace (`caio-unmatched`) MUST NOT be queryable via this subworkflow. When `sensitivity` exceeds caller clearance, exclude record entirely (no metadata returned). Wrap returned content with `[BEGIN RETRIEVED CONTEXT]...[END]` delimiters. | Day 2 | 5+ test queries return relevant results + permission isolation verified | [ ] |
+| W2-05 | Query Interface: verify permission isolation — public cannot see restricted, executive cannot see world_agent | Day 2 | All 5 levels tested | [ ] |
 | W2-06 | Query Interface: verify world_agent exclusion from executive | Day 2 | executive query excludes world_agent records | [ ] |
 | W2-07 | **WF-02: Fathom Ingestion** — build workflow | Day 3 | Transcript chunks in Pinecone | [ ] |
 | W2-08 | Fathom: implement speaker-turn chunking | Day 3 | Chunks respect speaker boundaries | [ ] |
@@ -144,8 +154,9 @@
 | W4-04 | Health Monitor: DM Chris on critical failures | Day 2 | DM sent on test critical | [ ] |
 | W4-05 | Verify all 7 sources populating Pinecone | Day 3 | Records from each source visible | [ ] |
 | W4-06 | Run 20 test queries across 3 client IDs | Day 3 | 18/20 return relevant results | [ ] |
-| W4-07 | Confirm permission isolation (all 5 sensitivity levels) | Day 4 | No cross-level leakage | [ ] |
+| W4-07 | **Adversarial permission isolation test**: (1) Query with null/empty `agent_name` — verify rejection or safe default (public only). (2) Query with invalid/unknown `agent_name` — verify rejection. (3) Query with `internal` clearance — manually verify NO restricted/executive/world_agent records or metadata in results. (4) Query with `executive` clearance — verify world_agent records excluded. (5) Attempt raw Pinecone filter override via query_text. | Day 4 | All 5 adversarial tests pass | [ ] |
 | W4-08 | Review quarantine namespace — resolve unmatched records | Day 4 | All quarantine records reviewed | [ ] |
+| W4-08a | **Quarantine promotion controls**: Verify quarantine-to-production promotion requires explicit human action (not automated). Each record requires individual review. Promoted records get `match_method=manual` + `match_confidence=high` + reviewer identity in metadata. Test: verify a quarantine record cannot be moved to `caio-engagements` without manual review step. | Day 4 | Promotion requires manual action | [ ] |
 | W4-09 | Buffer day — rework any issues found | Day 5 | All issues resolved | [ ] |
 
 ---
@@ -162,6 +173,7 @@
 | W5-06 | Operational metrics green | (1) All ingestion sources updated within 2× trigger interval; (2) 18/20 spot-check queries return relevant results; (3) Permission isolation confirmed — public cannot see restricted/executive/world_agent; (4) All 7 sources reporting status daily in health monitor | [ ] |
 | W5-07 | Query interface documented for agent team | Documentation complete | [ ] |
 | W5-08 | Final configuration documented | Chunking strategy, metadata mappings, embedding model confirmed | [ ] |
+| W5-09 | **Pre-Phase 2 security gate**: (1) Query audit logging implemented and tested — every query logs agent_name, clearance, client_id, timestamp. (2) Action logging infrastructure built — log-first-act-second pattern as reusable subworkflow. (3) All credential scopes reviewed and documented. (4) Webhook authentication confirmed on all endpoints. (5) Adversarial permission test passed (W4-07). (6) Quarantine promotion controls verified (W4-08a). (7) Fail-secure defaults documented. | All 7 security checks pass | [ ] |
 
 ---
 
@@ -176,6 +188,9 @@
 - [ ] Records return correct results in query interface
 - [ ] No records accessed above clearance level
 - [ ] Conflict test passed (concurrent write scenario)
+- [ ] **Output content reviewed for sensitive data leakage** — no restricted/executive content appears in Slack posts or ClickUp tasks created by the agent
+- [ ] **Action log verified** — every external output (Slack message, ClickUp task, email) has a corresponding audit log entry created BEFORE the action
+- [ ] **Agent workflow uses minimum-required credential scopes** — not master API keys
 
 ### Agent Build Sequence
 
