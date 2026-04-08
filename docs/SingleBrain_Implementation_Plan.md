@@ -93,25 +93,43 @@ Run across 3 test clients. Can overlap with infrastructure setup.
 
 ## Week 2: Core Ingestion + Query Interface
 
-### Day 1: WF-01 — GHL Ingestion
+### Day 1: WF-01 — GHL Ingestion ✅ BUILT (n8n ID: EZ9e4ZuLncqTLTu5)
 
 **Trigger**: n8n Schedule (every 15 min)
-**Flow**: GHL API (contacts + deals updated in last 15 min) → extract fields → build text block → embed via `{{$env.EMBEDDING_ENDPOINT}}` → upsert to Pinecone
+**Flow**: GHL API (contacts + deals updated in last 15 min) → extract fields → build text block → embed via OpenAI → upsert to Pinecone
 **Record ID**: `ghl_[contact_id]_[timestamp]`
 **Metadata**: `source=ghl`, `record_type=deal_note`, `domain=relationship`, `sensitivity=internal`, `match_confidence=high`, `match_method=custom_field`
 **n8n concurrency**: max 1 execution
 
+**GHL API v2 Requirements** *(learned during build)*:
+- Header: `Version: 2021-07-28` (mandatory on every GHL request)
+- Query params: `locationId=FgaFLGYrbGZSBVprTkhR`, `limit=100` only — `sortBy`/`sortOrder` cause 422 errors
+- OAuth2 credential: `HighLevel account` (ID: `a3jBHy73FnrIUIqF`)
+
+**n8n Cloud constraint**: All `$env.VARIABLE` references are blocked. URLs hardcoded directly in nodes:
+- OpenAI: `https://api.openai.com/v1/embeddings`
+- Pinecone: `https://single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io`
+
+**Status**: ✅ Active in production. 11+ vectors in Pinecone. First record verified: `ghl_2m3Ro2g1lR0BkKZXxmMg` (Loren Ciccia).
+
 **Verification**: Query Pinecone dashboard — records visible with correct metadata for 3 test clients.
 
-### Day 2: Query Interface Subworkflow
+### Day 2: Query Interface Subworkflow ✅ BUILT (n8n ID: bRR9HP5YbiOK9XuC)
 
 **Build the reusable subworkflow immediately after first ingestion stream.**
-**Inputs**: `query_text`, `client_id`, `agent_clearance`, `domain_filter`, `top_k`, `query_type`
-**Flow**:
-1. Embed `query_text` via `{{$env.EMBEDDING_ENDPOINT}}`
-2. Build clearance filter from `agent_clearance` → sensitivity array
-3. Query Pinecone with filter + vector
-4. Return ranked results with metadata
+**Inputs**: `query_text`, `client_id`, `agent_name`, `domain_filter`, `top_k`, `query_type`
+**Security requirements (SEC-01 through SEC-07)**:
+1. Resolve clearance from hardcoded lookup table using `agent_name` — never from caller
+2. Validate caller workflow ID against allowlist (empty = allow all during setup)
+3. Require `client_id` unless resolved clearance is `executive` or `world_agent`
+4. Exclude entire records (not just text) when sensitivity exceeds clearance
+5. Never query `caio-unmatched` namespace
+6. Wrap returned text with `[BEGIN RETRIEVED CONTEXT]...[END RETRIEVED CONTEXT]`
+7. Log every query: agent_name, clearance, client_id, query_text, timestamp
+
+**Flow**: Resolve clearance → validate allowlist → embed query via OpenAI → build Pinecone filter → query → filter results → wrap content → audit log → return
+
+**Version control**: After every change, export workflow JSON to `infra/workflows/exports/query-interface-subworkflow.json` and commit to git.
 
 **Test**: Run 5+ queries against GHL data. Verify:
 - Correct results returned for each test client
@@ -132,14 +150,21 @@ Run across 3 test clients. Can overlap with infrastructure setup.
 
 **Verify via query interface**: "What fears did [test client] express?" should return specific transcript content.
 
-### Days 4-5: WF-03 — ClickUp Ingestion
+### Days 4-5: ~~WF-03 — ClickUp Ingestion~~ DEFERRED + WF-10 — Notion Ingestion
 
-**Trigger**: Webhook (ClickUp POST on task create/update/comment)
-**Client matching**: Read `client_id` custom field. `match_confidence=high`, `match_method=custom_field`. If empty: quarantine + alert.
-**Record ID**: `clickup_[task_id]` (upsert — same ID overwrites, increment version)
-**Metadata**: `source=clickup`, `record_type=task`, `domain` mapped by task list name, `match_confidence=high`, `match_method=custom_field`
+> **ClickUp is deferred** — no historical data exists. WF-03 is built (n8n ID: `XfpI2hOXouZVqvsp`) but inactive. No credential configured. May be re-enabled in future if ClickUp is adopted.
 
-**Verify via query interface**: "What tasks are in progress for [test client]?" should return current task data.
+**WF-10: Notion Ingestion** ✅ SPEC READY (to be built)
+
+**Trigger**: Schedule (every 15 min) — Notion API doesn't support webhooks. Use `POST /v1/search` with `last_edited_time` filter.
+**Flow**: Notion API search → filter by designated databases → fetch page content → extract client_id property → build text block → chunk if >500 tokens → embed → upsert
+**Record ID**: `notion_[page_id]` (upsert — same ID overwrites on re-edit)
+**Client matching**: `client_id` property on database item → `match_confidence=high`, `match_method=custom_field`. Wiki pages without `client_id` → ingested with `client_id=null` (allowed for `domain=build`).
+**Metadata**: `source=notion`, `record_type=project|document|wiki`, `domain` varies (delivery for projects, strategic for meeting notes, build for wiki), `sensitivity=internal`
+**Credential**: Notion internal integration token (Header Auth: `Authorization: Bearer ntn_xxx`, + header `Notion-Version: 2022-06-28`)
+**Setup**: Create integration at https://www.notion.so/my-integrations → share databases with integration
+
+**Verify via query interface**: "What is the current project status for [test client]?" should return Notion project data.
 
 ---
 
@@ -187,6 +212,21 @@ Run across 3 test clients. Can overlap with infrastructure setup.
 - Note: confirm match_method during Week 3 Day 4 API investigation and document in n8n env vars.
 **Day 5**: Buffer / catch-up on any slipped workflows.
 
+### Credential Verification Gate (before any backfill or activation)
+
+**All credentials must be verified against production accounts before activating workflows or running backfill:**
+
+| Credential | Verified Account | Status |
+|-----------|-----------------|--------|
+| GHL `HighLevel account` | Location `FgaFLGYrbGZSBVprTkhR`, 7,286 contacts | ✅ Verified |
+| Slack `Slack account 11` | Workspace: Chief AI Officer (`daygull.slack.com`). ⚠️ Scopes insufficient — needs new app with `channels:history`, `groups:read`, `groups:history` | Fix in progress |
+| OpenAI `OpenAi account 5` | `text-embedding-3-small` accessible | ✅ Verified |
+| Pinecone `Header Auth 7` | Index `single-brain`, 11 vectors, 1536 dim | ✅ Verified |
+| Fathom `Fathom @doc` | ❌ DNS failure — `api.fathom.video` not found. Investigate correct API URL. | Needs investigation |
+| Google Drive `account 6` | ❌ OAuth token expired. Reconnecting with `doc@chiefaiofficer.com`. | Reconnect in progress |
+| Google Calendar (Service Acct) | `teams@chiefaiofficer.com` only. Domain-wide delegation setup in progress. | Delegation in progress |
+| Notion | Not yet created. Will be `Notion - Single Brain` (internal integration token). | Pending |
+
 ---
 
 ## Week 4: Health Monitor + Validation
@@ -201,7 +241,7 @@ Run across 3 test clients. Can overlap with infrastructure setup.
 
 ### Days 3-5: End-to-End Validation + Buffer
 
-- Verify all 7 sources populating Pinecone with correct metadata
+- Verify all 8 sources populating Pinecone with correct metadata (ClickUp deferred, Notion added)
 - Run 20 test queries across 3 client IDs via query interface
 - Confirm permission isolation (test all 5 sensitivity levels)
 - Review quarantine namespace — resolve any unmatched records
@@ -222,7 +262,7 @@ Run all 4 validation queries against a real active client:
 
 **Additional checks**:
 - 18/20 spot-check queries return relevant results
-- All 7 sources report "ok" in health monitor
+- All 8 sources report "ok" in health monitor (ClickUp deferred, Notion added)
 - Permission isolation verified (public cannot see restricted/executive/world_agent)
 - Data quality audit results documented
 - Query interface subworkflow documented for agent team
