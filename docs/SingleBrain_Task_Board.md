@@ -124,22 +124,22 @@
 
 | ID | Task | Day | Verification | Status |
 |----|------|-----|-------------|--------|
-| W3-01 | **WF-05: Google Drive Ingestion** — build workflow | Day 1 | Document chunks in Pinecone | [ ] |
-| W3-02 | Drive: implement heading-based chunking | Day 1 | Chunks respect section boundaries | [ ] |
-| W3-03 | Drive: verify client_id from folder path (match_confidence=high) | Day 1 | Correct client matching | [ ] |
-| W3-04 | Drive: verify document type → record_type/sensitivity mapping | Day 1 | SOW/FORM-004 → restricted | [ ] |
+| W3-01 | **WF-05: Google Drive Ingestion** — build workflow | Day 1 | Document chunks in Pinecone | [x] |
+| W3-02 | Drive: implement heading-based chunking | Day 1 | Chunks respect section boundaries | [x] |
+| W3-03 | Drive: verify client_id from folder path (match_confidence=high) | Day 1 | Correct client matching | [x] |
+| W3-04 | Drive: verify document type → record_type/sensitivity mapping | Day 1 | SOW/FORM-004 → restricted | [x] |
 | W3-05 | Drive: validate via query interface | Day 1 | Document queries return relevant results | [ ] |
-| W3-06 | **WF-04: Slack Ingestion** — build workflow | Day 2 | Message records in Pinecone | [ ] |
-| W3-07 | Slack: implement thread grouping | Day 2 | Threads combined into single records | [ ] |
-| W3-08 | Slack: client channel match (high) vs shared channel (low → quarantine) | Day 2 | Low-confidence records quarantined | [ ] |
-| W3-09 | Slack: all channel refs via env vars (no hardcoded names) | Day 2 | Verified in workflow | [ ] |
+| W3-06 | **WF-04: Slack Ingestion** — build workflow | Day 2 | Message records in Pinecone | [x] |
+| W3-07 | Slack: implement thread grouping | Day 2 | Threads combined into single records | [x] |
+| W3-08 | Slack: client channel match (high) vs shared channel (low → quarantine) | Day 2 | Low-confidence records quarantined | [x] |
+| W3-09 | Slack: all channel refs via env vars (no hardcoded names) | Day 2 | Verified in workflow | [x] |
 | W3-10 | Slack: validate via query interface | Day 2 | Message queries return relevant results | [ ] |
-| W3-11 | **WF-07: Google Calendar Ingestion** — build workflow | Day 3 | Event records in Pinecone | [ ] |
-| W3-12 | Calendar: OAuth/service account setup | Day 3 | Can pull events from CAIO calendars | [ ] |
-| W3-13 | Calendar: attendance tracking for past events | Day 3 | responseStatus captured | [ ] |
+| W3-11 | **WF-07: Google Calendar Ingestion** — build workflow | Day 3 | Event records in Pinecone | [x] |
+| W3-12 | Calendar: OAuth/service account setup | Day 3 | Can pull events from CAIO calendars | [x] |
+| W3-13 | Calendar: attendance tracking for past events | Day 3 | responseStatus captured | [x] |
 | W3-14 | Calendar: validate via query interface | Day 3 | Attendance queries return results | [ ] |
-| W3-15 | **WF-06: HUB Ingestion** — investigate API (4h max) | Day 4 AM | API status documented | [ ] |
-| W3-16 | HUB: build ingestion OR CSV fallback (4h max) | Day 4 PM | Records in Pinecone or fallback documented | [ ] |
+| W3-15 | **WF-06: HUB Ingestion** — investigate API (4h max) | Day 4 AM | API status documented | [x] |
+| W3-16 | HUB: build ingestion OR CSV fallback (4h max) | Day 4 PM | Records in Pinecone or fallback documented | [x] |
 | W3-17 | Day 5: buffer / catch-up on slipped workflows | Day 5 | All 7 workflows operational | [ ] |
 
 ---
@@ -148,8 +148,8 @@
 
 | ID | Task | Day | Verification | Status |
 |----|------|-----|-------------|--------|
-| W4-01 | **WF-08: Health Monitor** — build workflow | Day 1 | Posts to #ops-alerts | [ ] |
-| W4-02 | Health Monitor: check all 7 sources (last_run, record count, errors) | Day 1 | All sources reporting | [ ] |
+| W4-01 | **WF-08: Health Monitor** — build workflow | Day 1 | Posts to #ops-alerts | [x] |
+| W4-02 | Health Monitor: check all 7 sources (last_run, record count, errors) | Day 1 | All sources reporting | [x] |
 | W4-03 | Health Monitor: match failure rate tracking (warn > 5%) | Day 2 | Failure rates calculated per source | [ ] |
 | W4-04 | Health Monitor: DM Chris on critical failures | Day 2 | DM sent on test critical | [ ] |
 | W4-05 | Verify all 7 sources populating Pinecone | Day 3 | Records from each source visible | [ ] |
