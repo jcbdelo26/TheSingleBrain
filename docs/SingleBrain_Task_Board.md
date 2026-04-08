@@ -23,7 +23,7 @@
 ### Resolved Decisions
 
 - [x] **D-01**: Embedding model — OpenAI text-embedding-3-small (1536 dim)
-- [ ] **D-02**: CEO review and approval of PRD
+- [x] **D-02**: CEO review and approval of PRD
 
 ---
 
@@ -39,11 +39,11 @@
 
 | ID | Task | Owner | Status |
 |----|------|-------|--------|
-| W1-01 | Create Pinecone index (`single-brain`, 1536, cosine) + primary namespace `caio-engagements` + quarantine namespace `caio-unmatched` | Dev | [ ] |
-| W1-02 | Store Pinecone credential in n8n + test connection. **Security**: create separate read-only key for query interface and read-write key for ingestion workflows if Pinecone plan supports it. | Dev | [ ] |
-| W1-03 | Store OpenAI embedding credential in n8n + set `EMBEDDING_ENDPOINT` env var | Dev | [ ] |
+| W1-01 | Create Pinecone index (`single-brain`, 1536, cosine) + primary namespace `caio-engagements` + quarantine namespace `caio-unmatched` | Dev | [x] |
+| W1-02 | Store Pinecone credential in n8n + test connection. **Security**: create separate read-only key for query interface and read-write key for ingestion workflows if Pinecone plan supports it. | Dev | [x] |
+| W1-03 | Store OpenAI embedding credential in n8n + set `EMBEDDING_ENDPOINT` env var | Dev | [x] |
 | W1-04 | Store Claude API credential in n8n + set `INFERENCE_ENDPOINT` env var | Dev | [ ] |
-| W1-05 | Configure GHL API credential in n8n + test | Dev | [ ] |
+| W1-05 | Configure GHL API credential in n8n + test | Dev | [x] |
 | W1-06 | Configure Slack Bot Token credential in n8n + test | Dev | [ ] |
 | W1-07 | Configure ClickUp API credential in n8n + test | Dev | [ ] |
 | W1-08 | Register Fathom webhook → n8n URL + test | Dev | [ ] |
@@ -55,7 +55,7 @@
 | W1-12 | Add `client_id` custom field to ClickUp templates + backfill | Team | [ ] |
 | W1-13 | Create Slack `#client-[id]` channels for 3 test clients | Team | [ ] |
 | W1-14 | Create Slack agent channels (#ops-alerts, #new-client-handover, #caio-updates, #escalations, #portfolio-digest) + store in env vars | Dev | [ ] |
-| W1-15 | Define and document all 5 sensitivity levels + inform team | Dev + Team | [ ] |
+| W1-15 | Define and document all 5 sensitivity levels + inform team | Dev + Team | [x] |
 | W1-16 | Identify and document 3 test clients (GHL IDs) | Team | [ ] |
 
 ### Days 1-2: Time-Boxed Decisions (15 min each)
@@ -64,15 +64,15 @@
 
 | ID | Decision | Default | Status |
 |----|----------|---------|--------|
-| W1-17 | Finalize pattern taxonomy (15 categories) | Use PRD list | [ ] |
-| W1-18 | ClickUp list → domain mapping | Delivery→delivery, Escalation→signal, Strategy→scope | [ ] |
+| W1-17 | Finalize pattern taxonomy (15 categories) | Use PRD list | [x] |
+| W1-18 | ClickUp list → domain mapping | Delivery→delivery, Escalation→signal, Strategy→scope | [x] |
 | W1-19 | HUB API availability | Assume unavailable | [ ] |
 | W1-20 | engagement_config_id field design | Add to schema, defer config to Week 13 | [ ] |
 | W1-21 | CALL_TYPE tagging convention | Add incrementally per workflow | [ ] |
 | W1-22 | Create `/System/Prompts/` in Drive | Create folder | [ ] |
 | W1-23 | Create Agent Validation ClickUp template | 5-point checklist | [ ] |
 | W1-24 | Document Learning Agent output tagging | author=learning_agent, domain=signal, record_type=pattern | [ ] |
-| W1-25 | Document chunking boundary rules | Fathom: speaker turns, Drive: headings | [ ] |
+| W1-25 | Document chunking boundary rules | Fathom: speaker turns, Drive: headings | [x] |
 
 ### Days 1-3: Data Quality Audit
 
@@ -92,7 +92,7 @@
 |----|------|--------|
 | ~~W1-32~~ | ~~Create Pinecone index (if not done in W1-01)~~ — *Duplicate of W1-01, removed* | — |
 | W1-33 | Test all n8n credentials (round-trip verification) | [ ] |
-| W1-34 | Set all n8n environment variables (channels, endpoints, taxonomy) | [ ] |
+| W1-34 | Set all n8n environment variables (channels, endpoints, taxonomy) | [x] |
 | W1-33a | **Credential security**: Document credential rotation procedure for all 8 credential sets. Verify n8n workflow exports (JSON) do not include credential values. Set 90-day key rotation reminders. Configure n8n execution log retention to 7 days max. | [ ] |
 | W1-35 | Create Agent Validation ClickUp template | [ ] |
 
@@ -102,20 +102,20 @@
 
 | ID | Task | Day | Verification | Status |
 |----|------|-----|-------------|--------|
-| W2-01 | **WF-01: GHL Ingestion** — build workflow | Day 1 | Records in Pinecone for 3 test clients | [ ] |
-| W2-02 | GHL: verify metadata (source, domain, sensitivity, match_confidence=high) | Day 1 | Spot-check 5 records | [ ] |
-| W2-03 | GHL: set n8n concurrency to 1 | Day 1 | Verified in workflow settings | [ ] |
-| W2-04 | **Query Interface Subworkflow** — build. **Security (SEC-01, SEC-02)**: Implement agent clearance lookup table (n8n env var mapping `agent_name` → `clearance_level`). Caller supplies `agent_name` only; subworkflow resolves clearance. Implement workflow-ID allowlist — reject calls from unregistered workflows. `client_id` MUST be required on all queries unless resolved clearance is `executive` or `world_agent`. Quarantine namespace (`caio-unmatched`) MUST NOT be queryable via this subworkflow. When `sensitivity` exceeds caller clearance, exclude record entirely (no metadata returned). Wrap returned content with `[BEGIN RETRIEVED CONTEXT]...[END]` delimiters. | Day 2 | 5+ test queries return relevant results + permission isolation verified | [ ] |
+| W2-01 | **WF-01: GHL Ingestion** — build workflow | Day 1 | Records in Pinecone for 3 test clients | [x] |
+| W2-02 | GHL: verify metadata (source, domain, sensitivity, match_confidence=high) | Day 1 | Spot-check 5 records | [x] |
+| W2-03 | GHL: set n8n concurrency to 1 | Day 1 | Verified in workflow settings | [x] |
+| W2-04 | **Query Interface Subworkflow** — build. **Security (SEC-01, SEC-02)**: Implement agent clearance lookup table (n8n env var mapping `agent_name` → `clearance_level`). Caller supplies `agent_name` only; subworkflow resolves clearance. Implement workflow-ID allowlist — reject calls from unregistered workflows. `client_id` MUST be required on all queries unless resolved clearance is `executive` or `world_agent`. Quarantine namespace (`caio-unmatched`) MUST NOT be queryable via this subworkflow. When `sensitivity` exceeds caller clearance, exclude record entirely (no metadata returned). Wrap returned content with `[BEGIN RETRIEVED CONTEXT]...[END]` delimiters. | Day 2 | 5+ test queries return relevant results + permission isolation verified | [x] |
 | W2-05 | Query Interface: verify permission isolation — public cannot see restricted, executive cannot see world_agent | Day 2 | All 5 levels tested | [ ] |
 | W2-06 | Query Interface: verify world_agent exclusion from executive | Day 2 | executive query excludes world_agent records | [ ] |
-| W2-07 | **WF-02: Fathom Ingestion** — build workflow | Day 3 | Transcript chunks in Pinecone | [ ] |
-| W2-08 | Fathom: implement speaker-turn chunking | Day 3 | Chunks respect speaker boundaries | [ ] |
-| W2-09 | Fathom: implement email-based client matching (match_confidence=medium) | Day 3 | Matched records have correct client_id | [ ] |
-| W2-10 | Fathom: unmatched records → quarantine namespace | Day 3 | Unmatched records in caio-unmatched | [ ] |
+| W2-07 | **WF-02: Fathom Ingestion** — build workflow | Day 3 | Transcript chunks in Pinecone | [x] |
+| W2-08 | Fathom: implement speaker-turn chunking | Day 3 | Chunks respect speaker boundaries | [x] |
+| W2-09 | Fathom: implement email-based client matching (match_confidence=medium) | Day 3 | Matched records have correct client_id | [x] |
+| W2-10 | Fathom: unmatched records → quarantine namespace | Day 3 | Unmatched records in caio-unmatched | [x] |
 | W2-11 | Fathom: validate via query interface | Day 3 | "What fears did [client] express?" returns content | [ ] |
-| W2-12 | **WF-03: ClickUp Ingestion** — build workflow | Days 4-5 | Task records in Pinecone | [ ] |
-| W2-13 | ClickUp: verify client_id custom field match (match_confidence=high) | Days 4-5 | All records matched | [ ] |
-| W2-14 | ClickUp: verify domain mapping by task list | Days 4-5 | Domains correctly assigned | [ ] |
+| W2-12 | **WF-03: ClickUp Ingestion** — build workflow | Days 4-5 | Task records in Pinecone | [x] |
+| W2-13 | ClickUp: verify client_id custom field match (match_confidence=high) | Days 4-5 | All records matched | [x] |
+| W2-14 | ClickUp: verify domain mapping by task list | Days 4-5 | Domains correctly assigned | [x] |
 | W2-15 | ClickUp: validate via query interface | Days 4-5 | Task queries return relevant results | [ ] |
 
 ---
