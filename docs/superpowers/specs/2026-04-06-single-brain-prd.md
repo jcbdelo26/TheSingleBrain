@@ -127,7 +127,7 @@ Sensitivity-based access control, enforced at query time via Pinecone metadata f
 ### System Diagram
 
 ```
-[7 Data Sources] --> [Ingestion Layer] --> [Vector Store] --> [Query Interface] --> [Agents]
+[8 Data Sources] --> [Ingestion Layer] --> [Vector Store] --> [Query Interface] --> [Agents]
                                                  ^
                                         [Health Monitor]
 ```
@@ -137,7 +137,7 @@ Sensitivity-based access control, enforced at query time via Pinecone metadata f
 | Component | What It Is | Implementation |
 |-----------|-----------|----------------|
 | Vector Store | Database holding all embedded content | Pinecone (start) --> Qdrant (later) |
-| Ingestion Layer | 7 n8n workflows, one per data source | n8n + embedding API (see Open Decision #1) |
+| Ingestion Layer | 8 n8n workflows, one per data source (ClickUp deferred, Notion added) | n8n + embedding API. Note: n8n Cloud blocks `$env` in expressions — all workflows use hardcoded values or `$vars` syntax. |
 | Query Interface | Reusable subworkflow all agents call | n8n + Pinecone query API |
 | Permission Model | Metadata filters controlling agent data access | Pinecone metadata + n8n logic |
 | Health Monitor | Daily ingestion status check + alerting | n8n + Slack MCP |
@@ -157,7 +157,8 @@ Sensitivity-based access control, enforced at query time via Pinecone metadata f
 |---|--------|---------|---------|-----------|
 | 1 | **GHL** (CRM & Pipeline) | Deal records, contact records, pipeline stages, deal notes, custom fields, communication history, invoice status, tags | Scheduled | Every 15 min |
 | 2 | **Fathom** (Meeting Intelligence) | Call transcripts (full text), call summaries, action items, speaker-labeled dialogue, meeting metadata, participant emails | Webhook | On transcript ready |
-| 3 | **ClickUp** (Task & Project Intelligence) | Task name, description, status, assignee, due date, comments, custom fields, completion history, time entries | Webhook | On task create/update/comment |
+| 3 | ~~**ClickUp**~~ *(DEFERRED — no historical data; Notion is primary PM platform)* | ~~Task name, description, status, assignee, due date, comments, custom fields~~ | ~~Webhook~~ | ~~On task create/update/comment~~ |
+| 3N | **Notion** (Project Management & Knowledge Base) | Project databases (engagement tracking, task status, deliverables), meeting/session notes, knowledge base pages, client-specific pages | Scheduled | Every 15 min |
 | 4 | **Slack** (Internal Communication) | Messages from monitored channels: `#new-client-handover`, `#caio-updates`, `#escalations`, plus `#client-*` and `#caio-*` pattern channels. Thread context preserved. | Scheduled | Every 15 min |
 | 5 | **Google Drive** (Document Intelligence) | SOW documents, FORM-001/002/003/004, CAIO session notes, CEO Strategic Alignment Summaries, AI Readiness Assessments, Gemini meeting notes | Webhook | On file create/modify |
 | 6 | **HUB** (Engagement Behavioral Signals) | Member login frequency, project updates, video completion status, AI Council activity signals | Scheduled | Daily (6 AM UTC) |
@@ -179,8 +180,8 @@ Every record ingested into Pinecone carries a metadata envelope. This is the ner
 **Required fields** (every record):
 - `client_id` -- GHL contact ID (primary key across the entire system)
 - `client_name` -- human-readable
-- `source` -- ghl | fathom | clickup | slack | gdrive | hub | gcal
-- `record_type` -- transcript | deal_note | task | message | document | activity | event | pattern | prediction
+- `source` -- ghl | fathom | clickup | slack | gdrive | hub | gcal | notion *(clickup deferred; notion added as primary PM source)*
+- `record_type` -- transcript | deal_note | task | message | document | activity | event | pattern | prediction | project | wiki *(project + wiki added for Notion ingestion)*
 - `phase` -- 0 | 1 | 2 | 3 | 4 | 5 | portfolio (engagement phase; 0 = pre-engagement / discovery)
 - `domain` -- relationship | strategic | scope | delivery | signal | build
 - `sensitivity` -- public | internal | restricted | executive | world_agent
@@ -294,7 +295,7 @@ Note: `executive` clearance does NOT include `world_agent` records. Only the `wo
 
 ### Health Monitor
 
-Daily watchdog (7:00 AM UTC) checks all 7 sources:
+Daily watchdog (7:00 AM UTC) checks all 8 sources (ClickUp deferred, Notion added):
 
 | Status | Condition |
 |--------|-----------|
@@ -303,6 +304,25 @@ Daily watchdog (7:00 AM UTC) checks all 7 sources:
 | critical | Last run > 2x threshold, or 3+ errors |
 
 Alerts to Slack `#ops-alerts` via Slack MCP. Critical failures DM Chris directly.
+
+### n8n Cloud Operational Constraints *[Learned during Week 1-2 build]*
+
+1. **`$env` blocked in expressions** — n8n Cloud sets `N8N_BLOCK_ENV_ACCESS_IN_NODE`. All `{{$env.VARIABLE}}` references fail at runtime. Use hardcoded values in workflow nodes or `{{$vars.VARIABLE}}` syntax (n8n Variables, configured in Settings → Variables). All ingestion workflows use hardcoded URLs for OpenAI and Pinecone endpoints.
+2. **Active version caches separately from draft** — API updates to a workflow's draft do NOT affect the running active version. To update an active workflow: deactivate → update → reactivate. This is a mandatory sequence.
+3. **Schedule triggers cannot be fired via API** — Only manual "Execute workflow" button or waiting for the schedule interval. Build temporary webhook triggers for testing schedule-based workflows.
+4. **GHL API v2 requires `Version` header** — Every HTTP request to `services.leadconnectorhq.com` must include header `Version: 2021-07-28`. Also: contacts endpoint only accepts `locationId` + `limit` as query params — `sortBy`/`sortOrder` cause 422 errors.
+
+### CLI Infrastructure Management Policy *[Security Review 2026-04-08]*
+
+**Security-critical operations (MUST):** Changes to the Query Interface subworkflow, credential assignment, webhook authorization, clearance table updates, and workflow allowlist modifications MUST be performed via CLI/API/MCP tooling with audit logging. The Query Interface workflow MUST be exported to `infra/workflows/exports/query-interface-subworkflow.json` in git after every change.
+
+**Operational infrastructure (SHOULD):** All other infrastructure changes SHOULD be performed via CLI/API/MCP first, with manual UI interaction only when programmatic access is unavailable (e.g., initial OAuth flows, schedule trigger testing).
+
+**Configuration files** (referenced by all workflows):
+- `config/agent_clearance_lookup.json` — agent name → clearance level mapping (SEC-01)
+- `config/n8n_env_vars.json` — all n8n environment variable specifications
+- `config/sensitivity_levels.md` — 5-level sensitivity reference with fail-secure defaults
+- `config/chunking_config.json` — per-source chunking rules for 8 data sources
 
 ### Forward-Compatibility: Agent Ecosystem Constraints
 
@@ -511,8 +531,9 @@ All 4 validation queries pass + all operational metrics meet their thresholds (i
 23. Learning Agent output tagging convention — document it *[A8]*
 24. Semantic chunking boundary rules per source (Fathom: speaker turns, Drive: headings) *[Chatroom]*
 
-**Future platform integration (not blocking for build):**
-25. **Notion** will serve as the project management platform for the Single Brain and broader ChiefAIOfficer.com ecosystem. Notion integration with the Single Brain is a future ingestion stream (post-v1) — design the metadata schema to accommodate a `notion` source value when ready. Notion replaces or complements ClickUp for project tracking in future phases.
+**Platform integration decisions:**
+25. **Notion** is the primary project management platform. Notion integration (WF-10) is pulled forward to Week 2 as an active ingestion source (`source=notion`, `record_type=project|document|wiki`). ClickUp (WF-03) is **deferred** — no historical data exists, credential not configured. ClickUp may be re-enabled in future phases if adopted.
+26. **Credential verification gate** — Before any ingestion workflow is activated or backfill is run, all credentials must be verified against production accounts (not test/sandbox). Verification confirms: correct GHL location, correct Slack workspace, correct Google account email, correct Fathom account. See `config/` files for reference.
 
 ### Risks
 
@@ -528,6 +549,11 @@ All 4 validation queries pass + all operational metrics meet their thresholds (i
 | Silent wrong-match in client ID mapping *[Chatroom]* | Wrong client context delivered to agents — trust erosion, incorrect CAIO briefings | Medium-High | `match_confidence` field on every record. Low-confidence matches (name parsing, ambiguous email) route to `caio-unmatched` quarantine namespace. Daily human review via `#ops-alerts`. Secondary validation: matched client must have active deal/engagement in GHL. |
 | Data quality gaps in source systems *[A9]* | Weak agent outputs erode team trust in critical early months | Medium | Pre-ingestion data quality audit in Week 1. Monthly quality scores in Monday digest from Month 2. |
 | Prompt drift without versioning *[A6]* | Month 6 agent quality identical to Month 1 -- no compounding | Medium | Prompt version control in Drive from first agent. Delta scoring from Month 3. Quarterly prompt review sessions. |
+| n8n-mcp unrestricted credential access *[S2]* | Single API key gives full CRUD on all workflows + all stored credentials | High | Create least-privilege API keys per workflow group if n8n Cloud supports it. Restrict n8n API key storage to single secured machine. |
+| Code node arbitrary JavaScript execution *[S3]* | Code nodes can read `process.env` and exfiltrate data via HTTP | Medium | Audit all Code nodes in production workflows. Maintain Code Node Whitelist — only approved Code nodes allowed. |
+| n8n single point of failure for all credentials *[S4]* | Compromise of n8n API key exposes GHL, Slack, Google, OpenAI, Pinecone | High | Scope each platform credential to minimum permissions (`drive.readonly`, `gmail.readonly`, `calendar.events.readonly`). Quarterly credential rotation. |
+| MCP npm supply chain *[S7]* | `npx -y n8n-mcp` installs unpinned version — typosquatting risk | Medium | Pin to specific version: `n8n-mcp@2.47.1`. Enable Dependabot. npm audit in pre-commit hooks. |
+| Query Interface security logic readable via API *[S9]* | Clearance table, allowlist, filter logic exposed via `GET /workflows/{id}` | Medium | Export workflow to git after every change. Consider encrypting clearance table in n8n variable. |
 
 ### Constraints
 
