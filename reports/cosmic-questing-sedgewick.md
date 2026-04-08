@@ -1,6 +1,536 @@
-# Plan: Single Brain System — Day 0 Completion & Build Readiness
+# Plan: Single Brain System — Week 1-2 Implementation via Subagent-Driven Development
 
-> **Context**: All three planning documents are finalized (PRD 9 sections, Implementation Plan Weeks 1-5 + Phase 2, Task Board full task sequence). The system is at Day 0 (pre-build). Two gates block Day 1: uncommitted changes in git, and CEO approval of the PRD (D-02). One critical Build Spec error must be corrected before any developer references it.
+> **Context**: Day 0 is complete. CEO approved PRD (D-02). Security review applied (23 findings, all critical/high fixes merged into PRD + Task Board). All planning documents committed. This plan executes the build using SDD — fresh subagent per task, two-stage review (spec compliance + code quality).
+>
+> **Previous plan (Day 0 Completion)**: All steps completed. Verification results, security review, and Data Environment Guide delivered. See git history for details.
+
+---
+
+## Step 0 — Wire n8n MCP Server
+
+**File**: `.mcp.json`
+
+Add to `mcpServers`:
+
+```json
+"n8n": {
+  "command": "npx",
+  "args": ["-y", "n8n-mcp"],
+  "env": {
+    "N8N_API_URL": "https://chiefaiofficer.app.n8n.cloud",
+    "N8N_API_KEY": "USER_PROVIDED_KEY",
+    "MCP_MODE": "stdio",
+    "LOG_LEVEL": "error"
+  }
+}
+```
+
+**Security**: The API key goes in `.mcp.json` which is gitignored by default in most setups. Verify `.mcp.json` is in `.gitignore` — if not, move the key to a `.env` file and reference it.
+
+**Verification**: After adding, run `/mcp` to confirm the n8n server shows as connected. Then test with a simple list-workflows call.
+
+---
+
+## Step 1 — Week 1 Configuration Documentation (No n8n Required)
+
+These tasks produce JSON/markdown config files consumed by the n8n workflows. They can be dispatched as subagents in parallel.
+
+### Task 1.1: Agent Clearance Lookup Table (SEC-01 Critical Fix)
+
+**File**: `config/agent_clearance_lookup.json`
+
+**Spec** (from PRD §4 Security Requirements):
+- JSON map: `agent_name` → `clearance_level`
+- Every agent from PRD §3 must have an entry
+- Default for unrecognized agent: `public` (fail-secure)
+- Used by the query interface subworkflow to resolve clearance — caller supplies `agent_name` only
+
+**Agents to include**:
+| Agent | Clearance |
+|-------|-----------|
+| intake_agent | internal |
+| handoff_agent | internal |
+| assignment_agent | internal |
+| preparation_agent | internal |
+| monitor_agent | internal |
+| cs_director_agent | restricted |
+| ais_director_agent | restricted |
+| world_agent | world_agent |
+| learning_agent | internal |
+| health_monitor | internal |
+
+Also include: `query_interface_default` → `public`
+
+### Task 1.2: n8n Environment Variable Specification
+
+**File**: `config/n8n_env_vars.json`
+
+**Spec**: Document ALL n8n environment variables the system needs, with:
+- Variable name
+- Value type (string, JSON array, URL)
+- Example value
+- Which workflow(s) consume it
+- Whether it's a secret (stored in credential store) or config (env var)
+
+**Variables to include** (from PRD §4, §6, Implementation Plan):
+- `EMBEDDING_ENDPOINT` — `https://api.openai.com/v1/embeddings`
+- `INFERENCE_ENDPOINT` — `https://api.anthropic.com/v1/messages`
+- `PATTERN_TAXONOMY` — JSON array of 15 pattern categories
+- `CLICKUP_DOMAIN_MAPPING` — JSON: `{"Delivery": "delivery", "Escalation": "signal", "Strategy": "scope"}`
+- `SLACK_CHANNEL_OPS_ALERTS` — channel name
+- `SLACK_CHANNEL_NEW_CLIENT_HANDOVER` — channel name
+- `SLACK_CHANNEL_CAIO_UPDATES` — channel name
+- `SLACK_CHANNEL_ESCALATIONS` — channel name
+- `SLACK_CHANNEL_PORTFOLIO_DIGEST` — channel name
+- `AGENT_CLEARANCE_TABLE` — JSON from Task 1.1
+- `WORKFLOW_ALLOWLIST` — JSON array of registered workflow IDs
+- `CHUNKING_CONFIG` — JSON from Task 1.4
+
+### Task 1.3: Sensitivity Levels Documentation
+
+**File**: `config/sensitivity_levels.md`
+
+**Spec** (from PRD §3):
+- Document all 5 levels with: level name, who can read, what it covers, examples
+- Include the clearance mapping array per level (what sensitivity values are visible)
+- Include the fail-secure default for unrecognized document types → `restricted`
+
+### Task 1.4: Chunking Boundary Rules
+
+**File**: `config/chunking_config.json`
+
+**Spec** (from PRD §4, Implementation Plan Week 1 decision #24):
+- Per-source chunking rules:
+  - Fathom: split on speaker turns first, subdivide if >500 tokens with 50-token overlap
+  - Drive: split on headings/paragraphs first, subdivide if >500 tokens with 50-token overlap
+  - Slack: group by `thread_ts`, combine into single text block
+  - GHL: no chunking (single record per contact/deal)
+  - ClickUp: no chunking (single record per task, upsert)
+  - Calendar: no chunking (single record per event)
+  - HUB: no chunking (single record per client per day)
+- Include `chunk_index` and `total_chunks` metadata fields for chunked sources
+- Token counting method: approximate via character count (1 token ≈ 4 chars)
+
+---
+
+## Step 2 — Week 2 n8n Workflow Builds (Requires n8n MCP)
+
+These are dispatched sequentially via SDD (one subagent per workflow, spec review, quality review).
+
+### Task 2.1: WF-01 — GHL Ingestion Workflow
+
+**Spec** (from Implementation Plan Week 2 Day 1):
+- **Trigger**: n8n Schedule (every 15 min)
+- **Flow**: GHL API → extract fields → build text block → embed via `{{$env.EMBEDDING_ENDPOINT}}` → upsert to Pinecone namespace `caio-engagements`
+- **Record ID**: `ghl_[contact_id]_[timestamp]`
+- **Metadata**: `source=ghl`, `record_type=deal_note`, `domain=relationship`, `sensitivity=internal`, `match_confidence=high`, `match_method=custom_field`
+- **n8n concurrency**: max 1 execution
+- **Verification**: Records visible in Pinecone dashboard for 3 test clients
+- **GHL API v2 requirements** (learned from test executions):
+  - Header: `Version: 2021-07-28` (mandatory)
+  - Query params: `locationId=FgaFLGYrbGZSBVprTkhR`, `limit=100` (only valid params — no `sortOrder` or `sortBy`)
+  - Endpoint: `GET https://services.leadconnectorhq.com/contacts/`
+  - Auth: HighLevel OAuth2 credential (predefined)
+
+**Debug log:**
+- Exec 10210: 401 — missing Version header → FIXED
+- Exec 10211: 422 — `sortOrder` not a valid GHL v2 parameter → FIX: remove sortBy + sortOrder, keep only locationId + limit
+
+### Task 2.2: Query Interface Subworkflow (SECURITY-CRITICAL)
+
+**Version Control Requirement**: After every change to the Query Interface, export the workflow JSON to `infra/workflows/exports/query-interface-subworkflow.json` and commit to git. This is the only security-critical workflow with a git export requirement — all modifications must be auditable.
+
+**Spec** (from PRD §4 + Security Review SEC-01, SEC-02):
+- **Inputs**: `query_text`, `client_id`, `agent_name`, `domain_filter`, `top_k`, `query_type`
+- **Security** (7 requirements from PRD):
+  1. Resolve clearance from `AGENT_CLEARANCE_TABLE` env var using `agent_name`
+  2. Validate caller workflow ID against `WORKFLOW_ALLOWLIST`
+  3. Require `client_id` unless resolved clearance is `executive` or `world_agent`
+  4. Exclude entire records (not just text) when sensitivity exceeds clearance
+  5. Never query `caio-unmatched` namespace
+  6. Wrap returned text with `[BEGIN RETRIEVED CONTEXT]...[END RETRIEVED CONTEXT]`
+  7. Log every query: agent_name, clearance, client_id, query_text, timestamp
+- **Flow**: Resolve clearance → validate allowlist → embed query → build filter → query Pinecone → filter results → wrap content → log → return
+- **Clearance mapping**:
+  - `public` → `[public]`
+  - `internal` → `[public, internal]`
+  - `restricted` → `[public, internal, restricted]`
+  - `executive` → `[public, internal, restricted, executive]`
+  - `world_agent` → `[public, internal, restricted, executive, world_agent]`
+
+### Task 2.3: WF-02 — Fathom Ingestion Workflow
+
+**Spec** (from Implementation Plan Week 2 Day 3):
+- **Trigger**: Webhook (Fathom POST on transcript ready)
+- **Webhook auth**: Validate signature or callback verification (SEC-03)
+- **Chunking**: Split on speaker turns, subdivide if >500 tokens with 50-token overlap
+- **Client matching**: Email lookup in GHL → `match_confidence=medium`, `match_method=email_lookup`
+- **Secondary validation**: Matched client must have active deal in GHL
+- **Unmatched**: Route to `caio-unmatched` + alert `#ops-alerts`
+- **Cross-workflow trigger**: If deal_stage = "Close Pending", trigger Intake Agent
+- **Record ID**: `fathom_[transcript_id]_chunk_[index]`
+- **Metadata**: `source=fathom`, `record_type=transcript`, `domain=strategic`, `sensitivity=internal`
+
+### Task 2.4: WF-03 — ClickUp Ingestion Workflow
+
+**Spec** (from Implementation Plan Week 2 Days 4-5):
+- **Trigger**: Webhook (ClickUp POST on task create/update/comment)
+- **Webhook auth**: Validate `X-Signature` HMAC header (SEC-03)
+- **Client matching**: Read `client_id` custom field → `match_confidence=high`, `match_method=custom_field`
+- **Record ID**: `clickup_[task_id]` (upsert — same ID overwrites, increment version)
+- **Metadata**: `source=clickup`, `record_type=task`, `domain` mapped by task list name, `match_confidence=high`, `match_method=custom_field`
+
+---
+
+## SDD Execution Sequence
+
+| Order | Task | Model | Dependencies |
+|-------|------|-------|-------------|
+| 1a | Task 1.1: Clearance lookup table | haiku | None |
+| 1b | Task 1.2: Env var specification | haiku | None |
+| 1c | Task 1.3: Sensitivity levels doc | haiku | None |
+| 1d | Task 1.4: Chunking config | haiku | None |
+| 2 | Step 0: Wire n8n MCP | manual | API key from user |
+| 3 | Task 2.1: WF-01 GHL Ingestion | sonnet | n8n MCP live + config files |
+| 4 | Task 2.2: Query Interface | opus | WF-01 data in Pinecone |
+| 5 | Task 2.3: WF-02 Fathom Ingestion | sonnet | Query Interface live |
+| 6 | Task 2.4: WF-03 ClickUp Ingestion | sonnet | Query Interface live |
+
+**Tasks 1a-1d** dispatch in parallel (all independent).
+**Tasks 2.1-2.4** dispatch sequentially (each validated before next).
+**Query Interface (Task 2.2)** uses opus — it's the security-critical backbone.
+
+## Verification
+
+| Step | How to verify |
+|------|---------------|
+| Step 0 | `/mcp` shows n8n server connected; list-workflows returns response |
+| Task 1.1-1.4 | Config files exist in `config/` with correct structure |
+| Task 2.1 | GHL records visible in Pinecone for 3 test clients |
+| Task 2.2 | 5+ test queries return correct results; permission isolation passes |
+| Task 2.3 | Fathom transcript chunks in Pinecone; "What fears did [client] express?" returns content |
+| Task 2.4 | ClickUp task records in Pinecone; domain mapping verified |
+
+---
+
+## CLI-First Infrastructure Management — Tech Stack Connection Strategy
+
+> **Context**: During the WF-01 build session, we managed the entire infrastructure lifecycle from Claude Code CLI via MCP — created Pinecone indexes, built n8n workflows, assigned credentials, debugged API errors, and validated end-to-end — without opening a single platform UI (except one "Execute" click). This section formalizes that pattern as the operational model for connecting all ChiefAIOfficer.com platforms.
+
+### The Pattern That Worked
+
+```
+Claude Code CLI → MCP Server → Platform API → Create/Read/Update/Validate
+```
+
+**What we proved with WF-01:**
+- Created 4 n8n workflows (38 nodes) programmatically via `n8n-mcp`
+- Assigned credentials to specific nodes via API (`updateNode` with `credentials.*` path)
+- Fixed GHL API v2 issues (Version header, locationId, invalid params) without touching n8n UI
+- Validated execution results by pulling execution data via API
+- Managed n8n environment variables via REST API (create, delete, recreate)
+
+### Tech Stack Connection Map
+
+| Platform | MCP Server | API Endpoint | What It Enables from CLI |
+|----------|-----------|-------------|------------------------|
+| **n8n** (workflows) | `n8n-mcp` ✅ CONNECTED | `chiefaiofficer.app.n8n.cloud/api/v1` | Create/update/test workflows, manage credentials, read executions, set variables |
+| **Pinecone** (vector DB) | None — use HTTP via n8n | `single-brain-*.pinecone.io` | Upsert/query vectors, manage namespaces (via n8n workflows or direct HTTP) |
+| **GHL** (CRM) | None — use HTTP via n8n | `services.leadconnectorhq.com` | Read contacts/deals, manage custom fields, monitor pipeline (via n8n or direct HTTP) |
+| **Slack** | `claude.ai Slack` (OAuth proxy) | `slack.com/api` | Read/send messages, manage channels, post alerts. Needs OAuth auth flow. |
+| **ClickUp** | None — use HTTP via n8n | `api.clickup.com/api/v2` | Read/create tasks, manage custom fields, query workspaces |
+| **Google Drive** | None — use Google API via n8n | `googleapis.com/drive/v3` | List/read files, monitor folders, extract document content |
+| **Google Calendar** | None — use Google API via n8n | `googleapis.com/calendar/v3` | Read events, check attendance, query schedules |
+| **Fathom** | None — use HTTP via n8n | `api.fathom.video/v2` | Fetch transcripts, register webhooks |
+| **Gmail** | `claude.ai Gmail` (OAuth proxy) | `gmail.googleapis.com/v1` | Read email threads (Week 6 WF-09). Needs OAuth auth flow. |
+| **OpenAI** (embeddings) | None — direct HTTP | `api.openai.com/v1/embeddings` | Generate embeddings for all ingestion workflows |
+| **Anthropic** (inference) | Built-in Claude API | `api.anthropic.com/v1/messages` | Agent reasoning calls in Phase 2 |
+
+### Connection Priority for Week 1-2
+
+| Priority | Platform | Connection Method | Status |
+|----------|----------|------------------|--------|
+| 1 | n8n | `n8n-mcp` (direct API key) | ✅ CONNECTED — full CRUD on workflows, credentials, variables, executions |
+| 2 | Pinecone | Via n8n HTTP Request nodes | ✅ CONNECTED — upsert validated, record confirmed in dashboard |
+| 3 | GHL | Via n8n HighLevel OAuth2 credential | ✅ CONNECTED — contacts API v2 working (Version header + locationId) |
+| 4 | OpenAI | Via n8n OpenAI credential | ✅ CONNECTED — text-embedding-3-small generating 1536-dim vectors |
+| 5 | Slack | Via n8n Slack credential | ⚠️ PARTIAL — credential exists but `#ops-alerts` channel not created yet |
+| 6 | ClickUp | Via n8n HTTP Header Auth | 🔲 DEFERRED — credential not yet created |
+| 7 | Fathom | Via n8n HTTP Header Auth | ✅ Credential exists (`Fathom @doc`) — webhook not yet registered |
+| 8 | Google Drive | Via n8n Google Drive OAuth2 | ✅ Credential exists (`Google Drive account 6`) — workflow not yet built |
+| 9 | Google Calendar | Via n8n Google Calendar OAuth2 | ✅ Credential exists (`Google Calendar account 5`) — workflow not yet built |
+| 10 | Gmail | Via n8n Gmail OAuth2 | ✅ Credential exists (`doc@chiefaiofficer`) — Week 6 build |
+
+### MCP Servers to Evaluate for Direct CLI Access
+
+Beyond n8n-as-proxy, some platforms would benefit from dedicated MCP servers for faster iteration:
+
+| Platform | MCP Server Candidate | Value Proposition | Priority |
+|----------|---------------------|-------------------|----------|
+| **Pinecone** | `pinecone-mcp` (if exists) | Direct vector operations from CLI — query, upsert, delete without n8n roundtrip | **High** — TESTING GAP: all Pinecone ops currently route through n8n. No isolated query testing without running full workflow. Evaluate `pinecone-mcp` availability in Week 1. |
+| **Slack** | `slack-mcp` or `claude.ai Slack` | Direct channel management, message reading, bot configuration from CLI | Medium — useful for creating `#ops-alerts` and testing notifications |
+| **ClickUp** | `clickup-mcp` (if exists) | Direct task/list management, custom field creation from CLI | Medium — useful for audit log setup and agent validation templates |
+| **GHL** | Custom MCP wrapping GHL API | Direct contact/deal operations without n8n proxy | Low — n8n proxy is sufficient |
+| **Google Workspace** | Google MCP servers | Direct Drive/Calendar/Gmail operations | Low — n8n OAuth credentials already handle this |
+
+### Lessons Learned from WF-01 Build
+
+| Lesson | Impact | Recommendation |
+|--------|--------|---------------|
+| n8n Cloud blocks `$env` in expressions | All `$env.VARIABLE` references fail at runtime | Use hardcoded values or `$vars.VARIABLE` syntax. Document in CLAUDE.md. |
+| n8n active version caches separately from draft | API updates to draft don't affect running workflows | Always deactivate → update → reactivate when modifying active workflows |
+| GHL API v2 requires `Version` header | Every GHL HTTP request needs `Version: 2021-07-28` header | Add to all GHL-facing nodes. Document in Implementation Plan. |
+| GHL contacts endpoint rejects unknown params | `sortBy`/`sortOrder` cause 422 errors | Only use documented params: `locationId`, `limit`, `query`. Test each endpoint. |
+| GHL API gotchas catalog missing | Team learned quirks by trial-and-error; future devs will repeat | Centralized reference needed: (1) v2 requires `Version: 2021-07-28` on all requests, (2) contacts only accepts `locationId`, `limit`, `query`, (3) rate limit 120 req/min, (4) pagination via `limit`+`offset` not cursor |
+| n8n IF node routing: output[0]=true, output[1]=false | Easy to wire error alerts to the wrong branch | Always verify IF routing after creation. Label branches explicitly. |
+| Manual "Execute workflow" button is only way to test schedule-triggered workflows | API cannot trigger schedule-based workflows | Build a temporary webhook trigger for testing, or accept UI click for schedule triggers |
+| Partial ingestion: source returns 500 or truncated payload | Workflow silently processes partial data | Implement per-source retry (3× exponential backoff). If all fail, pause + alert #ops-alerts. Never silently ingest partial data. |
+| Credential rotation ceremony undocumented | API keys expire with no advance notice | Rotation process: (1) create new credential, (2) assign to test workflow, (3) verify 24h, (4) bulk-reassign to production, (5) delete old. Quarterly schedule. |
+| Webhook auth testing not integrated into build | Webhooks accept unauthenticated POST by default | Add auth header validation to each webhook node. Test auth failure case before production deploy. |
+| Cross-workflow trigger testing missing | Workflow A calls B; if B fails silently, A continues unaware | Test in staging: (1) trigger A, (2) confirm B invoked + completes, (3) verify A receives B's response. Document expected response schema. |
+
+### Workflow Build & Verification Checklist
+
+**Before marking any workflow as production-ready:**
+
+1. **IF node output routing** — n8n IF nodes: output[0]=true, output[1]=false. After wiring any IF node:
+   - Verify success path connects to output[0]
+   - Verify error path connects to output[1]
+   - Label both branches explicitly in the node
+   - Test with both true and false inputs
+
+2. **Credential assignment** — Verify all HTTP Request nodes have credentials assigned and can reach their endpoints
+
+3. **GHL-specific** — All GHL nodes include `Version: 2021-07-28` header and use only documented parameters
+
+4. **Schedule trigger testing** — Use temporary webhook trigger for testing, then swap to schedule before activation
+
+5. **Query Interface changes** — Export workflow JSON to `infra/workflows/exports/query-interface-subworkflow.json` and commit to git after every change
+
+### Security Review Findings (CLI Infrastructure — 2026-04-08)
+
+**5 new findings from parallel security review of CLI-first strategy:**
+
+| # | Severity | Finding | Mitigation | Task |
+|---|----------|---------|-----------|------|
+| S2 | **critical** | n8n-mcp has unrestricted credential access — single API key gives full CRUD on all workflows + all stored credentials (GHL, Slack, OpenAI, Pinecone, Google, Fathom) | Create least-privilege API keys per workflow group if n8n Cloud supports it. If not, restrict n8n API key storage to single secured machine. | W1-00 |
+| S3 | **critical** | Code nodes in workflows can execute arbitrary JavaScript including `process.env` reads and HTTP exfiltration | Audit all Code nodes in production workflows. Document Code Node Whitelist — only approved Code nodes allowed. Consider moving complex logic to isolated backend functions. | W1-00 |
+| S4 | **critical** | n8n is single point of failure for all platform credentials — compromise of n8n API key exposes GHL contacts, Slack channels, Google Drive, Gmail, OpenAI billing | Scope each platform credential to minimum required permissions (e.g., `drive.readonly` not `drive.file`, `gmail.readonly` not `gmail.send`). Create read-only vs write-only credentials per workflow. | W1-10a |
+| S7 | **high** | `npx -y n8n-mcp` installs latest version without pinning — supply chain attack vector via typosquatting or compromised npm account | Pin to specific version in `.mcp.json`: `["npx", "-y", "n8n-mcp@2.47.1"]`. Add npm audit to pre-commit hooks. Enable Dependabot. | W1-00 |
+| S9 | **high** | Query Interface workflow definition (including clearance table, allowlist logic, filter expressions) is readable via `GET /workflows/{id}` — security logic exposed | Restrict API access to Query Interface. Export workflow to git but strip security-sensitive values. Consider encrypting clearance table in n8n variable. | W2-04 |
+
+**Immediate action (Day 1):**
+1. Rotate n8n API key (current key has been visible in session context)
+2. Pin n8n-mcp to version 2.47.1 in .mcp.json
+3. Scope OAuth credentials to minimum required permissions
+
+**Also confirmed from previous security review (already in Task Board):**
+- SEC-01: Clearance lookup table ✅ implemented in config + Query Interface
+- SEC-02: Workflow allowlist ✅ implemented in Query Interface
+- SEC-03: Webhook authentication ✅ in Task Board W1-08a
+- S1 (API key exposure): ✅ .mcp.json gitignored, key rotation needed
+- S5 (credential rotation): ✅ added to Lessons Learned
+- S8 (webhook URLs): ✅ SEC-03 covers auth, add UUID randomization to W1-08a
+
+---
+
+### PRD Addition Candidate
+
+**Proposed PRD §4 addition — CLI Infrastructure Management Policy:**
+
+**MUST (security-critical operations):**
+
+> Changes to the Query Interface subworkflow, credential assignment to security-sensitive nodes, webhook authorization setup, clearance table updates, and workflow allowlist modifications MUST be performed via CLI/API/MCP tooling with full audit logging. Manual UI interaction is prohibited for these operations. The Query Interface workflow definition MUST be exported to git after every change.
+
+**SHOULD (operational infrastructure):**
+
+> All other Single Brain infrastructure changes (variable configuration, schedule adjustments, non-security workflow updates) SHOULD be performed via CLI/API/MCP tooling first, with manual UI interaction only when programmatic access is unavailable.
+
+**Acceptable UI-only tasks:**
+- Initial OAuth authorization flows (Google, Slack — one-time setup)
+- Schedule trigger testing (manual "Execute" click — n8n API limitation)
+- Pinecone index creation via dashboard (if no Pinecone MCP available)
+
+**Prohibited as UI-only:**
+- Credential assignment to production workflows (must use API)
+- Query Interface modification (must use API + git export)
+- Environment variable updates for security tables (must use API)
+
+> The n8n-mcp server is the primary interface for all workflow operations. Pinecone, GHL, Slack, and other platforms are accessed via n8n HTTP Request nodes or dedicated MCP servers when available.
+
+---
+
+## Workflow Activation Setup Guide (Non-Technical, Step-by-Step)
+
+> **Audience**: CEO / Product Owner — no coding required. Follow each step in order.
+> All 4 workflows are built and waiting in n8n. This guide walks you through the 6 setup inputs needed to activate them.
+
+---
+
+### STEP 1 of 6: Create Your Pinecone Account + Index (10 min)
+
+**What this does**: Pinecone is the vector database — the "brain" that stores all your client data as searchable embeddings.
+
+**1.1 — Create a Pinecone account**
+1. Open your browser → go to **https://app.pinecone.io**
+2. Click **"Sign Up Free"** (top-right)
+3. Sign up with your Google account or email
+4. You'll land on the Pinecone dashboard
+
+**1.2 — Create the Single Brain index**
+1. On the dashboard, click **"Create Index"** (blue button)
+2. Fill in these exact settings:
+   - **Index Name**: `single-brain`
+   - **Dimensions**: `1536`
+   - **Metric**: `cosine`
+   - **Cloud**: Choose **AWS** → **us-east-1** (or closest region to you)
+   - **Plan**: **Starter (Free)** is fine for testing
+3. Click **"Create Index"**
+4. Wait ~30 seconds for the index to initialize
+
+**1.3 — Get your Pinecone API key + Host URL**
+1. In the left sidebar, click **"API Keys"**
+2. You'll see a default key — click the **copy icon** next to it
+3. **Save this key somewhere safe** — you'll paste it into n8n in Step 2
+4. Go back to **"Indexes"** in the left sidebar
+5. Click on **"single-brain"**
+6. Look for the **"Host"** field — it looks like: `single-brain-xxxxxxx.svc.aped-xxxx-xxxx.pinecone.io`
+7. **Copy this Host URL** — you'll need it in Step 3
+
+**1.4 — Create the two namespaces**
+> Namespaces are created automatically when you first write data to them. No manual step needed — the workflows will create `caio-engagements` and `caio-unmatched` on first run.
+
+**You now have**: A Pinecone API key and a Host URL. Keep both copied.
+
+---
+
+### STEP 2 of 6: Add Pinecone Credential to n8n (3 min)
+
+**What this does**: Tells n8n how to authenticate with Pinecone so the workflows can read/write data.
+
+1. Open **https://chiefaiofficer.app.n8n.cloud** in your browser
+2. Click the **hamburger menu** (☰) in the top-left
+3. Click **"Credentials"** in the sidebar
+4. Click **"+ Add Credential"** (top-right)
+5. In the search box, type **"Header Auth"** and select **"Header Auth"**
+6. Fill in:
+   - **Credential Name**: `Pinecone - Single Brain`
+   - **Name** (header name): `Api-Key`
+   - **Value** (header value): Paste your **Pinecone API key** from Step 1.3
+7. Click **"Save"**
+
+**You now have**: A Pinecone credential in n8n named "Pinecone - Single Brain".
+
+---
+
+### STEP 3 of 6: Set n8n Environment Variables (5 min)
+
+**What this does**: Configures the shared settings that all workflows read — API endpoints, channel names, security tables.
+
+1. In n8n, click the **hamburger menu** (☰) → **"Settings"**
+2. In the left sidebar, click **"Variables"** (under "General")
+3. Click **"+ Add Variable"** and create each of the following:
+
+| # | Variable Name | Value to Enter | What It Does |
+|---|--------------|----------------|-------------|
+| 1 | `PINECONE_HOST` | `https://` + your Host URL from Step 1.3 (e.g., `https://single-brain-xxxxxxx.svc.aped-xxxx-xxxx.pinecone.io`) | Tells workflows where your Pinecone database lives |
+| 2 | `PINECONE_NAMESPACE_PRIMARY` | `caio-engagements` | The main namespace where all matched client records go |
+| 3 | `EMBEDDING_ENDPOINT` | `https://api.openai.com/v1/embeddings` | The OpenAI API endpoint for generating text embeddings |
+| 4 | `SLACK_CHANNEL_OPS_ALERTS` | `ops-alerts` | Slack channel where error notifications are sent |
+| 5 | `AGENT_CLEARANCE_TABLE` | (see below) | Security table mapping agent names to access levels |
+| 6 | `WORKFLOW_ALLOWLIST` | `[]` | List of authorized workflow IDs (empty = allow all during setup) |
+
+**For variable #5 (AGENT_CLEARANCE_TABLE)**, paste this exact JSON:
+```
+{"default_clearance":"public","agents":{"intake_agent":"internal","handoff_agent":"internal","assignment_agent":"internal","preparation_agent":"internal","monitor_agent":"internal","learning_agent":"internal","health_monitor":"internal","cs_director_agent":"restricted","ais_director_agent":"restricted","world_agent":"world_agent"},"clearance_hierarchy":{"public":["public"],"internal":["public","internal"],"restricted":["public","internal","restricted"],"executive":["public","internal","restricted","executive"],"world_agent":["public","internal","restricted","executive","world_agent"]}}
+```
+
+4. Click **"Save"** after adding each variable
+
+**You now have**: 6 environment variables configured. All workflows can now reference these.
+
+---
+
+### STEP 4 of 6: ClickUp API Credential — DEFERRED
+
+> ClickUp integration deferred. Will set up when WF-03 is ready for testing.
+
+---
+
+### STEP 5 of 6: Assign Pinecone Credential to Workflow Nodes (5 min)
+
+**What this does**: Connects the Pinecone credential you created in Step 2 to each workflow node that writes/reads Pinecone. Without this, the nodes won't know which API key to use.
+
+**5.1 — Assign Pinecone credential to WF-01**
+1. In n8n, go to **"Workflows"** (☰ → Workflows)
+2. Find and click **"Single Brain — WF-01: GHL Ingestion"**
+3. Double-click the node labeled **"Upsert to Pinecone"**
+4. In the node settings panel, find **"Credential to connect with"**
+5. Select **"Pinecone - Single Brain"** from the dropdown
+6. Click **"Back"** to close the node
+7. **Save the workflow** (Ctrl+S)
+
+**5.2 — Assign Pinecone credential to Query Interface**
+1. Open **"Single Brain — Query Interface (Subworkflow)"**
+2. Double-click **"Query Pinecone"** node
+3. Set credential to **"Pinecone - Single Brain"**
+4. **Save**
+
+**5.3 — Assign Pinecone credential to WF-02**
+1. Open **"Single Brain — WF-02: Fathom Ingestion"**
+2. Double-click **"Upsert to Pinecone"** node → set to **"Pinecone - Single Brain"**
+3. Double-click **"Upsert to Quarantine"** node → set to **"Pinecone - Single Brain"**
+4. **Save**
+
+**5.4 — WF-03 ClickUp** → Deferred (see Step 4)
+
+**You now have**: WF-01, WF-02, and the Query Interface connected to Pinecone.
+
+---
+
+### STEP 6 of 6: Identify 3 Test Clients + First Test Run (5 min)
+
+**What this does**: Selects real clients to test the ingestion pipeline end-to-end.
+
+**6.1 — Choose 3 test clients**
+
+Pick 3 active clients from GHL that meet these criteria:
+- Has a GHL contact record with a complete deal
+- Has at least 1 Fathom transcript
+- Has ClickUp tasks with the `client_id` custom field populated
+- Has a Google Drive folder at `/Clients/[GHL_ID]_[ClientName]/`
+
+Write down their **GHL Contact IDs** — you'll need them to verify test results.
+
+**6.2 — Test WF-01 (GHL Ingestion) manually**
+1. Open **"Single Brain — WF-01: GHL Ingestion"** in n8n
+2. Click **"Test Workflow"** (the play button ▶ in the top-right)
+3. The workflow will run once manually
+4. Check each node — they should show green checkmarks
+5. If any node shows red, click it to see the error message
+
+**6.3 — Verify data landed in Pinecone**
+1. Go to **https://app.pinecone.io**
+2. Click your **"single-brain"** index
+3. You should see a record count > 0 in the `caio-engagements` namespace
+4. Click **"Query"** in the sidebar to run a test query
+
+**If everything works**: Congratulations — the Single Brain is ingesting data. You can now activate WF-01 (toggle it to "Active") and it will run every 15 minutes automatically.
+
+**If something fails**: Check the error message in the failed node. Most common issues:
+- "Unauthorized" → credential not assigned or wrong API key
+- "Not found" → PINECONE_HOST env var not set or wrong URL
+- "No contacts" → GHL API may need a `locationId` parameter added
+
+---
+
+### What Happens After Setup
+
+Once all 6 steps are complete:
+1. **Activate WF-01** → GHL data flows into Pinecone every 15 min
+2. **Register webhooks** for Fathom and ClickUp pointing to your n8n webhook URLs
+3. **Activate WF-02 and WF-03** → Fathom transcripts and ClickUp tasks flow in on events
+4. **Proceed to Week 3** → Build remaining ingestion workflows (Slack, Drive, Calendar, HUB)
 
 ---
 
