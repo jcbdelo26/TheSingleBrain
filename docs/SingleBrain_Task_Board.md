@@ -45,14 +45,15 @@
 | W1-04 | Store Claude API credential in n8n + set `INFERENCE_ENDPOINT` env var | Dev | [ ] |
 | W1-05 | Configure GHL API credential in n8n + test | Dev | [x] |
 | W1-06 | Configure Slack Bot Token credential in n8n + test | Dev | [ ] |
-| W1-07 | Configure ClickUp API credential in n8n + test | Dev | [ ] |
+| W1-07 | ~~Configure ClickUp API credential in n8n + test~~ **DEFERRED** — ClickUp has no historical data. Notion is primary PM platform. | Dev | [S] |
 | W1-08 | Register Fathom webhook → n8n URL + test | Dev | [ ] |
-| W1-09 | Register ClickUp webhook → n8n URL + test | Dev | [ ] |
+| W1-09 | ~~Register ClickUp webhook → n8n URL + test~~ **DEFERRED** — ClickUp deferred | Dev | [S] |
 | W1-08a | **Webhook authentication**: Implement HMAC signature validation for ClickUp (`X-Signature` header). Verify Fathom webhook signature support — if unavailable, implement callback verification. Add random path component to all webhook URLs. Test: forged payload MUST be rejected with 401. | Dev | [ ] |
 | W1-10 | Configure Google OAuth (Drive + Calendar) + test | Dev | [ ] |
 | W1-10a | **OAuth scope minimization review**: Document minimum required scopes per credential (Google: `drive.readonly` scoped to `/Clients/`, `calendar.events.readonly`; Slack: minimum channel read scopes; GHL/ClickUp: read-only where workflow only reads). Record scope audit in W5-08 config doc. | Dev | [ ] |
 | W1-11 | Apply Drive folder convention for 3 test clients | Team | [ ] |
-| W1-12 | Add `client_id` custom field to ClickUp templates + backfill | Team | [ ] |
+| W1-12 | ~~Add `client_id` custom field to ClickUp templates + backfill~~ **DEFERRED** — replaced by Notion `client_id` property | Team | [S] |
+| W1-12N | Add `client_id` property to Notion databases + share databases with Single Brain integration | Team | [ ] |
 | W1-13 | Create Slack `#client-[id]` channels for 3 test clients | Team | [ ] |
 | W1-14 | Create Slack agent channels (#ops-alerts, #new-client-handover, #caio-updates, #escalations, #portfolio-digest) + store in env vars | Dev | [ ] |
 | W1-15 | Define and document all 5 sensitivity levels + inform team | Dev + Team | [x] |
@@ -94,6 +95,12 @@
 | W1-33 | Test all n8n credentials (round-trip verification) | [ ] |
 | W1-34 | Set all n8n environment variables (channels, endpoints, taxonomy) | [x] |
 | W1-33a | **Credential security**: Document credential rotation procedure for all 8 credential sets. Verify n8n workflow exports (JSON) do not include credential values. Set 90-day key rotation reminders. Configure n8n execution log retention to 7 days max. | [ ] |
+| W1-34a | **Config files created**: `config/agent_clearance_lookup.json`, `config/n8n_env_vars.json`, `config/sensitivity_levels.md`, `config/chunking_config.json` | [x] |
+| W1-34b | **Credential verification gate**: Verify all credentials connect to correct production accounts (not test/sandbox). GHL location ✅, Slack workspace ✅, OpenAI ✅, Pinecone ✅, Fathom ❌ (DNS failure), Drive ❌ (token expired), Calendar ⚠️ (needs delegation) | [~] |
+| W1-34c | **Slack: Create Single Brain Bot app** with scopes: `channels:read`, `groups:read`, `channels:history`, `groups:history`, `chat:write`, `users:read`. Replace `Slack account 11` (podcast bot) | [ ] |
+| W1-34d | **Google Drive: Reconnect** with `doc@chiefaiofficer.com` OAuth2. Verify access to `/Clients/` folders. | [ ] |
+| W1-34e | **Google Calendar: Enable domain-wide delegation** for `teams@chiefaiofficer.com` service account. Scopes: `calendar.events.readonly`, `calendar.readonly`. | [ ] |
+| W1-34f | **Notion: Create internal integration** at notion.so/my-integrations. Name: `Single Brain Ingestion`. Read content only. Share target databases with integration. Create n8n Header Auth credential. | [ ] |
 | W1-35 | Create Agent Validation ClickUp template | [ ] |
 
 ---
@@ -113,10 +120,14 @@
 | W2-09 | Fathom: implement email-based client matching (match_confidence=medium) | Day 3 | Matched records have correct client_id | [x] |
 | W2-10 | Fathom: unmatched records → quarantine namespace | Day 3 | Unmatched records in caio-unmatched | [x] |
 | W2-11 | Fathom: validate via query interface | Day 3 | "What fears did [client] express?" returns content | [ ] |
-| W2-12 | **WF-03: ClickUp Ingestion** — build workflow | Days 4-5 | Task records in Pinecone | [x] |
-| W2-13 | ClickUp: verify client_id custom field match (match_confidence=high) | Days 4-5 | All records matched | [x] |
-| W2-14 | ClickUp: verify domain mapping by task list | Days 4-5 | Domains correctly assigned | [x] |
-| W2-15 | ClickUp: validate via query interface | Days 4-5 | Task queries return relevant results | [ ] |
+| W2-12 | ~~**WF-03: ClickUp Ingestion** — build workflow~~ **DEFERRED** (built but inactive, n8n ID: `XfpI2hOXouZVqvsp`) | Days 4-5 | — | [S] |
+| W2-13 | ~~ClickUp: verify client_id custom field match~~ **DEFERRED** | Days 4-5 | — | [S] |
+| W2-14 | ~~ClickUp: verify domain mapping by task list~~ **DEFERRED** | Days 4-5 | — | [S] |
+| W2-15 | ~~ClickUp: validate via query interface~~ **DEFERRED** | Days 4-5 | — | [S] |
+| W2-16 | **WF-10: Notion Ingestion** — build workflow | Days 4-5 | Notion project/page records in Pinecone | [ ] |
+| W2-17 | Notion: verify `client_id` property match (match_confidence=high) | Days 4-5 | All records with client_id matched | [ ] |
+| W2-18 | Notion: verify wiki pages ingested without client_id (domain=build) | Days 4-5 | Wiki records have null client_id, domain=build | [ ] |
+| W2-19 | Notion: validate via query interface | Days 4-5 | "What is the project status for [client]?" returns Notion data | [ ] |
 
 ---
 
@@ -218,7 +229,7 @@
 | P2-09 | World Agent | Month 6+ | Conflict arbitration, portfolio synthesis, predictive matching | [ ] |
 | P2-10 | Portfolio Dashboard Phase A | Month 7+ | Slack-native digest → visual dashboard after 6 weeks | [ ] |
 | P2-11 | **Dual-Plane Architecture Evaluation** | Month 4+ | Evaluate semantic + structured plane (Supabase). Gate: v1 validated, workarounds caused friction, Qdrant migration window. PRD Section 9. | [ ] |
-| P2-12 | Notion Integration | Future | Notion as PM platform + Single Brain ingestion stream (`source=notion`) | [ ] |
+| P2-12 | ~~Notion Integration~~ **PULLED FORWARD to Week 2** as WF-10 (see W2-16 through W2-19) | ~~Future~~ Week 2 | ✅ Moved to Phase 1 | [~] |
 
 ---
 
@@ -229,7 +240,7 @@
 | Total hard gate tasks | 16 |
 | Total time-boxed decisions | 9 |
 | Total data quality checks | 6 |
-| Total ingestion workflows | 7 + 1 health monitor |
+| Total ingestion workflows | 8 + 1 health monitor (ClickUp deferred, Notion added) |
 | Total validation queries | 4 |
 | Operational metric checks | 4 |
 | Phase 2 agent builds | 12 milestones |
