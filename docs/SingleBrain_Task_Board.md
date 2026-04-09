@@ -240,12 +240,59 @@
 | Total hard gate tasks | 16 |
 | Total time-boxed decisions | 9 |
 | Total data quality checks | 6 |
-| Total ingestion workflows | 8 + 1 health monitor (ClickUp deferred, Notion added) |
+| Total ingestion workflows | 9 + 1 health monitor (ClickUp deferred, Notion added, Meet Recording Sync added) |
 | Total validation queries | 4 |
 | Operational metric checks | 4 |
 | Phase 2 agent builds | 12 milestones |
 | Monthly infrastructure cost | ~$75-125 |
 | Build timeline (Phase 1) | 5 weeks |
+
+---
+
+## WF-11: Google Meet Recording Sync (Added 2026-04-10)
+
+**Design doc**: `reports/precious-tickling-thimble.md`
+**Architecture**: Calendar-first → Meet REST API → Drive routing via DWD
+
+### Phase 1: DWD Authorization (Day 1)
+
+- [ ] W11-01: joshdelos@ gets service account Client ID from GCP Console (`high-bee-492616-f4`)
+- [ ] W11-02: joshdelos@ enables DWD checkbox on service account in GCP
+- [ ] W11-03: joshdelos@ authorizes DWD in Admin Console with 5 scopes (drive, meetings.space.readonly, calendar.events.readonly, calendar.readonly, admin.directory.user.readonly)
+- [ ] W11-04: Update n8n credential impersonation from `teams@` to `joshdelos@chiefaiofficer.com`
+- [ ] W11-05: Test connection in n8n — verify 401 error resolved
+- [ ] W11-06: Share `teams@` Drive folders with service account as Editor
+- [ ] W11-07: Create `/Meet Recordings/` and `/Meet Recordings/Unmatched/` folders in `teams@` Drive
+
+### Phase 2: Build WF-11 Core (Day 1-2)
+
+- [ ] W11-08: Create WF-11 workflow in n8n with Schedule Trigger (30 min)
+- [ ] W11-09: Build Node 2 — JWT generation + timestamp management
+- [ ] W11-10: Build Node 3 — Calendar API event listing (joshdelos@ DWD)
+- [ ] W11-11: Build Node 4 — Pagination + Meet event filtering + deduplication
+- [ ] W11-12: Build Nodes 5-7 — Conference loop → Meet recordings → FILE_GENERATED filter
+- [ ] W11-13: Build Node 8 — Per-recording items + DWD Drive token (organizer impersonation)
+- [ ] W11-14: Test: verify real attendee emails extracted, recordings found
+
+### Phase 3: File Routing + Client Matching (Day 2-3)
+
+- [ ] W11-15: Build Nodes 9-10 — Recording loop → route to teams@ Drive (addParents or download+upload fallback)
+- [ ] W11-16: Build Node 11 — GHL contact lookup (all external attendee emails)
+- [ ] W11-17: Build Nodes 12-14 — Matched/unmatched branching → folder routing
+- [ ] W11-18: Build Node 15 — Slack `#ops-alerts` for unmatched recordings
+- [ ] W11-19: Test: verify files appear in teams@ Drive, client folders populated
+
+### Phase 4: Pinecone Integration + Finalization (Day 3-4)
+
+- [ ] W11-20: Build Node 16 — OpenAI embedding (text-embedding-3-small, 1536-dim)
+- [ ] W11-21: Build Node 17 — Pinecone record build (caio-engagements / caio-unmatched)
+- [ ] W11-22: Build Nodes 18-19 — Pinecone upsert + final lastRun persistence
+- [ ] W11-23: Add `google_meet` entry to `config/chunking_config.json`
+- [ ] W11-24: End-to-end test: GHL booking → meeting → recording → WF-11 → Pinecone
+
+### Phase 5: Slack Reminders (Day 4, optional)
+
+- [ ] W11-25: Build pre-meeting Slack reminder (extend WF-07 or new WF-11a)
 
 ---
 
