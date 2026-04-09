@@ -301,6 +301,59 @@ Run all 4 validation queries against a real active client:
 
 ---
 
+## WF-11: Google Meet Recording Sync (Added 2026-04-10)
+
+**n8n Workflow ID**: TBD (not yet created)
+**Trigger**: Schedule — every 30 minutes
+**Architecture**: Calendar-first discovery → Meet REST API recordings → Drive routing via DWD
+**Node count**: 19 nodes
+**Status**: PLANNED — pending DWD authorization in Google Admin Console
+
+### Design Document
+
+Full plan with verified implementation code: `reports/precious-tickling-thimble.md`
+
+### Key Architecture Decision: Calendar-First
+
+The Meet Participants API returns display names and numeric user IDs, NOT email addresses. `meetings.space.readonly` scope only returns conferences the impersonated user attended. Therefore WF-11 uses **Calendar API** (via joshdelos@ Super Admin DWD) for discovery — it provides `attendees[].email` directly and `conferenceData.conferenceId` for cross-referencing with Meet API.
+
+### DWD Service Account
+
+- **Email**: `n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com`
+- **GCP Project**: `high-bee-492616-f4`
+- **n8n Credential**: "Google Service Account account - teams calendar and google meet"
+- **Impersonation**: `joshdelos@chiefaiofficer.com` (Super Admin)
+- **DWD Scopes**: `drive`, `meetings.space.readonly`, `calendar.events.readonly`, `calendar.readonly`, `admin.directory.user.readonly`
+- **Blocker**: `401 unauthorized_client` — DWD not yet authorized in Google Admin Console
+
+### Prerequisites (before build)
+
+1. joshdelos@ must authorize DWD in Admin Console → Security → API Controls → Domain-Wide Delegation
+2. Share `teams@` Drive folders with service account as Editor
+3. Create `/Meet Recordings/` and `/Meet Recordings/Unmatched/` folders in `teams@` Drive
+
+### Workflow Flow
+
+```
+Calendar API (joshdelos@ DWD) → list events with conferenceData
+  → Meet REST API → get recordings (FILE_GENERATED)
+    → Drive API (organizer DWD) → route to teams@ Drive
+      → GHL contact match → client folder or /Unmatched/
+        → OpenAI embedding → Pinecone upsert
+```
+
+### Dual Recording Stack
+
+- **Fathom (WF-02)**: AI transcripts/summaries (blocked by DNS — fix needed)
+- **Google Meet (WF-11)**: Raw video recordings
+- Cross-referenced in Pinecone via conference ID / participant email overlap
+
+### Auto-Recording Limitation
+
+Business Standard does NOT support admin-enforced auto-recording. Users must manually click Record in Google Meet. Fathom auto-joins as a bot for transcription. Optional: Slack pre-meeting reminders via WF-07 calendar data.
+
+---
+
 ## Tooling Notes
 
 **All workflows engineered using**:
