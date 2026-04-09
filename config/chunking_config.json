@@ -58,6 +58,18 @@
       "grouping": "thread_id",
       "grouping_description": "Group by thread_id. Store individual messages with thread context. Not built until Week 6.",
       "record_id_pattern": "gmail_[thread_id]_[message_id]"
+    },
+    "google_meet": {
+      "chunking_enabled": false,
+      "description": "Single record per recording file. Video files are not embedded — only metadata (title, date, participants, organizer) is embedded as text via OpenAI text-embedding-3-small. Recordings are routed to teams@ Drive and linked in Pinecone by conferenceId.",
+      "record_id_pattern": "meet_[conferenceId]_recording_[index]",
+      "embedding_input": "meeting_title + meeting_date + participant_emails",
+      "discovery_method": "calendar_first",
+      "discovery_description": "Calendar API provides attendee emails and conferenceData.conferenceId. Meet REST API provides recording file IDs. Meet Participants API does NOT return emails (only display names).",
+      "namespace_routing": {
+        "matched": "caio-engagements",
+        "unmatched": "caio-unmatched"
+      }
     }
   }
 }
