@@ -320,9 +320,482 @@ Beyond n8n-as-proxy, some platforms would benefit from dedicated MCP servers for
 | S9 | **high** | Query Interface workflow definition (including clearance table, allowlist logic, filter expressions) is readable via `GET /workflows/{id}` — security logic exposed | Restrict API access to Query Interface. Export workflow to git but strip security-sensitive values. Consider encrypting clearance table in n8n variable. | W2-04 |
 
 **Immediate action (Day 1):**
-1. Rotate n8n API key (current key has been visible in session context)
-2. Pin n8n-mcp to version 2.47.1 in .mcp.json
+1. ~~Rotate n8n API key~~ ✅ DONE
+2. ~~Pin n8n-mcp to version 2.47.1~~ ✅ DONE
 3. Scope OAuth credentials to minimum required permissions
+
+## Step 4 — Credential Account Verification (BEFORE Backfill)
+
+**Why**: Before widening filters to backfill 48h of data, verify each credential connects to the correct production account — not a test/sandbox or wrong team member's personal account.
+
+**Status**: ⏳ PENDING USER VERIFICATION
+
+| # | Credential | n8n Owner | Concern | User Verified? |
+|---|-----------|-----------|---------|---------------|
+| 1 | `HighLevel account` (GHL) | Chris Daigle | locationId `FgaFLGYrbGZSBVprTkhR` — is this CAIO production? | [ ] |
+| 2 | `Slack account 11` | Chris Daigle | Which workspace? Must be ChiefAIOfficer workspace. | [ ] |
+| 3 | `Google Calendar account 5` | "My project" (different owner) | ⚠️ Different n8n project owner — which Google email? | [ ] |
+| 4 | `Google Drive account 6` | Chris Daigle | Which Google email? Must own `/Clients/` folders. | [ ] |
+| 5 | `OpenAi account 5` | Chris Daigle | Which org? Must have billing active. | [ ] |
+| 6 | `Fathom @doc` | "by Max" (not Chris) | ⚠️ Created by different team member — still valid? | [ ] |
+| 7 | `Pinecone (Header Auth 7)` | Chris Daigle | ✅ VERIFIED — created today, record confirmed | [x] |
+
+**How to verify**: n8n → Credentials → click each one → confirm connected account/email/workspace matches CAIO production.
+
+**Gate**: Do NOT proceed with 48h backfill until credentials 1-4 and 6 are confirmed correct.
+
+## Credential Account Verification & Reconnection Guide
+
+> **Context**: Before backfilling data, we must ensure every credential connects to the correct ChiefAIOfficer production account. Two credentials need reconnecting (Google Calendar, Google Drive). This guide walks through verifying each credential and creating new ones for CEO + Head of Sales.
+
+### Who Needs to Be Synced (and Why)
+
+The Single Brain ingests **client-facing interaction data**. The question is: which team members interact with clients?
+
+| Role | Calendar | Drive | Gmail (Week 6) | Why They Matter |
+|------|----------|-------|-----------------|-----------------|
+| **CEO** (Chris) | ✅ Sync now | ✅ If owns client folders | Later | Client sessions, strategic calls, kickoffs |
+| **Head of Sales** (HoS) | ✅ Sync now | ✅ If owns client folders | Later | Sales calls, deal progression, prospect meetings |
+| COO | Phase 2 | Phase 2 | Phase 2 | Operational oversight, less direct client contact |
+| Chief AI Officer | Phase 2 | Phase 2 | Phase 2 | Technical sessions — sync when agent ecosystem is live |
+| Client Success Manager | Phase 2 | Phase 2 | Phase 2 | Session prep, follow-ups — sync after validation gate |
+
+**Phase 1 (now)**: CEO + Head of Sales calendars and drive access
+**Phase 2 (after Week 5 validation)**: Remaining team members added incrementally
+
+### Step-by-Step: Verify & Reconnect Each Credential
+
+---
+
+#### CREDENTIAL 1: GHL — `HighLevel account`
+
+**Current state**: OAuth2, owned by Chris Daigle, last used yesterday (WF-01 test succeeded)
+**locationId in use**: `FgaFLGYrbGZSBVprTkhR`
+
+**How to verify (2 min):**
+1. Go to **https://chiefaiofficer.app.n8n.cloud** → Credentials
+2. Click **"HighLevel account"**
+3. Look at the connected account — it should show a GHL sub-account name
+4. Cross-check: go to **https://app.gohighlevel.com** → look at the location name in the top-left
+5. Confirm this is the location where your **90-day client engagements** are managed
+
+**What to look for**: The location should contain your client contacts (not a test/sandbox location). We already successfully fetched contacts from this location (Loren Ciccia was returned).
+
+**Action needed**: ☐ Verify this is the production CRM location. If correct, check the box.
+
+---
+
+#### CREDENTIAL 2: Slack — `Slack account 11`
+
+**Current state**: API token (not OAuth), owned by Chris Daigle
+**Used by**: WF-04 (Slack Ingestion), WF-01/02/03 (error alerts to #ops-alerts)
+
+**How to verify (2 min):**
+1. In n8n Credentials, click **"Slack account 11"**
+2. It should show a Bot Token starting with `xoxb-`
+3. Go to **https://api.slack.com/apps** → find the app this token belongs to
+4. Check which **workspace** it's installed in
+
+**What to look for**: Must be the **ChiefAIOfficer team workspace** — the one where you'd create `#client-[ghl_id]` channels and where your team communicates about clients.
+
+**Action needed**: ☐ Verify this connects to the CAIO team Slack workspace.
+
+---
+
+#### CREDENTIAL 3: Google Calendar — NEEDS RECONNECTING
+
+**Current state**: `Google Calendar account 5` — stale, owned by "My project" (different n8n project, created April 2025)
+
+**New credential spotted**: `Google Service Account account - teams calendar and google meet` — created TODAY by Chris Daigle. This may be the right replacement.
+
+**What the Single Brain needs from Google Calendar:**
+- Read calendar events from CEO's calendar (client meetings, kickoffs, sessions)
+- Read calendar events from Head of Sales' calendar (sales calls, prospect meetings)
+- See attendee emails (for GHL client matching)
+- See responseStatus (accepted/declined — for attendance tracking)
+
+**Two approaches:**
+
+**Option A: Google Service Account with domain-wide delegation (recommended)**
+- One credential accesses ALL team member calendars
+- Set up in Google Workspace Admin → Security → API Controls → Domain-wide delegation
+- Scopes needed: `https://www.googleapis.com/auth/calendar.events.readonly`
+- You may have already started this with the credential you created today
+
+**Option B: Individual OAuth credentials per person**
+- One credential per team member (CEO calendar, HoS calendar)
+- Each person must authorize in n8n's OAuth flow
+- Simpler setup but requires each person to click "Authorize"
+
+**How to reconnect (Option A — Service Account):**
+1. In n8n Credentials, click **"Google Service Account account - teams calendar and google meet"**
+2. Verify it has the service account JSON key uploaded
+3. Verify domain-wide delegation is enabled in Google Admin for this service account
+4. Verify the scope includes `calendar.events.readonly`
+5. Test: In any workflow, use this credential to call `https://www.googleapis.com/calendar/v3/calendars/{CEO_EMAIL}/events?maxResults=5`
+6. If it returns events → credential is working
+
+**How to reconnect (Option B — Individual OAuth):**
+1. In n8n, click **"Create credential"** → search **"Google Calendar OAuth2 API"**
+2. Name it: `Google Calendar — CEO (Chris)`
+3. Click **"Sign in with Google"** → sign in with the CEO's Google account
+4. Authorize calendar access
+5. Repeat for Head of Sales: `Google Calendar — HoS ([Name])`
+
+**After reconnecting, tell me which credential to assign to WF-07.** I'll update the workflow node via API.
+
+**Action needed**: ☐ Reconnect using Option A or B. Report which credential name + ID to use.
+
+---
+
+#### CREDENTIAL 4: Google Drive — NEEDS RECONNECTING
+
+**Current state**: `Google Drive account 6` — owned by Chris Daigle (Jan 2026), may or may not have access to client folders
+
+**What the Single Brain needs from Google Drive:**
+- Read files from `/Clients/[GHL_ID]_[ClientName]/` folders
+- Export Google Docs as plain text (for embedding)
+- See file metadata (name, modified time, parent folder)
+- Scope needed: `drive.readonly` (never writes to Drive)
+
+**How to verify the current credential:**
+1. In n8n Credentials, click **"Google Drive account 6"**
+2. It will show which Google account is connected (email address)
+3. Check: does this Google account have access to the `/Clients/` folder tree?
+4. If yes → keep this credential
+5. If no → reconnect with the account that does
+
+**How to reconnect (if needed):**
+1. In n8n, click **"Create credential"** → search **"Google Drive OAuth2 API"**
+2. Name it: `Google Drive — CAIO Client Docs`
+3. Click **"Sign in with Google"** → sign in with the account that owns/accesses `/Clients/` folders
+4. Authorize drive read access
+5. Test: use this credential in a quick workflow to call `https://www.googleapis.com/drive/v3/files?q=name contains 'Clients'`
+
+**Important**: Only ONE Google account needs Drive access — the one that owns or has shared access to the client folder structure. This is typically a shared drive or one team member's account where client documents are organized.
+
+**Action needed**: ☐ Verify or reconnect. Report which credential name + ID to use.
+
+---
+
+#### CREDENTIAL 5: Fathom — `Fathom @doc`
+
+**Current state**: HTTP Header Auth, owned by "by Max" (different team member)
+
+**How to verify (1 min):**
+1. In n8n Credentials, click **"Fathom @doc"**
+2. Look at the header value — it's an API key
+3. Go to **https://fathom.video** → Settings → API → check which account this key belongs to
+4. Confirm it's the account where CAIO client call transcripts are stored
+
+**If Max's account has the transcripts**: Keep this credential
+**If transcripts are under a different account**: Create new credential with the correct API key
+
+**Action needed**: ☐ Verify Fathom account has CAIO client transcripts.
+
+---
+
+### Credential Reconnection Checklist
+
+Complete these before backfill:
+
+| # | Credential | Action | Status |
+|---|-----------|--------|--------|
+| 1 | GHL `HighLevel account` | Verify location is production CRM | ☐ |
+| 2 | Slack `Slack account 11` | Verify workspace is CAIO team | ☐ |
+| 3a | Google Calendar (CEO) | Reconnect — Option A or B | ☐ |
+| 3b | Google Calendar (HoS) | Reconnect — Option A or B (or same service account) | ☐ |
+| 4 | Google Drive | Verify or reconnect to account with `/Clients/` folders | ☐ |
+| 5 | Fathom `Fathom @doc` | Verify account has client transcripts | ☐ |
+| 6 | OpenAI `OpenAi account 5` | Verify billing active | ☐ |
+| 7 | Pinecone `Header Auth account 7` | ✅ Already verified | ☒ |
+
+**After all checkboxes are filled**: Tell me which credential IDs to assign to which workflows, and I'll update them via API before we proceed with the backfill.
+
+## Step 4B — Deep Credential Scan Results + Fix Plans
+
+**Scan date**: 2026-04-09
+**Method**: TEST workflow `IQXSDkaegocYYysx` — 7 parallel API calls
+
+### Final Verified Status
+
+| # | Credential | Status | Account | Action |
+|---|-----------|--------|---------|--------|
+| 1 | GHL `HighLevel account` | ✅ PASS | 7,286 contacts, location `FgaFLGYrbGZSBVprTkhR` | None |
+| 2 | Slack `Slack account 11` | ⚠️ SCOPE FIX | Workspace: Chief AI Officer (`daygull.slack.com`), Bot: `podcast_generator_bot` | Fix A below |
+| 3 | OpenAI `OpenAi account 5` | ✅ PASS | `text-embedding-3-small` accessible | None |
+| 4 | Pinecone `Header Auth 7` | ✅ PASS | 11 vectors in `caio-engagements`, 1536 dim | None |
+| 5 | Fathom `Fathom @doc` | ❌ FAIL | DNS: `api.fathom.video` not found. Wrong URL or wrong product. | Defer — investigate separately |
+| 6 | Google Drive `account 6` | ❌ FAIL | OAuth token expired: "Unable to sign without access token" | Fix B below |
+| 7 | Google Calendar (Service Acct) | ⚠️ LIMITED | `teams@chiefaiofficer.com` only — no domain delegation | Fix C below |
+
+---
+
+### Fix A — Slack: Create New Slack App with Correct Scopes
+
+**Problem**: Current bot (`podcast_generator_bot`) has only `chat:write, files:write, channels:read`. Missing `groups:read`, `channels:history`, `groups:history` needed for ingestion.
+
+**Why new app instead of editing existing**: The podcast bot may be used by other workflows. Creating a dedicated Single Brain bot avoids breaking existing automations and gives us clean, purpose-scoped permissions.
+
+**Step-by-step:**
+
+1. Go to **https://api.slack.com/apps**
+2. Click **"Create New App"** → choose **"From scratch"**
+3. App name: `Single Brain Bot`
+4. Workspace: **Chief AI Officer** (the `daygull.slack.com` workspace)
+5. Click **"Create App"**
+
+6. In the left sidebar, click **"OAuth & Permissions"**
+7. Scroll to **"Bot Token Scopes"**
+8. Add these scopes one by one (click "Add an OAuth Scope" for each):
+
+| Scope | Purpose |
+|-------|---------|
+| `channels:read` | List public channels |
+| `groups:read` | List private channels (many `#client-*` may be private) |
+| `channels:history` | Read messages from public channels |
+| `groups:history` | Read messages from private channels |
+| `chat:write` | Send alert messages to `#ops-alerts` |
+| `users:read` | Resolve user IDs to display names in messages |
+
+9. Scroll up → click **"Install to Workspace"**
+10. Authorize when prompted
+11. **Copy the Bot User OAuth Token** (starts with `xoxb-`)
+
+12. Go to **https://chiefaiofficer.app.n8n.cloud** → **Credentials**
+13. Click **"Add Credential"** → search **"Slack API"**
+14. Name: `Slack - Single Brain Bot`
+15. Paste the `xoxb-` token
+16. Click **Save**
+
+17. **Tell me the new credential ID** — I'll reassign all Single Brain workflows from `Slack account 11` to the new credential via API.
+
+---
+
+### Fix B — Google Drive: Reconnect with `doc@chiefaiofficer.com`
+
+**Problem**: `Google Drive account 6` OAuth token expired. Error: "Unable to sign without access token."
+
+**Step-by-step:**
+
+1. Go to **https://chiefaiofficer.app.n8n.cloud** → **Credentials**
+2. Click **"Add Credential"** → search **"Google Drive OAuth2 API"**
+3. Name: `Google Drive — doc@chiefaiofficer.com`
+
+4. n8n will show OAuth configuration fields:
+   - **Client ID** and **Client Secret** — these come from Google Cloud Console
+   - If n8n shows a **"Sign in with Google"** button, click it directly (n8n Cloud handles the OAuth app for you)
+
+5. A Google sign-in popup appears → **sign in with `doc@chiefaiofficer.com`**
+6. Authorize n8n to access Google Drive (read-only is sufficient)
+7. The credential should show a green checkmark after authorization
+
+8. **Verify**: In the test workflow, swap "Test Google Drive" to use the new credential and re-run. The output should show:
+   ```
+   user.emailAddress: doc@chiefaiofficer.com
+   user.displayName: [Founder's name]
+   ```
+
+9. **Tell me the new credential ID** — I'll reassign WF-05 (Drive Ingestion) to use it.
+
+**Important**: After connecting, verify that `doc@chiefaiofficer.com` has access to the `/Clients/[GHL_ID]_[ClientName]/` folder structure. If client folders are on a shared drive or another account's Drive, you may need to share that folder with `doc@chiefaiofficer.com`.
+
+---
+
+### Fix C — Google Calendar: OAuth2 with `joshdelos@chiefaiofficer.com` (Super Admin)
+
+**Previous approach (service account + domain-wide delegation)**: BYPASSED — service account project not locatable in Google Cloud Console. Too many friction points for a non-critical-path fix.
+
+**New approach**: Use `joshdelos@chiefaiofficer.com` directly via Google Calendar OAuth2. As a Google Workspace Super Admin, this account has read access to all team members' calendars natively — no delegation setup required.
+
+**Why this works**: Google Workspace Super Admins can view any user's calendar in their domain by default. When the OAuth2 credential is created with `joshdelos@chiefaiofficer.com`, the Calendar API can query any `@chiefaiofficer.com` user's calendar using the `calendarId` parameter (e.g., `ceo@chiefaiofficer.com`).
+
+**Step-by-step:**
+
+1. Go to **https://chiefaiofficer.app.n8n.cloud** → **Credentials**
+2. Click **"Add Credential"** → search **"Google Calendar OAuth2 API"**
+3. Name: `Google Calendar — joshdelos (Super Admin)`
+4. Click **"Sign in with Google"** → sign in with **`joshdelos@chiefaiofficer.com`**
+5. Authorize n8n to access Google Calendar (read-only)
+6. Click **Save**
+
+**Credential created**: `GC joshdelos@chiefaiofficer.com` (ID: `YIeb2RovfB9cQGQh`, type: `googleCalendarOAuth2Api`)
+
+**Reassignment plan** — WF-07 (`gCsC7kluZeTg9bcL`) has 2 nodes using the old service account:
+1. `Fetch Recent Calendar Events` — change credential from `googleApi` to `googleCalendarOAuth2Api` with ID `YIeb2RovfB9cQGQh`
+2. `Lookup Email in GHL` — no change needed (uses GHL credential)
+
+**API operations**:
+```
+mcp__n8n-direct__n8n_update_partial_workflow:
+  id: gCsC7kluZeTg9bcL
+  operations:
+    - type: deactivateWorkflow
+    - type: updateNode
+      nodeName: "Fetch Recent Calendar Events"
+      updates:
+        credentials.googleCalendarOAuth2Api: {id: "YIeb2RovfB9cQGQh", name: "GC joshdelos@chiefaiofficer.com"}
+        parameters.authentication: "predefinedCredentialType"
+        parameters.nodeCredentialType: "googleCalendarOAuth2Api"
+    - type: activateWorkflow
+```
+
+**Advantages over service account approach**:
+- No Google Cloud Console configuration needed
+- No domain-wide delegation setup
+- Super Admin already has the required permissions
+- Standard OAuth2 flow — same pattern as Drive credential
+- Can be done in 2 minutes
+
+**Limitation**: If `joshdelos@chiefaiofficer.com` leaves the org or loses Super Admin, the credential breaks. Mitigated by: this is a Phase 1 testing credential. Service account with delegation can be set up properly in Phase 2 when there's more time for infrastructure.
+
+**Team calendars to query** (Phase 1 — CEO + HoS):
+
+| Team Member | Calendar Email | Role | Priority |
+|-------------|---------------|------|----------|
+| CEO (Chris) | `[CEO_EMAIL]@chiefaiofficer.com` | Client sessions, strategic calls, kickoffs | Now |
+| Head of Sales | `[HoS_EMAIL]@chiefaiofficer.com` | Sales calls, prospect meetings | Now |
+| COO | TBD | Phase 2 |
+| Chief AI Officer | TBD | Phase 2 |
+| Client Success Manager | TBD | Phase 2 |
+
+**Note**: Fill in the actual email addresses after credential is created.
+
+---
+
+### Fix Priority Order
+
+| Order | Fix | Time | Blocks |
+|-------|-----|------|--------|
+| 1 | **Fix A: Slack** — create new app + scopes | 10 min | WF-04 Slack Ingestion |
+| 2 | **Fix B: Google Drive** — reconnect with `doc@chiefaiofficer.com` | 5 min | WF-05 Drive Ingestion |
+| 3 | **Fix C: Calendar Delegation** — enable in Google Admin | 10 min | WF-07 Calendar reading CEO/HoS calendars |
+
+**After all 3 fixes**: I reassign credentials to workflows via API, then we proceed with the 48h backfill across GHL + Slack + Calendar + Drive.
+
+---
+
+## Step 5 — Add Notion Ingestion (New Source)
+
+> **Context**: ChiefAIOfficer uses Notion as primary project management platform. No historical ClickUp data exists — ClickUp development is **deferred** (not removed). Notion is added as a new ingestion source (WF-10) alongside existing workflows.
+
+### What Changes
+
+| Component | Change |
+|-----------|--------|
+| **WF-10** | **New** — Notion Ingestion workflow |
+| **WF-03 (ClickUp)** | **Deferred** — built but not activated, no credential needed now |
+| **Metadata schema `source` enum** | Add `notion`: `ghl \| fathom \| clickup \| slack \| gdrive \| hub \| gcal \| notion` |
+| **`record_type` additions** | `project` (new), `wiki` (new) — added alongside existing types |
+| **Task Board P2-12** | Pulled forward to Week 2 as WF-10 |
+
+### Notion Data Model for the Single Brain
+
+**What gets ingested** (all 4 categories selected):
+
+| Notion Content Type | `record_type` | `domain` | `sensitivity` | How Client Is Matched |
+|---------------------|--------------|----------|--------------|----------------------|
+| Project databases (engagement tracking, task status, deliverables) | `project` | `delivery` | `internal` | `client_id` property on database item |
+| Meeting notes / session notes | `document` | `strategic` | `internal` | Page is child of client project, or `client_id` property |
+| Knowledge base / wiki pages | `wiki` | `build` | `internal` | No client match — ingested as team knowledge (no `client_id` required for wiki) |
+| Client-specific pages/databases | `document` | Varies by content | `internal` or `restricted` | `client_id` property or parent database relation |
+
+### WF-03N: Notion Ingestion Workflow — Spec
+
+**Trigger**: Schedule (every 15 min) — Notion API doesn't support webhooks natively. Use `POST /v1/search` with `filter.timestamp.last_edited_time.after` to find recently modified pages.
+
+**Flow**:
+1. **Notion API Search** — `POST https://api.notion.com/v1/search` with `last_edited_time` filter for last 15 min
+2. **Filter by database** — Only ingest pages from designated databases (engagement tracking, meeting notes, client pages). Skip personal/drafts.
+3. **Fetch page content** — `GET /v1/blocks/{page_id}/children` to get full page content as blocks
+4. **Extract client_id** — Read `client_id` property from page/database item. If no `client_id`, check parent database. If wiki page, set `client_id=null` (allowed for `domain=build`).
+5. **Build text block** — Convert Notion blocks to readable text (headings, paragraphs, to-do items, tables)
+6. **Chunk if needed** — Pages > 500 tokens get chunked by heading (same as Drive chunking)
+7. **Embed via OpenAI** → **Upsert to Pinecone** (`caio-engagements`)
+8. **Unmatched → quarantine** — Pages without `client_id` that aren't wiki/knowledge base go to `caio-unmatched`
+
+**Record ID format**: `notion_[page_id]` (upsert — same ID overwrites on re-edit, like ClickUp)
+
+**Metadata**:
+```
+source: notion
+record_type: project | document | wiki
+domain: delivery (projects) | strategic (meeting notes) | build (wiki)
+sensitivity: internal (default) | restricted (if page has sensitive tag)
+match_confidence: high (if client_id property exists) | low (if inferred from parent)
+match_method: custom_field (client_id property) | folder_path (parent database)
+```
+
+**Notion API Requirements**:
+- Header: `Authorization: Bearer [NOTION_API_KEY]`
+- Header: `Notion-Version: 2022-06-28`
+- Credential type: HTTP Header Auth (same pattern as Pinecone)
+- API key: Create an internal integration at https://www.notion.so/my-integrations
+- Share databases with the integration (Notion requires explicit database sharing)
+
+### Credential Setup for Notion
+
+1. Go to **https://www.notion.so/my-integrations**
+2. Click **"New integration"**
+3. Name: `Single Brain Ingestion`
+4. Associated workspace: ChiefAIOfficer workspace
+5. Capabilities: **Read content** only (no insert/update/delete)
+6. Copy the **Internal Integration Token** (starts with `ntn_`)
+7. In n8n → Credentials → Add **"Header Auth"**:
+   - Name: `Notion - Single Brain`
+   - Header name: `Authorization`
+   - Header value: `Bearer ntn_xxxxxxxxxxxx`
+8. **Share each database** you want ingested with the integration:
+   - Open the database in Notion
+   - Click **"..."** (top-right) → **"Connections"** → **"Connect to"** → select `Single Brain Ingestion`
+   - Repeat for every database the Single Brain should read
+
+### WF-03 (ClickUp) — Deferred
+
+- WF-03 (`XfpI2hOXouZVqvsp`) remains built but **inactive** — no credential, no webhook, no activation
+- Keep in n8n for future use if ClickUp is adopted
+- ClickUp tasks in Task Board (W1-07, W1-09, W1-12, W2-12 through W2-15) are **deferred**, not removed
+
+### PRD Updates Required
+
+| Location | Change |
+|----------|--------|
+| §4 Source enum | Add `notion` to closed enum (keep `clickup` for future): `ghl \| fathom \| clickup \| slack \| gdrive \| hub \| gcal \| notion` |
+| §4 Data Sources table | Add Notion row (row 9) — keep ClickUp row but mark deferred |
+| §4 record_type enum | Add `project`, `wiki` |
+| §6 Dependencies | Add Notion internal integration setup |
+| Task Board | Add WF-10 Notion tasks to Week 2 |
+
+### Implementation Sequence
+
+| Order | Task | Dependencies |
+|-------|------|-------------|
+| 1 | Create Notion internal integration + get API token | Notion workspace admin access |
+| 2 | Share target databases with integration | Know which databases to ingest |
+| 3 | Create n8n Header Auth credential for Notion | API token from step 1 |
+| 4 | Build WF-10 (Notion Ingestion) workflow via n8n MCP | Credential from step 3 |
+| 5 | Test with manual execute | Pages exist in shared databases |
+| 6 | Add `notion` source to Health Monitor (WF-08) | WF-10 validated |
+| 7 | Activate WF-10 on 15-min schedule | All tests pass |
+
+## Step 3 — Fix $env References in Remaining Workflows
+
+**Context**: n8n Cloud blocks `$env` in expressions. WF-01 was fixed by hardcoding URLs. Apply same fix to Query Interface, WF-02, WF-03.
+
+**Workflows to fix** (IDs from creation):
+- `bRR9HP5YbiOK9XuC` — Query Interface: fix "Embed Query Text" + "Query Pinecone" nodes
+- `1wiNkDF4oqGdta1T` — WF-02 Fathom: fix "Embed Chunk" + "Upsert to Pinecone" + "Embed Quarantine Record" + "Upsert to Quarantine" + "Alert Quarantine to Slack" nodes
+- `XfpI2hOXouZVqvsp` — WF-03 ClickUp: fix "Generate Embedding" + "Upsert to Pinecone" + "Embed Quarantine" + "Upsert Quarantine" + "Alert Missing client_id" nodes
+
+**Replacement values**:
+- `$env.EMBEDDING_ENDPOINT` → `https://api.openai.com/v1/embeddings`
+- `$env.PINECONE_HOST` → `https://single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io`
+- `$env.PINECONE_NAMESPACE_PRIMARY` → `caio-engagements`
+- `$env.SLACK_CHANNEL_OPS_ALERTS` → `ops-alerts`
+- `$env.AGENT_CLEARANCE_TABLE` → hardcode JSON in Code node
+- `$env.WORKFLOW_ALLOWLIST` → hardcode `[]` in Code node
+
+**Verification**: After fixes, test Query Interface by calling it with test data against the GHL record already in Pinecone (`ghl_2m3Ro2g1lR0BkKZXxmMg`).
 
 **Also confirmed from previous security review (already in Task Board):**
 - SEC-01: Clearance lookup table ✅ implemented in config + Query Interface
