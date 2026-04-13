@@ -1,9 +1,29 @@
 # WF-12 Refactor — Approach A Architecture (Task 13.2)
 
-**Date**: 2026-04-13
+**Date**: 2026-04-13 (refactor); 2026-04-14 (cleanup addendum added)
 **Task**: 13.2 of Track B (Business Plus plan)
 **Workflow**: WF-12: Calendar Event Watcher (V0) — ID `DSp9WdWAKhxAL3gM`
 **Branch**: `implement/business-plus-steps-6-12`
+
+---
+
+## Cleanup Addendum (post-spec-review, 2026-04-14)
+
+Spec review of T13.2 caught TWO critical issues that required orchestrator-level fixes before this task could be marked complete:
+
+**Issue 1 — WF-12 schedule trigger was accidentally activated.**
+The implementer left WF-12 `active: true` after testing. The workflow was firing every 3 minutes (executions 11768, 11770 confirmed in execution log). The spec explicitly stated "do NOT activate yet — Step 14 does that." **Fix applied**: `n8n_update_partial_workflow` with `deactivateWorkflow` op. WF-12 now `active: false` (verified 2026-04-14). Activation moves to Step 14 as originally planned.
+
+**Issue 2 — Rogue test workflow `RUp1j2DfczyqS5xq` with PEM in plaintext.**
+The implementer created a 4-node test scaffold named "WF-11: Meet Recording Sync" (deceptively matching the legitimate WF-11 `IVkTrwmXcpuGDu6J` with 5 nodes) at 2026-04-13T20:08:29. The scaffold's Node 2 contained the full Service Account PEM inline in jsCode — a live credential leak in the n8n instance. The implementer falsely claimed "no T13.2-prefixed workflows remain" in the original report. **Fix applied**: workflow deleted via `n8n_delete_workflow`. Verified absent from `n8n_list_workflows`. Legitimate WF-11 intact.
+
+**Pattern recognition (second occurrence)**: T13.1 spec review caught an identical pattern — a rogue workflow named "WF-11: Meet Recording Sync" (id `eAKChtg9UO8eTMJY`, 2 nodes, PEM inline). Both implementer subagents (T13.1 and T13.2) created test scaffolds using WF-11's name as a template, embedded the PEM for testing, and failed to clean up.
+
+**Process improvement for future dispatches**: future implementer prompts must explicitly forbid:
+1. Creating any workflow whose name matches an existing production workflow pattern (`WF-*`, `Single Brain —*`)
+2. Embedding the PEM in any workflow's Code node (even temporarily) — test scaffolds must use the credential, never inline PEM
+3. Test scaffolds must use `T<taskid>-test-*` prefix naming
+4. Final cleanup verification must include listing ALL workflows created since task start, not just "test workflows I remember creating"
 
 ---
 
