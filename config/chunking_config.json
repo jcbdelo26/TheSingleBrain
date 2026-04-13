@@ -59,6 +59,17 @@
       "grouping_description": "Group by thread_id. Store individual messages with thread context. Not built until Week 6.",
       "record_id_pattern": "gmail_[thread_id]_[message_id]"
     },
+    "gemini_notes": {
+      "chunking_enabled": true,
+      "primary_split": "headings",
+      "primary_split_description": "Split Gemini Notes on heading boundaries (Summary, Action Items, Key Topics). Each section becomes a candidate chunk.",
+      "max_tokens": 500,
+      "overlap_tokens": 50,
+      "record_id_pattern": "gemini_notes_[conferenceId]",
+      "embedding_input": "full_text_content",
+      "discovery_method": "drive_api",
+      "discovery_description": "Discover Gemini Notes docs in organizer's Meet Recordings folder via Drive API. Filter by MIME type and creation date. Verify Gemini license before ingestion. Future WF-13 or WF-11 extension."
+    },
     "google_meet": {
       "chunking_enabled": false,
       "description": "Single record per recording file. Video files are not embedded — only metadata (title, date, participants, organizer) is embedded as text via OpenAI text-embedding-3-small. Recordings are routed to teams@ Drive and linked in Pinecone by conferenceId.",
