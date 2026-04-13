@@ -6,6 +6,23 @@
 
 ---
 
+## ⏰ CURRENT STATUS — 24-Hour Propagation Wait Active
+
+**Step 1 completed**: 2026-04-14 (afternoon) — joshdelos@ confirmed in chat
+- ✅ 1.1–1.2: Admin Console navigation
+- ✅ 1.3: Meet auto-recording enabled
+- ✅ 1.4: Meet auto-transcription enabled
+- ✅ 1.5: Smart features default set to "Workspace services"; Gemini for Workspace settings verified accessible
+- ✅ 1.6: Service Status confirmed "ON for everyone" for Calendar/Drive/Gmail/Meet; Gemini bundled with Business Plus (46 active users automatically have access)
+
+**🚫 DO NOT run Step 2 (test meeting) until 24 hours have passed.**
+
+**Earliest time to run Step 2**: **2026-04-15 (afternoon, same time as you finished Step 1 yesterday)**
+
+**During the wait**: continue with Step 3 (counsel email — see [SingleBrain_Counsel_Email_Package.md](./SingleBrain_Counsel_Email_Package.md)) and Step 4 (privilege carve-out — see [SingleBrain_Privilege_Carve_Out_Template.md](./SingleBrain_Privilege_Carve_Out_Template.md)).
+
+---
+
 ## What You're Doing and Why (60 seconds)
 
 You're turning on 4 things the AI system needs before it can start recording and indexing meetings:
