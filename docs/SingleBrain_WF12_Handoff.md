@@ -164,4 +164,83 @@ Key SOP requirements captured in WF-12:
 
 ---
 
-*Generated 2026-04-10. For the most current state, read the Task Board first.*
+## 2026-04-13 Update — Root Cause Identified
+
+### TL;DR
+
+The original blocker description ("DWD JWT signing failure") was incorrect. The actual blocker is that n8n Cloud's Code node sandbox **disallows all HTTP mechanisms**: `fetch`, `$helpers.httpRequest`, `this.helpers.httpRequest`, and even Node stdlib `https` module are all blocked. The JWT signing code itself works fine — `crypto.createSign('RSA-SHA256')` produces a valid signature.
+
+### Investigation Timeline
+
+| Iteration | Tried | Result |
+|-----------|-------|--------|
+| 1 | `fetch(url, ...)` | `ReferenceError: fetch is not defined` |
+| 2 | `$helpers.httpRequest({...})` | `ReferenceError: $helpers is not defined` |
+| 3 | `this.helpers.httpRequest({...})` | Validator suggested `$helpers` (which itself doesn't work) |
+| 4 | `require('https')` + Node stdlib | `Error: Module 'https' is disallowed` |
+
+### Sandbox Constraints (Confirmed)
+
+n8n Cloud Code nodes (running `js-task-runner`) only permit:
+- `crypto` module (RS256 PEM signing works ✓)
+- Pure JavaScript / data transformation
+- `$input`, `$json`, `$execution`, `$getWorkflowStaticData('global')`
+- **Blocked**: `fetch`, `$helpers`, `this.helpers`, `https`, `axios`, `node-fetch`
+
+This is intentional security hardening — Code nodes are restricted to data transformation; HTTP is the responsibility of HTTP Request nodes.
+
+### Required Refactor
+
+**Current state**: 8-node V0 workflow (`DSp9WdWAKhxAL3gM`) is **inactive** — test webhook removed, schedule trigger only.
+
+**Refactor strategy**: Split each Code node that does HTTP into Code (data prep) + HTTP Request node + Code (response handling).
+
+#### Node 2 (Admin Token + State) — Split into 3 nodes
+
+- **Node 2a** (Code): Build JWT only, output `{ jwt, scopes, impersonateEmail }`
+- **Node 2b** (HTTP Request): POST to `https://oauth2.googleapis.com/token`
+  - Headers: `Content-Type: application/x-www-form-urlencoded`
+  - Body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion={{$json.jwt}}`
+- **Node 2c** (Code): Read syncToken state, output `{ adminToken, syncTokens }`
+
+#### Node 6 (Sync Calendar + Find Events) — Most complex refactor
+
+Currently does multiple HTTP calls in a loop (per-user JWT exchange, paginated calendar.list, per-organizer JWT exchange). Splitting requires careful loop restructuring.
+
+**Approach**: Use HTTP Request nodes inside SplitInBatches loop. Pagination needs separate Code-decide-next-page → HTTP-fetch-page → repeat pattern.
+
+This is the trickiest node to refactor. Allocate the most time.
+
+#### Node 8 (PATCH: Add teams@) — Easy refactor
+
+Replace entire Code node with HTTP Request node:
+- Method: PATCH
+- URL: `https://www.googleapis.com/calendar/v3/calendars/primary/events/{{$json.eventId}}?sendUpdates=none&conferenceDataVersion=1`
+- Headers: `Authorization: Bearer {{$json.organizerToken}}`, `Content-Type: application/json`
+- Body: `{"attendees": {{ JSON.stringify($json.updatedAttendees) }} }`
+- onError: `continueErrorOutput` (route failures to alert)
+
+### Confirmed Working (Don't Touch)
+
+- Service Account credential: `n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com`
+- PEM key: parses correctly via `crypto.createSign('RSA-SHA256')` — valid signature
+- DWD authorization in Google Admin Console: 9 scopes authorized for `joshdelos@chiefaiofficer.com` impersonation
+- JWT structure (header.payload.signature, base64url) — verified valid
+
+### Sister Workflow: WF-11 (Meet Recording Sync)
+
+WF-11 (`IVkTrwmXcpuGDu6J`, 5 nodes, inactive) shares the same DWD architecture pattern. **Apply the same refactor** when WF-12 V0 is unblocked. The 19-node WF-11 design in `reports/precious-tickling-thimble.md` should be revised before further build to use HTTP Request nodes from the start instead of inline `fetch`.
+
+### Recommended Next Session Sequence
+
+1. **Refactor Node 8 first** (easiest — single PATCH HTTP node) → validates the pattern
+2. **Refactor Node 2** (split into 3 nodes)
+3. **Refactor Node 6** (most complex — loop + pagination)
+4. Activate WF-12 V0 and verify first cycle posts `teams@` to upcoming events
+5. Apply same pattern to WF-11 design before building
+
+Estimated total: 30-90 min depending on Node 6 complexity.
+
+---
+
+*Updated 2026-04-13. Root cause identified: HTTP-from-Code-node is blocked, not JWT signing.*
