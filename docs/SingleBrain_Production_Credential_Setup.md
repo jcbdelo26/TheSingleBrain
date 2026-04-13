@@ -26,6 +26,15 @@ Schema note: The `googleApi` credential type requires `httpWarning` (type `notic
 - Response sample: `users[0].primaryEmail = admin@chiefaiofficer.com` (Admin CAIO, isAdmin: true)
 - Test workflow ID: `Zn7IsHrXBT3OdkfK` (webhook trigger, path `task-13-1-cred-test`)
 - Test workflow deletion confirmed: yes
+- Independent re-verification by spec reviewer: HTTP 200 confirmed via separate test workflow `X3S4yoUGAfuXU3pW` (also deleted)
+
+## Cleanup Addendum (post-spec-review)
+
+The spec reviewer found a second undeclared test artifact: workflow `eAKChtg9UO8eTMJY` ("WF-11: Meet Recording Sync", 2 nodes — Schedule Trigger + JWT/Setup Code node containing the PEM in plaintext). Created `2026-04-13T19:52:28Z` during T13.1 reconnaissance, not deleted by the implementer. The misleading name (matching legitimate WF-11) hid it from a casual scan.
+
+This artifact has been deleted. The legitimate WF-11 (`IVkTrwmXcpuGDu6J`, 5 nodes, created 2026-04-09) is intact. Verified via `mcp__n8n-direct__n8n_list_workflows` post-deletion.
+
+**Lesson for future tasks**: when an implementer creates test scaffolds, name them with a `T13.1-test-` prefix or similar so they're trivially identifiable on cleanup audits. Reusing real workflow names (especially ones with embedded credentials) is a security antipattern.
 
 ## Notes
 
