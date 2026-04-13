@@ -1,0 +1,21 @@
+{
+  "_description": "Privilege carve-out rules for auto-recording. WF-12 evaluates events against these and sets sb_recording_exempt=true. WF-11 skips any event with that tag. See docs/SingleBrain_Privilege_Carve_Out_Template.md for the policy spec.",
+  "_updated": "2026-04-14",
+  "_status": "DEFAULT SKELETON — joshdelos@ to populate exempt_attendees + exempt_attendee_domains via Step 4 of human prerequisites runbook",
+  "_policy_memo": "TBD — will be signed and stored at Drive: /Policies/Privilege Carve-Out/2026-04-14-signed.pdf",
+  "_review_cadence": "Quarterly — first review on 2026-07-14",
+  "exempt_attendees": [],
+  "exempt_attendees_description": "Specific email addresses whose presence as an event attendee triggers exempt=true. Populate from joshdelos@ Step 4 list (legal@, hr@, named outside attorneys, named HR consultants, etc.)",
+  "exempt_attendee_domains": [],
+  "exempt_attendee_domains_description": "Email domains where ANY attendee from that domain triggers exempt=true. Use bare domain (e.g., 'lawfirmname.com' matches '*@lawfirmname.com'). Populate from joshdelos@ Step 4 list.",
+  "exempt_title_regex": "/1:?1|1on1|performance review|attorney.client|privileged|confidential\\s+(HR|legal)|exit interview|disciplinary/i",
+  "exempt_title_regex_description": "Default regex catches sensitive meeting titles. Case-insensitive. Patterns can be added/removed via joshdelos@ Step 4 customization.",
+  "exempt_calendars": [],
+  "exempt_calendars_description": "Calendar IDs/emails of explicitly-privileged calendars (rare). Most orgs leave empty.",
+  "opted_out_emails": [],
+  "opted_out_emails_description": "External attendees who have opted out of recording via privacy@chiefaiofficer.com. Grows over time as opt-outs come in. Manually maintained.",
+  "fail_closed": true,
+  "fail_closed_description": "If WF-12 cannot evaluate an event for any reason (network error, config parse failure, missing field, regex error), default to exempt=true. Prevents accidental recording of potentially privileged content.",
+  "_consumed_by": ["WF-12 Node 8 (privilege check, to be built in Step 13)"],
+  "_test_strategy": "Before activating WF-12 with this config, run a dry-run pass over the last 30 days of calendar events. Output: count of events that would be marked exempt, broken down by trigger reason (attendee match / domain match / title match / calendar match). Manual review of the matched events to validate no false positives or negatives. Strategy detail in docs/SingleBrain_Privilege_Carve_Out_Template.md."
+}
