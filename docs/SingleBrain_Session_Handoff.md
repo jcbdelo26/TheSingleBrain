@@ -1,6 +1,6 @@
 # Single Brain — Session Handoff Document
 
-**Date**: 2026-04-09
+**Date**: 2026-04-10
 **Purpose**: Full context handoff for continuing Single Brain development in a new Claude Code session
 **Repository**: `e:\The Single Brain`
 
@@ -50,6 +50,8 @@ ChiefAIOfficer.com's intelligence layer — a Pinecone vector database (1536-dim
 | **WF-07: Calendar** | `gCsC7kluZeTg9bcL` | 12 | Schedule 30 min | ✅ **ACTIVE** | GC joshdelos@chiefaiofficer.com (`YIeb2RovfB9cQGQh`) |
 | **WF-08: Health Monitor** | `WduPGVEaqJrPr9ee` | 8 | Schedule daily | ⏸ Held — needs `#ops-alerts` channel | Pinecone + Slack |
 | **WF-10: Notion** | Not yet built | — | Schedule 15 min | Spec ready in plan | Not yet created |
+| **WF-11: Meet Recording Sync** | Not yet built | 19 | Schedule 30 min | PLANNED — blocked by DWD runtime failure | DWD SA + joshdelos@ impersonation. Business Plus auto-recording ensures recordings exist. |
+| **WF-12: Calendar Event Watcher** | `DSp9WdWAKhxAL3gM` | 8 (V0) | Schedule 3 min | PAUSED — built but DWD runtime token fails | SOP compliance only. Recording handled by Business Plus admin toggle. |
 
 ### Test Workflows (can be deleted)
 
@@ -90,6 +92,10 @@ ChiefAIOfficer.com's intelligence layer — a Pinecone vector database (1536-dim
 - **CLI-first infrastructure** — All workflow CRUD via n8n-mcp API.
 - **Super Admin OAuth2 for Calendar** — Bypassed service account delegation.
 - **Clearance table hardcoded** — JSON in Code node (not env var) because `$env` blocked.
+- **WF-12 SOP compliance** — Adding teams@ as Calendar API attendee does NOT grant Meet co-host. WF-12 is compliance enforcement, not recording routing (WF-11 handles that independently).
+- **syncToken over push** — WF-12 uses incremental sync, not push notifications. Push self-triggers on PATCHes and requires channel renewal infrastructure.
+- **Business Plus upgrade (April 11)** — Admin auto-recording resolves the Zoom transition recording gap. WF-12 is paused (DWD blocker); recording is no longer dependent on WF-12.
+- **DWD persistent blocker** — PEM key is valid (verified by Node.js crypto), injected into Code nodes via n8n MCP, but runtime JWT signing fails. DWD scopes are authorized (9 scopes). Root cause unknown — blocks both WF-11 and WF-12.
 
 ---
 
@@ -127,6 +133,7 @@ ChiefAIOfficer.com's intelligence layer — a Pinecone vector database (1536-dim
 3. Check Pinecone: `mcp__n8n-direct__n8n_executions` on WF-01 — verify runs every 15 min.
 4. Read Task Board: `docs/SingleBrain_Task_Board.md` for checkbox-level status.
 5. Pick next action from Deferred Actions above.
+6. **WF-12 context**: Read `docs/SingleBrain_WF12_Handoff.md` for full brainstorm context, review findings, and integration map. Design plan at `reports/prancy-moseying-summit.md`.
 
 ---
 
