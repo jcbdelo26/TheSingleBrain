@@ -2,3 +2,4 @@ plan/
 .env
 .env.*
 .mcp.json
+.worktrees/
