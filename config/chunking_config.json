@@ -1,6 +1,6 @@
 {
-  "_description": "Per-source chunking rules for Single Brain ingestion workflows. Consumed by WF-02 (Fathom) and WF-05 (Drive) for text splitting. See PRD §4 and Implementation Plan Week 1 decision #24.",
-  "_updated": "2026-04-07",
+  "_description": "Per-source chunking rules for Single Brain ingestion workflows. Consumed by WF-02 (Fathom) and WF-05 (Drive) for text splitting. See PRD §4 and Implementation Plan Week 1 decision #24. Also specifies mandatory_metadata_fields per source — records missing any mandatory field must fail ingestion. Meeting-derived sources (google_meet, gemini_notes, transcript) require meeting_cluster_id + participant_emails[] for cross-source joins and DSAR compliance.",
+  "_updated": "2026-04-14",
   "token_estimation": {
     "method": "character_count",
     "chars_per_token": 4,
@@ -67,14 +67,32 @@
       "overlap_tokens": 50,
       "record_id_pattern": "gemini_notes_[conferenceId]",
       "embedding_input": "full_text_content",
+      "mandatory_metadata_fields": ["meeting_cluster_id", "participant_emails"],
+      "mandatory_metadata_fields_description": "meeting_cluster_id = conferenceId (joins records across meeting sources); participant_emails = array of attendee emails (DSAR $in filter). Both must be present on every Pinecone record; missing either fails ingestion.",
       "discovery_method": "drive_api",
       "discovery_description": "Discover Gemini Notes docs in organizer's Meet Recordings folder via Drive API. Filter by MIME type and creation date. Verify Gemini license before ingestion. Future WF-13 or WF-11 extension."
+    },
+    "transcript": {
+      "chunking_enabled": true,
+      "primary_split": "speaker_turns",
+      "primary_split_description": "Split Google Meet auto-generated transcript Doc on speaker turn boundaries. Each speaker turn is a candidate chunk.",
+      "max_tokens": 500,
+      "overlap_tokens": 50,
+      "subdivision_rule": "If any speaker turn exceeds max_tokens, subdivide at sentence boundaries with overlap_tokens overlap.",
+      "record_id_pattern": "transcript_[conferenceId]_chunk_[index]",
+      "embedding_input": "transcript_text",
+      "mandatory_metadata_fields": ["meeting_cluster_id", "participant_emails"],
+      "mandatory_metadata_fields_description": "meeting_cluster_id = conferenceId (joins records across meeting sources); participant_emails = array of attendee emails (DSAR $in filter). Both must be present on every Pinecone record; missing either fails ingestion.",
+      "discovery_method": "drive_api",
+      "discovery_description": "Discover auto-generated transcript Docs in organizer's /Meet Recordings/ Drive folder via Drive API. Filter by MIME type application/vnd.google-apps.document and naming pattern. Transcripts are distinct from Gemini smart notes (different Docs)."
     },
     "google_meet": {
       "chunking_enabled": false,
       "description": "Single record per recording file. Video files are not embedded — only metadata (title, date, participants, organizer) is embedded as text via OpenAI text-embedding-3-small. Recordings are routed to teams@ Drive and linked in Pinecone by conferenceId.",
       "record_id_pattern": "meet_[conferenceId]_recording_[index]",
       "embedding_input": "meeting_title + meeting_date + participant_emails",
+      "mandatory_metadata_fields": ["meeting_cluster_id", "participant_emails"],
+      "mandatory_metadata_fields_description": "meeting_cluster_id = conferenceId (joins records across meeting sources); participant_emails = array of attendee emails (DSAR $in filter). Both must be present on every Pinecone record; missing either fails ingestion.",
       "discovery_method": "calendar_first",
       "discovery_description": "Calendar API provides attendee emails and conferenceData.conferenceId. Meet REST API provides recording file IDs. Meet Participants API does NOT return emails (only display names).",
       "namespace_routing": {
