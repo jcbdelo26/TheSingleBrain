@@ -38,15 +38,13 @@ ChiefAIOfficer.com is transitioning from Zoom to Google Meet. Two bottlenecks ex
 | Google Admin SDK policy | NO | Cannot enforce on Business Standard |
 | Co-organizer with Business Plus | NO | Recordings save to event creator, not co-organizer |
 
-### Resolution: Fathom + Slack Reminders
+### Resolution: Business Plus Auto-Recording (Primary) + Fathom (Fallback)
 
-**Primary**: Fix Fathom WF-02 (DNS blocker). Fathom auto-joins meetings as a bot and records. Once the API URL is verified (do NOT assume — test `app.fathom.video/api` and `fathom.video/api`, or open a support ticket), WF-02 handles transcription and AI summaries automatically.
+**Primary**: Business Plus auto-recording is now enabled domain-wide via Admin Console (2026-04-13). Every Meet conference produces a recording automatically — no host action required. WF-11 discovers these via Workspace Events API Pub/Sub.
 
-**Secondary**: For native Google Meet recordings (raw .mp4 video files):
-- n8n sends pre-meeting Slack reminders via WF-07 calendar data: "Your meeting with {client} starts in 5 min — please hit Record"
-- Costs $0, takes 2-3 hours to build on existing WF-07
+**Fallback**: Fathom WF-02 remains as a backup for meetings where auto-recording fails or is exempted (see privilege carve-out policy for legal@/hr@ exemptions). Fathom also provides transcription + AI summaries independently.
 
-**Future**: If/when the org upgrades to Business Plus, auto-recording can be enabled org-wide via Admin Console with zero code changes. WF-11 works identically regardless.
+**Obsolete**: The previous "pre-meeting Slack reminder" approach (nudging hosts to click Record) is no longer needed and has been removed from this plan.
 
 ---
 
@@ -693,12 +691,6 @@ Create in `teams@chiefaiofficer.com` Google Drive:
 3. Node 19: Final lastRun persistence
 4. Add `google_meet` entry to `config/chunking_config.json`
 5. **End-to-end test**: GHL booking → meeting → recording → WF-11 → Pinecone
-
-### Phase 5: Slack Pre-Meeting Reminders (Day 4, optional)
-
-1. Extend WF-07 or build WF-11a
-2. Send Slack DM 5 min before meetings: "Please hit Record"
-3. Low-effort safety net for native Meet recordings
 
 ---
 
