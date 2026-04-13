@@ -114,8 +114,10 @@ node1 Every 3 Minutes
                                             ├─►[main] node9 Filter+Prep Events
                                             │            └─► node10 Iterate Events ──┐
                                             │                   ├─►[batch] node13 Build Organizer JWT
-                                            │                   │            └─► node14 Exchange Organizer Token
-                                            │                   │                  └─► node14b Merge Organizer Token
+                                            │                   │            └─► node13b Organizer JWT Needed? (IF)
+                                            │                   │                  ├─►[true/skip]  node14b Merge Organizer Token
+                                            │                   │                  └─►[false/build] node14 Exchange Organizer Token
+                                            │                   │                        └─► node14b Merge Organizer Token
                                             │                   │                        └─► node11 PATCH Event
                                             │                   │                              └─► node12 Log PATCH Result ──► node10 (loop)
                                             │                   └─►[done] ────────────────────────────────────────────────────────────────────────────┘
@@ -152,7 +154,9 @@ The workflow structure update (`n8n_update_full_workflow`) succeeded with `nodeC
 
 ## Escalated Concerns for Follow-Up
 
-1. **Merge Organizer Token node logic**: The `Merge Organizer Token` node references `$('Build Organizer JWT').first()` to retrieve `evtData`. In n8n's expression context this is valid when both nodes are in the same execution branch. If `organizerJwtSkipped=true`, the Exchange Organizer Token node is still traversed (with a blank `organizerJwt` field), which will cause a token exchange failure. **Recommended fix before Step 14**: add a conditional branch (IF node) after `Build Organizer JWT` — route `organizerJwtSkipped=true` directly to `Merge Organizer Token`, bypassing `Exchange Organizer Token`. The current design works only if `Exchange Organizer Token` gracefully no-ops on a blank JWT; it will likely return a 400 error. This should be addressed in a T13.3c pass or during Step 14 activation testing.
+1. **Merge Organizer Token node logic**: ~~The `Merge Organizer Token` node references `$('Build Organizer JWT').first()` to retrieve `evtData`. In n8n's expression context this is valid when both nodes are in the same execution branch. If `organizerJwtSkipped=true`, the Exchange Organizer Token node is still traversed (with a blank `organizerJwt` field), which will cause a token exchange failure. **Recommended fix before Step 14**: add a conditional branch (IF node) after `Build Organizer JWT` — route `organizerJwtSkipped=true` directly to `Merge Organizer Token`, bypassing `Exchange Organizer Token`. The current design works only if `Exchange Organizer Token` gracefully no-ops on a blank JWT; it will likely return a 400 error. This should be addressed in a T13.3c pass or during Step 14 activation testing.~~
+
+   **RESOLVED 2026-04-14**: IF node `Organizer JWT Needed?` (node13b) added between `Build Organizer JWT` and `Exchange Organizer Token` to branch on `organizerJwtSkipped` flag. Same-user case now bypasses token exchange: `organizerJwtSkipped === true` (IF true output) routes directly to `Merge Organizer Token`; `organizerJwtSkipped === false` (IF false output) routes through `Exchange Organizer Token` then to `Merge Organizer Token`. WF-12 node count increased from 18 → 19. The `Merge Organizer Token` node's existing dual-path logic was already correct and required no code changes.
 
 2. **410 recovery feeds Filter+Prep with both normal and resync paths**: Both node8 (main output) and node8d (resync output) feed into node9. n8n handles multiple inputs to a single node by merging them; this is valid but should be confirmed in live execution that only one path fires per user cycle.
 
