@@ -22,6 +22,8 @@ ChiefAIOfficer.com is transitioning from Zoom to Google Meet. Two bottlenecks ex
 
 **Dual recording stack**: Fathom handles AI transcripts/summaries (WF-02), Google Meet handles raw video recordings (WF-11). Complementary artifacts, not competing systems.
 
+**Companion workflow — WF-12 (Calendar Event Watcher)**: A 14-node n8n workflow that enforces SOP compliance at event creation time. WF-12 adds `teams@chiefaiofficer.com` as an attendee on Google Meet events across the domain, tags events with SOP categories (`client_fulfillment`, `sales_call`, `internal`, `exception`) via `extendedProperties.shared`, and posts Slack alerts for compliance issues. WF-12 uses syncToken incremental sync (every 3 min) and shares WF-11's DWD service account (with one additional scope: `calendar.events` read+write). WF-11 benefits from WF-12's tags for downstream enrichment but does NOT depend on `teams@` being an attendee — recording routing works independently via DWD. See `reports/prancy-moseying-summit.md` for the full WF-12 design.
+
 ---
 
 ## Bottleneck 1: Auto-Recording
@@ -756,6 +758,57 @@ Create in `teams@chiefaiofficer.com` Google Drive:
 Managed Agents (from [video analysis](../active/video-actions/anthropic-managed-agents-full-demo.md)) are powerful for **judgment-heavy workflows**: transcript parsing, call classification, exception handling. Artifact routing is **deterministic**: route file, match email, organize by date. n8n does this at $0/execution vs $2-5/execution for Managed Agents.
 
 **Future fit**: Validation gate (Week 6+) for data quality review, portfolio digest for cross-client synthesis.
+
+---
+
+## Troubleshooting Log (2026-04-10)
+
+### Issue: `unauthorized_client` error persists after DWD setup
+
+**Error**: `Private key validation failed: 401 - {"error":"unauthorized_client","error_description":"Client is unauthorized to retrieve access tokens using this method, or client not authorized for any of the scopes requested."}`
+
+**Root cause identified**: The Private Key field in n8n contained the **Key ID** (hex fingerprint `7e5b40b39db57e0ddf214631...`) instead of the actual **PEM private key**. These are completely different things:
+
+| Field | What it looks like | Where it's found |
+|-------|-------------------|------------------|
+| **Key ID** (wrong) | `7e5b40b39db57e0ddf214631f74e314501f128a` | Visible in GCP Keys table |
+| **Private Key** (correct) | `-----BEGIN PRIVATE KEY-----\nMIIEvQ...` (2000+ chars) | ONLY in the downloaded JSON file |
+
+The JSON key file downloaded as a `blob:null/...` URL from the Playwright browser, which couldn't be opened. The user pasted the visible Key ID instead.
+
+**Everything else is correctly configured:**
+- DWD authorized in Admin Console with 11 scopes (including `drive`) ✅
+- Google Drive API enabled in GCP project `high-bee-492616-f4` ✅
+- Impersonation set to `joshdelos@chiefaiofficer.com` ✅
+- OAuth consent screen: Internal user type ✅
+- Service account: Enabled, Active ✅
+
+### Fix: Re-create key and download via regular browser
+
+**The private key is only available at the moment of creation.** Once you leave the page, it cannot be retrieved again. The Apr 10 key (ID: `7e5b40b39...`) should be deleted since we never got its private key.
+
+**Steps to fix:**
+
+1. **Open a regular browser** (not Playwright) — Chrome, Edge, Firefox
+2. Go to: `https://console.cloud.google.com/iam-admin/serviceaccounts/details/111110583348493424565/keys?project=high-bee-492616-f4`
+3. Sign in as `joshdelos@chiefaiofficer.com`
+4. **Delete the Apr 10 key** (ID: `7e5b40b39...`) — it's useless without its private key
+5. Click **Add key → Create new key → JSON → Create**
+6. The JSON file will download properly in a regular browser
+7. Open the JSON file — find the `"private_key"` field (starts with `-----BEGIN PRIVATE KEY-----`)
+8. **Copy the entire private key value** including the `-----BEGIN` and `-----END` lines
+9. Go to n8n → Credentials → "Google Service Account account - teams calendar and google meet"
+10. Paste the private key into the **Private Key** field (replacing whatever is there)
+11. Click **Save → Retry**
+
+**Alternative if you want to keep using the existing Apr 8 key:**
+- The original key (ID: `7cf2fb38...`, created Apr 8) should have a JSON file somewhere — check the Downloads folder for a file named like `high-bee-492616-f4-7cf2fb38...json`
+- If found, extract the `private_key` from it and paste into n8n
+- This avoids creating yet another key
+
+### Verification
+
+After pasting the correct PEM private key, the n8n Retry button should show a **green checkmark** with "Connection tested successfully" instead of the red error. If it still fails after using the correct PEM key, the next diagnostic step is to check whether the scopes n8n requests during its connection test match what's authorized in DWD.
 
 ---
 
