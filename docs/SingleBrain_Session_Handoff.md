@@ -1,8 +1,38 @@
 # Single Brain — Session Handoff Document
 
-**Date**: 2026-04-10
+**Date**: 2026-04-10 (last full handoff update); 2026-04-14 (live status added at top)
 **Purpose**: Full context handoff for continuing Single Brain development in a new Claude Code session
 **Repository**: `e:\The Single Brain`
+**Active branch**: `implement/business-plus-steps-6-12` (worktree at `.worktrees/implement-business-plus-6-12/`)
+
+---
+
+## 🚦 Live Status (2026-04-14)
+
+**Currently in**: Business Plus Ingestion Simplification — Human Prerequisites phase
+
+**Prereq 1**: ✅ Done 2026-04-14 afternoon. Admin Console toggles confirmed by joshdelos@:
+- Meet auto-recording ON
+- Meet auto-transcription ON
+- Smart features default = "Workspace services"
+- Gemini for Workspace settings accessible
+- Service Status ON for everyone (Calendar/Drive/Gmail/Meet)
+- 46 active Business Plus users (was estimated at 25 — quota math updated)
+
+**Prereq 2**: ⏸ Blocked on 24h propagation. **Earliest run: 2026-04-15 afternoon.**
+
+**Prereq 3**: 🟡 Ready. Counsel email package assembled at `docs/SingleBrain_Counsel_Email_Package.md`. joshdelos@ to send to outside counsel today.
+
+**Prereq 4**: 🟡 Ready. Template + default config at `docs/SingleBrain_Privilege_Carve_Out_Template.md` + `config/privilege_carve_out.json` (skeleton with safe defaults). joshdelos@ to fill in account list.
+
+**When all 4 done**: joshdelos@ replies "Prereqs 1-4 done, proceed with Step 13+." and Claude resumes WF-12 refactor.
+
+**Critical files for resuming work after wait**:
+- [docs/SingleBrain_Human_Prerequisites_Runbook.md](./SingleBrain_Human_Prerequisites_Runbook.md) — technical reference
+- [docs/SingleBrain_NonTechnical_Setup_Guide.md](./SingleBrain_NonTechnical_Setup_Guide.md) — joshdelos@'s click-by-click guide
+- [docs/SingleBrain_Counsel_Email_Package.md](./SingleBrain_Counsel_Email_Package.md) — Step 3 ready-to-send package
+- [docs/SingleBrain_Privilege_Carve_Out_Template.md](./SingleBrain_Privilege_Carve_Out_Template.md) — Step 4 fill-in template
+- [reports/scalable-herding-treehouse.md](../reports/scalable-herding-treehouse.md) — full Business Plus plan with 24-step execution sequence
 
 ---
 
