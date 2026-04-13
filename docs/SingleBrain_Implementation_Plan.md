@@ -323,8 +323,8 @@ The Meet Participants API returns display names and numeric user IDs, NOT email 
 - **GCP Project**: `high-bee-492616-f4`
 - **n8n Credential**: "Google Service Account account - teams calendar and google meet"
 - **Impersonation**: `joshdelos@chiefaiofficer.com` (Super Admin)
-- **DWD Scopes**: `drive`, `meetings.space.readonly`, `calendar.events.readonly`, `calendar.readonly`, `admin.directory.user.readonly`
-- **Blocker**: `401 unauthorized_client` — DWD not yet authorized in Google Admin Console
+- **DWD Scopes**: `drive`, `meetings.space.readonly`, `calendar.events.readonly`, `calendar.readonly`, `admin.directory.user.readonly`, `calendar.events` (6th scope added for WF-12 read+write)
+- **Blocker**: DWD runtime token generation fails. PEM key is valid but n8n Code node JWT signing fails. Root cause under investigation. DWD scopes are authorized in Admin Console (9 scopes including calendar.events).
 
 ### Prerequisites (before build)
 
@@ -348,9 +348,68 @@ Calendar API (joshdelos@ DWD) → list events with conferenceData
 - **Google Meet (WF-11)**: Raw video recordings
 - Cross-referenced in Pinecone via conference ID / participant email overlap
 
-### Auto-Recording Limitation
+### Recording Strategy Update (April 11)
 
-Business Standard does NOT support admin-enforced auto-recording. Users must manually click Record in Google Meet. Fathom auto-joins as a bot for transcription. Optional: Slack pre-meeting reminders via WF-07 calendar data.
+**Decision: Upgrade to Business Plus.** Admin-enforced auto-recording resolves the recording gap without any n8n workflow. joshdelos@ enables auto-recording + auto-transcription in Admin Console after upgrade. WF-11 then discovers and routes these recordings to teams@ Drive and Pinecone.
+
+Previously on Business Standard, auto-recording was not available. The upgrade eliminates the need for manual "click Record" and makes WF-11's recording ingestion pipeline reliable (recordings always exist for every meeting).
+
+---
+
+## WF-12: Google Calendar Event Watcher (Added 2026-04-10, Approved 2026-04-11)
+
+**n8n Workflow ID**: `DSp9WdWAKhxAL3gM`
+**Trigger**: Schedule — every 3 minutes
+**Architecture**: V0 (8 nodes) — syncToken incremental sync → PATCH attendees. V1 adds SOP tagging + Slack alerts (14 nodes).
+**Node count**: 8 (V0), 14 (V1 deferred)
+**Status**: PAUSED — 8 nodes built, real PEM key injected, but DWD runtime token fails. Activation blocked until DWD debugged.
+**Design Document**: `reports/prancy-moseying-summit.md`
+**Tier**: Upgrading to Business Plus — auto-recording handled by Admin Console. WF-12 provides SOP compliance (teams@ attendee, tagging, alerts) independently.
+
+### Purpose
+
+WF-12 adds `teams@chiefaiofficer.com` as attendee on every Google Calendar event with Google Meet across the `@chiefaiofficer.com` domain (25+ users). This provides SOP compliance, PM tracking via `teams@` calendar, and lays groundwork for V1 categorization.
+
+**WF-12 does NOT handle recording.** Recording is handled by Business Plus admin auto-recording. WF-12 provides SOP compliance independently.
+
+### V0 → V1 Build Strategy
+
+| Version | Scope | Nodes | Status |
+|---------|-------|-------|--------|
+| **V0** | Add teams@ as attendee only. No tagging, no alerts. | 8 | BUILT, PAUSED (DWD blocker) |
+| **V1** | SOP categorization, extendedProperties tags, Slack alerts, metrics | 14 | Deferred |
+
+### Shared DWD Infrastructure
+
+- **Service Account**: `n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com`
+- **DWD Scopes**: 5 existing + `calendar.events` (6th, read+write for PATCH)
+- **Impersonation**: Per-user for calendar sync; organizer for event PATCH
+- **Admin Directory API**: Enumerates 25+ domain users
+
+### V0 Workflow Flow
+
+```
+Schedule (3 min) → Admin Directory → list domain users
+  → Per-user: DWD impersonate → calendar.events.list (syncToken incremental)
+    → Client-side filter: events with Google Meet conferenceData
+      → Idempotency check: skip if teams@ already present
+        → PATCH event AS ORGANIZER: add teams@ (sendUpdates: none)
+```
+
+### Key Design Decisions
+
+1. **syncToken over push notifications** — Push self-triggers, unreliable, requires channel renewal
+2. **Idempotency guard** — Skip PATCH if teams@ already in attendees (prevents churn from own PATCHes)
+3. **PATCH as organizer** — DWD impersonates event organizer (not polled user) for canonical event modification
+4. **Organizer domain validation** — Skip PATCH for external/resource/GHL organizers
+5. **First-run timeMin guard** — Full sync uses timeMin=today to avoid patching historical events
+6. **Concurrency guard** — "Don't run concurrently" workflow setting prevents staticData corruption
+
+### Integration
+
+- **WF-07**: May re-process WF-12-PATCHed events (verify upsert idempotency)
+- **WF-11**: Independent recording routing via DWD. Benefits from V1 tags.
+- **WF-02**: Fathom bot provides AI transcripts/summaries (complementary to Business Plus auto-recording)
 
 ---
 
