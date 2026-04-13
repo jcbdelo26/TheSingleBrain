@@ -4,6 +4,20 @@
 **Purpose**: Unblock Steps 1–4 of the Business Plus Ingestion Simplification plan. Until all 4 prerequisites are complete, Step 19 (WF-11 rebuild) cannot activate.
 **Source plan**: [reports/scalable-herding-treehouse.md](../reports/scalable-herding-treehouse.md)
 **Created**: 2026-04-14
+**Last status update**: 2026-04-14 — Prereq 1 complete, 24h propagation wait active
+
+---
+
+## 🔄 Live Status Tracker
+
+| Prereq | Status | Notes |
+|--------|--------|-------|
+| **Prereq 1** (Admin Console) | ✅ **DONE 2026-04-14** | All toggles ON; Gemini bundled w/ Business Plus (46 active users); Service Status verified ON for all Workspace services. **24h propagation wait until 2026-04-15.** |
+| **Prereq 2** (Test meeting) | ⏸ **BLOCKED** | Earliest start: 2026-04-15 afternoon (after propagation completes) |
+| **Prereq 3** (Legal review) | 🟡 **READY TO START** | Counsel email package assembled at [SingleBrain_Counsel_Email_Package.md](./SingleBrain_Counsel_Email_Package.md). joshdelos@ to send today. 1-2 week turnaround expected. |
+| **Prereq 4** (Privilege carve-out) | 🟡 **READY TO START** | Template at [SingleBrain_Privilege_Carve_Out_Template.md](./SingleBrain_Privilege_Carve_Out_Template.md); default config skeleton at `config/privilege_carve_out.json`. joshdelos@ to populate. |
+
+**Critical reminder**: Steps 3 and 4 do NOT depend on the propagation wait. Start them today to keep Prereq 3 (longest-pole) on track.
 
 ---
 
