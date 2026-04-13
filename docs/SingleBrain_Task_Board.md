@@ -240,7 +240,7 @@
 | Total hard gate tasks | 16 |
 | Total time-boxed decisions | 9 |
 | Total data quality checks | 6 |
-| Total ingestion workflows | 9 + 1 health monitor (ClickUp deferred, Notion added, Meet Recording Sync added) |
+| Total ingestion workflows | 9 + 1 health monitor + 1 event watcher (ClickUp deferred, Notion added, Meet Recording Sync added, Calendar Event Watcher added) |
 | Total validation queries | 4 |
 | Operational metric checks | 4 |
 | Phase 2 agent builds | 12 milestones |
@@ -258,7 +258,7 @@
 
 - [ ] W11-01: joshdelos@ gets service account Client ID from GCP Console (`high-bee-492616-f4`)
 - [ ] W11-02: joshdelos@ enables DWD checkbox on service account in GCP
-- [ ] W11-03: joshdelos@ authorizes DWD in Admin Console with 5 scopes (drive, meetings.space.readonly, calendar.events.readonly, calendar.readonly, admin.directory.user.readonly)
+- [ ] W11-03: joshdelos@ authorizes DWD in Admin Console with 6 scopes (drive, meetings.space.readonly, calendar.events.readonly, calendar.readonly, admin.directory.user.readonly, calendar.events — 6th scope added for WF-12)
 - [ ] W11-04: Update n8n credential impersonation from `teams@` to `joshdelos@chiefaiofficer.com`
 - [ ] W11-05: Test connection in n8n — verify 401 error resolved
 - [ ] W11-06: Share `teams@` Drive folders with service account as Editor
@@ -293,6 +293,57 @@
 ### Phase 5: Slack Reminders (Day 4, optional)
 
 - [ ] W11-25: Build pre-meeting Slack reminder (extend WF-07 or new WF-11a)
+
+---
+
+## WF-12: Google Calendar Event Watcher (Added 2026-04-10, Approved 2026-04-11)
+
+**Design doc**: `reports/prancy-moseying-summit.md`
+**Architecture**: V0 (8 nodes) — syncToken → PATCH attendees. V1 adds SOP tagging + alerts.
+**Tier**: Upgrading to Business Plus — auto-recording via Admin Console. WF-12 is SOP compliance only.
+**Dependency**: DWD runtime token fix (PEM key valid but JWT signing fails in n8n Code node)
+**Status**: PAUSED — all 8 nodes built, real key injected, blocked by DWD runtime failure
+
+### Phase 0: Business Plus Upgrade + DWD Debug — BLOCKING
+
+- [ ] W12-00a: joshdelos@ upgrades to Google Workspace Business Plus (Admin Console → Billing)
+- [ ] W12-00b: joshdelos@ enables auto-recording + auto-transcription (Admin Console → Meet Settings)
+- [ ] W12-00c: Test: create meeting → verify auto-recording starts
+- [x] W12-01: ~~Fix DWD private key~~ — PEM key is valid, injected into Code nodes via MCP API. Runtime JWT signing still fails.
+- [x] W12-02: ~~Add calendar.events scope~~ — Already authorized (9 scopes in n8n credential)
+- [ ] W12-03: Debug DWD runtime token failure — inspect n8n execution error logs for Node 2
+
+### Phase 1: Build V0 Core Sync (45 min)
+
+- [x] W12-04: Create WF-12 workflow in n8n with Schedule Trigger (3 min) — ID: `DSp9WdWAKhxAL3gM`
+- [x] W12-05: Build Node 2 — Admin DWD token (joshdelos@ impersonation) + read staticData.syncTokens
+- [x] W12-06: Build Node 3 — HTTP Request: list domain users (maxResults=500)
+- [x] W12-07: Build Node 4 — Code: pair users with syncTokens
+- [x] W12-08: Build Nodes 5-6 — Split In Batches + per-user DWD sync (syncToken, timeMin guard, organizer JWT generation)
+- [ ] W12-09: Test: verify incremental sync returns recently created Meet events (blocked: DWD key)
+
+### Phase 2: PATCH + Activate (30-45 min)
+
+- [x] W12-10: Build Nodes 7-8 — Split events + idempotency check + PATCH as organizer
+- [ ] W12-11: Test: create Meet event → verify teams@ added, sendUpdates=none (blocked: DWD key)
+- [ ] W12-12: Test: WF-12 twice on same event → no re-PATCH (idempotency) (blocked: DWD key)
+- [ ] W12-13: Test: external organizer → PATCH skipped (blocked: DWD key)
+- [ ] W12-14: Test: event with no attendees → no crash (blocked: DWD key)
+- [ ] W12-15: Verify WF-07 upsert idempotency before activating
+- [ ] W12-16: **Activate workflow** (blocked: DWD key + 6th scope)
+
+### Phase 3: V0 Monitoring (30 min after activation)
+
+- [ ] W12-17: Watch execution logs for errors, verify runtime ~25s
+- [ ] W12-18: Create live Meet event → confirm teams@ appears within 3 min
+
+### V1 Upgrade (Deferred)
+
+- [ ] W12-V1-01: Add SOP categorization node (client_fulfillment / sales_call / internal / exception)
+- [ ] W12-V1-02: Add extendedProperties.shared tagging
+- [ ] W12-V1-03: Add Slack #ops-alerts (deduplicated per eventId per 24h)
+- [ ] W12-V1-04: Add metrics logging node
+- [ ] W12-V1-05: Move user listing to Code node for nextPageToken pagination
 
 ---
 
