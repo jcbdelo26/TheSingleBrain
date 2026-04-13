@@ -736,7 +736,7 @@ Create in `teams@chiefaiofficer.com` Google Drive:
 ## Scope & Limitations
 
 - **All recorded meetings**: WF-11 processes any meeting with a recording, regardless of booking method
-- **No auto-recording enforcement**: Users must click Record (or Fathom auto-joins). Business Standard limitation.
+- **Auto-recording domain-wide** (Business Plus, enabled 2026-04-13): every Meet conference records automatically. Fathom remains as fallback for exempted or failed recordings.
 - **30-day processing window**: Conference records expire. Add WF-11 to WF-08 Health Monitor.
 - **Fathom WF-02**: DNS fix is prerequisite for AI transcript layer. This plan covers raw video only.
 - **addParents deprecation**: May need download+upload fallback if Google's single-parent policy blocks it
