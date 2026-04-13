@@ -65,6 +65,7 @@
       "primary_split_description": "Split Gemini Notes on heading boundaries (Summary, Action Items, Key Topics). Each section becomes a candidate chunk.",
       "max_tokens": 500,
       "overlap_tokens": 50,
+      "subdivision_rule": "If any section exceeds max_tokens, subdivide at paragraph boundaries with overlap_tokens overlap.",
       "record_id_pattern": "gemini_notes_[conferenceId]",
       "embedding_input": "full_text_content",
       "mandatory_metadata_fields": ["meeting_cluster_id", "participant_emails"],

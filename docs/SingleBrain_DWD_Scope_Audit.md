@@ -248,6 +248,7 @@ The following scope decisions involved non-obvious tradeoffs:
 - WF-11 planned design: `reports/precious-tickling-thimble.md` §Node-by-Node Breakdown
 - WF-12 live nodes: n8n workflow `DSp9WdWAKhxAL3gM` (inspected via MCP, code reviewed)
 - Current scope count baseline: `docs/SingleBrain_Implementation_Plan.md` line 327; `reports/prancy-moseying-summit.md` line 47
+- Companion quota audit: `docs/SingleBrain_GCP_Quota_Audit.md` — API call volume math per scope
 - Google Calendar API scopes: https://developers.google.com/calendar/api/auth
 - Google Drive API scopes: https://developers.google.com/drive/api/guides/api-specific-auth
 - Admin SDK Directory scopes: https://developers.google.com/admin-sdk/directory/v1/guides/authorizing

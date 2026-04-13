@@ -95,8 +95,8 @@ Run across 3 test clients. Can overlap with infrastructure setup.
 
 ### Day 1: WF-01 — GHL Ingestion ✅ BUILT (n8n ID: EZ9e4ZuLncqTLTu5)
 
-**Trigger**: n8n Schedule (every 15 min)
-**Flow**: GHL API (contacts + deals updated in last 15 min) → extract fields → build text block → embed via OpenAI → upsert to Pinecone
+**Trigger**: n8n Schedule (every 30 min; updated 2026-04-13 per Business Plus cron simplification)
+**Flow**: GHL API (contacts + deals updated in last 35 min — cadence + 5 min overlap buffer) → extract fields → build text block → embed via OpenAI → upsert to Pinecone
 **Record ID**: `ghl_[contact_id]_[timestamp]`
 **Metadata**: `source=ghl`, `record_type=deal_note`, `domain=relationship`, `sensitivity=internal`, `match_confidence=high`, `match_method=custom_field`
 **n8n concurrency**: max 1 execution
@@ -181,7 +181,7 @@ Run across 3 test clients. Can overlap with infrastructure setup.
 
 ### Day 2: WF-04 — Slack Ingestion
 
-**Trigger**: Schedule (every 15 min)
+**Trigger**: Schedule (every 30 min; updated 2026-04-13 per Business Plus cron simplification. Lookback window = 35 min for overlap buffer.)
 **Channels**: `#new-client-handover`, `#caio-updates`, `#escalations`, all `#client-*` and `#caio-*` channels. Reference via env vars.
 **Client matching**: `#client-[id]` → `match_confidence=high`, `match_method=channel_name`. Shared channels → name parsing → `match_confidence=low` → quarantine.
 **Secondary validation**: For matched client channels, confirm client has active deal in GHL. If matched but no active deal, alert `#ops-alerts` (do not quarantine — channel match is deterministic).
