@@ -168,9 +168,10 @@ This is the recommended order of operations. It front-loads zero-risk human acti
 - Steps 6-10: ✅ All complete (cron retune, scope audit, quota audit, Phase 0 credential gate).
 - Steps 11-14: ✅ All complete (credential fix, WF-12 refactor + features + hardening, activation verified).
 - Step 15: ✅ Complete (WF-07 pivoted to teams@ calendar, verified).
-- Step 17 (BigQuery infrastructure) **must** land before Step 19 (WF-11 hardening) — delivers the audit table + idempotency ledger + pending_classification queue. DDL designed; joshdelos@ creates in GCP Console.
-- Step 18 (Workspace Events subscription) **must** be provisioned before Step 19 activation — WF-11's Pub/Sub trigger needs a target. Design doc ready; joshdelos@ provisions in GCP Console.
-- **Step 19 (WF-11 hardening) technical build can proceed as soon as Steps 17 + 18 are provisioned.** No dependency on Steps 3 or 4 for the BUILD — only for the final decision to go live with external-attendee meeting ingestion. Counsel sign-off strengthens legal defense but does not gate any code change.
+- Step 17 (BigQuery infrastructure) **must** land before Step 19 Wave 2 — delivers the audit table + idempotency ledger + pending_classification queue. DDL designed; joshdelos@ creates in GCP Console. **NOTE (2026-04-14)**: `bigquery.insertdata` DWD scope is NOT needed — BigQuery uses service account IAM directly, no user impersonation required. Skip Step 7 of the BigQuery Setup Guide.
+- Step 18 (Workspace Events subscription) **must** be provisioned before Step 19 Wave 2 activation — WF-11's Pub/Sub trigger needs a target. Design doc ready; joshdelos@ provisions in GCP Console.
+- **Step 19 Wave 1 COMPLETE (2026-04-14)**: Items 1, 2, 3, 4, 5, 8 implemented + Item 10 confirmed already done. PEM bootstrapped to staticData and cleaned. Pre-flight fixes P2 (label rename), P3 (timezone fix), P7 (dedup metadata) applied. Wave 2 (items 6, 7, 9) blocked on Steps 17 + 18.
+- **WF-11 Activation Gate**: P0 (recording discovery verification), Wave 2 complete, WF-11b promotion workflow built, PEM migrated to Secret Store, GCP provisioning confirmed, pre-flight fixes applied. See `reports/shimmying-churning-quasar.md` for full G1-G6 gate.
 
 ---
 
