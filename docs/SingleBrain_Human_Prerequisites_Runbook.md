@@ -12,10 +12,12 @@
 
 | Prereq | Status | Notes |
 |--------|--------|-------|
-| **Prereq 1** (Admin Console) | ✅ **DONE 2026-04-14** | All toggles ON; Gemini bundled w/ Business Plus (46 active users); Service Status verified ON for all Workspace services. **24h propagation wait until 2026-04-15.** |
-| **Prereq 2** (Test meeting) | ⏸ **BLOCKED** | Earliest start: 2026-04-15 afternoon (after propagation completes) |
-| **Prereq 3** (Legal review) | 🟡 **READY TO START** | Counsel email package assembled at [SingleBrain_Counsel_Email_Package.md](./SingleBrain_Counsel_Email_Package.md). joshdelos@ to send today. 1-2 week turnaround expected. |
-| **Prereq 4** (Privilege carve-out) | 🟡 **READY TO START** | Template at [SingleBrain_Privilege_Carve_Out_Template.md](./SingleBrain_Privilege_Carve_Out_Template.md); default config skeleton at `config/privilege_carve_out.json`. joshdelos@ to populate. |
+| **Prereq 1** (Admin Console) | ✅ **DONE 2026-04-14** | All toggles ON; Gemini bundled w/ Business Plus (46 active users); Service Status ON for all services. 24h propagation wait → Step 2 ready 2026-04-15. |
+| **Prereq 2** (Test meeting) | ⏸ **READY 2026-04-15** | Run after 24h propagation completes. [Non-Technical Guide](./SingleBrain_NonTechnical_Setup_Guide.md) §2. |
+| **Prereq 3** (Legal review) | 🟡 **SEND TODAY** | [Counsel Email Package v2](./SingleBrain_Counsel_Email_Package.md) (concise, ready to copy-paste). 1-2 week turnaround. |
+| **Prereq 4** (Privilege carve-out) | 🟡 **FILL TODAY** | [Carve-Out Template](./SingleBrain_Privilege_Carve_Out_Template.md) + `config/privilege_carve_out.json` skeleton. |
+| **Step 17** (BigQuery tables) | 🟡 **CREATE THIS WEEK** | [BigQuery Setup Guide](./SingleBrain_BigQuery_Setup_Guide.md) — 8 copy-paste steps in GCP Console. ~15 min. |
+| **Step 18** (Workspace Events) | 🟡 **CREATE THIS WEEK** | [Workspace Events Design](./SingleBrain_WorkspaceEvents_Step18.md) — Pub/Sub + subscription in GCP Console. ~20 min. |
 
 **Critical reminder**: Steps 3 and 4 do NOT depend on the propagation wait. Start them today to keep Prereq 3 (longest-pole) on track.
 
