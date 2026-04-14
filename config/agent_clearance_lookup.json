@@ -14,6 +14,8 @@
     "ais_director_agent": "restricted",
     "world_agent": "world_agent"
   },
+  "_blocked_namespaces_note": "Namespaces listed here are excluded from all agent queries regardless of clearance tier. The query interface must enforce this as a blocklist BEFORE routing to Pinecone. world_agent clearance does NOT override this list.",
+  "blocked_namespaces": ["caio-pending-review"],
   "clearance_hierarchy": {
     "public": ["public"],
     "internal": ["public", "internal"],
