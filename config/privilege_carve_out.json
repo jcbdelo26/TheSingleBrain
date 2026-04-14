@@ -8,7 +8,7 @@
   "exempt_attendees_description": "Specific email addresses whose presence as an event attendee triggers exempt=true. Populate from joshdelos@ Step 4 list (legal@, hr@, named outside attorneys, named HR consultants, etc.)",
   "exempt_attendee_domains": [],
   "exempt_attendee_domains_description": "Email domains where ANY attendee from that domain triggers exempt=true. Use bare domain (e.g., 'lawfirmname.com' matches '*@lawfirmname.com'). Populate from joshdelos@ Step 4 list.",
-  "exempt_title_regex": "/1:?1|1on1|performance review|attorney.client|privileged|confidential\\s+(HR|legal)|exit interview|disciplinary/i",
+  "exempt_title_regex": "/1:?1|1on1|performance review|attorney.client|privileged|confidential (HR|legal)|exit interview|disciplinary/i",
   "exempt_title_regex_description": "Default regex catches sensitive meeting titles. Case-insensitive. Patterns can be added/removed via joshdelos@ Step 4 customization.",
   "exempt_calendars": [],
   "exempt_calendars_description": "Calendar IDs/emails of explicitly-privileged calendars (rare). Most orgs leave empty.",
