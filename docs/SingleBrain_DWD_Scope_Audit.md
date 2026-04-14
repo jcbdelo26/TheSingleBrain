@@ -146,7 +146,7 @@ Deduplicated union of all per-workflow required scopes:
 >
 > **Final minimum-viable count: 4 scopes** (merging `calendar.events.readonly` into `calendar.events`).
 
-**Confirmed 4-scope minimum-viable set**:
+**Confirmed 4-scope minimum-viable set** (Note: after completing Step 17 BigQuery tables, a 5th scope `https://www.googleapis.com/auth/bigquery.insertdata` must be added. See `docs/SingleBrain_BigQuery_Setup_Guide.md` Step 7.):
 
 1. `https://www.googleapis.com/auth/calendar.events`
 2. `https://www.googleapis.com/auth/meetings.space.readonly`
