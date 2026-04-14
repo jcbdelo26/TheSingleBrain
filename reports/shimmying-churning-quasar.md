@@ -1,121 +1,180 @@
-# Plan: Instantiate Karpathy Guidelines Skill
+# Plan: Single Brain — Wave 1 Complete + Wave 2 Readiness
 
 ## Context
 
-The [forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills) repo packages Andrej Karpathy's [observations on LLM coding pitfalls](https://x.com/karpathy/status/2015883857489522876) as a Claude Code skill. It has four behavioral principles:
+The handoff document (`docs/SingleBrain_Handoff_2026_04_14.md`) captures the state after a major session that completed Steps 6-18 of the 24-step Business Plus Ingestion Simplification plan. This assessment verifies the handoff, identifies blockers, and determines the optimal next action.
 
-1. **Think Before Coding** — surface assumptions, ask for clarity, push back
-2. **Simplicity First** — minimum code, no speculation, no premature abstraction
-3. **Surgical Changes** — touch only what the task requires, match existing style
-4. **Goal-Driven Execution** — define verifiable success criteria, verify before claiming done
+### Verified State (2026-04-14)
 
-These are high-value behavioral guardrails that complement existing skills in this workspace. The user wants them instantiated locally and adapted to this workspace's conventions.
-
-## Approach: Hybrid (CLAUDE.md principles + standalone skill)
-
-**Why hybrid, not just a skill?**
-- The principles are *behavioral constraints* that should be always-on, not opt-in
-- But the full guidelines (~120 lines) are too long for CLAUDE.md (currently 125 lines, 200-line cap)
-- Solution: short principle summary in CLAUDE.md (always loaded) + detailed skill for deep reference
-
-**Why not a `.claude/rules/` file?**
-- Rules require a glob pattern — they're scoped to file types, not behavior
-- These guidelines are universal behavioral constraints, not file-type-specific
-
-**Why not install as a plugin?**
-- The source repo has `.claude-plugin/` config for marketplace distribution
-- This workspace uses inline skills in `.claude/skills/`, not external plugins
-- Bringing plugin config would be structurally inconsistent
-
-## Overlap Analysis
-
-| Karpathy Principle | Existing Overlap | Resolution |
-|---|---|---|
-| Think Before Coding | `reverse-prompting` skill (5-question protocol) | Complementary: Karpathy = mindset, Reverse Prompting = formal process. Cross-reference in skill. |
-| Simplicity First | `code-simplifier` agent (post-hoc cleanup) | Complementary: Karpathy = proactive prevention, simplifier = reactive cleanup. No conflict. |
-| Surgical Changes | None | New capability — no existing skill covers this. |
-| Goal-Driven Execution | `prompt-contracts` skill (4-part contract), `superpowers:verification-before-completion` | Complementary: Karpathy = lightweight check, Prompt Contracts = heavy-duty spec. Cross-reference in skill. |
-
-Note: The system prompt already contains related directives ("Don't add features beyond what was asked", "Don't add error handling for impossible scenarios"). The CLAUDE.md addition reinforces these at the project level with attribution to Karpathy's framework.
+| System | Claim | Verified |
+|--------|-------|----------|
+| WF-12 (Calendar Event Watcher) | Active, 19 nodes, 3-min cycle | Yes — 3/3 recent executions successful, ~2s each |
+| WF-11 (Meet Recording Sync) | Inactive, 27 nodes | Yes — confirmed deactivated |
+| WF-01 (GHL), WF-04 (Slack) | Active, retuned to 30-min | Yes — both active |
+| WF-07 (Calendar Ingestion) | Active, pivoted to teams@ | Yes — 13 nodes, active |
+| WF-08 (Health Monitor) | Active | Yes — 8 nodes |
+| Worktree branch | Clean, unmerged | Yes — 10 commits, clean working tree |
+| n8n instance | 64 workflows total | Yes — 17 active, 47 inactive |
 
 ---
 
-## Step 1: Create the skill file
+## Critical Finding: Branch Divergence
 
-**File:** `.claude/skills/karpathy-guidelines/SKILL.md` (NEW)
+The two active branches diverged and **neither contains the other's work**:
 
-**Frontmatter:**
-```yaml
-name: karpathy-guidelines
-description: >
-  Behavioral guidelines to reduce common LLM coding mistakes. Invoke when
-  writing, reviewing, or refactoring code to get the full checklist for avoiding
-  overcomplication, making surgical changes, surfacing assumptions, and defining
-  verifiable success criteria. Triggers on "karpathy", "coding guidelines",
-  "simplicity check", "am I overcomplicating this".
-user-invocable: true
-allowed-tools: Read, Grep, Glob, Bash
+```
+feature/wf-11-meet-recording-sync (HEAD)
+  └── 5 commits: Karpathy guidelines, privacy compliance, handoff doc
+  
+implement/business-plus-steps-6-12 (worktree)
+  └── 10 commits: Steps 6-18 docs, configs, implementation records
 ```
 
-**Body structure** (~120 lines):
-1. Title + one-line purpose + source attribution (Karpathy tweet link)
-2. "Tradeoff" note: biases toward caution; use judgment on trivial tasks
-3. Four numbered sections matching the source, each with:
-   - Principle statement
-   - 4-5 actionable bullet points (adapted from source)
-   - Anti-pattern callout ("Don't: ...")
-4. Pre-completion self-check checklist (5 items)
-5. Cross-references to related skills:
-   - Think Before Coding -> see also `/reverse-prompting`
-   - Simplicity First -> see also `/simplify`
-   - Goal-Driven Execution -> see also `/prompt-contracts`, `superpowers:verification-before-completion`
-6. When to use / When NOT to use
+**Impact on Wave 1:** The worktree contains files that Wave 1 implementation depends on:
+- `config/chunking_config.json` — updated with `mandatory_metadata_fields` (meeting_cluster_id, participant_emails) that Wave 1 items #3 and #4 reference
+- `config/privilege_carve_out.json` — skeleton that Wave 1 item #2 (sb_recording_exempt) references
+- 14 implementation docs (BigQuery schema, WF-12 refactor, Workspace Events design) needed for reference during Wave 1
 
-**Key adaptations from source:**
-- Remove `license: MIT` frontmatter (not used in this workspace's conventions)
-- Add `user-invocable: true` and `allowed-tools` (workspace standard)
-- Add cross-references to existing workspace skills (not in source)
-- Add anti-pattern callouts (matching the superpowers style)
-- Tune description triggers to avoid firing on every coding task (prevent noise from superpowers auto-invocation)
+**The feature branch also has work the worktree lacks:**
+- `config/agent_clearance_lookup.json` — new `blocked_namespaces: ["caio-pending-review"]`
+- `.claude/skills/karpathy-guidelines/SKILL.md` — new skill
+- `CLAUDE.md` — Karpathy coding behavior section
+- `active/verification/verification_report.md` — verification report
 
 ---
 
-## Step 2: Add principles to CLAUDE.md
+## Recommended Course of Action
 
-**File:** `CLAUDE.md` (MODIFY)
-**Location:** After line 100 (`- Break subtasks small enough...`), before line 102 (`### Debugging Tips`)
+### Step 0: Merge worktree branch into feature branch (PREREQUISITE)
 
-**Content to add** (8 lines including heading + blank lines):
+Before any Wave 1 work, merge the worktree's Steps 6-18 artifacts into the feature branch. This is the single most important action — without it, Wave 1 has no access to the config contracts it depends on.
 
-```markdown
-
-### Coding Behavior (Karpathy Principles)
-
-- **Think before coding** — surface assumptions, ask when unclear, present options when multiple valid approaches exist
-- **Simplicity first** — minimum code that solves the stated problem; no speculative features, no single-use abstractions, no impossible-scenario error handling
-- **Surgical changes** — touch only what the task requires; match surrounding style; don't clean up or refactor outside your change scope
-- **Goal-driven execution** — define what "done" looks like before starting; verify against those criteria before claiming completion
+**Action:** From `feature/wf-11-meet-recording-sync`:
+```bash
+git merge implement/business-plus-steps-6-12
 ```
 
-**Impact:** CLAUDE.md goes from 125 -> ~133 lines (well under 200 cap).
+**Risk:** Low — the branches modified different files. Only potential conflict is `config/agent_clearance_lookup.json` (modified on both branches) and `reports/scalable-herding-treehouse.md` (modified on main, may differ in worktree). Both are resolvable.
+
+**After merge:** Commit any uncommitted tracked files on the feature branch first (agent_clearance_lookup.json, scalable-herding-treehouse.md), then merge.
+
+### Step 1: Commit uncommitted changes on feature branch
+
+Before merging, commit the dirty tracked files:
+- `config/agent_clearance_lookup.json` — blocked_namespaces addition
+- `reports/scalable-herding-treehouse.md` — Step 19 split execution section
+
+### Step 2: Verify merge result
+
+After merge, confirm:
+- `config/chunking_config.json` has `mandatory_metadata_fields` for google_meet, gemini_notes, transcript
+- `config/privilege_carve_out.json` exists with skeleton defaults
+- All 14 `docs/SingleBrain_*.md` implementation docs are present
+- `config/agent_clearance_lookup.json` has `blocked_namespaces` from feature branch
+
+### Step 3: Begin Wave 1 — WF-11 Hardening (7 items)
+
+Wave 1 items are independent of joshdelos@'s GCP work. Execute via n8n MCP against WF-11 (`IVkTrwmXcpuGDu6J`):
+
+| # | Item | WF-11 Nodes Affected | Config Reference |
+|---|------|---------------------|------------------|
+| 1 | PEM to staticData | Node 2 + Node 8 | — |
+| 10 | DWD pivot to teams@ | Node 2 (JWT sub claim) | — |
+| 2 | sb_recording_exempt check | New IF node before ingestion | `config/privilege_carve_out.json` |
+| 3 | meeting_cluster_id + participant_emails | Node 17 (Build Pinecone Record) | `config/chunking_config.json` mandatory_metadata_fields |
+| 4 | Sensitivity derivation | New logic before Pinecone write | `config/chunking_config.json` + M5/G3 plan sections |
+| 5 | Route to caio-pending-review | Node 17 namespace field | `config/agent_clearance_lookup.json` blocked_namespaces |
+| 8 | D1 cutoff 2026-04-20 | New IF node at entry | — |
+
+**Execution pattern:** Use `/subagent-driven-development` to parallelize independent items. Items 1+10 (PEM + DWD pivot) are tightly coupled in Node 2 — do together. Items 2, 8 are new IF gates — can parallelize. Items 3, 4, 5 all touch Node 17 area — do sequentially.
+
+**Suggested grouping:**
+- Task A: Items 1 + 10 (Node 2 auth refactor)
+- Task B: Items 2 + 8 (new guard IF nodes)
+- Task C: Items 3 + 4 + 5 (Pinecone metadata + namespace changes)
+
+### Wave 2 (blocked — awaiting joshdelos@ + pre-flight fixes)
+
+Items 6, 7, 9 depend on BigQuery tables (Step 17) and Workspace Events subscription (Step 18).
+
+**Pre-flight fixes (priority order — do top-down):**
+
+| Priority | Fix | Severity | Source |
+|----------|-----|----------|--------|
+| **P0** | **Verify recording discovery**: does `event.attachments` contain video/mp4 for Business Plus auto-recordings? Test against a real meeting. If broken, Node 6 silently skips ALL recordings — everything else is decorating a dead path. | **Blocker** | Verification M-3 + co-validate |
+| P1 | Investigate n8n Secret Store / env vars for PEM migration — verify feature exists on this n8n Cloud tier | Critical | Chatroom merge gate + verification C-1 |
+| P2 | Rename `sb_classification_source` from `timeout_failclosed` to `immediate_failclosed` | Major | Verification M-2 — G3 retry queue is Wave 2, label is inaccurate |
+| P3 | Fix D1 cutoff timezone bug: `startTime < '2026-04-20T00:00:00Z'` uses string comparison — fails for offset timestamps like `+05:00`. Change to `new Date(startTime) < new Date(D1_CUTOFF)` | Major | Code review S-1 |
+| P4 | Add max-iteration guard to Node 9 → Node 19 → Node 9 loop-back. SplitInBatches loop is intentional but has no guard against infinite loop on state corruption — would flood Google APIs with DWD token mints | Major | Code review C-2 |
+| ~~P4-old~~ | ~~Reduce teamsdriveToken scope to drive.file~~ **DELETED** — DWD Scope Audit says full `drive` required. Regression, not hardening. | ~~Major~~ | Co-validate |
+| P5 | Sanitize `folderName` in Node 13 (GHL contact name is external input) | Major | Verification M-1 |
+| P6 | Add zero-event Slack alert to Node 4 | Minor | Verification M-4 |
+| P7 | Drop duplicate `attendeeEmails` from Node 17 metadata (keep `participant_emails`) | Minor | Verification m-3 |
+| P8 | Verify Node 13 token: should PATCH use `teamsdriveToken` not `driveAccessToken`? | Minor | Verification m-2 |
+| P9 | Add PEM Secret Store migration as explicit Wave 2 task item | Process | Verification m-4 |
+
+**Wave 2 items (after GCP provisioning):**
+
+| # | Item | Depends on |
+|---|------|-----------|
+| 6 | BigQuery `conference_ledger` writes | Step 17 tables |
+| 7 | BigQuery `pending_classification` queue (G3 retry) | Step 17 tables |
+| 9 | Webhook Trigger for Pub/Sub + Schedule fallback (M4) | Step 18 subscription |
+
+**WF-11 Activation Gate (ALL must be true before activating):**
+
+| # | Gate | Status |
+|---|------|--------|
+| G1 | P0 verified — recording discovery confirmed working | Pending |
+| G2 | Wave 2 items 6, 7, 9 complete | Pending (GCP provisioning) |
+| G3 | WF-11b promotion workflow built (Slack-driven + 48h auto-promote) | Not started — without this, caio-pending-review is a permanent sink |
+| G4 | PEM migrated to Secret Store (or env var if Secret Store unavailable) | Pending P1 investigation |
+| G5 | joshdelos@ confirms Steps 17 + 18 GCP provisioning complete | Pending |
+| G6 | Pre-flight fixes P2-P9 applied (includes timezone fix P3, loop guard P4) | Pending |
+
+**Co-validate override:** Codex recommended hybrid auth (Path A). **Overridden** — the 3-agent chatroom unanimously chose Path C (all manual JWT) because Path A still requires PEM in staticData for Node 8's dynamic impersonation, adds mixed auth patterns, and propagates complexity to WF-13. Phase 0 proved Approach A works; it doesn't prove it's optimal for WF-11's multi-impersonation needs.
+
+### Auth Architecture Decision (Chatroom Consensus)
+
+**Path C (all manual JWT) confirmed** by 3-agent, 3-round chatroom debate.
+
+Key findings:
+- Google Workspace does NOT support redirecting auto-recordings to Shared Drive (hard platform limitation — verified by Google Platform Engineer, Security Architect retracted initial claim)
+- DWD is unavoidable short-term for dynamic organizer impersonation
+- PEM must move to n8n Secret Store before Wave 2 merges to main (merge gate)
+- 2-stage Cloud Function (copy to Shared Drive) is over-engineering at 46-user scale
+- DWD elimination investigation scheduled for first sprint after Wave 2 ships
+
+Full debate transcript: chatroom was conducted inline (plan mode — no active/chatroom/ files written).
 
 ---
 
-## Commit Sequence
+## Verification Report (Post-Wave-1 + Post-Chatroom)
 
-Per workspace git rules (separate commits per file):
+**Reviewer verdict:** ISSUES_FOUND (1 critical, 4 major, 4 minor, 2 nits)
 
-1. `git add .claude/skills/karpathy-guidelines/SKILL.md`
-   - Message: `feat(skill): add karpathy-guidelines — behavioral guardrails for LLM coding`
+| # | Severity | Location | Problem | Status |
+|---|----------|----------|---------|--------|
+| C-1 | critical | staticData.global.pem | PEM visible via n8n API — merge gate not yet honoured | Deferred to P1 (Secret Store investigation) |
+| M-1 | major | Node 2 teamsdriveToken | `drive` scope too broad; folderName unsanitized | Tracked as P4 + P5 |
+| M-2 | major | Node 17 sb_classification_source | Label says "timeout_failclosed" but no timeout occurred | Tracked as P2 |
+| M-3 | major | Node 6 recording discovery | `event.attachments` may not contain auto-recordings | Tracked as P3 (needs empirical test) |
+| M-4 | major | Node 3→4 dependency | WF-11 silently depends on WF-12 having run first | Tracked as P6 (alert) |
+| m-1 | minor | Node 8 | Duplicate organizer token mints per recording | Future optimization |
+| m-2 | minor | Node 13 | Wrong token for PATCH (organizer vs teams@) | Tracked as P8 |
+| m-3 | minor | Node 17 | Duplicate attendeeEmails / participant_emails | Tracked as P7 |
+| m-4 | minor | Wave 2 plan | PEM migration not in task list | Tracked as P9 |
+| n-1 | nit | Node 17 | sb_classification_source semantic (overlaps M-2) | Covered by P2 |
+| n-2 | nit | Workflow settings | No concurrency limit — double-copy risk | Future hardening |
 
-2. `git add CLAUDE.md`
-   - Message: `docs(claude-md): add Karpathy coding behavior principles`
+### Code Review (R3 — superpowers:code-reviewer)
 
----
+**Verdict:** APPROVE WITH ISSUES. 3 critical (1 confirming), 3 important, 4 suggestions.
 
-## Verification
+New findings incorporated into pre-flight:
+- **C-2 → P4**: Node 19 → Node 9 loop-back needs max-iteration guard (infinite loop risk)
+- **S-1 → P3**: D1 cutoff timezone bug — string comparison fails for offset timestamps
+- **I-3**: Plan file `shimmying-churning-quasar.md` must be committed (was uncommitted)
+- **S-3**: Wave 1 item 10 (DWD pivot) was already done — confirmed, plan text updated
 
-1. Run `claude` and type `/karpathy-guidelines` — confirm the skill appears in autocomplete and loads correctly
-2. Verify CLAUDE.md line count stays under 200: `wc -l CLAUDE.md`
-3. Confirm no frontmatter parse errors by checking skill loads without warnings
-4. Test auto-discovery: ask Claude to "write a function" and check that the CLAUDE.md principles influence behavior (should see assumption-surfacing, minimal code, etc.) without the full skill auto-invoking on every task
+**4 review passes completed:** Subagent Verification (R1) → Chatroom Debate → Co-Validate (R2, Codex + independent) → Code Review (R3). Total: 24+ issues found, all tracked or resolved.
