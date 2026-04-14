@@ -7,8 +7,10 @@ ChiefAIOfficer.com is transitioning from Zoom to Google Meet. Two bottlenecks ex
 1. **Auto-recording**: Ensuring all meetings are recorded without manual user action
 2. **Artifact routing**: Centralizing recordings from individual user Drives to `teams@chiefaiofficer.com` Google Drive
 
-**Key constraints discovered through research:**
-- **Business Standard plan** — Admin auto-recording policy is NOT available (requires Business Plus+)
+> **Historical context note** (2026-04-14): This document was written when ChiefAIOfficer.com was on Business Standard. The workspace was upgraded to Business Plus on 2026-04-13, which fundamentally changes the auto-recording story (see Resolution section below). The constraints below describe the original Business Standard research and are retained for institutional history. WF-11 v1 as built/designed in this doc uses Calendar API polling; the eventual v2 rebuild under Step 19 of the Business Plus plan (`reports/scalable-herding-treehouse.md`) will migrate to Workspace Events API Pub/Sub.
+
+**Key constraints discovered through research (Business Standard era):**
+- **Business Standard plan** — Admin auto-recording policy was NOT available (required Business Plus+)
 - **Google Meet REST API** — Can READ recordings/artifacts but CANNOT start/stop recording
 - **Google Calendar API** — Has NO field to pre-set recording per event
 - **Google Admin SDK** — Cannot enforce auto-recording on Business Standard
@@ -28,7 +30,7 @@ ChiefAIOfficer.com is transitioning from Zoom to Google Meet. Two bottlenecks ex
 
 ## Bottleneck 1: Auto-Recording
 
-### Why This Is Hard on Business Standard
+### Why This Was Hard on Business Standard (Historical)
 
 | Method | Works? | Why Not |
 |--------|--------|---------|
@@ -40,7 +42,7 @@ ChiefAIOfficer.com is transitioning from Zoom to Google Meet. Two bottlenecks ex
 
 ### Resolution: Business Plus Auto-Recording (Primary) + Fathom (Fallback)
 
-**Primary**: Business Plus auto-recording is now enabled domain-wide via Admin Console (2026-04-13). Every Meet conference produces a recording automatically — no host action required. WF-11 discovers these via Workspace Events API Pub/Sub.
+**Primary**: Business Plus auto-recording is now enabled domain-wide via Admin Console (2026-04-13). Every Meet conference produces a recording automatically — no host action required. WF-11 v1 (this doc) discovers recordings via Calendar API polling every 30 min with `updatedMin` filter; v2 will migrate to Workspace Events API Pub/Sub per Step 19 of `reports/scalable-herding-treehouse.md`.
 
 **Fallback**: Fathom WF-02 remains as a backup for meetings where auto-recording fails or is exempted (see privilege carve-out policy for legal@/hr@ exemptions). Fathom also provides transcription + AI summaries independently.
 
@@ -728,7 +730,7 @@ Create in `teams@chiefaiofficer.com` Google Drive:
 ## Scope & Limitations
 
 - **All recorded meetings**: WF-11 processes any meeting with a recording, regardless of booking method
-- **No auto-recording enforcement**: Users must click Record (or Fathom auto-joins). Business Standard limitation.
+- **Auto-recording domain-wide** (Business Plus, enabled 2026-04-13): every Meet conference records automatically. Fathom remains as fallback for exempted or failed recordings.
 - **30-day processing window**: Conference records expire. Add WF-11 to WF-08 Health Monitor.
 - **Fathom WF-02**: DNS fix is prerequisite for AI transcript layer. This plan covers raw video only.
 - **addParents deprecation**: May need download+upload fallback if Google's single-parent policy blocks it
