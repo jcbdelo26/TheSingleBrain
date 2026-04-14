@@ -167,6 +167,150 @@ Full debate transcript: chatroom was conducted inline (plan mode — no active/c
 | n-1 | nit | Node 17 | sb_classification_source semantic (overlaps M-2) | Covered by P2 |
 | n-2 | nit | Workflow settings | No concurrency limit — double-copy risk | Future hardening |
 
+---
+
+## WF-11b Build Plan: Pending Review Manager (Gate G3)
+
+### Context
+
+WF-11 routes ALL ingested recordings to `caio-pending-review` quarantine namespace. Without a promotion workflow, records enter quarantine and never leave — making the quarantine a permanent sink. WF-11b is the mechanism that moves approved records from `caio-pending-review` to `caio-engagements` (production), completing the M6 PM-review gate.
+
+### Architecture (from 3-agent, 2-round chatroom debate)
+
+**Two workflows** (2-1 consensus: error isolation + different execution profiles):
+
+#### WF-11b-Commands (~8 nodes, webhook trigger)
+
+Receives Slack interactive button clicks from PM. Concurrency limit: 1.
+
+```
+Slack Button Payload (Webhook Trigger)
+  → Validate: record exists, not stale (>72h), sb_promoted_at is null
+  → Filter: sb_reclassify_pending ≠ true (Critic non-negotiable)
+  → Switch: promote / reject
+  → [Promote]:
+      HTTP Request: Pinecone fetch from caio-pending-review (GET /vectors/fetch?ids=record_id)
+      HTTP Request: Pinecone upsert to caio-engagements (POST /vectors/upsert with sb_promoted_at timestamp)
+      HTTP Request: Pinecone delete from caio-pending-review (POST /vectors/delete)
+      HTTP Request: Slack update original DM → "Promoted ✓"
+  → [Reject]:
+      HTTP Request: Pinecone delete from caio-pending-review
+      HTTP Request: Slack update original DM → "Rejected ✗"
+```
+
+**Pinecone credentials:** `httpHeaderAuth` id `dLsCvbOR6ZiiYtsR`
+**Slack credentials:** `slackApi` id `NpdCtykdIkaO27xc`
+**Pinecone host:** `single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io`
+
+#### WF-11b-Sweep (~7 nodes, schedule trigger)
+
+Runs every 30 min. Auto-promotes records >48h old that have no rejection and no reclassification flag. Concurrency limit: 1.
+
+```
+Schedule Trigger (every 30 min)
+  → HTTP Request: Pinecone query caio-pending-review
+      (filter: no sb_promoted_at, no sb_reclassify_pending, metadata timestamp >48h ago)
+  → Filter: skip empty results
+  → SplitInBatches: loop over records
+      → HTTP Request: Pinecone upsert to caio-engagements (with sb_promoted_at + sb_auto_promoted: true)
+      → HTTP Request: Pinecone delete from caio-pending-review
+  → HTTP Request: Slack post to #ops-alerts → "Auto-promoted N records"
+```
+
+#### WF-11 Addition: Slack notification at ingest time
+
+After Node 18 (Pinecone Upsert), add a new node:
+```
+Node 18b - Slack PM Notification:
+  POST to Slack with interactive message containing:
+  - Meeting title, date, attendees, sensitivity
+  - Drive link to recording
+  - "Promote" button (action_id: promote, value: record_id)
+  - "Reject" button (action_id: reject, value: record_id)
+```
+
+### Chatroom Non-Negotiables (built into design)
+
+| Requirement | Source | How it's handled |
+|-------------|--------|-----------------|
+| `sb_reclassify_pending` filter | Critic (refused to skip) | Both workflows filter out reclassify-pending records |
+| Concurrency = 1 | Critic + Architect | n8n workflow settings `maxConcurrency: 1` on both workflows |
+| Idempotent upsert | All three agents | Pinecone upsert by vector ID is naturally idempotent |
+| `sb_promoted_at` null-check | Architect | Validate before processing to prevent double-promote |
+
+### Co-Validate Fixes (applied to design)
+
+| # | Fix | Source |
+|---|-----|--------|
+| F1 | Add `ingested_at` (Unix epoch) to WF-11 Node 17 metadata — required for sweep time filtering | Both reviews |
+| F2 | Write `sb_promoted_at` to SOURCE record (caio-pending-review) FIRST, before upsert to destination — prevents race condition where source looks unpromoted after partial failure | Codex |
+| F3 | Use `sb_promoted_at: 0` as sentinel (not null) — Pinecone doesn't support null in metadata filters. Check `sb_promoted_at == 0` for unpromoted records. | Codex |
+| F4 | Sweep uses Pinecone `list` → `fetch` (batch) → Code node filter, not `query` (which requires embedding vector) | Both reviews |
+| F5 | Factor promote/reject logic into a shared n8n subworkflow — both WF-11b-Commands and WF-11b-Sweep call the same idempotent routine | Codex |
+| F6 | Investigate n8n `Send and Wait for Response` Slack pattern as potential simplification (could eliminate sweep entirely) — deferred to implementation phase, depends on n8n version support | Codex |
+
+### Corrected Pinecone Move Sequence (with verification fixes V1-V5)
+
+The 3-step cross-namespace move is not atomic. **Write-ahead pattern** (destination first):
+1. **Upsert to DESTINATION first** (caio-engagements): full vector + metadata + `sb_promoted_at = {unix_epoch}`
+2. **Re-upsert SOURCE** (caio-pending-review): full vector + updated metadata with `sb_promoted_at` set (tombstone via re-upsert, NOT metadata-only update — V4: serverless may not support update endpoint)
+3. **Delete source** (caio-pending-review) — `continueOnFail: true` (V2: handles "already deleted" gracefully)
+4. If crash after step 1: record in BOTH namespaces. Destination is authoritative. Sweep sees source has `sb_promoted_at == 0` still → re-promotes → idempotent upsert, harmless.
+5. If crash after step 2: source tombstoned + destination exists → next sweep or cleanup deletes source.
+
+### Verification Fixes (Subagent Review)
+
+| # | Severity | Issue | Fix |
+|---|----------|-------|-----|
+| V1 | critical | Tombstone-first sequence causes silent orphaning on crash | **Inverted** — destination-first write-ahead pattern |
+| V2 | critical | PM + Sweep can race on same record (cross-workflow) | Document as acceptable (idempotent upsert). Add `continueOnFail: true` on delete nodes. |
+| V3 | critical | Pinecone `list` pagination (100 max per page) not handled | Sweep Code node loops with `pagination_token` until exhausted |
+| V4 | high | Metadata-only update unreliable on serverless | Re-upsert full vector + updated metadata (fetch first) |
+| V5 | high | Webhook has no Slack signature verification | Add HMAC-SHA256 verification Code node at start of WF-11b-Commands |
+| V6 | moderate | `fetch` batch may hit URL limits | Chunk IDs into groups of 50 |
+| V7 | moderate | Records deleted between `list` and `fetch` | Filter out empty/missing results in Code node |
+| V8 | low | 48h auto-promote vs 72h stale-button asymmetry | Documented as intentional: sweep auto-promotes at 48h, stale buttons rejected at 72h |
+| V9 | low | Sweep partial failure reporting not designed | Track success/fail counts in loop, report both in Slack summary |
+
+### Slack Interactive Messages Setup
+
+The Slack Bot (`NpdCtykdIkaO27xc`) needs:
+1. **Interactivity** enabled in the Slack App settings
+2. **Request URL** pointing to WF-11b-Commands webhook: `https://chiefaiofficer.app.n8n.cloud/webhook/wf-11b-commands`
+3. The existing Single Brain Bot app likely already has interactivity — verify in Slack API settings
+
+### Implementation Sequence
+
+1. **Update WF-11 Node 17**: add `ingested_at: Math.floor(Date.now()/1000)` (Unix epoch) + `sb_promoted_at: 0` (sentinel) to Pinecone metadata (F1 + F3)
+2. **Create shared subworkflow** WF-11b-Promote: idempotent promote/reject routine (F5) — called by both Commands and Sweep
+3. **Create WF-11b-Commands** workflow: Webhook trigger → validate → call WF-11b-Promote subworkflow → Slack confirm
+4. **Create WF-11b-Sweep** workflow: Schedule trigger → Pinecone `list` → `fetch` batch → Code node filter (`ingested_at < now-48h AND sb_promoted_at == 0 AND sb_reclassify_pending != true`) → call WF-11b-Promote for each → Slack summary (F4)
+5. **Add Node 18b** (Slack PM notification with interactive buttons) to WF-11
+6. **Configure Slack App** interactivity URL → WF-11b-Commands webhook
+7. **Test**: create test vector in caio-pending-review → fire promote button → verify moves to caio-engagements
+8. **Test**: create test vector with `ingested_at` >48h ago → wait for sweep → verify auto-promotion
+9. **Test**: create test vector with `sb_reclassify_pending: true` → verify sweep SKIPS it
+
+### Verification
+
+1. `mcp__n8n-direct__n8n_list_workflows` → WF-11b-Commands + WF-11b-Sweep both present
+2. Manually create a test vector in `caio-pending-review` with known ID
+3. Fire WF-11b-Commands webhook with promote action → verify vector moves to `caio-engagements`
+4. Create another test vector with timestamp >48h ago → wait for sweep → verify auto-promotion
+5. Create a test vector with `sb_reclassify_pending: true` → verify sweep SKIPS it
+6. Verify Slack messages update correctly after promote/reject
+
+### Files Modified
+
+| Target | Action |
+|--------|--------|
+| n8n WF-11b-Commands | NEW workflow via MCP |
+| n8n WF-11b-Sweep | NEW workflow via MCP |
+| n8n WF-11 Node 18b | ADD Slack notification node after Pinecone upsert |
+| Slack App settings | Enable interactivity + set request URL |
+
+---
+
 ### Code Review (R3 — superpowers:code-reviewer)
 
 **Verdict:** APPROVE WITH ISSUES. 3 critical (1 confirming), 3 important, 4 suggestions.
