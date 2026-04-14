@@ -53,7 +53,7 @@ A 3-agent chatroom (Systems Architect, SRE, Security/Compliance) debated the pla
 | N4 | minor | Silence detector false alarms on holidays/company-wide offsites | Claude (WF-08) | Add holiday calendar exclusion list; suppress silence alerts when Google "Holidays in US" event is active |
 | N5 | major | Admin SDK Directory API shared quota (2,400 qpd project-wide); WF-12 alone = 480 qpd × 3 users × more workflows | joshdelos@ + Claude | Audit aggregate daily calls across `high-bee-492616-f4`; document headroom |
 | N6 | **critical** | Privilege carve-outs missing — legal@/hr@ 1-on-1s auto-record; waives attorney-client privilege; creates HR discovery exposure | joshdelos@ (policy) + Claude (filter) | WF-12 Node 7 adds `sb_recording_exempt: true` for events matching legal/HR patterns; WF-11 skips any event with this tag |
-| N7 | **critical** | External-attendee consent framework missing — CalECPA/BIPA/GDPR require disclosure; privacy policy needs AI-processing clause + DSAR intake endpoint | joshdelos@ (legal review) + Claude (injection) | Standardized consent disclosure appended to FUTURE event descriptions via WF-12; privacy policy update as hard prerequisite to WF-11 go-live |
+| N7 | **critical** | External-attendee consent framework missing — CalECPA/BIPA/GDPR require disclosure; privacy policy needs AI-processing clause + DSAR intake endpoint | joshdelos@ (legal review) + Claude (injection) | Standardized consent disclosure appended to FUTURE event descriptions via WF-12; ~~privacy policy update as hard prerequisite to WF-11 go-live~~ — **DECOUPLED 2026-04-14**: legal insurance only, not a technical gate. See Step 3 Deferral Assessment. |
 | N8 | minor | Reconciliation cron scanning `/Meet Recordings/ClientName/` paths becomes a queryable relationship map of executive meetings | Claude | Cron output classified `restricted`; dedicated read-only service account; no ad-hoc manual trigger without audit log entry |
 | N9 | major | Query audit log storage — n8n Data Tables creates new PII store subject to GDPR Art. 30 | Claude | Route audit logs to BigQuery with 90d TTL + column-level access; SQL-based DSAR queries |
 | N10 | minor | Pinecone retroactive metadata update = upsert (delete + reinsert) on serverless | Claude | Backfill `meeting_cluster_id` + `participant_emails[]` via dry-run-first migration script; current ~2k vectors = ~20 min one-time job |
@@ -137,10 +137,10 @@ This is the recommended order of operations. It front-loads zero-risk human acti
 
 | # | Action | Owner | Risk | Blocks |
 |---|--------|-------|------|--------|
-| 1 | Enable Business Plus policies in Admin Console (A1) | joshdelos@ (human) | None | WF-11 rebuild, WF-13 build |
-| 2 | Verify test meeting produces video + transcript + smart notes Doc | joshdelos@ (human) | None | WF-11 rebuild, WF-13 build |
-| 3 | **Privacy policy + consent framework (N7)** — draft disclosure language, update domain privacy policy, establish external DSAR intake | joshdelos@ (legal review) | None | WF-11 activation |
-| 4 | **Privilege carve-out policy (N6)** — define legal@ / hr@ / privileged-event exclusion rules | joshdelos@ (policy) | None | WF-11 activation |
+| 1 | Enable Business Plus policies in Admin Console (A1) | ~~joshdelos@~~ ✅ Done 2026-04-14 | None | — |
+| 2 | Verify test meeting produces video + transcript + smart notes Doc | joshdelos@ | None | Confirms Step 1 propagated |
+| 3 | ~~**Privacy policy + consent framework (N7)**~~ — **DECOUPLED**: send counsel email when convenient; no code depends on it. Legal insurance only. | joshdelos@ (parallel) | None | ~~WF-11 activation~~ None — decoupled |
+| 4 | **Privilege carve-out policy (N6)** — populate `config/privilege_carve_out.json` via Google Doc template | joshdelos@ (parallel) | None | WF-12 already reads the skeleton defaults; populate when ready |
 | 5 | ~~**User decisions D1 + D2 + M6**~~ — **RESOLVED 2026-04-13**: D1=backfill out-of-scope (cutoff 2026-04-20), D2=Cloud Scheduler + Cloud Function, M6=Option B quarantine namespace | ~~User~~ ✓ Done | None | — |
 | 6 | Retune WF-01 GHL cron `*/15` → `*/30` (A2) | Claude via MCP | Low | — |
 | 7 | Retune WF-04 Slack cron `*/15` → `*/30` (A2) | Claude via MCP | Low | — |
@@ -152,57 +152,59 @@ This is the recommended order of operations. It front-loads zero-risk human acti
 | 13 | WF-12 refactor (Approach A if PASS, else B) + `sb_recording_exempt` filter (N6) + consent injection on FUTURE events only with `sendUpdates=none` (N3) | Claude via MCP | Medium | WF-07 pivot, WF-11 build |
 | 14 | Activate WF-12 schedule trigger, monitor 3 cycles | Claude via MCP | Low | WF-07 pivot |
 | 15 | Pivot WF-07 Calendar Ingestion target `joshdelos@` → `teams@`; handle syncToken 410 Gone | Claude via MCP | Low | — |
-| 16 | Pivot WF-11 DWD impersonation from `joshdelos@` → `teams@` (N1 quota fix) — **document per-account quota budget for teams@ before activating** to confirm collision risk is eliminated rather than shifted | Claude via MCP | Low | WF-11 rebuild |
-| 17 | **Build BigQuery logging infrastructure (N9 + M4 + G3)** — three tables: (1) `query_audit` (GDPR Art. 30, who queried what); (2) `conference_ledger` (conferenceId + processing status, M4 reconciliation sweep diffs against this); (3) `pending_classification` (M5/G3 retry queue for meetings awaiting `sb_category` tag). 90d TTL, column-level access control. All three must exist before WF-11 rebuild. | Claude via MCP + GCP | Medium | WF-11 rebuild |
-| 18 | **Provision initial Workspace Events API subscription** for Meet recordings/transcripts/smart notes — must exist before WF-11 activates; renewal workflow (Step 20) can be built concurrently | Claude via GCP | Low | WF-11 activation |
-| 19 | Rebuild WF-11 using Workspace Events API Pub/Sub + polling reconciliation dual-trigger (M4, diffs against BigQuery idempotency ledger from Step 17) + pre-check-with-retry sensitivity derivation (M5/G3: read `sb_category` before ingesting; missing → BigQuery `pending_classification` queue; timeout after 3×15min → fail-closed to `restricted` + `sb_reclassify_pending` flag) + **`caio-pending-review` quarantine namespace** (M6/G1: Slack-driven + 48h auto-promote via WF-11b); also build WF-11b (Pending Review Manager); `caio-pending-review` is query-interface-blocked per G2 | Claude via MCP | High | WF-13 build |
+| 16 | Pivot WF-11 DWD impersonation from `joshdelos@` → `teams@` (N1 quota fix) — **document per-account quota budget for teams@ before activating** to confirm collision risk is eliminated rather than shifted | Claude via MCP | Low | WF-11 hardening |
+| 17 | **Build BigQuery logging infrastructure (N9 + M4 + G3)** — DDL designed (`docs/SingleBrain_BigQuery_Schema_Step17.md`); setup guide at `docs/SingleBrain_BigQuery_Setup_Guide.md`. joshdelos@ creates 3 tables in GCP Console + adds `bigquery.insertdata` DWD scope. | joshdelos@ via GCP Console | Medium | Step 19 build |
+| 18 | **Provision initial Workspace Events API subscription** — design at `docs/SingleBrain_WorkspaceEvents_Step18.md`. joshdelos@ creates Pub/Sub topic + push subscription + Workspace Events subscription in GCP Console. | joshdelos@ via GCP Console | Low | Step 19 activation |
+| 19 | **Harden existing 27-node WF-11** (NOT rebuild from scratch): (1) PEM out of jsCode → staticData, (2) sb_recording_exempt check, (3) meeting_cluster_id + participant_emails metadata (M1/M2), (4) sensitivity from sb_category fail-closed (M5/G3), (5) route to caio-pending-review (M6/G1), (6) BigQuery conference_ledger writes, (7) BigQuery pending_classification queue (G3), (8) D1 cutoff 2026-04-20, (9) Webhook Trigger for Pub/Sub + Schedule as M4 fallback, (10) DWD pivot joshdelos@ → teams@ (Step 16/N1). **Depends on Steps 17+18 only. Step 3 decoupled.** | Claude via MCP | High | WF-13 build |
 | 20 | Build Workspace Events subscription renewal + reconciliation sweep on **Cloud Scheduler + Cloud Function** (D2 resolved) | Claude via GCP | Medium | Steady-state WF-11/WF-13 |
 | 21 | Build WF-13 Gemini Notes Ingestion (A3) with same cluster_id + sensitivity + dual-trigger pattern | Claude via MCP | Medium | — |
 | 22 | WF-08 enhancements: silence detector + holiday exclusion (N4) + Workspace Events subscription health check | Claude via MCP | Low | — |
 | 23 | Drive retention policy — archive >90d to Coldline, delete at 180d | joshdelos@ (Admin) | None | Steady-state |
 | 24 | Migrate WF-05 Drive watch → Workspace Events API (A6) | Claude via MCP | Low | — (Phase 2) |
 
-**Critical dependency chain**:
-- Step 1 must complete 24h before Step 2 (Google policy propagation).
-- Steps 3, 4 (policy + consent) are **hard prerequisites for WF-11 activation** — not optional polish. They can run in parallel with the propagation wait. Step 5 is already resolved (D1=backfill OUT OF SCOPE cutoff 2026-04-20, D2=Cloud Scheduler, M6=quarantine namespace Option B).
-- Steps 6-10 (cron changes, SOP cleanup, quota audits) are parallelizable and low-risk. **Step 10 (GCP quota audit) must complete before Step 14 (WF-12 activation at scale)** — the N5 gap table row marks this as a blocking dependency.
-- Steps 11-14 cannot start until Step 9 confirms the scope set. Step 12 (schema contract) **must** land before Step 13 (WF-12 refactor) so every new meeting-derived record carries `meeting_cluster_id` + `participant_emails[]` from day one.
-- Step 17 (BigQuery infrastructure) **must** land before Step 19 (WF-11 rebuild) — delivers both the GDPR Art. 30 query audit table AND the conferenceId idempotency ledger the M4 reconciliation sweep diffs against. Neither WF-11 nor the Cloud Function reconciliation cron can operate without it.
-- Step 18 (initial subscription provisioning) **must** complete before Step 19 (WF-11 rebuild activation) — WF-11's Pub/Sub trigger has no target without it. Step 20 (renewal workflow) can be built concurrently with Step 19.
-- Step 19 (WF-11 rebuild) is the highest-risk item. It depends on: D1+D2+M6 decisions (resolved), schema contract (Step 12), Calendar pivot (Step 15), DWD pivot (Step 16), BigQuery infrastructure (Step 17), and initial Workspace Events subscription (Step 18).
+**Critical dependency chain** (updated 2026-04-14 — counsel email decoupled from build):
+- Step 1 must complete 24h before Step 2 (Google policy propagation). ✅ Done 2026-04-14.
+- ~~Steps 3, 4 are hard prerequisites for WF-11 activation.~~ **REVISED**: Step 3 (counsel email) is **legal insurance, not a technical dependency**. No automation or code depends on it. Send when convenient; it runs in parallel with everything. Step 4 (privilege carve-out) populates `config/privilege_carve_out.json` which WF-12 already reads — send the Google Doc list when ready.
+- Steps 6-10: ✅ All complete (cron retune, scope audit, quota audit, Phase 0 credential gate).
+- Steps 11-14: ✅ All complete (credential fix, WF-12 refactor + features + hardening, activation verified).
+- Step 15: ✅ Complete (WF-07 pivoted to teams@ calendar, verified).
+- Step 17 (BigQuery infrastructure) **must** land before Step 19 (WF-11 hardening) — delivers the audit table + idempotency ledger + pending_classification queue. DDL designed; joshdelos@ creates in GCP Console.
+- Step 18 (Workspace Events subscription) **must** be provisioned before Step 19 activation — WF-11's Pub/Sub trigger needs a target. Design doc ready; joshdelos@ provisions in GCP Console.
+- **Step 19 (WF-11 hardening) technical build can proceed as soon as Steps 17 + 18 are provisioned.** No dependency on Steps 3 or 4 for the BUILD — only for the final decision to go live with external-attendee meeting ingestion. Counsel sign-off strengthens legal defense but does not gate any code change.
 
 ---
 
-## Step 3 (Legal Review) Deferral Assessment — 2026-04-14
+## Step 3 (Legal Review) — DECOUPLED FROM BUILD (2026-04-14)
 
-### The Question
+### Decision
 
-Is Step 3 (counsel email + privacy policy + DSAR intake) a hard blocker on the next phase of technical development, or can it be deferred without compromise?
+**Step 3 is decoupled from all technical development. No code, automation, or build step depends on it.** Send the counsel email when convenient as a parallel business hygiene task. The only thing counsel sign-off strengthens is the legal defense if an external attendee later challenges their meeting being AI-processed — it does not gate any Step 19 code change.
 
-### Finding (verified via codebase exploration)
+### Original Question
 
-**Step 3 only blocks Step 19 (WF-11 activation). Steps 13–18 can proceed in parallel.** The Explore agent confirmed:
-- WF-11 has NO internal-only meeting filter (`reports/precious-tickling-thimble.md` Node 11 only filters attendee emails for client matching, not for ingestion eligibility)
-- WF-12 has NO external-attendee detector built (consent injection is designed but not coded)
-- Only one step in the entire dependency chain explicitly cites Step 3 as a prerequisite: Step 19
-- All other technical steps (13, 14, 15, 16, 17, 18, 20, 21) are orthogonal to consent/privacy work
+Was Step 3 (counsel email + privacy policy + DSAR intake) a hard blocker on technical development?
 
-### Recommended Path: Decouple, Don't Skip
+### Pre-Decision Analysis (verified via codebase exploration)
 
-**Continue Steps 13–18 immediately. Run Step 3 in parallel as a 1–2 week background task. Step 19 is the only gate.**
+No n8n node, no Code-node function, no HTTP Request parameter, and no Pinecone metadata field depends on counsel approval. The Explore agent confirmed:
+- WF-11 has NO internal-only meeting filter (Node 11 filters attendee emails for GHL matching, not ingestion eligibility)
+- WF-12's consent injection uses draft text that counsel would refine but not structurally change
+- Every technical step (6–18) is orthogonal to consent/privacy work
 
-| Step | Status After This Recommendation |
-|------|----------------------------------|
-| Step 13 (WF-12 refactor) | ✅ Proceed now — uses Approach A (Phase 0 PASS) + carve-out config skeleton |
-| Step 14 (Activate WF-12) | ✅ Proceed after Step 13 — WF-12 only tags calendar events, no recording ingestion |
-| Step 15 (WF-07 pivot) | ✅ Proceed in parallel — calendar ingestion target change |
-| Step 16 (WF-11 DWD pivot) | ✅ Proceed in parallel — credential change, no activation |
-| Step 17 (BigQuery infra) | ✅ Proceed in parallel — audit log + idempotency ledger build |
-| Step 18 (Provision subscription) | ✅ Proceed when ready — provisioning only, no data ingestion |
-| **Step 19 (WF-11 activation)** | 🚫 **GATED** on Step 3 + Step 4 + Steps 12, 15–18 |
-| Step 20 (Renewal cron) | ✅ Can build concurrently with Step 19 |
+### Decision Taken: Fully Decoupled (2026-04-14)
 
-**Net effect**: Zero delay on technical work. Counsel runs on its own clock.
+Step 3 removed from all technical dependency chains. All steps proceed without it.
+
+| Step | Status (2026-04-14) |
+|------|---------------------|
+| Steps 6–15 | ✅ Complete |
+| Step 16 (WF-11 DWD pivot) | Folded into Step 19 |
+| Step 17 (BigQuery infra) | ✅ Design complete — joshdelos@ creates tables |
+| Step 18 (Workspace Events sub) | ✅ Design complete — joshdelos@ provisions |
+| **Step 19 (WF-11 hardening)** | Depends on Steps 17 + 18 only. **Step 3 is not a gate.** |
+| Step 20 (Renewal cron) | Concurrent with Step 19 |
+
+**Net effect**: Step 19 build starts as soon as joshdelos@ creates BigQuery tables + provisions Workspace Events subscription. Counsel email is a parallel hygiene task with zero impact on any build step.
 
 ### What's Genuinely Compromised If Step 3 Is Permanently Skipped
 
@@ -220,49 +222,18 @@ These are real consequences, not theoretical:
 
 The risk grows monotonically with usage — every external-attendee meeting ingested into Pinecone before Step 3 is complete is a future liability if challenged.
 
-### Three Risk-Tiered Alternatives if Counsel Email Is the Specific Friction
+### Rejected Alternatives (for the record)
 
-If the friction is sending the formal counsel email package (not Step 3 entirely), there are graduated options:
+- **Path B (self-publish without counsel)**: weaker legal defense; D&O/cyber insurance and SOC2 audits would flag it. Rejected.
+- **Path C (internal-only meetings filter)**: major functional reduction — misses prospect/client calls. Rejected.
 
-**Path A (RECOMMENDED): Decouple counsel review from technical build**
-- Send the counsel email today (15 min of joshdelos@'s time)
-- Counsel runs on 1–2 week timeline
-- Continue Steps 13–18 in parallel
-- Step 19 waits for counsel sign-off (which arrives ~when technical build completes anyway)
-- **Net legal risk**: zero — Step 19 doesn't activate without sign-off
-- **Net schedule cost**: zero — runs in parallel
-- **Reasoning**: This is the existing plan; no change needed except removing the perception that legal blocks tech
-
-**Path B: Self-publish privacy policy, skip formal counsel sign-off**
-- Use the drafted consent text + privacy policy clauses as-is (without lawyer review)
-- Publish at chiefaiofficer.com/privacy
-- Set up `privacy@chiefaiofficer.com` email
-- Activate WF-11 without counsel sign-off
-- **Net legal risk**: medium — defensible but weaker than counsel-reviewed; harder to defend in litigation
-- **Cost saved**: 1–2 billable hours (~$500–$1,500 typical)
-- **When to consider**: legitimate budget constraint AND high confidence no covered jurisdiction attendees exist
-- **Long-term compromise**: D&O / cyber insurance and SOC2 audits will flag the absence of professional review; remediation requires retroactive counsel review anyway
-
-**Path C: Build "internal-only meetings filter" in WF-11, defer external-attendee processing**
-- Add a new node in WF-11 that skips any meeting with at least one external attendee (email domain != chiefaiofficer.com)
-- Activate WF-11 in internal-only mode now
-- Defer external-attendee ingestion (and Step 3) until later
-- **Functional reduction**: WF-11 misses prospect calls, client calls, sales conversations — most of its high-signal data
-- **New design work required**: ~1 day of WF-11 design + build to add the filter (not currently in plan)
-- **Net legal risk on internal meetings**: low (employee privacy still matters but is one-party consent in most US states)
-- **When to consider**: counsel turnaround is genuinely impossible AND internal meeting analytics is the immediate value
-
-### Final Recommendation
-
-**Path A.** The counsel email package isn't unnecessary — it's already correctly positioned in the plan as a parallel track, not a sequential blocker. The current `docs/SingleBrain_Counsel_Email_Package.md` is ready to send (15 min of joshdelos@'s time). Sending it is cheaper than the work needed to evaluate Paths B or C honestly.
-
-The only plan change required: clarify everywhere that **technical work proceeds NOW; Step 19 is the only step that waits.** Update the runbook and non-tech guide to remove any implication that all of Step 3 must complete before any tech work begins.
+Both remain available if circumstances change. Neither affects any technical decision.
 
 ---
 
 ## Human Prerequisites Runbook (Steps 1-4) — joshdelos@ Execution Guide
 
-**Purpose**: Concrete step-by-step guide for joshdelos@ to unblock Steps 1-4 of the execution sequence. **Step 19 (WF-11 activation) is the only Claude-executable step that requires all four prereqs done.** Steps 13–18 (technical infrastructure) can proceed in parallel with the human prereq work — see the Step 3 Deferral Assessment above. Step 3 (counsel review) is the longest-pole at 1–2 weeks and must start in parallel with Step 1, not after it.
+**Purpose**: Guide for joshdelos@ to complete the remaining GCP provisioning and optional compliance tasks. **Step 19 technical build depends ONLY on Steps 17 + 18.** Step 3 (counsel email) is decoupled — send when convenient, does not gate any code change.
 
 **Deliverable**: A dedicated runbook file will be created at `docs/SingleBrain_Human_Prerequisites_Runbook.md` with the content outlined below. This section in the plan serves as the design spec for that runbook.
 
@@ -296,7 +267,7 @@ The only plan change required: clarify everywhere that **technical work proceeds
 
 **1d. Verify Gemini license assignment**
 - URL: `admin.google.com` → Billing → Subscriptions → Gemini for Google Workspace → Licenses
-- Verify: All 25+ domain users have a Gemini license assigned
+- Verify: All 46 domain users (confirmed 2026-04-14) have a Gemini license assigned
 - If missing: click "Assign licenses" → select users → assign
 - Record: the total license count should equal domain user count
 
@@ -458,12 +429,17 @@ Create the file with this structure (to be consumed by WF-12 Node 8 in Step 13):
 
 ### Completion Checklist
 
-When all four boxes below are checked, WF-11 activation (Step 19) is unblocked:
+**Tier 1 — Unblocks Step 19 BUILD** (Claude can start hardening WF-11):
+- [x] **Prereq 1**: Admin Console toggles ON + Gemini licenses (46 users) ✅ Done 2026-04-14
+- [ ] **Step 17**: BigQuery tables created in GCP Console (`docs/SingleBrain_BigQuery_Setup_Guide.md`)
+- [ ] **Step 18**: Workspace Events subscription provisioned in GCP Console (`docs/SingleBrain_WorkspaceEvents_Step18.md`)
 
-- [ ] **Prereq 1**: All 3 Admin Console toggles ON + Gemini licenses assigned + 24h elapsed. Screenshots archived.
-- [ ] **Prereq 2**: Test meeting produced MP4 + transcript Doc + smart notes Doc in Drive. Conference record visible via Meet API.
-- [ ] **Prereq 3**: Privacy policy v2 published at public URL; DSAR intake email monitored; counsel sign-off archived.
-- [ ] **Prereq 4**: `config/privilege_carve_out.json` committed; policy memo signed; allowlists populated.
+**Tier 2 — Unblocks Step 19 GO LIVE** (WF-11 activated for production ingestion):
+- [ ] **Prereq 2**: Test meeting verified (MP4 + transcript Doc + smart notes Doc in Drive)
+- [ ] **Prereq 4**: `config/privilege_carve_out.json` populated with real exempt emails/domains
+
+**Tier 3 — Legal insurance (decoupled, no code dependency)**:
+- [ ] **Prereq 3**: Counsel email sent + sign-off received + privacy policy published. Optional for build; strengthens legal defense.
 
 ### Runbook File Creation (on ExitPlanMode)
 
@@ -477,6 +453,16 @@ The existing plan file is not modified further after this point — the runbook 
 
 ---
 
+## Executive Architecture Overview (2026-04-14)
+
+**Deliverable**: Create `docs/SingleBrain_Architecture_Overview.md` — a one-page visual overview of how WF-11 and WF-12 work together with Business Plus. Audience: executives and non-technical stakeholders. No jargon.
+
+**Content**: The ASCII flow diagram showing Business Plus → WF-12 (live) → WF-07 (live) → WF-11 (pending) pipeline with current status badges (live/pending), plain-English descriptions of what each component does, what's working today vs what's gated on human actions, and a glossary-free explanation of the full meeting → recording → AI intelligence flow. Includes the Drive folder structure and the relationship Gabriel described in Slack.
+
+**Format**: Large status-badged flow diagram at top, followed by a "What's Live Today" section and a "What's Coming Next" section. Maximum one scroll on a laptop screen.
+
+---
+
 ## Phase A: Cron + Ingestion Simplification (Aligned to Business Plus)
 
 ### A1. Activate Business Plus Features in Admin Console (PREREQUISITE — joshdelos@ action)
@@ -486,7 +472,7 @@ Before any workflow refactor, the Business Plus features must be enabled in Goog
 1. Apps → Google Workspace → **Google Meet** → Video settings → enable "Automatically record meetings"
 2. Apps → Google Workspace → **Google Meet** → Video settings → enable "Automatically transcribe meetings"
 3. Apps → Google Workspace → **Gemini for Workspace** → enable smart notes domain-wide
-4. Verify Gemini license is assigned to all 25+ domain users (or at minimum to all CAIOs)
+4. Verify Gemini license is assigned to all 46 domain users (confirmed 2026-04-14) (or at minimum to all CAIOs)
 5. Wait 24h for policy propagation before testing (Google's documented delay)
 
 **Verification**: schedule a test 1-min Meet meeting, check organizer's Drive `/Meet Recordings/` folder for: video MP4, transcript Doc, smart notes Doc.
