@@ -344,6 +344,58 @@ When PM clicks "Promote" in Slack:
 
 ---
 
+---
+
+## Security Review (Pre-Activation Audit — 2026-04-15)
+
+**Scope**: WF-11 (28 nodes), WF-11b-Commands/Promote/Sweep, n8n instance audit (67 workflows)
+**Findings**: 13 total (1 critical, 3 high, 5 medium, 2 low, 2 informational)
+
+### P0 Blockers (Must Fix Before Activation)
+
+| # | Finding | Status | Fix |
+|---|---------|--------|-----|
+| F1 | WF-11b-Commands webhook has no Slack signature verification — anyone who discovers URL can forge promote/reject | **TODO** | Add HMAC-SHA256 verification Code node using Slack Signing Secret (stored in `$vars.SLACK_SIGNING_SECRET`) |
+| F11 | teams@ Drive sharing not verified — recordings may be browsable by entire domain | **TODO** | joshdelos@ confirms Drive restricted to PM + leadership |
+
+### High Priority (Fix Immediately After Activation)
+
+| # | Finding | Status | Fix |
+|---|---------|--------|-----|
+| F7 | WF-11b-Sweep exists as inactive workflow — accidental reactivation risk | **TODO** | Delete workflow entirely (code is version-controlled). Rebuild with SOP signoff if ever needed. |
+| F9 | Slack mrkdwn injection — crafted meeting titles could inject links in PM DMs | **TODO** | Sanitize `<`, `>`, `&` in meeting title before Slack Block Kit message (Node 18b) |
+
+### Accepted Risk (Documented)
+
+| # | Finding | Rationale |
+|---|---------|-----------|
+| F2 | PEM in $vars accessible via n8n API | Known tradeoff from chatroom debate. $vars is better than staticData (not in workflow JSON). Key rotation every 90 days is mitigation. GCP Secret Manager is future target. |
+| F3 | DWD `drive` full scope | Organizer email validation already exists in Node 8: `if (!organizerEmail.endsWith('@chiefaiofficer.com'))`. Scope cannot be narrowed per DWD Scope Audit. |
+| F5 | Attendee emails sent to OpenAI embedding | OpenAI DPA covers API tier. ZDR + consent update tracked for next sprint. |
+
+### Out of Scope (WF-12 / Future Items)
+
+| # | Finding | Owner |
+|---|---------|-------|
+| F4 | Pub/Sub webhook OIDC | N/A — Pub/Sub deferred, WF-11 uses polling only |
+| F6 | Privilege carve-out regex bug (`attorney.client` unescaped `.`) | WF-12 scope — fix in next WF-12 maintenance |
+| F8 | continueOnFail may log tokens in WF-12 error path | WF-12 scope |
+| F10 | D1 cutoff has no audit trail of skipped meetings | Future: BigQuery logging (Wave 2 Item 6) |
+| F12 | No key rotation runbook documented | Next sprint |
+| F13 | Pub/Sub subscription expiry alert | Add to WF-08 backlog when Pub/Sub is configured |
+
+### n8n Instance-Wide Audit (Not WF-11 Specific)
+
+| Category | Count | WF-11 Impact |
+|----------|-------|-------------|
+| Hardcoded secrets (Critical) | 4 | WF-11: 0 (migrated). WF-12: 1 (PEM). Others: 3 (unrelated). |
+| Unauthenticated webhooks (High) | 15 | WF-11b-Commands: 1 (F1). Others: 14 (unrelated). |
+| Error handling gaps (Medium) | 49 | WF-11b-Commands: 1. Others: 48 (instance-wide). |
+| Unused credentials | 47-62 | Credential hygiene — not blocking. |
+| Outdated n8n (v2.13.3) | 1 | 3 updates behind. Not blocking but should update. |
+
+---
+
 ### Code Review (R3 — superpowers:code-reviewer)
 
 **Verdict:** APPROVE WITH ISSUES. 3 critical (1 confirming), 3 important, 4 suggestions.
