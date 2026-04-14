@@ -24,7 +24,7 @@
 
 | Workflow | ID | Nodes | Why |
 |----------|----|-------|-----|
-| **WF-11** Meet Recording Sync | `IVkTrwmXcpuGDu6J` | 27 | Fully built but needs Step 19 hardening (auth refactor, compliance features, BigQuery integration). Gated on human prereqs. |
+| **WF-11** Meet Recording Sync | `IVkTrwmXcpuGDu6J` | 27 | Fully built but needs Step 19 hardening (auth refactor, compliance features, BigQuery integration). Gated on human prereqs. **Note**: earlier task docs (T13.1-T13.3b) report 5 or 8 nodes — those were stale snapshots from their respective timestamps. A prior session built WF-11 to 27 nodes before this session discovered it. |
 
 ### Key Discovery
 
@@ -64,6 +64,12 @@ When all human actions done → reply: **"Prereqs done, proceed with Step 19."**
 8. Add D1 cutoff: skip meetings before 2026-04-20
 9. Replace Schedule Trigger with Webhook Trigger for Pub/Sub (keep schedule as M4 fallback)
 10. Pivot DWD impersonation Node 2 from joshdelos@ → teams@ (Step 16)
+
+---
+
+## ⚠️ Historical Snapshot Below (2026-04-10) — See Live Status Above for Current State
+
+Everything below this line was written on 2026-04-10 and has NOT been updated to reflect the 2026-04-14 session's work. Workflow statuses, node counts, cadences, and credential states in the tables below are STALE. The Live Status section at the top of this document is the authoritative current state.
 
 ---
 
