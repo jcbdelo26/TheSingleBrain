@@ -96,6 +96,17 @@
             "statusMessage": "PreToolUse"
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/config-guard.py",
+            "timeout": 3000,
+            "statusMessage": "Config guard check"
+          }
+        ]
       }
     ],
     "PermissionRequest": [
@@ -120,6 +131,17 @@
             "timeout": 5000,
             "async": true,
             "statusMessage": "PostToolUse"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/json-validator.py",
+            "timeout": 3000,
+            "statusMessage": "Validating JSON"
           }
         ]
       }
