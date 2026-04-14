@@ -1,6 +1,32 @@
-# Plan: Single Brain — Wave 1 Complete + Wave 2 Readiness
+# Plan: Single Brain — WF-11 ACTIVATED (2026-04-15)
 
-## Context
+## Status: WF-11 ACTIVATED — 2026-04-15
+
+WF-11 (Meet Recording Sync) is **LIVE** as of 2026-04-15. Polling every 30 minutes. All 6 activation gates PASS. All 4 security fixes applied. SOP-compliant (PM-only promotion, no auto-promote).
+
+### What's Running
+
+| Workflow | ID | Status | Cycle |
+|----------|-----|--------|-------|
+| WF-11 Meet Recording Sync | IVkTrwmXcpuGDu6J | **ACTIVE** | 30 min |
+| WF-11b-Commands (PM Approve/Reject) | NfLSIdqasBabiPWx | **ACTIVE** | Webhook |
+| WF-11b-Promote (Shared Subworkflow) | 90AxnfJckVb1X2Z1 | **ACTIVE** | Called by Commands |
+| WF-11b-Sweep | — | **DELETED** | SOP compliance |
+
+### Monitoring
+
+- Watch **#ops-alerts** in Slack for PM review DMs
+- Eligible meetings: post April 20, non-exempt, with video/mp4 attachments
+- Each DM has **Promote** / **Reject** buttons
+- All records quarantine in `caio-pending-review` until PM acts
+
+### Cleanup Needed
+
+- Delete temp workflow `rHlenEglDMPh1iz4` ("TEMP: Send PM Notification") — created but never fired
+
+---
+
+## Context (Session History)
 
 The handoff document (`docs/SingleBrain_Handoff_2026_04_14.md`) captures the state after a major session that completed Steps 6-18 of the 24-step Business Plus Ingestion Simplification plan. This assessment verifies the handoff, identifies blockers, and determines the optimal next action.
 
