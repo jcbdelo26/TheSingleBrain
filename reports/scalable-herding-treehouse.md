@@ -171,7 +171,7 @@ This is the recommended order of operations. It front-loads zero-risk human acti
 - Step 17 (BigQuery infrastructure) **must** land before Step 19 Wave 2 — delivers the audit table + idempotency ledger + pending_classification queue. DDL designed; joshdelos@ creates in GCP Console. **NOTE (2026-04-14)**: `bigquery.insertdata` DWD scope is NOT needed — BigQuery uses service account IAM directly, no user impersonation required. Skip Step 7 of the BigQuery Setup Guide.
 - Step 18 (Workspace Events subscription) **must** be provisioned before Step 19 Wave 2 activation — WF-11's Pub/Sub trigger needs a target. Design doc ready; joshdelos@ provisions in GCP Console.
 - **Step 19 Wave 1 COMPLETE (2026-04-14)**: Items 1, 2, 3, 4, 5, 8 implemented + Item 10 confirmed already done. PEM bootstrapped to staticData and cleaned. Pre-flight fixes P2 (label rename), P3 (timezone fix), P7 (dedup metadata) applied. Wave 2 (items 6, 7, 9) blocked on Steps 17 + 18.
-- **WF-11 Activation Gate**: P0 (recording discovery verification), Wave 2 complete, WF-11b promotion workflow built, PEM migrated to Secret Store, GCP provisioning confirmed, pre-flight fixes applied. See `reports/shimmying-churning-quasar.md` for full G1-G6 gate.
+- **WF-11 Activation Gate**: ALL 6 GATES PASS (2026-04-15). G1 (recording mimeType verified), G2 (BigQuery done, Pub/Sub deferred), G3 (WF-11b built + Slack configured), G4 (PEM in $vars), G5 (GCP provisioned, joshdelos@ Owner), G6 (all pre-flight fixes applied). SOP alignment: WF-11b-Sweep deactivated (no auto-promote), owning_department metadata added. See `reports/shimmying-churning-quasar.md` for full gate detail + `docs/SingleBrain_Call_Storage_Access_Overview.md` for stakeholder overview.
 
 ---
 
