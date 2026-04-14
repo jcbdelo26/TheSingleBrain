@@ -68,7 +68,7 @@ A 3-agent chatroom (Systems Architect, SRE, Security/Compliance) debated the pla
 **D2. Cron hosting — RESOLVED 2026-04-13: CLOUD SCHEDULER + CLOUD FUNCTION.**
 - **Decision**: Workspace Events subscription renewal + reconciliation sweep both hosted outside n8n on Cloud Scheduler + Cloud Function in project `high-bee-492616-f4`.
 - **Constraints**: Dedicated service account (not the DWD SA), audit logging enabled, cron output classified `restricted`. GCP billing surface accepted.
-- ~~n8n-hosted cron option~~ — declined (HTTP-from-Code-node sandbox would break reconciliation crons the same way it broke WF-12).
+- ~~n8n-hosted cron option~~ — declined (originally due to HTTP-from-Code-node sandbox concern; **2026-04-14 update**: `helpers.httpRequest` works in n8n Cloud Code nodes, so the original blocker is resolved. D2 decision retained for separation-of-concerns: keeping renewal/reconciliation on Cloud Scheduler gives independent failure domains from n8n).
 
 ### Unresolved / monitor
 
@@ -152,7 +152,7 @@ This is the recommended order of operations. It front-loads zero-risk human acti
 | 13 | WF-12 refactor (Approach A if PASS, else B) + `sb_recording_exempt` filter (N6) + consent injection on FUTURE events only with `sendUpdates=none` (N3) | Claude via MCP | Medium | WF-07 pivot, WF-11 build |
 | 14 | Activate WF-12 schedule trigger, monitor 3 cycles | Claude via MCP | Low | WF-07 pivot |
 | 15 | Pivot WF-07 Calendar Ingestion target `joshdelos@` → `teams@`; handle syncToken 410 Gone | Claude via MCP | Low | — |
-| 16 | Pivot WF-11 DWD impersonation from `joshdelos@` → `teams@` (N1 quota fix) — **document per-account quota budget for teams@ before activating** to confirm collision risk is eliminated rather than shifted | Claude via MCP | Low | WF-11 hardening |
+| 16 | ~~Pivot WF-11 DWD impersonation~~ — **FOLDED INTO STEP 19 item 10** (2026-04-14). WF-11 needs comprehensive auth refactor; doing just the `sub` claim is a half-measure. | ~~Claude~~ | — | — |
 | 17 | **Build BigQuery logging infrastructure (N9 + M4 + G3)** — DDL designed (`docs/SingleBrain_BigQuery_Schema_Step17.md`); setup guide at `docs/SingleBrain_BigQuery_Setup_Guide.md`. joshdelos@ creates 3 tables in GCP Console + adds `bigquery.insertdata` DWD scope. | joshdelos@ via GCP Console | Medium | Step 19 build |
 | 18 | **Provision initial Workspace Events API subscription** — design at `docs/SingleBrain_WorkspaceEvents_Step18.md`. joshdelos@ creates Pub/Sub topic + push subscription + Workspace Events subscription in GCP Console. | joshdelos@ via GCP Console | Low | Step 19 activation |
 | 19 | **Harden existing 27-node WF-11** (NOT rebuild from scratch): (1) PEM out of jsCode → staticData, (2) sb_recording_exempt check, (3) meeting_cluster_id + participant_emails metadata (M1/M2), (4) sensitivity from sb_category fail-closed (M5/G3), (5) route to caio-pending-review (M6/G1), (6) BigQuery conference_ledger writes, (7) BigQuery pending_classification queue (G3), (8) D1 cutoff 2026-04-20, (9) Webhook Trigger for Pub/Sub + Schedule as M4 fallback, (10) DWD pivot joshdelos@ → teams@ (Step 16/N1). **Depends on Steps 17+18 only. Step 3 decoupled.** | Claude via MCP | High | WF-13 build |
@@ -246,7 +246,7 @@ Both remain available if circumstances change. Neither affects any technical dec
 | 3-6 | — | — | Counsel review | Policy memo sign-off |
 | 7-14| — | — | Counsel sign-off + publish | Done (waits for Step 13 integration) |
 
-**Critical insight**: Prereq 3 (legal review) typically takes 1-2 weeks with outside counsel. Starting it on Day 1 (in parallel with Prereqs 1 and 4) avoids a two-week hold on WF-11 activation.
+**Note**: Prereq 3 (legal review) is decoupled from the technical build (see Step 3 Deferral Assessment above). Send when convenient — it does not hold any technical step. Starting early is still recommended for legal hygiene but is not on the critical path.
 
 ### Prereq 1: Enable Business Plus Policies in Admin Console (30 min + 24h wait)
 
@@ -542,7 +542,7 @@ Two Calendar/Meet workflows are blocked on the same root cause and a related sec
 
 ### The Two Blockers (Both Discovered Same Day)
 
-**Blocker 1: HTTP-from-Code-node sandbox restriction** — n8n Cloud's Code node sandbox blocks all HTTP mechanisms: `fetch`, `$helpers.httpRequest`, `this.helpers.httpRequest`, and even Node's stdlib `https` module (`Module 'https' is disallowed`). Original "JWT signing failure" hypothesis was wrong — JWT signing via `crypto.createSign('RSA-SHA256')` works fine; the failure is at the token-exchange HTTP call.
+**~~Blocker 1: HTTP-from-Code-node sandbox restriction~~** — **RESOLVED 2026-04-14**: `helpers.httpRequest(...)` (bare name, no `$` prefix) works in n8n Cloud Code nodes. The original investigation (April 10) tested `fetch`, `$helpers.httpRequest`, `this.helpers.httpRequest`, and `require('https')` — all blocked — but never tried the bare `helpers` binding. WF-11's existing 27-node build uses `helpers.httpRequest` successfully for JWT token exchange. Blocker 1 was a naming misunderstanding, not a real sandbox restriction. n8n's HTTP Request nodes with native `googleApi` credentials (Approach A) remain the preferred pattern for new work, but Code-node HTTP is available as a fallback.
 
 **Blocker 2: n8n credential newline-stripping bug** — The n8n UI strips newlines from PEM private keys when saving the "Google Service Account" credential type, producing an invalid key. Connection test fails with `"secretOrPrivateKey must be an asymmetric key when using RS256"`. This is *why* the current code embeds the PEM inline in Code nodes via MCP injection — it's a workaround for the credential UI bug, not a design preference.
 
