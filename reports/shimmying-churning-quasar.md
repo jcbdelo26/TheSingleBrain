@@ -311,6 +311,39 @@ The Slack Bot (`NpdCtykdIkaO27xc`) needs:
 
 ---
 
+---
+
+## Pre-Activation Assessment (SOP Alignment)
+
+**SOP**: "Scheduling Client Calls Using Google Meet and Gemini Notes" v1.0, Owner: Ramona Kokenberger
+
+### Actions Required Before Activation
+
+| # | Action | Why | Effort |
+|---|--------|-----|--------|
+| A1 | **Deactivate WF-11b-Sweep** — no auto-promote | SOP §4.5: PM MUST review. No timeout variant acceptable (co-validate unanimous). | 1 min |
+| A2 | **Add `owning_department` to Node 17 metadata** | Enables department-level segregation (sales vs fulfillment). Derived from sb_category. | 1 min |
+| A3 | **Verify teams@ Drive sharing restricted** to PM + leadership | Anyone with Drive access can browse all recordings regardless of Pinecone sensitivity. | Manual check |
+| A4 | **Document: PM "Promote" = metadata query access only** | Promoting in Pinecone does NOT share the recording file or transcript. Drive sharing remains a separate manual PM action per SOP §9. | Documentation |
+
+### What "Promote" Means (Clarification for Head of Ops)
+
+When PM clicks "Promote" in Slack:
+- AI agents CAN see: meeting title, date, participant emails, sensitivity level, organizer
+- AI agents CANNOT see: recording content, transcript text, Gemini Notes content
+- The recording FILE stays in teams@'s Drive — Drive sharing is a separate action
+- Raw transcripts remain internal-only per SOP §9, regardless of Pinecone promotion status
+
+### Co-Validate Consensus (Both reviews + Codex)
+
+- **Auto-promote is a hard SOP violation** — kill it, don't just extend the timeout
+- **`sensitivity` is the wrong lever for department segregation** — add `owning_department` as separate metadata field
+- **End-to-end access control** — Pinecone, BigQuery, Slack DMs, Drive all need review, not just Drive folders
+- **SOP compliance validation on ingest** (naming convention, co-host check) — deferred to future hardening
+- **Quarantine IS the constrained pilot** — records in caio-pending-review are inaccessible to all agents; this is functionally equivalent to Codex's "locked quarantine" recommendation
+
+---
+
 ### Code Review (R3 — superpowers:code-reviewer)
 
 **Verdict:** APPROVE WITH ISSUES. 3 critical (1 confirming), 3 important, 4 suggestions.
