@@ -174,6 +174,61 @@ This is the recommended order of operations. It front-loads zero-risk human acti
 
 ---
 
+## Next Phase: Step 19 Split Execution (2026-04-14)
+
+### Context
+
+Steps 6-18 are complete (design or execution). Step 19 (WF-11 hardening) has 10 items, but only 3 depend on joshdelos@'s GCP provisioning (BigQuery tables + Workspace Events subscription). The other 7 are independent and can proceed immediately.
+
+### Approach: Split Step 19 into Two Waves
+
+**Wave 1 (start now — no GCP dependency):**
+
+| # | Item | What changes in WF-11 |
+|---|------|----------------------|
+| 1 | PEM out of jsCode → staticData | Node 2 + Node 8: extract PEM, store in `$getWorkflowStaticData('global').pem`, replace inline references |
+| 10 | DWD pivot joshdelos@ → teams@ | Node 2: change JWT `sub` claim from `joshdelos@` to `teams@chiefaiofficer.com` |
+| 2 | sb_recording_exempt check | New check before ingestion: read `extendedProperties.shared.sb_recording_exempt` from calendar event, skip if `true` |
+| 3 | meeting_cluster_id + participant_emails | Add to Pinecone metadata in Node 17 (Build Pinecone Record) per M1/M2 contract in `config/chunking_config.json` |
+| 4 | Sensitivity derivation | Read `extendedProperties.shared.sb_category` → derive sensitivity; fail-closed to `restricted` if missing; add `sb_reclassify_pending: true` flag |
+| 5 | Route to caio-pending-review | Change namespace in Node 17 from `caio-engagements`/`caio-unmatched` → `caio-pending-review` (all records go to quarantine first) |
+| 8 | D1 cutoff 2026-04-20 | Add date check: skip any meeting with `start.dateTime` before `2026-04-20T00:00:00Z` |
+
+**Wave 2 (after joshdelos@ completes Steps 17 + 18):**
+
+| # | Item | What changes in WF-11 |
+|---|------|----------------------|
+| 6 | BigQuery conference_ledger writes | Add HTTP Request nodes to write processing status per step to `single_brain_audit.conference_ledger` |
+| 7 | BigQuery pending_classification queue | Add write to `pending_classification` table when sb_category missing (G3 retry queue) |
+| 9 | Webhook Trigger for Pub/Sub | Add Webhook Trigger node (path: `/webhook/wf-11-meet-event`); keep Schedule Trigger as M4 dual-trigger fallback |
+
+### Execution Method
+
+Use `/subagent-driven-development` per the established pattern:
+- Wave 1: 7 items as 2-3 implementer tasks + spec review per task
+- Wave 2: 3 items as 1-2 implementer tasks + spec review
+- Final code review after both waves
+
+### Verification
+
+After Wave 1: manual test execution of WF-11 (deactivated; fire via manual trigger). Verify:
+- PEM not in any jsCode (grep for `BEGIN PRIVATE KEY`)
+- Events before 2026-04-20 are skipped
+- sb_recording_exempt events are skipped
+- Pinecone record metadata includes meeting_cluster_id + participant_emails
+- Namespace is `caio-pending-review` (not `caio-engagements`)
+- DWD impersonates teams@ (check Calendar API response `summary` field)
+
+After Wave 2: verify BigQuery writes + Webhook Trigger responds to test POST.
+
+After both: activate WF-11 schedule trigger, monitor 3 cycles (same as Step 14 for WF-12).
+
+### Outstanding Deliverable
+
+The executive architecture overview MD file (requested earlier, deferred during Step 3 discussion) should be produced as part of this phase. One-page visual showing how WF-12 → WF-07 → WF-11 pipeline works with current status badges.
+
+---
+
 ## Step 3 (Legal Review) — DECOUPLED FROM BUILD (2026-04-14)
 
 ### Decision
