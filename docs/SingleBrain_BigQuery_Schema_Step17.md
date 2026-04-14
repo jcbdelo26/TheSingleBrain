@@ -116,7 +116,7 @@ CREATE TABLE IF NOT EXISTS `high-bee-492616-f4.single_brain_audit.conference_led
 
   -- Reconciliation
   reconciliation_last_checked_at TIMESTAMP,
-  reconciliation_status STRING DEFAULT 'pending',
+  reconciliation_status STRING DEFAULT 'pending'
   -- Valid: 'pending', 'verified', 'missing_recording', 'missing_transcript', 'missing_notes'
 )
 PARTITION BY DATE(discovered_at)
@@ -154,7 +154,7 @@ CREATE TABLE IF NOT EXISTS `high-bee-492616-f4.single_brain_audit.pending_classi
 
   -- Timestamps
   queued_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP(),
-  last_checked_at TIMESTAMP,
+  last_checked_at TIMESTAMP
 )
 PARTITION BY DATE(queued_at)
 CLUSTER BY resolved, conference_id
