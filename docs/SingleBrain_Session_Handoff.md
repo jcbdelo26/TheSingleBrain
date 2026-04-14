@@ -1,38 +1,69 @@
 # Single Brain — Session Handoff Document
 
-**Date**: 2026-04-10 (last full handoff update); 2026-04-14 (live status added at top)
+**Date**: 2026-04-10 (original); **2026-04-14 end-of-session update** (comprehensive status rewrite)
 **Purpose**: Full context handoff for continuing Single Brain development in a new Claude Code session
 **Repository**: `e:\The Single Brain`
 **Active branch**: `implement/business-plus-steps-6-12` (worktree at `.worktrees/implement-business-plus-6-12/`)
 
 ---
 
-## 🚦 Live Status (2026-04-14)
+## 🚦 Live Status (2026-04-14 end-of-session)
 
-**Currently in**: Business Plus Ingestion Simplification — Human Prerequisites phase
+**Phase**: Business Plus Ingestion Simplification — Track B technical work complete through Step 18. WF-12 live and verified. WF-11 fully built (27 nodes) but DEACTIVATED pending human prereqs.
 
-**Prereq 1**: ✅ Done 2026-04-14 afternoon. Admin Console toggles confirmed by joshdelos@:
-- Meet auto-recording ON
-- Meet auto-transcription ON
-- Smart features default = "Workspace services"
-- Gemini for Workspace settings accessible
-- Service Status ON for everyone (Calendar/Drive/Gmail/Meet)
-- 46 active Business Plus users (was estimated at 25 — quota math updated)
+### What's LIVE
 
-**Prereq 2**: ⏸ Blocked on 24h propagation. **Earliest run: 2026-04-15 afternoon.**
+| Workflow | ID | Nodes | Cycle | What it does |
+|----------|----|-------|-------|-------------|
+| **WF-12** Calendar Event Watcher | `DSp9WdWAKhxAL3gM` | 19 | 3 min | Adds teams@ to every Meet event; tags sb_category + sb_recording_exempt; injects consent on future events with external attendees; sendUpdates=none |
+| **WF-07** Calendar Ingestion | `gCsC7kluZeTg9bcL` | 13 | 30 min | Queries teams@'s calendar (pivoted from joshdelos@); embeds event metadata into Pinecone |
+| **WF-01** GHL Ingestion | `EZ9e4ZuLncqTLTu5` | 9 | 30 min | GHL CRM ingestion (retuned from 15→30 min, lookback 35 min) |
+| **WF-04** Slack Ingestion | `RaWkhRwhtTZMbXVq` | 11 | 30 min | Slack channel ingestion (retuned from 15→30 min, lookback 35 min) |
 
-**Prereq 3**: 🟡 Ready. Counsel email package assembled at `docs/SingleBrain_Counsel_Email_Package.md`. joshdelos@ to send to outside counsel today.
+### What's DEACTIVATED
 
-**Prereq 4**: 🟡 Ready. Template + default config at `docs/SingleBrain_Privilege_Carve_Out_Template.md` + `config/privilege_carve_out.json` (skeleton with safe defaults). joshdelos@ to fill in account list.
+| Workflow | ID | Nodes | Why |
+|----------|----|-------|-----|
+| **WF-11** Meet Recording Sync | `IVkTrwmXcpuGDu6J` | 27 | Fully built but needs Step 19 hardening (auth refactor, compliance features, BigQuery integration). Gated on human prereqs. |
 
-**When all 4 done**: joshdelos@ replies "Prereqs 1-4 done, proceed with Step 13+." and Claude resumes WF-12 refactor.
+### Key Discovery
 
-**Critical files for resuming work after wait**:
-- [docs/SingleBrain_Human_Prerequisites_Runbook.md](./SingleBrain_Human_Prerequisites_Runbook.md) — technical reference
-- [docs/SingleBrain_NonTechnical_Setup_Guide.md](./SingleBrain_NonTechnical_Setup_Guide.md) — joshdelos@'s click-by-click guide
-- [docs/SingleBrain_Counsel_Email_Package.md](./SingleBrain_Counsel_Email_Package.md) — Step 3 ready-to-send package
-- [docs/SingleBrain_Privilege_Carve_Out_Template.md](./SingleBrain_Privilege_Carve_Out_Template.md) — Step 4 fill-in template
-- [reports/scalable-herding-treehouse.md](../reports/scalable-herding-treehouse.md) — full Business Plus plan with 24-step execution sequence
+`helpers.httpRequest(...)` (bare name, no `$` prefix) WORKS in n8n Cloud Code nodes. WF-11's existing JWT+HTTP pattern is viable. Step 19 only needs to move PEM out of jsCode, not rewrite HTTP mechanism.
+
+### Credential State
+
+| Credential | ID | Status |
+|-----------|-----|--------|
+| googleApi (joshdelos@ DWD) | `dl5FSMoE2LKSAdMG` | ✅ Fixed via MCP (PEM with real newlines) |
+| OAuth2 (joshdelos@ personal) | `YIeb2RovfB9cQGQh` | ✅ Used by WF-07 |
+
+### Human Actions Outstanding
+
+| Action | Guide | Time |
+|--------|-------|------|
+| Run test meeting (Step 2) | [Non-Technical Guide](./SingleBrain_NonTechnical_Setup_Guide.md) §2 | 30 min (after 24h propagation) |
+| Send counsel email (Step 3) | [Counsel Email Package](./SingleBrain_Counsel_Email_Package.md) | 15 min |
+| Populate carve-out list (Step 4) | [Carve-Out Template](./SingleBrain_Privilege_Carve_Out_Template.md) | 30-60 min |
+| Create BigQuery tables (Step 17) | [BigQuery Setup Guide](./SingleBrain_BigQuery_Setup_Guide.md) | 15 min |
+| Provision Workspace Events sub (Step 18) | [Workspace Events Design](./SingleBrain_WorkspaceEvents_Step18.md) | 20 min |
+| Add `bigquery.insertdata` DWD scope | In BigQuery Setup Guide §7 | 5 min |
+
+### Resume Trigger
+
+When all human actions done → reply: **"Prereqs done, proceed with Step 19."**
+
+### Step 19 Scope (WF-11 Hardening — 10 items)
+
+1. Move PEM from Node 2 + Node 8 jsCode → `staticData.global.pem`
+2. Add `sb_recording_exempt` check before ingesting
+3. Add `meeting_cluster_id` + `participant_emails[]` to Pinecone metadata (M1/M2)
+4. Add sensitivity derivation from `sb_category` with fail-closed (M5/G3)
+5. Route to `caio-pending-review` namespace (M6)
+6. Add BigQuery `conference_ledger` write per processing step
+7. Add BigQuery `pending_classification` queue for missing sb_category (G3)
+8. Add D1 cutoff: skip meetings before 2026-04-20
+9. Replace Schedule Trigger with Webhook Trigger for Pub/Sub (keep schedule as M4 fallback)
+10. Pivot DWD impersonation Node 2 from joshdelos@ → teams@ (Step 16)
 
 ---
 
