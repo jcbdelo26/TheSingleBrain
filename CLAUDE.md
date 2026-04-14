@@ -99,6 +99,13 @@ From experience with this repository:
 - Use human-gated task list workflow for multi-step tasks
 - Break subtasks small enough to complete in under 50% context
 
+## Coding Behavior (Karpathy Principles)
+
+- **Think before coding** — surface assumptions, ask when unclear, present options when multiple valid approaches exist
+- **Simplicity first** — minimum code that solves the stated problem; no speculative features, no single-use abstractions, no impossible-scenario error handling
+- **Surgical changes** — touch only what the task requires; match surrounding style; don't clean up or refactor outside your change scope
+- **Goal-driven execution** — define what "done" looks like before starting; verify against those criteria before claiming completion
+
 ### Debugging Tips
 
 - Use `/doctor` for diagnostics
