@@ -101,8 +101,8 @@ Items 6, 7, 9 depend on BigQuery tables (Step 17) and Workspace Events subscript
 
 | Priority | Fix | Severity | Source |
 |----------|-----|----------|--------|
-| **P0** | **Verify recording discovery**: does `event.attachments` contain video/mp4 for Business Plus auto-recordings? Test against a real meeting. If broken, Node 6 silently skips ALL recordings — everything else is decorating a dead path. | **Blocker** | Verification M-3 + co-validate |
-| P1 | Investigate n8n Secret Store / env vars for PEM migration — verify feature exists on this n8n Cloud tier | Critical | Chatroom merge gate + verification C-1 |
+| **P0** | **Verify recording discovery**: ✅ LIKELY PASS (2026-04-14). Test meeting "P0 Recording Test" confirmed: recording + Gemini Notes both appear as calendar event attachments (visible in Calendar UI). Recording landed in `My Drive > Meet Recordings/` (3.1 MB). **Remaining**: verify exact `mimeType` via Calendar API — Node 6 filters `video/mp4`, need to confirm it's not `application/vnd.google-apps.video`. | **Likely PASS** | Verification M-3 + co-validate |
+| P1 | ✅ n8n Variables confirmed available. UI has 482-char limit — creating `SA_PEM_B64` via REST API (`POST /api/v1/variables`) to bypass. Base64 encoding per Codex co-validate (prevents newline corruption). | **In Progress** | Chatroom merge gate + verification C-1 |
 | P2 | Rename `sb_classification_source` from `timeout_failclosed` to `immediate_failclosed` | Major | Verification M-2 — G3 retry queue is Wave 2, label is inaccurate |
 | P3 | Fix D1 cutoff timezone bug: `startTime < '2026-04-20T00:00:00Z'` uses string comparison — fails for offset timestamps like `+05:00`. Change to `new Date(startTime) < new Date(D1_CUTOFF)` | Major | Code review S-1 |
 | P4 | Add max-iteration guard to Node 9 → Node 19 → Node 9 loop-back. SplitInBatches loop is intentional but has no guard against infinite loop on state corruption — would flood Google APIs with DWD token mints | Major | Code review C-2 |
@@ -125,12 +125,12 @@ Items 6, 7, 9 depend on BigQuery tables (Step 17) and Workspace Events subscript
 
 | # | Gate | Status |
 |---|------|--------|
-| G1 | P0 verified — recording discovery confirmed working | Pending |
+| G1 | P0 verified — recording discovery confirmed working | ✅ Likely PASS — attachment visible on calendar event. Verify mimeType via API. |
 | G2 | Wave 2 items 6, 7, 9 complete | Pending (GCP provisioning) |
 | G3 | WF-11b promotion workflow built (Slack-driven + 48h auto-promote) | Not started — without this, caio-pending-review is a permanent sink |
-| G4 | PEM migrated to Secret Store (or env var if Secret Store unavailable) | Pending P1 investigation |
-| G5 | joshdelos@ confirms Steps 17 + 18 GCP provisioning complete | Pending |
-| G6 | Pre-flight fixes P2-P9 applied (includes timezone fix P3, loop guard P4) | Pending |
+| G4 | PEM migrated to n8n Variables ($vars.SA_PEM_B64_1/2/3) | ✅ PASS — smoke tested, staticData cleared |
+| G5 | joshdelos@ confirms Steps 17 + 18 GCP provisioning complete | Pending — `gcloud auth login` needed |
+| G6 | Pre-flight fixes P2-P9 applied | ✅ PASS — P2 (label), P3 (timezone), P4 (loop guard), P5 (sanitize), P6 (alert), P7 (dedup), P8 (token fix) all applied |
 
 **Co-validate override:** Codex recommended hybrid auth (Path A). **Overridden** — the 3-agent chatroom unanimously chose Path C (all manual JWT) because Path A still requires PEM in staticData for Node 8's dynamic impersonation, adds mixed auth patterns, and propagates complexity to WF-13. Phase 0 proved Approach A works; it doesn't prove it's optimal for WF-11's multi-impersonation needs.
 
