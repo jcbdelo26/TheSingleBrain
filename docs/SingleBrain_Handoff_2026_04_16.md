@@ -61,7 +61,7 @@ Each round caught categorically different issue classes. R3 specifically drove t
 | **WF-11b-Commands** PM Approve/Reject | `NfLSIdqasBabiPWx` | 8 | Webhook | ACTIVE (unchanged) |
 | **WF-11b-Promote** Promotion Routine | `90AxnfJckVb1X2Z1` | 11 → **15** (+4 Phase 1) | Subworkflow | ACTIVE |
 | **WF-BQ-Audit-Insert** | `bRGv8KZdBkSccllp` | **4** (new shared subworkflow, R1-hardened) | Subworkflow | ACTIVE |
-| **WF-12** Calendar Event Watcher | `DSp9WdWAKhxAL3gM` | 19 | 3 min | ACTIVE (unchanged) |
+| **WF-12** Calendar Event Watcher | `DSp9WdWAKhxAL3gM` | 19 | 3 min | ACTIVE — **P1 CRED-004 PEM migrated to $vars (Nodes 6,13,2) + P2 F6 regex fix (Node 9)** applied 2026-04-16 |
 | **WF-07, WF-01, WF-04** | (unchanged from 2026-04-15) | (unchanged) | 30 min | ACTIVE |
 
 ### WF-11 Phase 1 new nodes (13)
