@@ -1,0 +1,922 @@
+# Plan — Wave 2 Items 6+7: Wire BigQuery into WF-11
+
+**Plan ID**: indexed-spinning-steele
+**Date drafted**: 2026-04-15
+**Author**: Claude (Opus 4.6) — planning session
+**Status**: v1.5.3 PHASE 1 COMPLETE — C4 MONITORING GATE PASSED — 2026-04-16. 20+ post-modification scheduled executions all `success`, zero `#ops-alerts` fires. `BQ: Build discovered Row` confirmed executing with `_noEvents` guard returning empty output as designed (verified via execution 13350 preview: 8 nodes ran including the new Builder, EW never fired). Execution durations within pre-mod range (350-2000ms). **Phase 1 is production-stable.** Next: commit repo artifacts per-file, then Phase 2 planning when ready.
+**Branch**: `feature/wf-11-meet-recording-sync`
+
+---
+
+## Context
+
+**Why now.** WF-11 (Meet Recording Sync) was activated in n8n production earlier today (2026-04-15) after eight review passes and 11/11 post-activation verification. The handoff document [docs/SingleBrain_Handoff_2026_04_15.md](../docs/SingleBrain_Handoff_2026_04_15.md) lists five forward priorities. Priority 1 is a tactical 30-min health check (single `mcp__n8n-direct__n8n_executions` call). **Priority 2 — Wire BigQuery into WF-11 (Wave 2 Items 6+7) — is the next substantive build.** Its BigQuery tables (`conference_ledger`, `pending_classification`) already exist in `high-bee-492616-f4.single_brain_audit`, the service account already has BigQuery Data Editor on the dataset, and both are tightly coupled to the just-activated WF-11 — so every hour they are not wired is an hour of lost audit trail.
+
+**What this enables.**
+1. **GDPR DSAR cascade deletion** — `conference_ledger` becomes the authoritative participant → Pinecone-record mapping needed to honor deletion requests.
+2. **M4 reconciliation sweep** — the Cloud Function that will diff Pinecone state against the ledger (separate item, out of scope here) requires the ledger to be populated first.
+3. **G3 fail-closed reclassification** — when WF-12 hasn't yet tagged `sb_category` on a meeting, WF-11 currently has no safe holding pattern. Item 7 creates the retry queue so the reconciliation sweep (separate item) can fail-closed to `restricted` after 45 min.
+
+**What this does not do.**
+- The M4 reconciliation sweep Cloud Function (reads both tables, updates resolution status). That is a separate GCP deployment.
+- WF-11b-Promote updates to `conference_ledger` when a PM promotes a record. Small follow-up; can be rolled in or split.
+- Query Interface writes to `query_audit` (3rd table; driven by Query Interface subworkflow `bRR9HP5YbiOK9XuC`, not WF-11).
+
+---
+
+## Scope
+
+| Item | What | Workflow | Writer pattern |
+|------|------|----------|----------------|
+| **6** | Audit-trail writes to `conference_ledger` at each major processing step | WF-11 (`IVkTrwmXcpuGDu6J`) | Append-only INSERT per status transition |
+| **7** | Quarantine missing-classification meetings to `pending_classification` | WF-11 (`IVkTrwmXcpuGDu6J`) | Single INSERT per meeting when `sb_category` missing |
+| **6b** | `promoted` ledger transition from PM-approval flow | WF-11b-Promote (`90AxnfJckVb1X2Z1`) | Append-only INSERT after successful Pinecone namespace move |
+
+**Out of scope** (explicit): reconciliation sweep Cloud Function (reads both tables, drives `resolved` updates), Query Interface `query_audit` writes, WF-12 PEM migration (deferred security item P4), WF-13 Gemini Notes, stale-doc cleanup of Setup Guide Step 7 (separate doc PR).
+
+---
+
+## Architecture Decisions
+
+### D1. Auth: Service-account IAM JWT (no DWD) — per 2026-04-15 handoff, not the stale schema doc
+
+The schema doc [docs/SingleBrain_BigQuery_Schema_Step17.md:244-246](../docs/SingleBrain_BigQuery_Schema_Step17.md#L244) and Setup Guide [Step 7](../docs/SingleBrain_BigQuery_Setup_Guide.md) say to add DWD scope `bigquery.insertdata`. **Those instructions are stale** — they predate Path C. The authoritative source is [docs/SingleBrain_Handoff_2026_04_15.md:126](../docs/SingleBrain_Handoff_2026_04_15.md#L126): *"No DWD scope needed for BigQuery (uses SA IAM directly)."*
+
+Therefore: a **new dedicated JWT node** in WF-11 will mint a BigQuery access token with:
+- `iss`: `n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com`
+- `aud`: `https://oauth2.googleapis.com/token`
+- `scope`: `https://www.googleapis.com/auth/bigquery.insertdata`
+- **No `sub` claim** (no impersonation — this is the sole difference from Node 2 and Node 8's DWD tokens)
+- Signed RS256 with the same `$vars.SA_PEM_B64_1/2/3` concatenated-base64 PEM used by Nodes 2 and 8 — reuse verbatim.
+
+Token lifetime 3600 s; cache in workflow-run state and reuse within the same execution.
+
+**Side note:** the Setup Guide's Step 7 (adding `bigquery.insertdata` to DWD) should be marked obsolete in a post-build follow-up — not in this plan's scope, but worth flagging.
+
+### D2. Storage pattern: append-only, not mutable rows
+
+BigQuery streaming inserts (`tabledata.insertAll`) have a 90-minute streaming buffer during which DML UPDATEs are rejected. The ledger's "usage" section in [Schema doc lines 210-221](../docs/SingleBrain_BigQuery_Schema_Step17.md#L210) describes UPDATE semantics across transitions, but the same schema clusters by `conference_id, processing_status` and partitions by `DATE(discovered_at)` — both cluster/partition choices that make sense only if rows are append-only.
+
+**Decision:** one row per status transition. Latest row per `conference_id` wins. Read pattern for any consumer:
+```sql
+SELECT * FROM (
+  SELECT *, ROW_NUMBER() OVER (PARTITION BY conference_id ORDER BY last_updated_at DESC) rn
+  FROM single_brain_audit.conference_ledger
+) WHERE rn = 1
+```
+
+This is idempotent-safe: retrying a status emits a duplicate row with identical `last_updated_at` — harmless. It also enables a full history view for free.
+
+### D3. Write timing: which nodes trigger a ledger row
+
+Per [Schema doc lines 210-221](../docs/SingleBrain_BigQuery_Schema_Step17.md#L210), six status transitions. Mapped to WF-11 nodes:
+
+Schema enum (line 89-90): `'discovered', 'recording_fetched', 'drive_copied', 'ghl_matched', 'embedded', 'promoted', 'exempt', 'failed'`. Mapped to actual WF-11 topology (verified via `n8n_get_workflow structure` 2026-04-15, **with two corrections from post-R1 verification 2026-04-16**):
+
+| Status | After which WF-11 node | Trigger | Per-conf or per-rec |
+|--------|------------------------|---------|---------------------|
+| `discovered` | `Node 4 - Filter Meet Events` (code) | Every eligible meeting that passes D1 cutoff | **conference** |
+| `recording_fetched` | `Node 7 - Has Recordings` (if, true branch → Node 8) | Meetings with at least one `video/mp4` attachment | **conference** |
+| `exempt` | `Node 8b - Skip External Org?` (if, true branch → Node 8c) | External-org meetings (compliance skip) | **recording** ← Node 8 has already split to per-recording items by this point |
+| `drive_copied` | `Node 10a - Merge CopiedFileId` (code) | Per recording | **recording** |
+| `ghl_matched` | `Node 13a - Mark Processed (matched)` | Matched branch only; unmatched branch writes no `ghl_matched` row | **recording** |
+| `embedded` | **`Node 17 - Build Pinecone Record`** (NOT after Node 16 — see correction note below) | Per recording whose embedding succeeded | **recording** |
+| `failed` | Error-handler branch (to be added; currently WF-11 has no global error trap — see Risks) | Any node failure | deferred |
+| `promoted` | `Delete from caio-pending-review` success inside WF-11b-Promote | Per PM approval action | **recording** |
+
+**Correction note (post-R1 verification)**:
+- **`embedded` moved from Node 16 → Node 17.** Node 16 (OpenAI HTTP Request) outputs the embedding response `{data, model, object, usage}` — the per-recording context (`fileId`, `conferenceId`) is LOST at that node. Node 17 preserves `_original` on its output, so `$json._original.fileId` and `$json.id` are both usable at Node 17's downstream. Emitting `embedded` after Node 17 still correctly reflects "embedding completed" because Node 17 only runs if Node 16 succeeded.
+- **`exempt` re-categorized as per-recording.** Node 8's code is `readyRecordings.map(r => ({ json: { fileId, conferenceId, ... } }))` — one item per recording. Node 8b operates on those per-recording items. A meeting with 3 recordings produces 3 `exempt` rows, so the per-recording `insertId` (with `fileId`) is required to avoid BQ dedup collision.
+
+Including the `promoted` transition closes the ledger's lifecycle loop. Including the `ghl_matched` transition matches the schema enum and is a gate we can afford cheaply.
+
+Including the `promoted` transition closes the ledger's lifecycle loop. Including the `ghl_matched` transition matches the schema enum and is a gate we can afford cheaply.
+
+### D4. Use a reusable subworkflow for the BigQuery write, not 6 copied HTTP Request nodes
+
+Cleaner design: create one new subworkflow, e.g. `WF-BQ-Audit-Insert`, that accepts `{tableName, row}`, mints the token (or receives it), and POSTs to `insertAll`. WF-11 calls it 6 times (once per transition) with a different `row` payload each time. This avoids copy-paste drift and centralizes the auth logic.
+
+**Tradeoff:** one more workflow to maintain, but six fewer places auth could go wrong. This matches the pattern already used for WF-11b-Promote (subworkflow for repeated logic).
+
+### D5. `pending_classification` write happens pre-embedding, not post
+
+Per [Schema doc line 225](../docs/SingleBrain_BigQuery_Schema_Step17.md#L225): *"When WF-11 fires on Pub/Sub and `sb_category` is missing: Insert row with retry_count = 0, retry_at = now + 15min."* Placement: **branch off before Node 16 (embedding)** — don't waste an OpenAI call on a meeting we're about to quarantine. The branch check reads `event.extendedProperties.shared.sb_category`; missing → insert `pending_classification` row, terminate this meeting's path. Present → continue to Node 16.
+
+Set `sb_reclassify_pending: true` on any Pinecone record written later (when retry sweep fails to classify within 45 min) — but that flag-setting lives in the reconciliation sweep, not here.
+
+### D6. `insertId` for idempotency — per-conference vs per-recording variants
+
+Streaming insert accepts an `insertId` that BigQuery uses for best-effort deduplication within a ~1-minute (Google: "few minutes") window. The pattern needs a per-site discriminator because WF-11 processes multiple recordings per conference:
+
+- **Per-conference sites** (`discovered` after Node 4, `recording_fetched` after Node 7): `{conferenceId}:{status}:{executionId}` — safe because these fire at most once per conference per execution.
+- **Per-recording sites** (`exempt` after Node 8b, `drive_copied` after Node 10a, `ghl_matched` after Node 13a, `embedded` after Node 17): `{conferenceId}:{fileId}:{status}:{executionId}` — the `fileId` (per-recording unique ID from Node 8) prevents collision when a single meeting has multiple recordings. **Without `fileId`, BQ's dedup window would silently drop subsequent recordings' rows** — caught in verification R1 as a critical bug. Post-R1 verification also moved `exempt` from "per-conference" to "per-recording" (Node 8 emits per-recording items, so Node 8b fires per-recording).
+- **WF-11b-Promote `promoted` row**: `{conferenceId}:{fileId}:promoted:{executionId}` — file-scoped, consistent with other per-recording writes.
+
+Retry at the n8n layer (via `retryOnFail: true, maxTries: 3, waitBetweenTries: 5000 ms`) will re-send the same `insertId` within the dedup window — safe.
+
+### D8. Token caching via subworkflow static data (post-verification R1)
+
+**Added 2026-04-16 after verification found 6× token mints per meeting at scale.** The subworkflow architecture (D4) makes per-execution in-memory caching impossible — each Execute Workflow call is a separate execution context with no shared memory to the parent. Solution: cache the BQ access token in n8n's **workflow-level static data**, which DOES persist across all invocations of the subworkflow.
+
+Implementation in `Mint BQ Token + Prepare Body`:
+- On entry, read `$getWorkflowStaticData('global').bqToken` and `.bqTokenExp`.
+- If a token exists AND (`bqTokenExp - now_seconds`) ≥ **300 seconds** (5-minute safety buffer), reuse it.
+- Otherwise mint a fresh JWT, exchange for a new access token, and write both `bqToken` + `bqTokenExp` (from Google's `expires_in` field) back into staticData.
+
+**Verified**: back-to-back smoke tests showed 2387 ms (cold mint) → 732 ms (cache hit), a 3.3× speedup. The cache genuinely persists across distinct executions.
+
+**PEM-rotation caveat**: cached tokens survive PEM rotation until their own 1-hour expiry. This is not a correctness issue (the old token remains valid until Google expires it), but the P4 key-rotation runbook should include a manual cache-clear step after PEM rotation: either delete `staticData.bqToken` via n8n UI or force a refresh by temporarily setting `bqTokenExp = 0`.
+
+**Also secured in the same round**: subworkflow's `saveDataSuccessExecution` flipped from `"all"` → `"none"` so the live access token doesn't persist in n8n's execution history database.
+
+### D7. Explicit timestamps on every row — streaming ignores column DEFAULTs
+
+**Discovered during post-upgrade smoke test (2026-04-16).** BigQuery's `tabledata.insertAll` API does **NOT** apply `DEFAULT CURRENT_TIMESTAMP()` column defaults from the table schema. Streaming expects every NOT NULL field to be explicitly supplied in the row payload. Only DML (`INSERT INTO ... VALUES ...`) applies defaults.
+
+This affects three NOT NULL timestamp columns across our two tables:
+
+| Table | Column | Schema DEFAULT | Required in streaming payload? |
+|-------|--------|---------------|--------------------------------|
+| `conference_ledger` | `discovered_at` | `CURRENT_TIMESTAMP()` | **Yes — must be explicit** |
+| `conference_ledger` | `last_updated_at` | `CURRENT_TIMESTAMP()` | **Yes — must be explicit** |
+| `pending_classification` | `queued_at` | `CURRENT_TIMESTAMP()` | **Yes — must be explicit** |
+| `query_audit` | `queried_at` | `CURRENT_TIMESTAMP()` | Yes (not in this plan's scope, but relevant to Query Interface workflow) |
+
+Under our append-only model (D2), `discovered_at` semantically becomes "when this ROW was written" rather than "when the meeting was first discovered". That's fine — the latter can be reconstructed via `MIN(discovered_at) GROUP BY conference_id`. Setting `discovered_at = last_updated_at = new Date().toISOString()` on every row is the simplest pattern.
+
+**Smoke test evidence**: the first attempt failed with `"Missing required field: Msg_0_CLOUD_QUERY_TABLE.queried_at"` from BigQuery row-validation. Adding `queried_at: new Date().toISOString()` to the smoke-test payload produced HTTP 200. Step 3/4/5 payloads below have been updated to reflect this.
+
+---
+
+## Implementation Steps
+
+### Step 0 — Priority-1 health check (gate)
+
+Before building anything, verify WF-11 is healthy since activation:
+
+```
+mcp__n8n-direct__n8n_executions action=list workflowId=IVkTrwmXcpuGDu6J limit=10
+```
+
+Expected: executions are running on 30-min cadence with status `success` (or `waiting` if no eligible meetings). If any are `error`, pause this plan and triage first.
+
+### Step 1 — Build the BigQuery-token JWT logic
+
+**New Code node** (tentatively Node 23) inside `WF-BQ-Audit-Insert` subworkflow:
+- Reassemble `$vars.SA_PEM_B64_1 + $vars.SA_PEM_B64_2 + $vars.SA_PEM_B64_3` → base64-decode → PEM string.
+- Build JWT header `{alg:"RS256", typ:"JWT"}` and claims `{iss, scope, aud, iat, exp}` — **no `sub`**.
+- Sign with the Node.js `crypto` module (`crypto.createSign('RSA-SHA256')`) as in existing Node 2 / Node 8.
+- POST to `https://oauth2.googleapis.com/token` with `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=<jwt>` → returns `access_token`.
+
+**Reuse**: copy the crypto/signing block verbatim from existing Node 2 in WF-11. Only the claims object changes (drop `sub`, change `scope`).
+
+### Step 2 — Build the `WF-BQ-Audit-Insert` subworkflow
+
+Three nodes:
+1. **Inputs**: `tableName` (string), `row` (object), optional `insertId` (string; default uuid).
+2. **JWT mint** (Step 1).
+3. **HTTP Request**:
+   - URL: `https://bigquery.googleapis.com/bigquery/v2/projects/high-bee-492616-f4/datasets/single_brain_audit/tables/{{$json.tableName}}/insertAll`
+   - Method: POST
+   - Headers: `Authorization: Bearer {{access_token}}`, `Content-Type: application/json`
+   - Body: `{"rows": [{"insertId": "{{$json.insertId}}", "json": {{$json.row}}}], "skipInvalidRows": false, "ignoreUnknownValues": false}`
+4. **Response check**: if `insertErrors` in response → throw with the error detail so WF-11's caller can see it. Empty `insertErrors` = success.
+
+### Step 3 — Insert ledger-write calls into WF-11 (Item 6)
+
+**Topology (post-R1 verification — fanout, no `_passthrough`)**: each source node connects to BOTH its original downstream (main flow, unchanged) AND a new audit branch that terminates. The audit branch is: `BQ: Build <status> Row` (Code) → `BQ: Insert <status> (EW)` (Execute Workflow, with `onError: "continueErrorOutput"`). All 6 EW error outputs funnel into **one shared** `BQ: Audit Write Failure Alert` node that posts to `#ops-alerts`. No Restore-Original-Item nodes needed because the main flow never enters the audit branch.
+
+At each of the six happy-path transitions in D3 (discovered, recording_fetched, exempt, drive_copied, ghl_matched, embedded), add a `BQ: Build <status> Row` Code node + `BQ: Insert <status> (EW)` Execute Workflow node calling `WF-BQ-Audit-Insert` with:
+
+```js
+// Per-conference site (discovered / recording_fetched / exempt):
+{
+  tableName: "conference_ledger",
+  insertId: `${conferenceId}:${status}:${$execution.id}`,   // D6: per-conference variant
+  row: { ... }  // see shared row shape below
+}
+
+// Per-recording site (drive_copied / ghl_matched / embedded):
+{
+  tableName: "conference_ledger",
+  insertId: `${conferenceId}:${fileId}:${status}:${$execution.id}`,   // D6: includes fileId to avoid collision
+  row: { ... }
+}
+
+// Shared row shape:
+{
+  conference_id: conferenceId,
+  processing_status: status,                  // from D3 table
+  source_workflow: "WF-11",
+  execution_id: $execution.id,
+  organizer_email: organizerEmail,
+  participant_emails: participantEmails,      // array
+  meeting_title: meetingTitle,
+  meeting_date: (meetingDate || '').split('T')[0] || null,   // defensive: BQ DATE wants YYYY-MM-DD only
+  pinecone_namespace: "caio-pending-review",
+  pinecone_record_ids: pineconeRecordIds,     // populated at "embedded" status onward
+  sb_category: sbCategory,
+  sensitivity: sensitivity,
+  sb_recording_exempt: isExempt,
+  sb_exempt_reason: exemptReason,
+  discovered_at: new Date().toISOString(),    // D7: must be explicit (streaming ignores DEFAULT)
+  last_updated_at: new Date().toISOString()   // D7: must be explicit
+  // promoted_at, reconciliation_* are nullable — leave unset on this row
+}
+```
+
+**Builder for `discovered` also needs a no-events guard** (R1 issue 6): Node 4 can emit `{ _noEvents: true }` instead of a conference object. Add at the top of the Builder: `if (src._noEvents) return [{ json: { ...src, _bqSkipped: true } }];` — and route this skipped item past the EW on the main flow so it doesn't crash.
+
+Wire each Execute Workflow node as a **fanout branch** from (not in-line replacement of): Node 4 (→ `discovered`), Node 7's true branch (→ `recording_fetched`), Node 8b's true branch (→ `exempt`), Node 10a (→ `drive_copied`), Node 13a (→ `ghl_matched`), and **Node 17** (→ `embedded` — corrected post-R1: previously planned after Node 16, moved to Node 17 because Node 16's output strips recording context). Each source node keeps its original main-flow edge AND gets a second edge into `BQ: Build <status> Row → BQ: Insert <status> (EW)`. Note the `failed` status is deferred to a follow-up because WF-11 currently has no global Error Workflow configured — adding one is a small separate task and would require a new "WF-Error-Handler" workflow that reads execution context and writes a `failed` ledger row.
+
+### Step 3.5 — Shared audit-failure alert (R1 issue 4)
+
+Add ONE node shared across all 6 EW call sites: `BQ: Audit Write Failure Alert` (HTTP Request to Slack Web API). Configure each EW with `onError: "continueErrorOutput"`. Connect every EW's error output edge into this single Slack node. When any audit write fails, we get a single `#ops-alerts` message like:
+
+> ⚠️ WF-11 BQ audit write FAILED — status=`drive_copied`, conference=`<id>`, error=`<msg>`
+
+This is the **alerting complement to `continueOnFail`-equivalent behavior**: main-flow ingestion never blocks on audit failures, but we don't silently lose audit rows — we know about every one. Reconciliation sweep (separate Cloud Function, out of scope) can use the ledger + BQ logs to confirm final consistency.
+
+### Step 4 — Insert `pending_classification` branch (Item 7)
+
+Both `Node 13a (matched)` and `Node 15 (unmatched Slack alert)` currently feed directly into `Node 16 - OpenAI Embedding`. Insert an IF node on BOTH incoming connections, or converge them through a single IF:
+
+1. **IF node** (`Node 15b - Has sb_category?`) checking `$json.event.extendedProperties.shared.sb_category` exists and is non-empty. Both Node 13a and Node 15 connect to this IF instead of directly to Node 16.
+2. **True branch** (category present): connect to Node 16 unchanged — embedding proceeds.
+3. **False branch** (category missing):
+   - Call `WF-BQ-Audit-Insert` with:
+     ```js
+     {
+       tableName: "pending_classification",
+       insertId: `${conferenceId}:pending:${$execution.id}`,
+       row: {
+         conference_id: conferenceId,
+         calendar_event_id: calendarEventId,
+         retry_count: 0,
+         retry_at: new Date(Date.now() + 15*60*1000).toISOString(),
+         max_retries: 3,
+         organizer_email: organizerEmail,
+         meeting_title: meetingTitle,
+         meeting_date: meetingDate,
+         resolved: false,
+         queued_at: new Date().toISOString()    // D7: must be explicit (streaming ignores DEFAULT)
+       }
+     }
+     ```
+   - Also write a `conference_ledger` row with status `'discovered'` (or a new sentinel status `'pending_classification'` — see open question Q1) so the ledger has a record that this meeting is in-flight.
+   - Terminate this branch (no Node 16 / Node 17 / Node 18 calls). The reconciliation sweep will pick it up later.
+
+### Step 5 — Wire WF-11b-Promote to emit `'promoted'` ledger row (Item 6b)
+
+Open WF-11b-Promote (`90AxnfJckVb1X2Z1`). The namespace-move sequence is: `V1: Upsert to caio-engagements (FIRST)` → `V4: Re-upsert Source with Tombstone` → `Delete from caio-pending-review` → `Promote Result`. Insert the new Execute Workflow node **between `Delete from caio-pending-review` and `Promote Result`** so the audit write happens after the move completes but before the success response returns to the caller. Call `WF-BQ-Audit-Insert` with:
+
+```js
+{
+  tableName: "conference_ledger",
+  insertId: `${conferenceId}:promoted:${$execution.id}`,
+  row: {
+    conference_id: conferenceId,                   // from the promoted record's metadata
+    processing_status: "promoted",
+    source_workflow: "WF-11b-Promote",             // not WF-11 — distinguishes origin
+    execution_id: $execution.id,
+    pinecone_namespace: "caio-engagements",        // NEW namespace post-promotion
+    pinecone_record_ids: [recordId],
+    promoted_at: new Date().toISOString(),
+    discovered_at: new Date().toISOString(),       // D7: required on every append-only row
+    last_updated_at: new Date().toISOString()      // D7: required on every append-only row
+    // Other columns (organizer_email, participant_emails, etc.) carry forward from the record's
+    // Pinecone metadata — populate from the record read at the top of Promote, don't re-fetch Calendar.
+  }
+}
+```
+
+Wire on the success path only — a failed promotion should *not* emit a `'promoted'` row (the previous status stays latest, and the PM can retry).
+
+### Step 6 — Smoke test in n8n
+
+1. Use `mcp__n8n-direct__n8n_test_workflow` with a synthetic calendar event that has all required fields and `sb_category: "strategy"` → expect 4 rows in `conference_ledger` (discovered → recording_fetched → drive_copied → embedded).
+2. Run a second synthetic event with `sb_category` missing → expect 1 row in `pending_classification` and 1 row (`discovered`) in `conference_ledger`, no Pinecone write, no OpenAI call.
+3. Run a third synthetic event that fails mid-flow (e.g. invalid recording URL) → expect a `failed` row in `conference_ledger`.
+4. Trigger WF-11b-Promote manually against the first synthetic event's record in `caio-pending-review` → expect a 5th `conference_ledger` row with `processing_status: 'promoted'`, `source_workflow: 'WF-11b-Promote'`, and `pinecone_namespace: 'caio-engagements'`. Verify the Pinecone record moved to the production namespace.
+
+### Step 7 — Activate and monitor
+
+After smoke-test green:
+- Save `WF-BQ-Audit-Insert` as active.
+- Save updated WF-11 as active.
+- Save updated WF-11b-Promote as active.
+- Watch the next 3 scheduled WF-11 executions (~90 min) via `mcp__n8n-direct__n8n_executions`.
+- Query BigQuery to confirm rows arriving: `SELECT processing_status, COUNT(*) FROM single_brain_audit.conference_ledger GROUP BY 1`.
+- When the first real PM approval fires, verify a `'promoted'` row lands in the ledger.
+
+---
+
+## Files / n8n Artifacts to Modify
+
+| Artifact | Location | Change |
+|----------|----------|--------|
+| WF-11 workflow | n8n (`IVkTrwmXcpuGDu6J`) | Add ~7 new nodes: 6× Execute Workflow (ledger writes), 1× IF (sb_category branch), 1× Execute Workflow (pending_classification) |
+| WF-11b-Promote workflow | n8n (`90AxnfJckVb1X2Z1`) | Add 1 Execute Workflow node on Promote success path → `WF-BQ-Audit-Insert` with `status: 'promoted'` row |
+| WF-BQ-Audit-Insert | n8n (new) | New subworkflow: Inputs → JWT mint → HTTP Request |
+| [config/agent_clearance_lookup.json](../config/agent_clearance_lookup.json) | repo | No change (this plan doesn't touch agent clearance) |
+| [docs/SingleBrain_BigQuery_Schema_Step17.md](../docs/SingleBrain_BigQuery_Schema_Step17.md) | repo | No change; mark stale auth instructions (line 244-246) in a follow-up |
+| [docs/SingleBrain_Handoff_2026_04_16.md](../docs/SingleBrain_Handoff_2026_04_16.md) | repo (new) | Post-completion handoff entry |
+| [reports/indexed-spinning-steele.md](./indexed-spinning-steele.md) | this file | Mark status `DONE` on completion |
+
+No application code changes — this is an n8n-workflow build plus a new subworkflow.
+
+---
+
+## Reuse Inventory
+
+| To reuse | Source | What to copy |
+|----------|--------|--------------|
+| PEM reassembly + RS256 signing | WF-11 Node 2 (Build DWD Token) | Entire crypto block; drop `sub` claim for BQ variant |
+| HTTP Request node template | WF-11 Node 11b (GHL) or Node 16 (OpenAI) | Headers pattern (`Authorization: Bearer`), error-handling |
+| Execute Workflow pattern | WF-11 → WF-11b-Promote (workflow `90AxnfJckVb1X2Z1`) | Parameter passing shape |
+| Schema constants | [docs/SingleBrain_BigQuery_Schema_Step17.md](../docs/SingleBrain_BigQuery_Schema_Step17.md) lines 82-128 (ledger), 133-164 (pending) | Column names exactly as defined |
+| n8n-workflow-validator skill | [.claude/skills/n8n-workflow-validator/SKILL.md](../.claude/skills/n8n-workflow-validator/SKILL.md) | Run against the new subworkflow JSON before save |
+
+---
+
+## Verification (End-to-End Test Plan)
+
+### Smoke tests (pre-activation)
+
+1. **BQ token mint** — call `WF-BQ-Audit-Insert` in isolation with a no-op test row to the `query_audit` table (harmless; delete the test row after). Verify HTTP 200 and empty `insertErrors`.
+   ```
+   mcp__n8n-direct__n8n_test_workflow subworkflowId=<new-id>
+   ```
+2. **Item 6 happy path** — synthetic eligible meeting with all fields. Query:
+   ```sql
+   SELECT processing_status, last_updated_at
+   FROM `high-bee-492616-f4.single_brain_audit.conference_ledger`
+   WHERE conference_id = '<synthetic_id>'
+   ORDER BY last_updated_at;
+   ```
+   Expect 4 rows: discovered, recording_fetched, drive_copied, embedded.
+3. **Item 7 quarantine path** — synthetic meeting with `sb_category` stripped. Expect 1 row in `pending_classification`, 1 row (`discovered`) in `conference_ledger`, zero Pinecone upserts in `caio-pending-review` namespace (verify via Pinecone query).
+4. **Failure path** — synthetic meeting with a malformed attachment URL. Expect `failed` row in `conference_ledger` with a non-null `sb_exempt_reason` or equivalent error captured.
+5. **Idempotency** — re-run the same test twice. Expect the second insert to either be dropped by `insertId` dedup or produce a duplicate row harmlessly (depending on BQ's 1-min dedup window).
+
+### Post-activation monitoring (first 3 cycles, ~90 min)
+
+```
+mcp__n8n-direct__n8n_executions action=list workflowId=IVkTrwmXcpuGDu6J limit=10
+```
+- All executions `success`.
+- BigQuery row count > 0 on `conference_ledger` if any eligible meetings processed.
+- No `insertErrors` visible in execution logs.
+
+### Review gate
+
+Before marking DONE, run through the `single-brain-plan-reviewer` subagent against this plan, and the `privacy-compliance-checker` for the new PII surface (participant_emails now landing in BQ). Both are short reviews — not the full 8-pass gauntlet, but matches the project's review discipline.
+
+---
+
+## Rollback
+
+1. Deactivate WF-11 in n8n (`mcp__n8n-direct__n8n_update_partial_workflow active=false`) — existing scheduled executions complete; no new ones start.
+2. Remove the 8 new nodes from WF-11 (revert to pre-change JSON — n8n keeps version history).
+3. Delete rows from `conference_ledger` / `pending_classification` if they contain test data:
+   ```sql
+   DELETE FROM `single_brain_audit.conference_ledger` WHERE source_workflow = 'WF-11' AND discovered_at > '<cutoff>';
+   ```
+4. Re-activate WF-11.
+
+Real data in the audit tables has GDPR implications — consult before deleting.
+
+---
+
+## Risks & Mitigations
+
+| Risk | Likelihood | Impact | Mitigation |
+|------|------------|--------|-----------|
+| DWD scope confusion (someone follows stale Setup Guide Step 7 and adds `bigquery.insertdata` to DWD) | Medium | Low (cosmetic — adds unused scope) | Call out in Architecture Decision D1; document in post-build handoff |
+| Streaming-buffer write delay blocks early queries | High (expected) | Low (rows arrive, just not instantly SELECT-able for ~1 min) | Expect and document; smoke tests should not `SELECT` immediately after INSERT |
+| `insertId` dedup window (~1 min) doesn't cover n8n retries | Low | Low (extra rows, latest-wins read pattern is safe) | Append-only design absorbs this |
+| PEM rotation breaks the new JWT node | Low | High (stops all BQ writes) | PEM is already centralized in `$vars`; rotation runbook (P4) will cover this node automatically |
+| `participant_emails` in BQ creates new DSAR surface | Certain (this is the goal) | Low (dataset is SA + joshdelos only) | Access already restricted per Setup Guide Step 6; column-level policy deferred per Schema doc line 192-194 |
+| Subworkflow error swallows BQ write failure | Medium | Medium (ledger gets gaps) | Step 2's response check throws explicitly; WF-11 parent must propagate, not ignore |
+
+---
+
+## Open Questions (to resolve before or during build)
+
+**Q1.** When a meeting is quarantined via Item 7, should the corresponding `conference_ledger` row use status `'discovered'` or a new sentinel like `'pending_classification'`? The schema's valid-status enum (line 89-90) doesn't include the latter. Cleanest: write `'discovered'` with `sb_category = null`, and let the reconciliation sweep update to `'embedded'` once the retry succeeds.
+
+**Q2.** Should `WF-BQ-Audit-Insert` be a single subworkflow handling both tables, or split into two (one per table)? Single is simpler; split would let each have its own `insertId` naming convention and row validator. **Default: single**, revisit if validation gets hairy.
+
+**Q3.** ✅ **RESOLVED**: User confirmed WF-11b-Promote's `'promoted'` ledger update is in scope (Step 5 added). The ledger's lifecycle loop (`discovered → embedded → promoted`) is closed.
+
+**Q4.** Do we add a `conference_ledger` row for every `discovered` meeting (even non-eligible ones filtered out by Node 4)? **Default: no** — only post-Node-4 survivors get ledger rows. Non-eligible meetings shouldn't pollute the audit trail.
+
+---
+
+## What "Done" Looks Like
+
+- WF-11 contains 7-8 new nodes; workflow active.
+- WF-11b-Promote contains 1 new node (ledger write on promote success); workflow active.
+- `WF-BQ-Audit-Insert` subworkflow exists and is active.
+- Smoke tests 1-5 all PASS (Step 6), including the Promote → `'promoted'` row check.
+- A live production meeting flowing through WF-11 produces at least 1 row in `conference_ledger` and (if classification was missing) at least 1 row in `pending_classification`.
+- First live PM approval produces a `'promoted'` row in `conference_ledger` with `source_workflow: 'WF-11b-Promote'`.
+- New handoff doc `docs/SingleBrain_Handoff_2026_04_16.md` committed with updated status.
+- This plan file marked `STATUS: DONE` with a pointer to the commit range.
+
+---
+
+*Plan v1.0 — drafted 2026-04-15 by Claude Code planning session. Awaiting user approval.*
+
+---
+
+## Build Status — 2026-04-15 (post-approval, paused on blocker)
+
+### What was built
+
+| Artifact | ID | State | Notes |
+|----------|----|----|-------|
+| `WF-BQ-Audit-Insert` subworkflow | `bRGv8KZdBkSccllp` | **inactive**, clean 4-node state | JWT mint + HTTP Request + response validator. Smoke-tested via temp webhook (now removed). |
+| `WF-BQ-Audit-Insert-Test-Caller` | (deleted) | n/a | Abandoned — `executeWorkflow` node's API serialization fought us (workflowInputs resourceMapper auto-injection at v1.2). Pivoted to a temporary webhook directly on the subworkflow, then removed it. |
+| `conference_ledger` nodes in WF-11 | n/a | **not built** | Blocked by billing tier discovery before modifying live WF-11. |
+| `pending_classification` branch in WF-11 | n/a | **not built** | Same block. |
+| `promoted` node in WF-11b-Promote | n/a | **not built** | Same block. |
+
+WF-11 and WF-11b-Promote are untouched in production. Nothing risky was shipped.
+
+### What the smoke test proved
+
+The JWT + PEM + token-exchange architecture works end-to-end:
+- `Mint BQ Token + Prepare Body` ran in 62 ms and returned a valid `access_token` from the Google OAuth token endpoint.
+- The no-`sub` SA-IAM JWT pattern (D1) is correct — token exchange succeeded on `https://www.googleapis.com/auth/bigquery.insertdata`.
+- The full request URL was constructed correctly: `https://bigquery.googleapis.com/bigquery/v2/projects/high-bee-492616-f4/datasets/single_brain_audit/tables/query_audit/insertAll`.
+- The request body shape is valid (Google parsed it and gave a semantic error, not a 400).
+
+### The blocker
+
+On the `POST to insertAll` call, Google returned:
+
+```
+HTTP 403 PERMISSION_DENIED
+{
+  "error": {
+    "code": 403,
+    "status": "PERMISSION_DENIED",
+    "message": "Access Denied: BigQuery BigQuery: Streaming insert is not allowed in the free tier",
+    "errors": [{
+      "domain": "global",
+      "reason": "accessDenied",
+      "message": "Access Denied: BigQuery BigQuery: Streaming insert is not allowed in the free tier"
+    }]
+  }
+}
+```
+
+**Meaning:** GCP project `high-bee-492616-f4` is on BigQuery sandbox (free tier). Google blocks `tabledata.insertAll` entirely on sandbox. This is a **billing-tier restriction**, not IAM / scope / credential.
+
+None of the source docs flagged this:
+- [docs/SingleBrain_BigQuery_Schema_Step17.md](../docs/SingleBrain_BigQuery_Schema_Step17.md) — silent on billing tier.
+- [docs/SingleBrain_BigQuery_Setup_Guide.md](../docs/SingleBrain_BigQuery_Setup_Guide.md) — silent.
+- [docs/SingleBrain_Handoff_2026_04_15.md](../docs/SingleBrain_Handoff_2026_04_15.md) — silent.
+- [docs/SingleBrain_GCP_Quota_Audit.md](../docs/SingleBrain_GCP_Quota_Audit.md) — haven't checked; may confirm or deny.
+
+### Options to unblock
+
+| # | Option | Effort | Cost | Plan changes needed |
+|---|--------|--------|------|---------------------|
+| 1 | **Upgrade project to BigQuery standard tier** (paid) | 5 min in GCP Console (link billing account) | Streaming insert is ~$0.01 per 200 MB; for audit volume (1-10 KB per row × ~100 rows/day), pennies per month | None — plan is directly executable once upgraded |
+| 2 | **Switch to `jobs.insert` DML query** (sandbox-compatible) | ~2 hours to rewrite `WF-BQ-Audit-Insert` and test | Query jobs are free up to 1 TB/month; DML on literal rows is effectively free | Rewrite subworkflow: replace `insertAll` HTTP call with `jobs.insert` that runs `INSERT INTO \`...\` (col, ...) VALUES (...)`. Different response format. Higher latency (5-30 s per insert vs sub-second). 1000 DML ops/day sandbox quota — adequate for current volume but a ceiling. |
+| 3 | **Batch writes via load job from GCS** | ~1 day of new infra | Free on sandbox (load jobs free) | Add a buffer workflow that collects rows and flushes to GCS → load job. Much more complex; delays audit visibility. |
+| 4 | **Keep paused pending billing decision** | 0 | 0 | Wait |
+
+**Recommended**: Option 1 (upgrade to standard tier) — streaming insert is what the schema was designed for, volume is tiny, upgrade is trivial, and this preserves the plan as-approved.
+
+### Side finding for the n8n knowledge base
+
+The `executeWorkflow` node has a brittle API serialization path. At `typeVersion: 1.2` (latest), creating the node via MCP/API auto-injects a `workflowInputs: {mappingMode: "defineBelow", value: null}` resourceMapper field that silently breaks workflow lookup. Setting `mappingMode: "passthrough"` didn't help either. The working pattern in [WF-11b-Commands](../docs/SingleBrain_Handoff_2026_04_15.md) presumably escaped this because it was created via the n8n UI where the resourceMapper gets populated correctly on save. For future API-created workflows that call subworkflows, consider documenting this gotcha in [best-practice/claude-mcp.md](../best-practice/claude-mcp.md) or a new `tips/n8n-executeworkflow-api-quirks.md`.
+
+### Awaiting user decision
+
+Resume instructions:
+- If user picks **Option 1** (upgrade): user upgrades GCP billing, then I re-activate `WF-BQ-Audit-Insert` and proceed to Step 3 (WF-11 modifications) per the original plan.
+- If user picks **Option 2** (DML): I rewrite the subworkflow's POST node to use `jobs.insert` with a parameterized `INSERT INTO` query. The rest of the plan (Steps 3-7) is unchanged since callers still just pass `{tableName, row}`.
+- If user picks **Option 3**: wider rewrite; a separate plan file makes more sense.
+
+Cleanup already applied:
+- `WF-BQ-Audit-Insert-Test-Caller` (`r4qUdxBjZWVzopTo`) **deleted** — no longer needed.
+- `WF-BQ-Audit-Insert` (`bRGv8KZdBkSccllp`) deactivated and reverted to clean 4-node state. Ready to reactivate or rewrite.
+
+---
+
+*Plan v1.1 — 2026-04-15. Smoke test found billing-tier blocker; build paused pending user decision on options 1-4 above.*
+
+---
+
+## Resume runbook — 2026-04-15 (Option 1: billing upgrade selected)
+
+### ✅ Human action complete (2026-04-16)
+
+The billing-upgrade prerequisite was executed by the user. What happened:
+
+1. **IAM grant**: patricia@ (original Project Owner) granted joshdelos@ the `Owner` role on `high-bee-492616-f4` via IAM. Original 5-step runbook for the grant is captured in the session transcript.
+2. **Billing link**: joshdelos@ linked a billing account to `high-bee-492616-f4` from Billing → Linked account. Screenshot confirmed the previous "no permission" tooltip was gone.
+3. **Project moved off BigQuery sandbox tier** — `tabledata.insertAll` should now return 200 on the same request that returned 403 yesterday. This is the only sanity check that actually matters; a fresh smoke test will confirm.
+4. **Post-link Console survey** ("Welcome to Google Cloud") answered with `Build production-ready solutions` — cosmetic personalization only, no infrastructure effect.
+
+**Observation flagged for bookkeeping**: the account has multiple billing accounts visible in Console. Whichever was selected during the link step is the one that will bill for this project's streaming-insert usage (pennies/month at expected volume). Confirm the linked account matches the intended cost center before scale-up. Check via Billing → Account management → My Projects.
+
+*(Original prerequisite steps retained above only in git history; no need to re-read them.)*
+
+### Claude resume steps (after confirmation)
+
+1. **Re-smoke the subworkflow.** Reactivate `WF-BQ-Audit-Insert` (`bRGv8KZdBkSccllp`). Add a temporary webhook node again (same pattern as before — path `bq-audit-smoketest-<fresh-uuid>`). Fire it. Expect HTTP 200 from `insertAll` with `{kind: "bigquery#tableDataInsertAllResponse"}` and empty `insertErrors`.
+2. **Clean up.** Remove the temp webhook node. Query `query_audit` to confirm the test row landed, then `DELETE` it.
+3. **Proceed to Step 3** of the plan (unchanged): insert 6 Execute Workflow nodes + IF branch + pending_classification insert into WF-11. **Pause here for explicit user confirmation** — WF-11 is live production.
+4. **Proceed to Step 5**: add 1 Execute Workflow node to WF-11b-Promote. **Pause here for explicit user confirmation** — WF-11b-Promote is live production.
+5. **Step 6**: run smoke tests 1-5 (including a Promote dry-run).
+6. **Review gate**: `single-brain-plan-reviewer` + `privacy-compliance-checker` subagents.
+7. **Step 7**: activate + monitor 3 scheduled executions.
+8. **Commit**: per-file per CLAUDE.md §"Git Commit Rules". Draft `docs/SingleBrain_Handoff_2026_04_16.md`.
+
+### Side-quest (after unblock, before resuming Step 3)
+
+**Minor cost-risk cleanup**: the `executeWorkflow` node API-serialization gotcha (discovered during test-caller attempts) should be captured. Recommended addition: a short `tips/n8n-executeworkflow-api-quirks.md` that documents "when creating via MCP, `workflowInputs` resourceMapper gets auto-injected at typeVersion 1.2 and silently breaks workflow lookup; use typeVersion 1 with plain string `workflowId`, OR create via UI and then update via MCP." This is a one-page tip file — 10 minutes. Not blocking but would save the next developer a confusing 30-minute debugging session.
+
+### Artifacts summary at pause
+
+| Artifact | ID | State |
+|----------|----|----|
+| WF-BQ-Audit-Insert | `bRGv8KZdBkSccllp` | inactive, 4-node clean state |
+| WF-BQ-Audit-Insert-Test-Caller | (deleted) | gone |
+| WF-11 | `IVkTrwmXcpuGDu6J` | active, UNMODIFIED |
+| WF-11b-Promote | `90AxnfJckVb1X2Z1` | active, UNMODIFIED |
+| BigQuery tables | `single_brain_audit.{conference_ledger,pending_classification,query_audit}` | exist, empty, waiting for billing upgrade to accept writes |
+
+---
+
+*Plan v1.2 — 2026-04-15. Option 1 (billing upgrade) selected. Resume after human confirms billing upgrade in GCP Console.*
+
+---
+
+*Plan v1.3 — 2026-04-16. Billing upgrade complete; Console survey handled (informational only). Ready to resume Claude-side execution starting at "Claude resume steps" step 1 (re-smoke subworkflow). Next tool call from Claude, on approval, will be reactivating `WF-BQ-Audit-Insert` and firing a fresh smoke test against the now-paid project.*
+
+---
+
+*Plan v1.4 — 2026-04-16. Post-upgrade smoke test GREEN (execution 13037 → HTTP 200 → row written to `query_audit`). Architecture fully validated. Temp webhook nodes removed; subworkflow active with 4 clean nodes ready for WF-11 to call. New Architecture Decision D7 added: streaming-insert ignores column DEFAULTs, so every NOT NULL timestamp (`discovered_at`, `last_updated_at`, `queued_at`) must be explicit in row payloads. Step 3/4/5 payloads updated accordingly. **PAUSED pending user confirmation to modify live WF-11 and WF-11b-Promote (production workflows).***
+
+---
+
+*Plan v1.5.1 — 2026-04-16. Receiving-code-review skill invoked; two corrections to v1.5 before shipping to WF-11: (1) `embedded` status moved from Node 16 → Node 17 (Node 16's OpenAI response output strips recording context); (2) `exempt` re-categorized as per-recording (Node 8 emits per-recording items). Pushback noted on reviewer's "quota risk at scale" framing of token mints — at projected volume this is a latency/waste issue, not a quota ceiling; cache fix stands regardless. Declined nits (10, 11) re-verified and stand. Plan now internally consistent; ready to apply.*
+
+---
+
+## v1.5.2 Authoritative Appendix — Co-Validate R2 (2026-04-16)
+
+**Read this appendix instead of the body above when executing.** The body's D-decisions and Step-descriptions remain as the historical audit trail of how we got here, but v1.5.2 introduces a schema change and enough payload/placement deltas that the effective plan now lives here.
+
+### Co-Validate Round 2: Codex staff-engineer review outcomes
+
+| # | Severity | Codex finding | Decision | Effect on plan |
+|---|----------|---------------|----------|----------------|
+| **C1** | 🔴 Critical | `conference_ledger` has no `recording_file_id` column. Writing a hybrid of conference-level and recording-level rows + reading "latest per conference" silently hides sibling recordings' state. | **ACCEPT** | D9 added (below). Schema ALTER required. Simplifies D6. |
+| **C2** | 🟡 Major | `pending_classification`'s execution-scoped `insertId` produces cross-poll duplicates. It's an append-only event log, not a queue. | **ACCEPT** | Step 4 framing updated: event log. M4 reconciliation sweep collapses via `PARTITION BY conference_id WHERE resolved=false ORDER BY queued_at DESC`. |
+| **C3** | 🟡 Major | `promoted` ledger write placed between `Delete from caio-pending-review` and `Promote Result` — BQ blip = user-visible failure despite successful Pinecone move. | **ACCEPT** | Step 5 revised: Ledger-Promoted becomes a fanout terminator AFTER `Promote Result`, not inline before it. |
+| **C4** | 🟢 Design | "Over-optimized for soft-fail before correctness proven. Simpler rollout: fail-closed first, relax later." | **PARTIAL ACCEPT** | Keep fail-soft architecture (onError continueErrorOutput + shared Slack alert). ADD monitoring gate: if ANY Slack alert fires during the first 5 post-mod scheduled executions, pause and investigate before proceeding further. |
+| **C5** | 🟢 Consistency | Smoke test 3 expects a `failed` row, but `failed` handling explicitly deferred. | **ACCEPT** | Remove test 3 from v1.5.2 scope. `failed` ships in a separate plan with WF-Error-Handler. |
+| **M1** (mine) | 🟡 Major | IF-Has-Sb-Category uses `$json.event.extendedProperties.shared.sb_category` — that path doesn't exist at Node 13a/Node 15 merge. | **ACCEPT** | Expression corrected to `$('Node 12b - Matched?').item.json.sbCategory` — works from both incoming edges. |
+
+Plus Codex's framing overall was a useful reminder that reviewing "grain of data" beats reviewing "grain of code" when the architecture is in question. Credit where due.
+
+### D9 — Schema column `recording_file_id` (added post-Codex-R2)
+
+Add a nullable `recording_file_id STRING` column to `high-bee-492616-f4.single_brain_audit.conference_ledger`. Semantics:
+- **NULL** — row describes conference-level state (`discovered`, `recording_fetched`).
+- **Populated with `src.fileId`** — row describes recording-level state (`exempt`, `drive_copied`, `ghl_matched`, `embedded`, `promoted`).
+
+Authoritative read pattern for reconciliation + DSAR:
+```sql
+SELECT * FROM (
+  SELECT *, ROW_NUMBER() OVER (
+    PARTITION BY conference_id, COALESCE(recording_file_id, '__conf__')
+    ORDER BY last_updated_at DESC
+  ) rn FROM `high-bee-492616-f4.single_brain_audit.conference_ledger`
+) WHERE rn = 1
+```
+
+Yields one row per (conference, recording) pair for recording-level statuses + one per conference for conference-level. M4 reconciliation sweep gets clean per-recording state.
+
+**Downstream simplification**: D6's per-site `insertId` discriminator no longer needs `fileId` baked into the string — the column provides the discrimination. v1.5.2 unifies the `insertId` pattern:
+
+```
+insertId = `${conferenceId}:${recording_file_id || 'conf'}:${status}:${$execution.id}`
+```
+
+One consistent shape for all 7 ledger writes (6 WF-11 + 1 WF-11b-Promote). `'conf'` literal for conference-level rows, `fileId` for recording-level.
+
+### v1.5.2 effective payload (replaces Step 3/4/5 payloads above)
+
+All ledger writes use this single shape. Per-site differences are the **bolded** fields:
+
+```js
+{
+  tableName: "conference_ledger",   // or "pending_classification" for quarantine branch
+  insertId: `${conferenceId}:${recording_file_id || 'conf'}:${status}:${$execution.id}`,
+  row: {
+    conference_id: conferenceId,
+    recording_file_id: <src.fileId | null>,       // D9: NULL for conference-level sites
+    processing_status: status,                     // per-site: 'discovered', 'recording_fetched', 'exempt', 'drive_copied', 'ghl_matched', 'embedded', 'promoted'
+    source_workflow: <"WF-11" | "WF-11b-Promote">, // 'WF-11b-Promote' only for the promoted row
+    execution_id: $execution.id,
+    organizer_email: organizerEmail,
+    participant_emails: participantEmails || [],
+    meeting_title: meetingTitle,
+    meeting_date: (meetingDate || '').split('T')[0] || null,   // defensive YYYY-MM-DD
+    pinecone_namespace: <"caio-pending-review" | "caio-engagements">, // latter only on 'promoted'
+    pinecone_record_ids: pineconeRecordIds || [],  // populated at 'embedded' and 'promoted'
+    sb_category: sbCategory || null,
+    sensitivity: sensitivity || null,
+    sb_recording_exempt: isExempt,
+    sb_exempt_reason: exemptReason || null,
+    discovered_at: new Date().toISOString(),       // D7: streaming ignores DEFAULT
+    last_updated_at: new Date().toISOString(),     // D7
+    promoted_at: <ISO timestamp on 'promoted' rows only>
+  }
+}
+```
+
+`pending_classification` row shape (unchanged from v1.5.1 except for framing):
+```js
+{
+  tableName: "pending_classification",
+  insertId: `${conferenceId}:pending:${$execution.id}`,   // duplicates across polls are expected; M4 sweep dedupes
+  row: {
+    conference_id: conferenceId,
+    calendar_event_id: calendarEventId,
+    retry_count: 0,
+    retry_at: new Date(Date.now() + 15*60*1000).toISOString(),
+    max_retries: 3,
+    organizer_email: organizerEmail,
+    meeting_title: meetingTitle,
+    meeting_date: (meetingDate || '').split('T')[0] || null,
+    resolved: false,
+    queued_at: new Date().toISOString()   // D7
+  }
+}
+```
+
+### v1.5.2 topology / placement deltas
+
+| Aspect | v1.5.1 | **v1.5.2** |
+|--------|--------|------------|
+| `insertId` per-recording | `${conf}:${file}:${status}:${exec}` (file embedded in ID) | `${conf}:${recording_file_id||'conf'}:${status}:${exec}` — unified; column stores the file discriminator |
+| `recording_file_id` column | absent from schema | D9 required; column populated on 6 recording-level rows, NULL on 2 conference-level rows |
+| IF-Has-Sb-Category expression | `$json.event.extendedProperties.shared.sb_category` | `$('Node 12b - Matched?').item.json.sbCategory` |
+| WF-11b-Promote `promoted` row placement | Inline before Promote Result (blocks response) | Fanout **AFTER** Promote Result (non-blocking terminator) |
+| `Promote Result` connection | `Delete → Ledger-Promoted → Promote Result` | `Delete → Promote Result` unchanged; `Promote Result → BQ: Build Promoted → BQ: Insert Promoted (EW)` added as fanout terminator |
+| Smoke test 3 (failure path `failed` row) | Part of test plan | Removed from v1.5.2 scope |
+| First-5-executions monitoring | Not gated | If ANY Slack alert fires in first 5 post-mod scheduled executions, pause before further work |
+
+### Execution Runbook (v1.5.2)
+
+#### Track A — CLI setup + schema change (human action required for gcloud auth)
+
+1. **`bq` CLI is broken** — wrapper invokes `python3.13` which is not on PATH. `gcloud` works fine. Recommended path: skip `bq`, use `gcloud auth print-access-token` + `curl` against BQ REST API.
+   - *(Optional future cleanup: `winget install Python.Python.3.13` if you want `bq` working for ad-hoc queries later — separate track, not blocking.)*
+
+2. **`gcloud auth login`** — user runs this; opens a browser to authenticate. Sign in as joshdelos@chiefaiofficer.com (Project Owner). The resulting credentials persist in `~/.config/gcloud/`.
+
+3. **Set active project**:
+   ```bash
+   gcloud config set project high-bee-492616-f4
+   ```
+
+4. **Run ALTER TABLE** (via curl against BQ REST API):
+   ```bash
+   TOKEN=$(gcloud auth print-access-token)
+   curl -sX POST \
+     "https://bigquery.googleapis.com/bigquery/v2/projects/high-bee-492616-f4/queries" \
+     -H "Authorization: Bearer $TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{"query": "ALTER TABLE `high-bee-492616-f4.single_brain_audit.conference_ledger` ADD COLUMN recording_file_id STRING", "useLegacySql": false}'
+   ```
+   Expected response: `{ "kind": "bigquery#queryResponse", "jobComplete": true, ... }`.
+
+5. **Verify column added**:
+   ```bash
+   curl -sX POST \
+     "https://bigquery.googleapis.com/bigquery/v2/projects/high-bee-492616-f4/queries" \
+     -H "Authorization: Bearer $TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{"query": "SELECT column_name, data_type FROM `high-bee-492616-f4.single_brain_audit.INFORMATION_SCHEMA.COLUMNS` WHERE table_name = \"conference_ledger\" ORDER BY ordinal_position", "useLegacySql": false}'
+   ```
+   Expected: list of columns ending with `recording_file_id | STRING`.
+
+6. **Update `docs/SingleBrain_BigQuery_Schema_Step17.md`** (follow-up, non-blocking) to add the new column to the canonical DDL reference.
+
+#### Track B — Documentation + audit trail (in parallel with Track A; doesn't wait for schema change)
+
+7. **Update `active/verification/verification_report.md`** — append R2 (Codex) findings alongside R1 Subagent Verification. Both rounds preserved for audit.
+
+8. **Create `docs/SingleBrain_SOP_Deviations.md`** — formal record of the Node 18b #ops-alerts pre-approval-metadata exposure. Include: (a) the prior recommendation (narrow private channel), (b) user's explicit override decision on 2026-04-16, (c) the SOP §4.5 text being deviated from, (d) compensating control (PM still must click Promote/Reject before Pinecone namespace move; Slack signature verification prevents external unauthorized approvals).
+
+#### Track C — Workflow modifications (after Tracks A+B complete)
+
+9. **WF-11 atomic modification** — single `n8n_update_partial_workflow` call with ~14 operations:
+   - 6× `BQ: Build <status> Row` Code nodes (v1.5.2 payload shape per site).
+   - 6× `BQ: Insert <status> (EW)` Execute Workflow nodes, each with `onError: "continueErrorOutput"`.
+   - 1× `BQ: Has sb_category?` IF node with corrected `$('Node 12b - Matched?').item.json.sbCategory` expression, inserted between (Node 13a + Node 15) and Node 17.
+   - 1× `BQ: Build Pending Row` + `BQ: Insert Pending (EW)` on IF's false branch → terminates.
+   - 1× shared `BQ: Audit Write Failure Alert` Slack node (uses existing `slackApi` credential; posts to `#ops-alerts`).
+   - Edges: fanout from source nodes (Node 4, Node 7-true, Node 8b-true, Node 10a, Node 13a, Node 17) into Builder → EW; each EW's error output → shared alert.
+
+10. **WF-11b-Promote atomic modification** — 2 operations:
+    - 1× `BQ: Build Promoted Row` Code node (payload: `status='promoted'`, `source_workflow='WF-11b-Promote'`, `pinecone_namespace='caio-engagements'`, `promoted_at` set, `recording_file_id` populated).
+    - 1× `BQ: Insert Promoted (EW)` Execute Workflow node with `onError: "continueErrorOutput"` (error output → same shared alert node shape, copy-pasted since it's a different workflow).
+    - Connect as fanout from `Promote Result`: `Promote Result → BQ: Build Promoted Row → BQ: Insert Promoted (EW)` (terminates). `Promote Result` keeps its existing downstream (workflow termination) unchanged.
+
+11. **Monitor** — watch first 5 scheduled WF-11 executions via `n8n_executions`. Executions should complete in similar time to pre-mod (all filter-and-exit at D1 cutoff). If `#ops-alerts` sees ANY `BQ: Audit Write Failure Alert`, pause and investigate per C4.
+
+12. **Handoff + commit** — draft `docs/SingleBrain_Handoff_2026_04_16.md` summarizing today's work (billing upgrade, subworkflow build + harden, WF-11/WF-11b-Promote mods, schema change, verification R1+R2, SOP deviation record). Commit per-file per CLAUDE.md §"Git Commit Rules".
+
+### v1.5.2 verification (updated smoke test list)
+
+1. **BQ token mint isolation** — already passed post-billing (2026-04-16, execution 13037 → HTTP 200 + D8 cache verified via 3.3× speedup back-to-back).
+2. **Happy path**: synthetic eligible meeting with `sbCategory` set → expect 4-5 rows in `conference_ledger` matching D3 mapping, each row's `recording_file_id` populated for recording-level transitions and NULL for conference-level.
+3. **Quarantine path**: synthetic meeting with `sbCategory=null` → expect 1 row in `pending_classification`; ledger rows up to the IF point fire normally (`discovered`, `recording_fetched`, `drive_copied`, `ghl_matched`); no Pinecone write, no OpenAI call past the IF false branch.
+4. ~~**Failure path**~~ — **REMOVED (C5).**
+5. **Promote path**: PM clicks Promote → WF-11b-Promote runs → `Promote Result` returns success BEFORE ledger write (C3 fix) → `promoted` row lands shortly after with `recording_file_id`, `pinecone_namespace='caio-engagements'`, `source_workflow='WF-11b-Promote'`.
+6. **Idempotency**: re-fire same test twice. BQ dedup (~few-min window) drops duplicates silently; append-only `ROW_NUMBER() PARTITION BY (conference_id, COALESCE(recording_file_id, '__conf__'))` read pattern tolerates surplus rows if any slip through.
+7. **R2 acceptance**: after first 5 scheduled executions, no alerts in `#ops-alerts` from `BQ: Audit Write Failure Alert`. If any fire, diagnose before proceeding (C4).
+
+---
+
+*Plan v1.5.2 — 2026-04-16. Post-Codex Co-Validate R2 with 5 accepts + 1 partial-accept (Codex) and 1 accept (my M1). CLI setup + schema ALTER pending. SOP Deviations doc + verification report R2 update pending. When those complete, Tracks A+B done; Track C (WF-11 + WF-11b-Promote mods + monitoring) is unblocked.*
+
+---
+
+## v1.5.3 Phase 1 / Phase 2 Split (post-R3 verification, 2026-04-16)
+
+### Why a split
+
+R3 (opus subagent verification of the concrete node-level jsCode + topology, pre-apply) caught two critical issues driven by the `pending_classification` integration:
+
+- **R3-1**: `calendarEventId` (REQUIRED in `pending_classification`) is dropped by Nodes 6/8/12 which rebuild item shape. Node-4-only mod insufficient. Full fix requires modifying 4 existing production nodes.
+- **R3-2**: `exempt` branch target (Node 8b true) receives the conference-level skip item from Node 8, not per-recording items. My D3 categorization of `exempt` as per-recording was wrong.
+
+**R3-1's fix** (4 existing-node edits) would triple the blast radius of the WF-11 modification. Rather than accepting that risk, the scope splits cleanly:
+
+### Phase 1 (now, v1.5.3 authoritative)
+
+**In scope**:
+- 6 conference_ledger writes: `discovered`, `recording_fetched`, `exempt` (conference-level per R3-2 fix), `drive_copied`, `ghl_matched`, `embedded`
+- `promoted` ledger write in WF-11b-Promote (fanout after Promote Result per C3)
+- Shared `BQ: Audit Write Failure Alert` Slack node (narrowed-PII template per R3-6)
+- **ZERO existing-node modifications** — Node 4, 6, 8, 12, 13a, 14, 14a, 15, 16, 17, 18 all unchanged
+- 13 new nodes on WF-11 + 1 new node on WF-11b-Promote
+- ~30 operations in the atomic WF-11 update, ~4 ops in the WF-11b-Promote update
+- Node 13a → Node 16 and Node 15 → Node 16 edges STAY (no IF insertion)
+
+**Out of scope (deferred to Phase 2)**:
+- `pending_classification` writes (and all the `calendarEventId` propagation they require)
+- `BQ: Has sb_category?` IF node
+- `BQ: Build Pending Row` + `BQ: Insert Pending (EW)` nodes
+- Rewiring of Node 13a → Node 16 and Node 15 → Node 16 edges
+
+**Regression posture**: meetings with missing `sb_category` continue to flow through embedding with `sensitivity=null` — current pre-mod behavior, unchanged. Not a regression; just no enhancement yet for G3 retry.
+
+### Phase 2 (later, separate plan)
+
+When Phase 1 is proven live + monitored for a week+:
+- Propagate `calendarEventId` through Nodes 4, 6, 8, 12 (4 existing-node edits, separate plan)
+- Add IF-Has-Sb-Category + pending builder + pending EW
+- Rewire Node 13a/Node 15 → IF → Node 16 vs pending-quarantine branch
+- Smaller, focused plan: ~6 new nodes, 4 existing-node edits, ~15 operations
+
+Phase 2 becomes feasible because by then we'll know the ledger writes work end-to-end, so we can evaluate Phase 2's risk against a proven baseline.
+
+### Phase 1 fixes applied (from R3)
+
+Compared to v1.5.2's design, Phase 1 incorporates these R3 fixes:
+
+```js
+// FIX R3-2: exempt builder is CONFERENCE-level (not per-recording)
+// Node 8b true branch receives the skip item from Node 8's external-org early return
+const src = $input.item.json;
+const now = new Date().toISOString();
+return [{ json: {
+  tableName: 'conference_ledger',
+  insertId: `${src.conferenceId}:conf:exempt:${$execution.id}`,   // conference-level
+  row: {
+    conference_id: src.conferenceId,
+    recording_file_id: null,                // R3-2: null on conference-level rows
+    processing_status: 'exempt',
+    source_workflow: 'WF-11',
+    execution_id: $execution.id,
+    organizer_email: src.organizerEmail,
+    participant_emails: [],                 // R3-2: not in skip item
+    meeting_title: src.title,
+    meeting_date: (src.meetingDate || '').split('T')[0] || null,
+    pinecone_namespace: 'caio-pending-review',
+    pinecone_record_ids: [],
+    sb_category: null,                      // R3-2: not in skip item
+    sensitivity: null,
+    sb_recording_exempt: true,
+    sb_exempt_reason: src.reason || 'external_org',
+    discovered_at: now, last_updated_at: now
+  }
+} }];
+
+// FIX R3-5: discovered builder _noEvents guard → empty output (not malformed passthrough)
+// Prevents 48 Slack alerts/day during D1-cutoff-era polls
+if (src._noEvents) {
+  return [];   // downstream EW never fires, no spam
+}
+
+// FIX R3-6: Slack alert template narrowed, no PII dump
+text: ':warning: WF-11 BQ audit write FAILED — ' +
+  'table=`' + ($json.tableName || 'unknown') + '`, ' +
+  'conference=`' + (($json.row && $json.row.conference_id) || 'unknown') + '`, ' +
+  'status=`' + (($json.row && $json.row.processing_status) || 'unknown') + '`, ' +
+  'error=`' + (($json.error && ($json.error.message || $json.error.description)) || 'unknown_error') + '`'
+
+// FIX R3-8: embedded builder — explicit throw if _original missing
+const src = node17Out._original;
+if (!src) throw new Error('BQ embedded builder: _original missing from Node 17 output');
+
+// FIX R3-15: drive_copied builder — guard against failed copies
+if (src.copyFailed) {
+  return [];   // Node 10a can emit {copyFailed: true}; skip audit row
+}
+```
+
+### D3 correction: `exempt` status is conference-level
+
+Update D3 table (in v1.5.2 appendix above):
+- **OLD**: `exempt | Node 8b true | recording`
+- **NEW**: `exempt | Node 8b true | conference` (per R3-2; Node 8's early-return skip item has no per-recording split yet)
+
+D6 insertId pattern remains correct: `${conferenceId}:${recording_file_id || 'conf'}:${status}:${execution}` — `recording_file_id=null` → `'conf'` segment, which is right for conference-level `exempt`.
+
+### Phase 1 final node count
+
+**WF-11 new nodes (13)**:
+1. BQ: Build discovered Row (Code)
+2. BQ: Insert discovered (EW)
+3. BQ: Build recording_fetched Row (Code)
+4. BQ: Insert recording_fetched (EW)
+5. BQ: Build exempt Row (Code, conference-level per R3-2)
+6. BQ: Insert exempt (EW)
+7. BQ: Build drive_copied Row (Code, with copyFailed guard per R3-15)
+8. BQ: Insert drive_copied (EW)
+9. BQ: Build ghl_matched Row (Code)
+10. BQ: Insert ghl_matched (EW)
+11. BQ: Build embedded Row (Code, with _original throw per R3-8)
+12. BQ: Insert embedded (EW)
+13. BQ: Audit Write Failure Alert (Slack HTTP — narrowed PII template per R3-6)
+
+**WF-11b-Promote new nodes (2)**:
+1. BQ: Build Promoted Row (Code)
+2. BQ: Insert Promoted (EW)
+
+**Edges to add**:
+- 6 fanout edges (source → Builder) from Node 4, Node 7-true, Node 8b-true, Node 10a, Node 13a, Node 17
+- 6 Builder→EW edges in WF-11
+- 6 EW-error-output → shared alert edges in WF-11
+- 1 edge Promote Result → Build Promoted Row (fanout in WF-11b-Promote)
+- 1 Builder→EW edge in WF-11b-Promote
+
+**Edges to remove**: NONE in Phase 1 (no IF insertion, no main-flow rewiring)
+
+### Monitoring gate (C4 compromise)
+
+After Phase 1 apply: watch the next **5 scheduled WF-11 executions** via `mcp__n8n-direct__n8n_executions`. With `_noEvents` guard fixed per R3-5, those polls should produce ZERO Slack alerts. If any alert fires, pause and investigate before continuing.
+
+When a real post-April-20 meeting flows:
+- Expect 4 `conference_ledger` rows per successful meeting (discovered, recording_fetched, drive_copied, ghl_matched, embedded — 5 rows on matched path; 4 on unmatched because no ghl_matched)
+- Expect 1 `conference_ledger` row per promoted recording (`promoted` via WF-11b-Promote)
+- Expect 1 `conference_ledger` row per external-org meeting (`exempt`, conference-level)
+
+---
+
+*Plan v1.5.3 — 2026-04-16. R3 verification drove Phase 1 / Phase 2 decomposition. Phase 1 is authoritative for today's execution. Zero existing-node edits, all additive. Ready to apply atomically on user go-ahead.*
+
+*Plan v1.5 — 2026-04-16. Subagent Verification Round 1 (opus) identified 1 critical (multi-recording `insertId` collision) + 4 major (bqToken persisted in exec history, null/array validation hole, silent `continueOnFail` gaps, 6× token mints per meeting) + 4 minor + 3 nit issues. Resolution applied:*
+
+1. **Subworkflow updated** (3 atomic operations): token cache via `$getWorkflowStaticData('global')` with 5-min expiry buffer → D8; `saveDataSuccessExecution: "none"` → no token persistence in execution history; Mint node input validation adds `!Array.isArray(row)` and fail-fast ordering; HTTP retry `waitBetweenTries` raised 1000 → 5000 ms.
+
+2. **Plan Step 3 design updated** (to be applied when WF-11 modification is green-lit): fanout topology (source → main flow AND → audit branch, audit branch terminates, no `_passthrough` or Restore-Item nodes); per-recording `insertId` includes `fileId`; defensive `meeting_date` formatting; no-events guard on Builder for `discovered`; one shared `BQ: Audit Write Failure Alert` node via `onError: "continueErrorOutput"` funnel from all 6 EW nodes.
+
+3. **Re-smoke confirms architecture**: cold call 2387 ms, warm (cached-token) call 732 ms — 3.3× speedup validates D8 cache behavior. Subworkflow deactivated-then-reactivated-clean with all fixes live.
+
+*Report at `active/verification/verification_report.md`. Next: user green-light for fanout-pattern WF-11 modification.*
+
+### Artifacts state at v1.4 pause
+
+| Artifact | ID | State | Changes since v1.3 |
+|----------|----|----|---------|
+| WF-BQ-Audit-Insert | `bRGv8KZdBkSccllp` | **ACTIVE**, 4-node clean state | Reactivated for WF-11 to reference; smoke-test nodes removed after test |
+| WF-11 | `IVkTrwmXcpuGDu6J` | active, UNMODIFIED | No change — awaiting user go-ahead |
+| WF-11b-Promote | `90AxnfJckVb1X2Z1` | active, UNMODIFIED | No change — awaiting user go-ahead |
+| BigQuery `query_audit` | n/a | 1 test row inserted (`query_id: smoke-test-postupgrade-*`) | Will age out via 90-day TTL; harmless |
+| BigQuery `conference_ledger` | n/a | empty | Writes start when WF-11 is modified and executes |
+| BigQuery `pending_classification` | n/a | empty | Same |
