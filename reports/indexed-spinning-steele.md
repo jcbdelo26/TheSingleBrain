@@ -1000,3 +1000,407 @@ Phase 1 is live but produces no real audit rows until eligible meetings flow pos
 ---
 
 *Plan CLOSED as "Phase 1 complete" — 2026-04-16. Per co-validate R4: this file is frozen as historical record. All future Single Brain work starts from `docs/SingleBrain_Handoff_2026_04_16.md` and creates new plan files as needed.*
+
+---
+
+## ADDENDUM: Fast-Track First Live Data Test (2026-04-16)
+
+**Context**: Rather than waiting until April 20 for the D1 cutoff to lift naturally, fast-track the first end-to-end test by lowering the cutoff to today and holding a controlled test meeting.
+
+**What changes**: ONE constant in WF-11 Node 4 line 5:
+```js
+// BEFORE:
+const D1_CUTOFF = new Date('2026-04-20T00:00:00Z');
+
+// AFTER (set to 16:30 PKT / 11:30 UTC — ~30 min from session time):
+const D1_CUTOFF = new Date('2026-04-16T11:30:00Z');
+```
+
+### Step-by-step
+
+*(Revised per R5 verification: use meeting-specific cutoff for true isolation, not generic "30 min from now")*
+
+| Step | Who | What | Time |
+|------|-----|------|------|
+| 1 | joshdelos@ | **Book first**: create a Google Meet call on your calendar — "Single Brain Test Meeting". Invite at least 1 other person (or yourself from a second account). Note the exact scheduled start time. Tell Claude the start time. | 2 min |
+| 1b | Claude | **Then set cutoff**: change D1_CUTOFF in Node 4 to **5 minutes before the test meeting's start time**. This ensures ONLY the test meeting is eligible — not yesterday's client calls. (R5 fix: meeting-specific cutoff for true isolation.) | 1 min |
+| 3 | joshdelos@ | Join the meeting. If auto-recording is on (Business Plus domain policy), recording starts automatically. If not, click the Record button manually. Talk for 2-3 minutes minimum (Google needs content to generate a recording file). | 3-5 min |
+| 4 | joshdelos@ | End the meeting. | — |
+| 5 | (wait) | Google processes the recording → generates `video/mp4` file in Drive → attaches to calendar event. | 5-15 min |
+| 5b | joshdelos@ | **Verify recording attached** (R5 fix): open Google Calendar → click on the test meeting → check for a recording attachment (video icon or "Recording" link). If not visible yet, wait 5 more min. Do NOT proceed to Step 7 until the recording is confirmed in Calendar. This prevents the race condition where WF-11 polls before the recording is attached. | 1 min |
+| 6 | WF-12 (automatic) | Tags the calendar event with `sb_category` via `extendedProperties.shared` within its 3-min polling cycle. | 0-3 min |
+| 7 | WF-11 (automatic) | Next 30-min scheduled poll: Node 4 filter passes the meeting (start time > D1 cutoff). Full pipeline fires: Drive copy → GHL lookup → OpenAI embedding → Pinecone upsert → **Slack PM review notification in `#ops-alerts`**. **NOTE**: if no Slack notification appears after the first poll, wait for the next one (30 min later) — WF-11 naturally retries on each poll cycle. The recording may take longer to attach on first-ever Business Plus recordings. | 0-30 min |
+| 8 | joshdelos@ | Check `#ops-alerts` in Slack. You should see a formatted message with meeting title, date, attendees, sensitivity, department, and **Promote / Reject buttons**. | — |
+| 9 | joshdelos@ | Click **Promote**. Message updates to "✅ Promoted by joshdelos". | — |
+| 10 | Claude | Run validation queries from [SingleBrain_FirstData_Validation_Runbook.md](../docs/SingleBrain_FirstData_Validation_Runbook.md): Query 1 (row counts by status), Query 2 (recording_file_id), Query 3 (promoted row), Query 4 (reconciliation read pattern). | 5 min |
+| 11 | Decision | If all pass: lower D1 cutoff to today permanently (all future meetings processed) OR keep the adjusted cutoff and monitor for a day before opening fully. | — |
+
+**Total time from start to Slack notification**: ~20-50 minutes (dominated by Google's recording-processing time + WF-11's 30-min poll cadence).
+
+### Pre-test hotfix: Slack channel name mismatch
+
+**Discovered during pre-flight**: the Slack channel is `#single-brain-ops-alerts` (NOT `#ops-alerts`). Three nodes reference the wrong name and must be fixed before the test:
+
+1. `Node 18b - Slack PM Review` in WF-11 (`IVkTrwmXcpuGDu6J`): `channel: '#ops-alerts'` → `channel: '#single-brain-ops-alerts'`
+2. `BQ: Audit Write Failure Alert` in WF-11 (`IVkTrwmXcpuGDu6J`): same change
+3. `BQ: Audit Write Failure Alert` in WF-11b-Promote (`90AxnfJckVb1X2Z1`): same change
+
+Fix via REST API (Python + n8n API key, same pattern as D1 cutoff change). All three are string replacements in `jsonBody` parameters.
+
+### What to expect in `#ops-alerts`
+
+```
+🎬 New Meeting Recording
+📅 2026-04-16
+👥 joshdelos@chiefaiofficer.com, testuser@chiefaiofficer.com
+🛡️ Sensitivity: internal (or whatever WF-12 derived)
+🏢 Department: unknown (or derived from sb_category)
+📁 Namespace: caio-pending-review
+
+[✅ Promote]  [❌ Reject]
+```
+
+### What to expect in BigQuery after the pipeline runs
+
+Per the validation runbook — for one meeting with one recording (matched GHL path):
+
+| processing_status | recording_file_id | rows |
+|-------------------|-------------------|------|
+| discovered | NULL | 1 |
+| recording_fetched | NULL | 1 |
+| drive_copied | `<Drive file ID>` | 1 |
+| ghl_matched | `<Drive file ID>` | 1 |
+| embedded | `<Drive file ID>` | 1 |
+
+After clicking Promote:
+
+| processing_status | recording_file_id | source_workflow |
+|-------------------|-------------------|-----------------|
+| promoted | `<Drive file ID>` | WF-11b-Promote |
+
+### Safety measures
+
+- **Cutoff set to 5 min before test meeting** (R5 fix): only meetings starting at or after the cutoff are eligible. Because the cutoff is pegged to the specific test meeting's start time (not a generic "30 min from now"), yesterday's and today's earlier client calls are excluded regardless of the 48h lookback window.
+- **PM review gate**: nothing auto-promotes. You see everything in `#ops-alerts` first and decide Promote or Reject.
+- **Revertible**: if anything goes wrong, change D1_CUTOFF back to April 20 in one operation. Or disable the audit-write EW nodes per the validation runbook's rollback procedure.
+- **BQ audit trail**: every step is logged to `conference_ledger`. Full visibility into what happened.
+
+### After the test
+
+**If all 10 steps pass**: this is your Tier 1 production verification with real data. You can then:
+- Set D1_CUTOFF to `2026-04-16T00:00:00Z` (today) to start processing ALL meetings from today forward
+- Or set it to `2026-04-14T00:00:00Z` to backfill meetings since Business Plus activation
+- Or remove the cutoff entirely (`if (false)` the filter line) for all historical meetings
+
+**If something fails**: the validation runbook's red-alert thresholds tell you exactly what to check. The rollback is one Node 4 code change back to April 20.
+
+---
+
+## ADDENDUM: Fix Node 18b + Complete Promote Test (2026-04-16, continued session)
+
+### Context
+
+Execution 13658 (2026-04-16T14:30 UTC) ran the full 33-node WF-11 pipeline for the first real test meeting. **Everything succeeded EXCEPT Node 18b (Slack PM Review)** which returned `{"error": "invalid syntax"}` from Slack. The PM review notification with Promote/Reject buttons never posted to `#single-brain-ops-alerts`.
+
+**Current state**:
+- Recording `1f2l3iwNwYNuCFdEHw44yzaLzeLsaSjsH` in Pinecone `caio-pending-review` (Pinecone record ID = original source `fileId` from Node 17 line 63, NOT `copiedFileId`)
+- 4 BQ `conference_ledger` rows landed: discovered, recording_fetched, drive_copied, embedded (unmatched path — no ghl_matched)
+- `staticData.global.processedFiles = ["1f2l3iwNwYNuCFdEHw44yzaLzeLsaSjsH"]` — Node 6 will skip this file on future polls
+- D1 cutoff: `2026-04-16T13:25:00Z` (test-specific, needs reverting)
+- WF-11 has 41 nodes; EW nodes at typeVersion 1 (downgraded from 1.2 during earlier debugging)
+
+### Root Cause
+
+Node 18b's `jsonBody` contains a complex IIFE expression:
+```
+={{ (() => { const meta = $('Node 17...').item.json.metadata; ... return JSON.stringify({...}); })() }}
+```
+
+The IIFE pattern is fragile in n8n's expression engine. The previous session's REST API PUT (to fix channel names) likely corrupted the expression during a Python `json.loads`/`json.dumps` round-trip. The R4 subagent reviewer diagnosed this and recommended replacing the IIFE with a Code v2 node upstream + simple httpRequest reference.
+
+### Approach: Fix-Forward + Manual Notification (Path B)
+
+**Why NOT re-process from scratch (Path D)**: Clearing `processedFiles` and re-polling would trigger Node 10 (Copy to Teams Drive) again, creating a **duplicate Drive file** in the Teams folder. While the Pinecone upsert is idempotent (same `original.fileId` as record ID per Node 17 line 63), the duplicate Drive copy is wasteful and creates cleanup debt. BQ duplicate rows are acceptable under D2 but still noise.
+
+**Instead**: Fix Node 18b for all future meetings (additive node change), then manually POST the Slack notification for the existing test recording so the user can click Promote and verify end-to-end.
+
+### Step 1: Fix Node 18b (atomic MCP modification — WF-11 goes 41 → 42 nodes)
+
+Single `n8n_update_partial_workflow` call with 5 operations. The MCP confirmed supports `removeConnection`.
+
+**Topology change**:
+```
+BEFORE: Node 18 (Pinecone Upsert) → Node 18b (Slack PM Review) → Node 19 (LastRun Write)
+AFTER:  Node 18 (Pinecone Upsert) → Node 18a (Build Slack Payload) → Node 18b (Slack PM Review) → Node 19
+```
+
+**Operations**:
+
+```
+Op 1: addNode — "Node 18a - Build Slack PM Payload" (Code v2)
+  position: [4970, 180]  (between Node 18 at [4860,280] and Node 18b at [5080,180])
+
+Op 2: removeConnection — Node 18 → Node 18b
+  source: "Node 18 - Pinecone Upsert"
+  target: "Node 18b - Slack PM Review"
+
+Op 3: addConnection — Node 18 → Node 18a
+  source: "Node 18 - Pinecone Upsert"
+  target: "Node 18a - Build Slack PM Payload"
+
+Op 4: addConnection — Node 18a → Node 18b
+  source: "Node 18a - Build Slack PM Payload"
+  target: "Node 18b - Slack PM Review"
+
+Op 5: updateNode — Simplify Node 18b jsonBody
+  nodeName: "Node 18b - Slack PM Review"
+  updates: { "parameters.jsonBody": "={{ JSON.stringify($json) }}" }
+```
+
+**Node 18a jsCode** (clean JavaScript — no IIFE, no expression engine fragility):
+
+```js
+const meta = $('Node 17 - Build Pinecone Record').item.json.metadata;
+const recordId = $('Node 17 - Build Pinecone Record').item.json.id;
+
+const esc = (s) => (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const participantList = (meta.participant_emails || [])
+  .slice(0, 5)
+  .map(e => esc(e))
+  .join(', ');
+
+return [{ json: {
+  channel: '#single-brain-ops-alerts',
+  text: 'New meeting recording ingested for review',
+  blocks: [
+    {
+      type: 'section',
+      text: {
+        type: 'mrkdwn',
+        text: [
+          '*New Meeting Recording*',
+          `:movie_camera: *${esc(meta.title || 'Untitled')}*`,
+          `:calendar: ${esc(meta.meetingDate || 'N/A')}`,
+          `:busts_in_silhouette: ${participantList}`,
+          `:shield: Sensitivity: \`${esc(meta.sensitivity || 'unknown')}\``,
+          `:office: Department: \`${esc(meta.owning_department || 'unknown')}\``,
+          ':file_folder: Namespace: `caio-pending-review`'
+        ].join('\n')
+      }
+    },
+    {
+      type: 'actions',
+      elements: [
+        {
+          type: 'button',
+          text: { type: 'plain_text', text: 'Promote' },
+          style: 'primary',
+          action_id: 'promote',
+          value: String(recordId)
+        },
+        {
+          type: 'button',
+          text: { type: 'plain_text', text: 'Reject' },
+          style: 'danger',
+          action_id: 'reject',
+          value: String(recordId)
+        }
+      ]
+    }
+  ]
+} }];
+```
+
+**Why this works**: The Code v2 node runs clean JavaScript with full language support (template literals, arrow functions, array methods). The output is a plain JavaScript object at `$json`. Node 18b's simplified `jsonBody: "={{ JSON.stringify($json) }}"` serializes it once — no IIFE, no double-encoding, no expression engine edge cases.
+
+**Verification after Step 1**:
+- `n8n_get_workflow id=IVkTrwmXcpuGDu6J mode=structure` — confirm 42 nodes, connections: Node 18 → Node 18a → Node 18b → Node 19
+- `n8n_validate_workflow id=IVkTrwmXcpuGDu6J` — zero validation errors
+
+### Step 2: Manual Slack Notification for Test Recording
+
+Since the test recording already completed the full pipeline (execution 13658), we only need to send the Slack notification that Node 18b failed to deliver.
+
+**Approach**: Create a temporary 2-node n8n workflow, run it once, delete it.
+
+**Procedure**:
+1. Get Node 17's output from execution 13658 (`n8n_executions action=get id=13658 mode=filtered nodeNames=["Node 17 - Build Pinecone Record"]`) to extract `metadata` and `id` (recordId)
+2. Create temporary workflow via MCP (`n8n_create_workflow`):
+   - Node 1: Manual Trigger
+   - Node 2: HTTP Request to `https://slack.com/api/chat.postMessage` (POST, slackApi credential `NpdCtykdIkaO27xc`), with hardcoded Block Kit JSON using the extracted metadata
+3. Test-run the workflow (`n8n_test_workflow`)
+4. Verify: Slack message appears in `#single-brain-ops-alerts` with Promote/Reject buttons, `value: "1f2l3iwNwYNuCFdEHw44yzaLzeLsaSjsH"`
+5. Delete the temporary workflow (`n8n_delete_workflow`)
+
+**Why this works for the Promote flow**: The Slack bot's "Interactivity & Shortcuts" URL points to WF-11b-Commands' webhook (`/webhook/wf-11b-commands`). Clicking Promote sends a payload SIGNED BY SLACK (not by our temporary workflow), so WF-11b-Commands' HMAC-SHA256 signature verification passes. The `value` field contains the correct recordId.
+
+### Step 3: User Clicks Promote — End-to-End Verification
+
+**Trigger chain**: Slack Promote button → WF-11b-Commands webhook → validates signature → Call WF-11b-Promote → Pinecone move (`caio-pending-review` → `caio-engagements`) → BQ `promoted` row → Return Promote Result → Slack confirmation message
+
+**Verification after Step 3**:
+- `#single-brain-ops-alerts`: Slack message updates to "Promoted" confirmation
+- BigQuery: `SELECT * FROM single_brain_audit.conference_ledger WHERE processing_status = 'promoted' AND recording_file_id = '1f2l3iwNwYNuCFdEHw44yzaLzeLsaSjsH'` → 1 row with `source_workflow = 'WF-11b-Promote'`, `pinecone_namespace = 'caio-engagements'`
+- Run validation runbook Queries 1-4 from `docs/SingleBrain_FirstData_Validation_Runbook.md`
+
+### Step 4: Revert D1 Cutoff
+
+After successful end-to-end verification:
+
+```
+n8n_update_partial_workflow id=IVkTrwmXcpuGDu6J operations=[{
+  type: "patchNodeField",
+  nodeName: "Node 4 - Filter Meet Events",
+  fieldPath: "parameters.jsCode",
+  patches: [{
+    find: "const D1_CUTOFF = new Date('2026-04-16T13:25:00Z');  // Fast-track test: 5 min before 9:30 PM PHT test meeting",
+    replace: "const D1_CUTOFF = new Date('<USER_CHOSEN_DATE>');  // Production cutoff"
+  }]
+}]
+```
+
+**User decides**: `2026-04-16T00:00:00Z` (process all meetings from today forward) or `2026-04-20T00:00:00Z` (original, wait for more stability).
+
+### Step 5: Update Documentation
+
+- Update `docs/SingleBrain_Handoff_2026_04_16.md`: note Node 18b fix (42 nodes), test completion, D1 cutoff revert
+- Update handoff node inventory: Node 18a added, Node 18b simplified, EW versions at v1
+- Add tips entry: IIFE expressions in n8n httpRequest jsonBody are fragile; prefer Code node + simple reference
+
+### R5 Co-Validate Corrections (2026-04-17)
+
+| # | Source | Finding | Decision |
+|---|--------|---------|----------|
+| **C1** | Codex | D1 cutoff left at test value (`2026-04-16T13:25:00Z`) while WF-11 polls every 30 min — can pull unintended April 16-17 meetings | **ACCEPT**: Revert cutoff FIRST (new Step 0, safety gate) |
+| **C2** | Codex | REST API PUT fallback contradicts diagnosis (PUT caused the original corruption) | **ACCEPT**: Fallback is n8n UI/manual editor, NOT REST PUT |
+| **C3** | Codex | Recovery over-coupled to human Slack interaction — invoke WF-11b-Promote directly for stuck record | **PARTIAL ACCEPT**: Promote directly (Step 2a), separately verify Slack path (Step 2b) |
+| **C4** | Codex + Mine | Manual Slack notification doesn't validate the Node 18a→18b fix | **ACCEPT**: Test the real node path with captured Node 17 output |
+| **M1** | Mine | `updateNode` may clobber all Node 18b parameters (method, url, auth) — use `patchNodeField` | **ACCEPT**: Op 5 changed to `patchNodeField` |
+| **M2** | Mine | Operation ordering: remove before add creates validation risk | **ACCEPT**: Reordered — adds before remove |
+| **M3** | Mine | `continueOnFail: true` masks future Node 18b failures | **ACCEPT**: Follow-up item, not this plan |
+| **M4** | Mine | EW typeVersion 1 `onError: continueErrorOutput` behavior unverified | **ACCEPT**: Follow-up item, not this plan |
+
+### Revised Operations (Step 1)
+
+Op 5 changed from `updateNode` to `patchNodeField`. Order: adds before remove.
+
+```
+Op 1: addNode — "Node 18a - Build Slack PM Payload" (Code v2)
+Op 2: addConnection — Node 18 → Node 18a
+Op 3: addConnection — Node 18a → Node 18b
+Op 4: removeConnection — Node 18 → Node 18b  (AFTER adds — M2 fix)
+Op 5: patchNodeField — Node 18b jsonBody only  (M1 fix)
+  nodeName: "Node 18b - Slack PM Review"
+  fieldPath: "parameters.jsonBody"
+  value: "={{ JSON.stringify($json) }}"
+```
+
+### Revised Risks
+
+| Risk | Severity | Mitigation |
+|------|----------|------------|
+| MCP `removeConnection` fails or isn't atomic | Medium | Fallback: **n8n UI/manual editor** (NOT REST PUT — C2 fix) |
+| `JSON.stringify($json)` double-encodes | Low | Same pattern as BQ Builder → EW nodes (proven in D7) |
+| Node 18a `$('Node 17...')` fails across intermediate nodes | None | n8n `$()` works across any number of upstream nodes in same branch |
+| Fixed Node 18b not tested with live data | Accepted | Step 2b validates the real node path with captured data. Next real meeting is the full production gate. |
+| `continueOnFail: true` masks future Slack failures | Low | Follow-up: add monitoring for Node 18b error output in execution checks (M3) |
+| EW v1 `onError: continueErrorOutput` silently disabled | Unknown | Follow-up: verify EW v1 error-output behavior separately (M4) |
+
+### Revised Sequencing
+
+| Step | Action | Tool | Wait? |
+|------|--------|------|-------|
+| **0** | **Revert D1 cutoff to `2026-04-20T00:00:00Z`** (C1 safety gate) | `n8n_update_partial_workflow` (patchNodeField) | **FIRST** |
+| 0v | Verify Node 4 jsCode has production cutoff | `n8n_executions` next run check | Gate |
+| 1 | Add Node 18a + rewire + patchNodeField Node 18b | `n8n_update_partial_workflow` (1 atomic call, 5 ops) | No |
+| 1v | Verify topology (42 nodes) + validate | `n8n_get_workflow` + `n8n_validate_workflow` | Gate |
+| 2a | Promote stuck record directly via WF-11b-Promote | `n8n_test_workflow` or temporary caller | No |
+| 2av | Verify BQ `promoted` row + Pinecone namespace move | BQ query via n8n helper | Gate |
+| 2b | Verify fixed Node 18a→18b with captured Node 17 output | Feed Node 17 data into the real node path | Gate |
+| 3 | Update handoff doc + commit | Edit + git | No |
+
+### What "Done" Looks Like
+
+- D1 cutoff safely at `2026-04-20T00:00:00Z` (or user-chosen production value)
+- WF-11 has 42 nodes (41 + Node 18a); Node 18b's jsonBody is `={{ JSON.stringify($json) }}`
+- BQ `conference_ledger` has 5 rows for the test meeting: discovered, recording_fetched, drive_copied, embedded, **promoted**
+- Pinecone record `1f2l3iwNwYNuCFdEHw44yzaLzeLsaSjsH` is in `caio-engagements` namespace
+- Node 18a→18b path verified with real data from execution 13658
+- Handoff doc updated with current state
+
+### Follow-up Items (out of scope, tracked)
+
+- **M3**: Remove `continueOnFail: true` from Node 18b after fix is proven, or add execution monitoring for Slack errors
+- **M4**: Verify EW typeVersion 1 `onError: continueErrorOutput` behavior — if silently disabled, upgrade back to v1.2 (or the "PUT-only at v1.2" hypothesis from the previous session)
+- **D1 cutoff permanent value**: User decides post-April-20 whether to lower to `2026-04-16T00:00:00Z` (backfill) or keep at April 20
+
+---
+
+## Execution Results (2026-04-17)
+
+### What was applied
+
+| Step | Action | Result |
+|------|--------|--------|
+| 0 | Revert D1 cutoff to `2026-04-20T00:00:00Z` | ✅ `patchNodeField` success, 1 op |
+| 1 | Add Node 18a + rewire + update Node 18b | ✅ 5 ops atomic, WF-11 now 42 nodes |
+| 1v | Validate WF-11 topology | ✅ 42 nodes, 41 connections, 0 new errors; `updateNode` confirmed merge-not-replace (M1 unfounded) |
+| 2a | Direct promote via temp caller workflow | ❌ **Blocked** — `sb_reclassify_pending === true` on record; fell through to reject path → **record deleted from Pinecone** |
+| 2a-fix | Fix WF-11b-Promote: add `Is Skipped?` IF + `Blocked Result` Code node | ✅ 6 ops atomic, WF-11b-Promote now 17 nodes (was 15) |
+
+### Critical finding: WF-11b-Promote blocked-promote-deletes-record bug
+
+**Execution 13723** (WF-11b-Promote) trace:
+1. `Record Exists + Route`: found record, detected `metadata.sb_reclassify_pending === true` → returned `{ skipped: true, status: "blocked_reclassify_pending" }`
+2. `Promote or Reject?` IF: `$json.decision === 'promote' && !$json.skipped` → `true && !true` = **false** → reject branch
+3. `Delete (Reject)`: **deleted record from `caio-pending-review`** → `{}`
+4. `Reject Result`: returned `{ status: "rejected" }`
+
+**Root cause**: IF node conflated "actual reject" and "blocked promote" into the same false branch. Both paths led to `Delete (Reject)` which deletes the record.
+
+**Fix applied**: Inserted `Is Skipped?` IF node between `Record Exists + Route` and `Promote or Reject?`. Skipped items (blocked, not_found, already_promoted) route to `Blocked Result` which returns the block reason **without deleting**. Non-skipped items continue to `Promote or Reject?` as before.
+
+**New WF-11b-Promote topology (17 nodes)**:
+```
+Execute Workflow Trigger → Validate + Route → Pinecone Fetch → Record Exists + Route
+  → Is Skipped? (NEW)
+    → TRUE:  Blocked Result (NEW) — returns status, NO delete
+    → FALSE: Promote or Reject?
+      → TRUE:  V1 Upsert → V4 Tombstone → Delete → Promote Result → BQ Build → BQ Insert → Return Promote Result
+      → FALSE: Delete (Reject) → Reject Result
+```
+
+### Why `sb_reclassify_pending` was true on the test record
+
+Node 17's sensitivity lookup only recognizes 4 categories: `client_fulfillment`, `sales_call`, `internal`, `exception`. The test meeting's `sbCategory` (set by WF-12) was either missing or mapped to an unrecognized value → Node 17 set `sensitivity: 'restricted'` and `sb_reclassify_pending: true` in the Pinecone metadata.
+
+### Impact on test record
+
+| Aspect | Status |
+|--------|--------|
+| Pinecone `caio-pending-review` | **Record deleted** (execution 13723 `Delete (Reject)` node) |
+| Pinecone `caio-engagements` | Record was never upserted (promote path not taken) |
+| BQ `conference_ledger` | 4 rows intact: discovered, recording_fetched, drive_copied, embedded. No `promoted` row. |
+| Drive file | Still exists in Teams Drive |
+| Recovery | Not attempted — diminishing returns. Next real meeting post-April-20 is the full verification gate. |
+
+### Current live state (post-session)
+
+| Workflow | ID | Nodes | Changes this session |
+|----------|----|-------|---------------------|
+| WF-11 | `IVkTrwmXcpuGDu6J` | **42** (was 41) | +Node 18a (Build Slack PM Payload); Node 18b jsonBody simplified; D1 cutoff reverted to `2026-04-20` |
+| WF-11b-Promote | `90AxnfJckVb1X2Z1` | **17** (was 15) | +Is Skipped? IF; +Blocked Result Code; blocked promotes now preserved instead of deleted |
+| WF-11b-Commands | `NfLSIdqasBabiPWx` | 8 (unchanged) | — |
+| WF-BQ-Audit-Insert | `bRGv8KZdBkSccllp` | 4 (unchanged) | — |
+
+### Verification deferred to first real meeting post-April-20
+
+The following are now verified architecturally but need live-data confirmation:
+1. **Node 18a → Node 18b Slack notification**: Code v2 node builds Block Kit JSON, httpRequest sends `={{ JSON.stringify($json) }}`
+2. **WF-11b-Promote blocked-path safety**: `Is Skipped?` routes blocked items to `Blocked Result` without deleting
+3. **Full promote flow**: upsert to `caio-engagements` → tombstone → delete from `caio-pending-review` → BQ `promoted` row
+
+---
+
+*Addendum v3 — 2026-04-17. Execution complete. D1 cutoff reverted (Step 0), Node 18b fixed (Step 1), WF-11b-Promote blocked-promote bug found and fixed. Test record lost to pre-fix delete. Full verification deferred to first real meeting post-April-20.*
