@@ -113,6 +113,18 @@ From experience with this repository:
 - Use browser automation MCPs (Claude in Chrome, Playwright, Chrome DevTools) for Claude to inspect console logs
 - Provide screenshots when reporting visual issues
 
+## n8n MCP Gotchas
+
+From experience modifying live n8n workflows via the n8n-direct MCP:
+
+- **`executeWorkflow` v1.2 API creation bug**: creating via MCP auto-injects `workflowInputs: {value: null}` which silently breaks workflow lookup. Match the proven WF-11b-Commands pattern: typeVersion 1.2, plain string `workflowId`, no `workflowInputs` field.
+- **`addNode` requires connections**: n8n validation rejects disconnected nodes. Always combine `addNode` + `addConnection` in a single atomic `update_partial_workflow` call.
+- **Subworkflow return value = last terminal node's output**: adding nodes after a terminal node changes what the caller receives. Use a passthrough Code node (`return [{ json: $('Original Terminal').item.json }]`) to preserve the caller contract.
+- **BigQuery streaming insert ignores column `DEFAULT` values**: `tabledata.insertAll` does NOT apply `DEFAULT CURRENT_TIMESTAMP()`. Every NOT NULL field must be explicit in the row payload.
+- **BigQuery sandbox tier blocks streaming entirely**: always verify the GCP project has billing linked (standard tier) before building streaming-insert integrations. The 403 PERMISSION_DENIED is billing, not IAM.
+- **Schema changes via `tables.patch`**: when `bq` CLI is broken or gcloud auth is stuck, the SA's `BigQuery Data Editor` role supports `tables.patch` (GET schema → append field → PATCH). No `bigquery.jobs.create` permission needed.
+- **gcloud Workspace reauth**: non-interactive shells can't handle Workspace session-reauth prompts. Bypass: use SA JWT via n8n helper workflow for any GCP operation.
+
 ## Git Commit Rules
 
 When committing changes, **create separate commits per file**. Do NOT bundle multiple file changes into a single commit. Each file gets its own commit with a descriptive message specific to that file's changes.
@@ -130,3 +142,14 @@ See `.claude/rules/markdown-docs.md` for documentation standards. Key docs:
 - `best-practice/claude-subagents.md`: Subagent frontmatter, hooks, and repository agents
 - `best-practice/claude-commands.md`: Slash command patterns and built-in command reference
 - `orchestration-workflow/orchestration-workflow.md`: Weather system flow diagram
+
+## Single Brain Operations
+
+Active project-specific context for WF-11 / BigQuery audit trail development:
+
+- **Handoff chain**: always read the LATEST `docs/SingleBrain_Handoff_YYYY_MM_DD.md` first (supersedes prior handoffs). Plans live in `reports/` with random-word filenames (e.g., `indexed-spinning-steele.md`).
+- **SOP Deviations register**: `docs/SingleBrain_SOP_Deviations.md` — any deliberate SOP override must be logged here with who/when/why/compensating-controls.
+- **Verification discipline**: for production n8n modifications touching PII or compliance, run 3 rounds: R1 (subagent on code), R2 (Codex co-validate on plan), R3 (subagent on concrete modification pre-apply). Each catches different issue classes.
+- **Phase splitting**: when verification reveals one feature needs existing-node edits but others don't, split scope. Ship the additive-only phase first; defer the invasive phase to a separate plan after the first proves stable.
+- **Phase 1 live artifacts**: `WF-BQ-Audit-Insert` (`bRGv8KZdBkSccllp`), WF-11 (41 nodes), WF-11b-Promote (15 nodes). Schema: `conference_ledger` has `recording_file_id STRING NULLABLE` (D9). Token cache in subworkflow staticData (D8, 5-min expiry).
+- **Phase 2 deferred**: `pending_classification` writes need `calendarEventId` propagation through Nodes 4/6/8/12 (4 existing-node edits). Separate plan.
