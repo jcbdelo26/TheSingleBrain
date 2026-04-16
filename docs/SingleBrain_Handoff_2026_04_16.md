@@ -259,18 +259,34 @@ If all executions are 'success' and no alerts: Phase 1 is healthy.
 3. **WF-11b-Promote blocked-promote bug fixed** (WF-11b-Promote: 15 → 17 nodes):
    - **Bug discovered**: Records with `sb_reclassify_pending === true` that a PM tried to promote were routed to the reject branch and **deleted from Pinecone** without being promoted. The existing `Promote or Reject?` IF node conflated "blocked promote" with "actual reject."
    - **Fix**: Inserted `Is Skipped?` IF node + `Blocked Result` Code node. Skipped items (blocked, not_found, already_promoted) return an error status WITHOUT deleting. Only non-skipped items reach `Promote or Reject?`.
-   - **Test record `1f2l3iwNwYNuCFdEHw44yzaLzeLsaSjsH`** was deleted from Pinecone before the fix was applied (execution 13723). Not recovered — BQ audit trail (4 rows) still intact.
+
+4. **WF-11b-Promote V4 tombstone bug fixed**:
+   - **Bug**: `V4: Re-upsert Source with Tombstone` used `$json.recordId` but `$json` at V4 is V1's output (`{upsertedCount: 1}`), not the original record. `id: undefined` sent to Pinecone → "Bad request".
+   - **Fix**: Changed to `$('Record Exists + Route').item.json.recordId`.
+
+5. **Critical finding: WF-12 does NOT set `sb_category`**:
+   - WF-12 (Node 9) only writes `sb_recording_exempt`, `sb_exempt_reason`, `sb_consent_injected`, and adds `teams@` as attendee. No `sb_category` anywhere.
+   - ALL meetings have `sb_category: None` → Node 17 fail-closes to `sensitivity: 'restricted'`, `sb_reclassify_pending: true`.
+   - Classification was always a deferred feature (Phase 2 `pending_classification` table).
+   - **Impact on promote**: `sb_reclassify_pending` block correctly prevents unclassified content from being promoted. PMs cannot promote until classification is built.
+
+### Fast-track test results (2026-04-17)
+
+**Test A — Promote lifecycle: ✅ PASSED** (execution 13754, 3285ms)
+- Pinecone record manually recreated with `sb_category: "internal"` (patched from execution 13658 data)
+- All 13 WF-11b-Promote nodes executed: Fetch → Is Skipped?(false) → Promote or Reject?(true) → V1 Upsert → V4 Tombstone → Delete → Promote Result → BQ Build → BQ Insert → Return
+- BQ `promoted` row: `{ success: true }`, `source_workflow: 'WF-11b-Promote'`
+- Pinecone record moved: `caio-pending-review` → `caio-engagements`
+
+**Test B — Slack notification: ✅ PASSED** (execution 13759, 11.1s)
+- Full 42-node WF-11 pipeline ran for re-processed test meeting
+- Node 18a: `channel: #single-brain-ops-alerts`, `blocks: true`
+- Node 18b: `ok: true`, `channel: C0ARQNZ2U5V` — **Promote/Reject buttons rendered in Slack**
+- Previous IIFE corruption (`{"error": "invalid syntax"}`) is fully resolved
 
 ### EW nodes currently at typeVersion 1
 
-All 6 WF-11 EW nodes + 1 WF-11b-Promote EW node are at typeVersion 1 (downgraded from 1.2 during earlier debugging). Follow-up needed to verify `onError: continueErrorOutput` works correctly at v1. If silently disabled, the BQ audit failure alerts won't fire on audit write errors.
-
-### Verification deferred to first real meeting post-April-20
-
-The following need live-data confirmation:
-- Node 18a → Node 18b Slack notification (Code v2 → simplified httpRequest)
-- WF-11b-Promote blocked-path safety (`Is Skipped?` routing)
-- Full promote lifecycle: Slack notification → user click → Pinecone namespace move → BQ `promoted` row
+All 6 WF-11 EW nodes + 1 WF-11b-Promote EW node are at typeVersion 1 (downgraded from 1.2 during earlier debugging). Follow-up needed to verify `onError: continueErrorOutput` works correctly at v1.
 
 ### Updated priority order
 
@@ -281,12 +297,14 @@ The following need live-data confirmation:
 | ~~P2~~ | WF-12 regex fix (F6) | ✅ Done (2026-04-16) |
 | ~~P3~~ | n8n tips document | ✅ Done (2026-04-16) |
 | ~~P4~~ | Validation runbook | ✅ Done (2026-04-16) |
+| ~~NEW~~ | Node 18b Slack fix | ✅ Verified (2026-04-17, Test B) |
+| ~~NEW~~ | Promote lifecycle | ✅ Verified (2026-04-17, Test A) |
+| **NEW** | Build `sb_category` classification in WF-12 (or manual) | Blocking all real promotes |
 | **NEW** | Verify EW v1 `onError` behavior | Pending |
-| **NEW** | Verify Node 18a→18b Slack fix with real meeting | Pending (post-April-20) |
 | P5 | Key rotation runbook (F12) | Pending |
 | P6 | `failed` status + WF-Error-Handler | Pending (separate plan) |
 | P8 | Phase 2 `pending_classification` | Pending (after Phase 1 validated) |
 
 ---
 
-*Handoff document v1.1 — updated 2026-04-17. Session added Node 18b Slack fix (WF-11: 42 nodes), WF-11b-Promote blocked-promote safety fix (17 nodes), D1 cutoff reverted. Supersedes 2026-04-15 handoff for all WF-11 / WF-11b-Promote / BigQuery audit subject matter.*
+*Handoff document v1.2 — updated 2026-04-17. Tests A+B passed. 3 production bugs found and fixed (blocked-promote-deletes, V4 tombstone reference, Node 18b IIFE). WF-12 sb_category gap identified as blocker for real promotes. D1 cutoff safely at 2026-04-20.*
