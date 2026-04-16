@@ -1,0 +1,247 @@
+# Single Brain — Session Handoff (2026-04-16)
+
+**From**: Claude Code session (Opus 4.6, ~7 hours of continuous work on plan `indexed-spinning-steele`)
+**To**: Any new Claude Code session OR Single Brain project lead
+**Repository**: `e:\The Single Brain`
+**Branch**: `feature/wf-11-meet-recording-sync` (unchanged from 2026-04-15)
+
+---
+
+## How to Use This Document
+
+Supersedes `docs/SingleBrain_Handoff_2026_04_15.md` for everything touched today. Read-order for resuming:
+1. This document (current state + Phase 1 live, Phase 2 deferred)
+2. `reports/indexed-spinning-steele.md` — authoritative plan, v1.5.3 appendix at bottom
+3. `active/verification/verification_report.md` — R1, R2, R3 verification rounds preserved
+4. `docs/SingleBrain_SOP_Deviations.md` — Node 18b #ops-alerts deviation formally logged
+
+---
+
+## One-Line Summary
+
+**BigQuery audit trail is now LIVE in WF-11 production** (Phase 1: 6 conference_ledger status transitions + `promoted` row via WF-11b-Promote). Real audit rows will start landing when the first eligible meeting flows post-2026-04-20 D1 cutoff. `pending_classification` (G3 retry queue) deferred to Phase 2 after R3 verification caught the `calendarEventId` propagation gap that would have required 4 existing-node edits.
+
+---
+
+## What Happened This Session (2026-04-16)
+
+### Major Accomplishments
+
+| # | What | Status |
+|---|------|--------|
+| 1 | Diagnosed and confirmed yesterday's BigQuery 403 PERMISSION_DENIED as sandbox-tier restriction, not IAM | Diagnosed |
+| 2 | IAM grant: patricia@ granted joshdelos@ Project Owner on `high-bee-492616-f4` | Done |
+| 3 | Billing linked → project upgraded from BQ sandbox to BQ standard tier | Live |
+| 4 | `WF-BQ-Audit-Insert` hardened via R1 (4 subworkflow fixes: D8 token cache, saveData=none, tightened validation, retry=5s) and re-smoked green (2387 ms cold → 732 ms warm, 3.3× speedup confirms D8 staticData cache persistence) | Active |
+| 5 | Plan `indexed-spinning-steele` evolved through v1.5 → v1.5.1 → v1.5.2 → v1.5.3 over 3 verification rounds | Final |
+| 6 | Schema ALTER executed via n8n SA-based helper: `recording_file_id STRING NULLABLE` added to `conference_ledger` (20 fields now) | Live |
+| 7 | SOP Deviations register created: `docs/SingleBrain_SOP_Deviations.md` — Deviation #1 formally logs Node 18b's `#ops-alerts` authorized override | Committed (pending) |
+| 8 | R3 opus subagent verification caught 2 critical bugs pre-apply; resolved via Phase 1/Phase 2 scope split | Fixed |
+| 9 | **WF-11 Phase 1 modification APPLIED**: 13 new nodes, 18 new edges, zero existing-node edits | Live |
+| 10 | **WF-11b-Promote modification APPLIED**: 4 new nodes including `Return Promote Result` passthrough preserving caller contract | Live |
+| 11 | **Phase 1 C4 monitoring gate PASSED**: 20+ post-mod executions all `success` (02:30-06:00 UTC), zero Slack alerts, `BQ: Build discovered Row` confirmed executing with `_noEvents` guard correctly returning empty (execution 13350 preview: 8 nodes incl. Builder, EW never fired) | **PASS** |
+
+### Review Passes This Session (3 total)
+
+| Pass | Method | Key Findings |
+|------|--------|-------------|
+| R1 | Opus Subagent Verification (on subworkflow) | 12 issues: 1 critical insertId collision + 4 major (bqToken persistence, validation gap, silent continueOnFail, 6× token mints) → all fixed in subworkflow hardening |
+| R2 | Codex Co-Validate + self-review (on plan) | 5 Codex + 1 self (M1): schema grain mismatch (→ D9 schema column add), pending-as-event-log, promoted placement, fail-closed rollout, test consistency, IF expression path |
+| R3 | Opus Subagent Verification (on planned WF-11 mod, pre-apply) | 2 critical + 4 major: calendarEventId propagation gap (→ Phase 2 defer), exempt data-shape mismatch (→ conference-level recategorization), noEvents-guard Slack spam, PII leak risk in alert, embedded defensive, drive_copied copyFailed guard |
+
+Each round caught categorically different issue classes. R3 specifically drove the Phase 1/Phase 2 split that reduced blast radius from ~43 operations with 4 existing-node edits to ~31 operations with zero existing-node edits.
+
+---
+
+## What's LIVE in n8n Right Now
+
+| Workflow | ID | Nodes (pre→post) | Cycle | Status |
+|----------|----|-----------------|-------|--------|
+| **WF-11** Meet Recording Sync | `IVkTrwmXcpuGDu6J` | 28 → **41** (+13 Phase 1) | 30 min | ACTIVE |
+| **WF-11b-Commands** PM Approve/Reject | `NfLSIdqasBabiPWx` | 8 | Webhook | ACTIVE (unchanged) |
+| **WF-11b-Promote** Promotion Routine | `90AxnfJckVb1X2Z1` | 11 → **15** (+4 Phase 1) | Subworkflow | ACTIVE |
+| **WF-BQ-Audit-Insert** | `bRGv8KZdBkSccllp` | **4** (new shared subworkflow, R1-hardened) | Subworkflow | ACTIVE |
+| **WF-12** Calendar Event Watcher | `DSp9WdWAKhxAL3gM` | 19 | 3 min | ACTIVE (unchanged) |
+| **WF-07, WF-01, WF-04** | (unchanged from 2026-04-15) | (unchanged) | 30 min | ACTIVE |
+
+### WF-11 Phase 1 new nodes (13)
+
+| Node | Type | Trigger (source fanout) | Purpose |
+|------|------|-------------------------|---------|
+| BQ: Build discovered Row | Code v2 | Node 4 fanout | Per-conference `discovered` row; `_noEvents` guard returns `[]` on empty polls |
+| BQ: Insert discovered (EW) | executeWorkflow v1.2 | Builder output | calls `WF-BQ-Audit-Insert`; `onError: continueErrorOutput` → shared alert |
+| BQ: Build recording_fetched Row | Code v2 | Node 7 (true) fanout | Per-conference `recording_fetched` row |
+| BQ: Insert recording_fetched (EW) | executeWorkflow v1.2 | Builder | — |
+| BQ: Build exempt Row | Code v2 | Node 8b (true) fanout | Per-CONFERENCE `exempt` row (R3-2 fix: skip item has no per-recording context) |
+| BQ: Insert exempt (EW) | executeWorkflow v1.2 | Builder | — |
+| BQ: Build drive_copied Row | Code v2 | Node 10a fanout | Per-recording `drive_copied` row; `copyFailed` guard returns `[]` (R3-15) |
+| BQ: Insert drive_copied (EW) | executeWorkflow v1.2 | Builder | — |
+| BQ: Build ghl_matched Row | Code v2 | Node 13a fanout | Per-recording `ghl_matched` row |
+| BQ: Insert ghl_matched (EW) | executeWorkflow v1.2 | Builder | — |
+| BQ: Build embedded Row | Code v2 | Node 17 fanout | Per-recording `embedded` row; explicit throw if `_original` missing (R3-8) |
+| BQ: Insert embedded (EW) | executeWorkflow v1.2 | Builder | — |
+| BQ: Audit Write Failure Alert | httpRequest v4.2 | All 6 EW error outputs | Posts narrowed-PII alert to `#ops-alerts` on any audit write failure |
+
+### WF-11b-Promote Phase 1 new nodes (4)
+
+| Node | Type | Purpose |
+|------|------|---------|
+| BQ: Build Promoted Row | Code v2 | Builds ledger row with `status='promoted'`, `source_workflow='WF-11b-Promote'`, `pinecone_namespace='caio-engagements'`. Reaches back to `$('Record Exists + Route').item.json.metadata` for meeting metadata. |
+| BQ: Insert Promoted (EW) | executeWorkflow v1.2 | `onError: continueErrorOutput`; main → Return Promote Result, error → local alert |
+| BQ: Audit Write Failure Alert (local) | httpRequest v4.2 | Local Slack alert (can't cross-workflow) |
+| Return Promote Result | Code v2 | Passthrough terminal returning `$('Promote Result').item.json` to preserve WF-11b-Commands caller contract |
+
+### BigQuery State
+
+| Table | Dataset | Schema changes | Data state |
+|-------|---------|----------------|------------|
+| `conference_ledger` | `single_brain_audit` | **+1 column added 2026-04-16**: `recording_file_id STRING NULLABLE` at ordinal 20 (20 fields total now) | Empty; will populate on first post-April-20 meeting |
+| `pending_classification` | `single_brain_audit` | (unchanged) | Empty; will populate once Phase 2 lands |
+| `query_audit` | `single_brain_audit` | (unchanged) | 1 smoke-test row (`query_id: smoke-test-postfix-*`) expiring via 90-day TTL |
+
+Service account `n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com` has `BigQuery Data Editor` on the dataset.
+
+---
+
+## Architecture Decisions Locked In (v1.5.3)
+
+| ID | Decision | Source |
+|----|----------|--------|
+| D1 | Auth: SA-IAM JWT with no `sub` claim for BigQuery (not DWD) | 2026-04-16 session start |
+| D2 | Append-only rows for `conference_ledger`; latest-per-conference-per-recording wins on read | Plan v1.0 |
+| D3 | Status transitions mapped to nodes. **`embedded` is after Node 17, NOT Node 16** (receiving-code-review skill). **`exempt` is CONFERENCE-level, NOT per-recording** (R3-2). | Plan v1.5.1 + v1.5.3 |
+| D4 | Shared subworkflow `WF-BQ-Audit-Insert` for all BQ writes (avoids copy-paste drift) | Plan v1.0 |
+| D5 | `pending_classification` writes pre-embedding, not post | Plan v1.0 (deferred to Phase 2) |
+| D6 | `insertId`: unified pattern `${conf}:${recording_file_id\|\|'conf'}:${status}:${exec}` | Plan v1.5.2 |
+| D7 | Streaming insert ignores DEFAULTs; every NOT NULL timestamp must be explicit in payload | 2026-04-16 post-upgrade smoke |
+| D8 | Subworkflow staticData token cache (5-min expiry buffer); cross-execution, cross-invocation reuse | 2026-04-16 R1 |
+| D9 | **New column `recording_file_id STRING NULLABLE`** on `conference_ledger`; NULL for conference-level rows, `src.fileId` for recording-level | 2026-04-16 R2/R3 |
+
+---
+
+## Phase 2 (Deferred Scope) — for a separate future plan
+
+Build when Phase 1 has been running cleanly for at least a week and produced real ledger rows from eligible post-April-20 meetings:
+
+1. Propagate `calendarEventId` (= calendar event's iCal ID, needed as `calendar_event_id NOT NULL` in `pending_classification`) through 4 existing WF-11 nodes:
+   - Node 4 `Filter Meet Events`: add `calendarEventId: event.id` to emit
+   - Node 6 `Get Recordings`: extract and preserve `calendarEventId` in return
+   - Node 8 `Build Items + Drive Token`: add `calendarEventId` to per-recording map
+   - Node 12 `Aggregate GHL Match`: add `calendarEventId` to both matched/unmatched branches
+2. Add `BQ: Has sb_category?` IF node between (Node 13a, Node 15) and Node 17.
+   - True output → Node 17 (continue embedding)
+   - False output → `BQ: Build Pending Row` → `BQ: Insert Pending (EW)` → terminate
+3. Rewire Node 13a → Node 16 and Node 15 → Node 16 to go through the IF.
+4. Estimated: 6 new nodes, 4 existing-node edits, ~15 operations. Separate atomic update.
+
+**Regression posture for Phase 1 without Phase 2**: meetings missing `sb_category` flow through embedding with `sensitivity=null` — matches pre-mod behavior, not a regression.
+
+Phase 2 is effectively the "G3 fail-closed retry queue" half of the original plan. It's not compliance-critical; current `sensitivity=null` is safer than nothing for a meeting that's still in `caio-pending-review` awaiting PM review.
+
+---
+
+## Credential State
+
+(unchanged from 2026-04-15 except where noted)
+
+| Credential | Location | Notes |
+|-----------|----------|-------|
+| PEM (SA private key) | `$vars.SA_PEM_B64_1/2/3` (n8n Variables, base64) | Unchanged. Reused by WF-BQ-Audit-Insert with **scope = `bigquery.insertdata`** (streaming only, no DWD). |
+| gcloud auth (joshdelos@) | `C:\Users\ADMIN\AppData\Roaming\gcloud` | Tokens present but Workspace reauth required for CLI use from this shell. See SOP Deviation #1 for how the schema change was completed via n8n-based SA instead. |
+| BigQuery SA role | `roles/bigquery.dataEditor` on `single_brain_audit` dataset | Unchanged. Sufficient for both streaming insert AND `tables.patch` (schema changes). |
+| Billing | Standard tier (no longer sandbox) | Changed 2026-04-16. |
+
+---
+
+## Git Branch State
+
+`feature/wf-11-meet-recording-sync`
+
+Files changed this session (pending per-file commits per CLAUDE.md):
+
+| File | Change type | Summary |
+|------|-------------|---------|
+| `reports/indexed-spinning-steele.md` | modified | Plan evolved v1.4 → v1.5.3 with R1/R2/R3 appendices |
+| `active/verification/verification_report.md` | modified | R1 → R2 → R3 rounds documented |
+| `docs/SingleBrain_SOP_Deviations.md` | created | Deviation #1: Node 18b #ops-alerts |
+| `docs/SingleBrain_Handoff_2026_04_16.md` | created | This document |
+
+No n8n workflow JSONs committed to the repo (they live in n8n cloud). n8n version history is the rollback point.
+
+---
+
+## What's Next — Recommended Priority Order (2026-04-16 forward)
+
+### Priority 1: Monitor Phase 1 first 5 scheduled executions (next 2.5 hours)
+
+Watch `#ops-alerts` Slack channel AND `mcp__n8n-direct__n8n_executions action=list workflowId=IVkTrwmXcpuGDu6J limit=10`.
+
+Expected behavior during D1-cutoff era (now through 2026-04-20):
+- Each poll completes in ~500ms with 8-10 executed nodes (existing 7 + new `BQ: Build discovered Row` which hits `_noEvents` guard and returns `[]`).
+- No audit rows land in `conference_ledger` yet (no eligible meetings).
+- Zero `#ops-alerts` fires from `BQ: Audit Write Failure Alert`.
+
+If any alert fires: pause everything, inspect execution details via `n8n_executions get mode=error`, diagnose.
+
+### Priority 2: First real meeting verification (post-2026-04-20)
+
+When the D1 cutoff lifts and a real eligible meeting flows:
+- Expect 4-5 `conference_ledger` rows per meeting (discovered + recording_fetched + drive_copied + ghl_matched if matched + embedded)
+- 1 `conference_ledger` row per external-org meeting (`exempt`, conference-level)
+- 1 `conference_ledger` row per PM-promoted recording (`promoted` via WF-11b-Promote)
+
+Query to verify:
+```sql
+SELECT processing_status, COUNT(*) AS rows, COUNT(DISTINCT conference_id) AS conferences
+FROM `high-bee-492616-f4.single_brain_audit.conference_ledger`
+WHERE DATE(discovered_at) >= '2026-04-20'
+GROUP BY 1
+ORDER BY 1;
+```
+
+### Priority 3: Build Phase 2 (pending_classification + calendarEventId propagation)
+
+After Phase 1 has 7+ days of clean operation and at least a few real meetings have flowed through. Scope described above.
+
+### Priority 4: Deferred Security Items (carry-over from 2026-04-15 handoff)
+
+Unchanged:
+- WF-12 PEM migration to `$vars` (CRED-004, 30 min)
+- WF-12 regex fix `attorney.client` → `attorney[-\s]client` (F6, 5 min)
+- Key rotation runbook (F12, 30 min doc)
+- OpenAI ZDR + consent update (F5, 1 hour)
+
+### Priority 5: BigQuery Schema Doc Update (small cleanup)
+
+`docs/SingleBrain_BigQuery_Schema_Step17.md` should be updated to reflect the new `recording_file_id STRING NULLABLE` column added to `conference_ledger`. One-line addition to the DDL reference. Not blocking anything.
+
+### Priority 6: n8n MCP Tips Document (knowledge capture)
+
+Create `tips/n8n-executeworkflow-api-quirks.md` documenting:
+- The `workflowInputs` resourceMapper auto-injection bug at typeVersion 1.2 (hit during smoke-test-caller iteration)
+- Proven-working pattern: typeVersion 1.2 with plain-string `workflowId`, mode `each`, no `workflowInputs` field, match WF-11b-Commands
+- The `tables.patch` schema-change pattern (used today for ALTER TABLE workaround when gcloud auth was stuck in Workspace reauth)
+- The staticData token caching pattern (D8) — reusable across any subworkflow that mints OAuth tokens
+
+---
+
+## Resume Instructions
+
+**To continue development or respond to Phase 1 monitoring concerns:**
+
+```
+Read docs/SingleBrain_Handoff_2026_04_16.md for full context.
+Then check:
+  mcp__n8n-direct__n8n_executions action=list workflowId=IVkTrwmXcpuGDu6J limit=10
+
+If any execution has status='error' or any Slack alert fired in #ops-alerts:
+  mcp__n8n-direct__n8n_executions action=get id=<err_id> mode=error
+  Investigate before further work.
+
+If all executions are 'success' and no alerts: Phase 1 is healthy.
+  Continue with Priority 3 (Phase 2 plan) when ready.
+```
+
+---
+
+*Handoff document v1.0 — 2026-04-16. Supersedes 2026-04-15 handoff for all WF-11 / WF-11b-Promote / BigQuery audit subject matter. This is the entry point for the next Single Brain development session.*
