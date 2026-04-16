@@ -151,5 +151,5 @@ Active project-specific context for WF-11 / BigQuery audit trail development:
 - **SOP Deviations register**: `docs/SingleBrain_SOP_Deviations.md` — any deliberate SOP override must be logged here with who/when/why/compensating-controls.
 - **Verification discipline**: for production n8n modifications touching PII or compliance, run 3 rounds: R1 (subagent on code), R2 (Codex co-validate on plan), R3 (subagent on concrete modification pre-apply). Each catches different issue classes.
 - **Phase splitting**: when verification reveals one feature needs existing-node edits but others don't, split scope. Ship the additive-only phase first; defer the invasive phase to a separate plan after the first proves stable.
-- **Phase 1 live artifacts**: `WF-BQ-Audit-Insert` (`bRGv8KZdBkSccllp`), WF-11 (41 nodes), WF-11b-Promote (15 nodes). Schema: `conference_ledger` has `recording_file_id STRING NULLABLE` (D9). Token cache in subworkflow staticData (D8, 5-min expiry).
+- **Phase 1 live artifacts**: see latest `docs/SingleBrain_Handoff_YYYY_MM_DD.md` for current node counts, workflow IDs, and schema state (these mutate on every modification — handoff is the authoritative source, not CLAUDE.md).
 - **Phase 2 deferred**: `pending_classification` writes need `calendarEventId` propagation through Nodes 4/6/8/12 (4 existing-node edits). Separate plan.
