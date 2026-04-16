@@ -172,16 +172,16 @@ No n8n workflow JSONs committed to the repo (they live in n8n cloud). n8n versio
 
 ## What's Next — Recommended Priority Order (2026-04-16 forward)
 
-### Priority 1: Monitor Phase 1 first 5 scheduled executions (next 2.5 hours)
+### Priority 1: ~~Monitor Phase 1 first 5 scheduled executions~~ C4 GATE ALREADY PASSED
 
-Watch `#ops-alerts` Slack channel AND `mcp__n8n-direct__n8n_executions action=list workflowId=IVkTrwmXcpuGDu6J limit=10`.
+**UPDATE (2026-04-16):** The C4 monitoring gate has already passed — 20+ post-modification executions observed (02:30-06:00 UTC), all `success`, zero `#ops-alerts` fires. `BQ: Build discovered Row` confirmed executing in execution 13350 with `_noEvents` guard returning empty output. Execution durations within pre-mod range (350-2000ms). **No further monitoring action needed for the D1-cutoff-era polls.**
 
-Expected behavior during D1-cutoff era (now through 2026-04-20):
-- Each poll completes in ~500ms with 8-10 executed nodes (existing 7 + new `BQ: Build discovered Row` which hits `_noEvents` guard and returns `[]`).
-- No audit rows land in `conference_ledger` yet (no eligible meetings).
-- Zero `#ops-alerts` fires from `BQ: Audit Write Failure Alert`.
+**What to monitor post-April-20** (when real meetings flow):
+- `#ops-alerts` Slack channel for any `BQ: Audit Write Failure Alert` fires
+- `mcp__n8n-direct__n8n_executions action=list workflowId=IVkTrwmXcpuGDu6J limit=10` — check for `error` status
+- BigQuery: `SELECT processing_status, COUNT(*) FROM single_brain_audit.conference_ledger GROUP BY 1` — expect rows
 
-If any alert fires: pause everything, inspect execution details via `n8n_executions get mode=error`, diagnose.
+If any alert fires: pause everything, inspect execution details via `n8n_executions get mode=error`, diagnose. Rollback procedure: see `reports/indexed-spinning-steele.md` lines 376-388.
 
 ### Priority 2: First real meeting verification (post-2026-04-20)
 
