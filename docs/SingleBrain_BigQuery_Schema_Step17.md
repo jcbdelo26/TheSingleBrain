@@ -84,6 +84,11 @@ CREATE TABLE IF NOT EXISTS `high-bee-492616-f4.single_brain_audit.conference_led
   -- Primary key
   conference_id STRING NOT NULL,
 
+  -- Recording discriminator (D9, added 2026-04-16 via tables.patch)
+  -- NULL = conference-level row (discovered, recording_fetched)
+  -- Populated with fileId = per-recording row (drive_copied, ghl_matched, embedded, promoted, exempt)
+  recording_file_id STRING,
+
   -- Processing state
   processing_status STRING NOT NULL DEFAULT 'discovered',
   -- Valid values: 'discovered', 'recording_fetched', 'drive_copied',
@@ -207,17 +212,32 @@ When an agent queries Single Brain:
 **Writer**: Query Interface → HTTP Request node → BigQuery REST API `insertAll`
 **Reader**: joshdelos@ during DSAR processing (manual SQL query)
 
-### `conference_ledger` — written by WF-11
+### `conference_ledger` — written by WF-11 + WF-11b-Promote
 
-When WF-11 processes a meeting:
-1. On discovery: insert row with `status = 'discovered'`
-2. On recording fetch: update to `'recording_fetched'`
-3. On Drive copy: update to `'drive_copied'`
-4. On embedding: update to `'embedded'`
-5. On PM promotion (WF-11b): update to `'promoted'`
-6. On exemption: update to `'exempt'`
+**Storage pattern (D2)**: append-only. One row per status transition. Latest row per `(conference_id, COALESCE(recording_file_id, '__conf__'))` wins. Streaming insert (`tabledata.insertAll`) does NOT apply column `DEFAULT` values — every NOT NULL field must be explicit in the row payload (D7).
 
-**Writer**: WF-11 + WF-11b (Pending Review Manager)
+When WF-11 processes a meeting (Phase 1, live since 2026-04-16):
+1. On discovery: insert row with `status = 'discovered'`, `recording_file_id = NULL` (conference-level)
+2. On recording fetch: insert row with `status = 'recording_fetched'`, `recording_file_id = NULL` (conference-level)
+3. On external-org exemption: insert row with `status = 'exempt'`, `recording_file_id = NULL` (conference-level; skip item from Node 8 early return)
+4. On Drive copy: insert row with `status = 'drive_copied'`, `recording_file_id = fileId` (per-recording)
+5. On GHL match: insert row with `status = 'ghl_matched'`, `recording_file_id = fileId` (per-recording, matched branch only)
+6. On embedding: insert row with `status = 'embedded'`, `recording_file_id = fileId` (per-recording)
+7. On PM promotion (WF-11b-Promote): insert row with `status = 'promoted'`, `recording_file_id = fileId`, `pinecone_namespace = 'caio-engagements'`
+
+**Ledger authority scope**: per-recording-authoritative from `drive_copied` onward only. `recording_fetched` and `exempt` are conference-grain.
+
+**Read pattern** for reconciliation / DSAR:
+```sql
+SELECT * FROM (
+  SELECT *, ROW_NUMBER() OVER (
+    PARTITION BY conference_id, COALESCE(recording_file_id, '__conf__')
+    ORDER BY last_updated_at DESC
+  ) rn FROM `high-bee-492616-f4.single_brain_audit.conference_ledger`
+) WHERE rn = 1
+```
+
+**Writer**: WF-11 (6 status transitions) + WF-11b-Promote (`promoted`), via shared subworkflow `WF-BQ-Audit-Insert` (`bRGv8KZdBkSccllp`)
 **Reader**: M4 reconciliation sweep (Cloud Function, compares Pinecone state vs ledger) + joshdelos@ for DSAR
 
 ### `pending_classification` — written by WF-11, read by reconciliation sweep
@@ -241,9 +261,9 @@ WF-11 and the Query Interface will write to BigQuery via the REST API:
 POST https://bigquery.googleapis.com/bigquery/v2/projects/high-bee-492616-f4/datasets/single_brain_audit/tables/{tableName}/insertAll
 ```
 
-Auth: DWD credential `dl5FSMoE2LKSAdMG` (needs `bigquery.insertdata` scope — check if existing scopes cover this, or add `https://www.googleapis.com/auth/bigquery.insertdata`).
+Auth: **SA-IAM JWT with no `sub` claim** (D1, decided 2026-04-15). The service account uses its own IAM credentials directly — no DWD impersonation needed for BigQuery. JWT scope: `https://www.googleapis.com/auth/bigquery.insertdata`. Token cached in subworkflow staticData with 5-min expiry buffer (D8).
 
-**Important**: The current DWD scope set (from T4 audit) does NOT include BigQuery scopes. joshdelos@ must add `https://www.googleapis.com/auth/bigquery.insertdata` to the Admin Console DWD authorization when creating the BigQuery tables. Update the scope audit doc accordingly.
+~~**STALE (pre-Path-C)**: The instructions below about adding `bigquery.insertdata` to DWD scope in Admin Console are obsolete. DWD is NOT used for BigQuery writes. The SA's `BigQuery Data Editor` role on the dataset is sufficient.~~
 
 ---
 
