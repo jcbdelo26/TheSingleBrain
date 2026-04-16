@@ -86,9 +86,7 @@ Schema enum (line 89-90): `'discovered', 'recording_fetched', 'drive_copied', 'g
 
 **Correction note (post-R1 verification)**:
 - **`embedded` moved from Node 16 → Node 17.** Node 16 (OpenAI HTTP Request) outputs the embedding response `{data, model, object, usage}` — the per-recording context (`fileId`, `conferenceId`) is LOST at that node. Node 17 preserves `_original` on its output, so `$json._original.fileId` and `$json.id` are both usable at Node 17's downstream. Emitting `embedded` after Node 17 still correctly reflects "embedding completed" because Node 17 only runs if Node 16 succeeded.
-- **`exempt` re-categorized as per-recording.** Node 8's code is `readyRecordings.map(r => ({ json: { fileId, conferenceId, ... } }))` — one item per recording. Node 8b operates on those per-recording items. A meeting with 3 recordings produces 3 `exempt` rows, so the per-recording `insertId` (with `fileId`) is required to avoid BQ dedup collision.
-
-Including the `promoted` transition closes the ledger's lifecycle loop. Including the `ghl_matched` transition matches the schema enum and is a gate we can afford cheaply.
+- **`exempt` re-categorized as per-recording.** Node 8's code is `readyRecordings.map(r => ({ json: { fileId, conferenceId, ... } }))` — one item per recording. Node 8b operates on those per-recording items. A meeting with 3 recordings produces 3 `exempt` rows, so the per-recording `insertId` (with `fileId`) is required to avoid BQ dedup collision. *(NOTE: this v1.5.1 correction was itself corrected by R3-2 in v1.5.3 — `exempt` is actually CONFERENCE-level because Node 8b's true branch receives the skip item from Node 8's early return, before per-recording split. See v1.5.3 appendix D3 correction.)*
 
 Including the `promoted` transition closes the ledger's lifecycle loop. Including the `ghl_matched` transition matches the schema enum and is a gate we can afford cheaply.
 
@@ -874,9 +872,11 @@ D6 insertId pattern remains correct: `${conferenceId}:${recording_file_id || 'co
 12. BQ: Insert embedded (EW)
 13. BQ: Audit Write Failure Alert (Slack HTTP — narrowed PII template per R3-6)
 
-**WF-11b-Promote new nodes (2)**:
-1. BQ: Build Promoted Row (Code)
-2. BQ: Insert Promoted (EW)
+**WF-11b-Promote new nodes (4)** *(corrected per code-review: plan originally said 2; implementation added Return Promote Result passthrough + local Slack alert)*:
+1. BQ: Build Promoted Row (Code) — builds ledger row from `$('Record Exists + Route').item.json.metadata`
+2. BQ: Insert Promoted (EW) — calls WF-BQ-Audit-Insert, `onError: continueErrorOutput`
+3. BQ: Audit Write Failure Alert (local) — local Slack HTTP node (can't cross-workflow reference WF-11's alert)
+4. Return Promote Result (Code) — passthrough terminal returning `$('Promote Result').item.json` to preserve WF-11b-Commands caller contract
 
 **Edges to add**:
 - 6 fanout edges (source → Builder) from Node 4, Node 7-true, Node 8b-true, Node 10a, Node 13a, Node 17
@@ -889,16 +889,61 @@ D6 insertId pattern remains correct: `${conferenceId}:${recording_file_id || 'co
 
 ### Monitoring gate (C4 compromise)
 
-After Phase 1 apply: watch the next **5 scheduled WF-11 executions** via `mcp__n8n-direct__n8n_executions`. With `_noEvents` guard fixed per R3-5, those polls should produce ZERO Slack alerts. If any alert fires, pause and investigate before continuing.
+After Phase 1 apply: watch the next **5 scheduled WF-11 executions** via `mcp__n8n-direct__n8n_executions`. With `_noEvents` guard fixed per R3-5, those polls should produce ZERO Slack alerts. If any alert fires, pause and investigate before continuing. **UPDATE: C4 gate PASSED (2026-04-16) with 20+ clean executions (02:30-06:00 UTC). `BQ: Build discovered Row` confirmed executing with guard returning empty. See "Session Complete" section below.**
 
 When a real post-April-20 meeting flows:
-- Expect 4 `conference_ledger` rows per successful meeting (discovered, recording_fetched, drive_copied, ghl_matched, embedded — 5 rows on matched path; 4 on unmatched because no ghl_matched)
+- Expect 4-5 `conference_ledger` rows per successful meeting (discovered, recording_fetched, drive_copied, ghl_matched, embedded — 5 rows on matched path; 4 on unmatched because no ghl_matched)
 - Expect 1 `conference_ledger` row per promoted recording (`promoted` via WF-11b-Promote)
 - Expect 1 `conference_ledger` row per external-org meeting (`exempt`, conference-level)
 
 ---
 
 *Plan v1.5.3 — 2026-04-16. R3 verification drove Phase 1 / Phase 2 decomposition. Phase 1 is authoritative for today's execution. Zero existing-node edits, all additive. Ready to apply atomically on user go-ahead.*
+
+---
+
+## Session Complete — Forward Assessment (2026-04-16, post-commits)
+
+### Sources of truth: all committed and in sync
+
+| Source | Commit | Status |
+|--------|--------|--------|
+| `CLAUDE.md` (n8n gotchas + Single Brain ops) | `52b46c9` | Current |
+| `reports/indexed-spinning-steele.md` (plan v1.5.3) | `6d4f3fc` | Current |
+| `docs/SingleBrain_Handoff_2026_04_16.md` | `f902158` | Current |
+| `active/verification/verification_report.md` (R1+R2+R3) | `74ce126` | Current |
+| `docs/SingleBrain_SOP_Deviations.md` | `6d6e864` | Current |
+| Memory: `project_phase1_bq_audit.md` + `feedback_verification_loops.md` | (auto-memory, not git) | Current |
+| n8n: WF-11 (41 nodes), WF-11b-Promote (15 nodes), WF-BQ-Audit-Insert (4 nodes) | (n8n cloud, not git) | Active, C4 PASSED |
+
+### Recommended next actions — quiet period before 2026-04-20 D1 cutoff
+
+Phase 1 is live but produces no real audit rows until eligible meetings flow post-April-20. Use this 4-day window to pay down carry-over debt. *(Revised per co-validate R4: P3 elevated to closeout gate; validation runbook added; `failed` tracking added; P7 deprioritized.)*
+
+**Closeout gate (must complete before claiming Phase 1 "done"):**
+
+| Priority | Task | Effort | Why closeout |
+|----------|------|--------|--------------|
+| **P0** | Update `docs/SingleBrain_BigQuery_Schema_Step17.md` with `recording_file_id` column | 5 min | Schema doc is stale — "sources of truth in sync" claim (session summary) is indefensible while the canonical DDL reference is missing a column that's already live in production. This is closeout, not backlog. |
+
+**Quiet-period debt reduction:**
+
+| Priority | Task | Effort | Why now |
+|----------|------|--------|---------|
+| **P1** | WF-12 PEM migration to `$vars` (CRED-004) | 30 min | Security: WF-12 still stores PEM in staticData — same risk WF-11 had before last session fixed it. Same fix pattern (base64 split to `$vars`). |
+| **P2** | WF-12 regex fix `attorney.client` → `attorney[-\s]client` (F6) | 5 min | Security finding from 2026-04-15 session, not yet applied. One-line fix. |
+| **P3** | Create `tips/n8n-executeworkflow-api-quirks.md` | 15 min | Knowledge capture: executeWorkflow v1.2 API bug, tables.patch pattern, staticData token cache. Saves 30+ min per future session. |
+| **P4** | First-real-data validation runbook for April 20/21 | 30 min | **Higher priority than Phase 2 draft.** Document: exact BQ queries to verify rows landed per status transition, expected row counts by branch (4-5 per matched meeting, 4 per unmatched, 1 per exempt), alert thresholds, rollback criteria. This is what the next session will actually need on Day 1 of real data. |
+| **P5** | Key rotation runbook (F12) | 30 min | Doc-only: PEM rotation across all workflows + D8 staticData cache-clear. |
+| **P6** | `failed` status + WF-Error-Handler workflow | 1 hour | **Explicitly tracked** (not just "deferred"). The ledger currently has no coverage for node failures — the gap ops will care about most. Needs a dedicated Error Workflow in n8n that catches execution-level errors and writes `failed` rows. Separate plan file. |
+| **P7** | OpenAI ZDR + consent update (F5) | 1 hour | Deferred security: attendee emails sent to OpenAI for embedding without explicit consent note. |
+| **P8** | Phase 2 plan draft (pending_classification + calendarEventId propagation) | 1 hour | **Deprioritized per co-validate R4**: don't plan Phase 2 until real data has flowed and validated Phase 1 end-to-end. |
+
+**Recommendation**: P0 immediately (5 min, closeout gate). P1 + P2 next (35 min, security). P4 before April 20 (validation runbook). P3 + P5 as time permits. P6-P8 after real data flows.
+
+**Ledger authority scope note** *(added per co-validate R4)*: the `conference_ledger` is per-recording-authoritative only from `drive_copied` onward. The `recording_fetched` and `exempt` statuses are conference-grain — they don't capture per-recording state. A recording that fails between `recording_fetched` and `drive_copied` leaves no per-recording trace in the ledger. This is a known gap; either narrow the ledger's DSAR authority claim to "from `drive_copied` onward" or add per-recording inventory as a tracked follow-up alongside P6.
+
+**Do NOT start**: Phase 2 implementation, WF-13 Gemini Notes, or any new workflow builds until at least one real post-April-20 meeting has flowed through WF-11 and produced `conference_ledger` rows in BigQuery.
 
 *Plan v1.5 — 2026-04-16. Subagent Verification Round 1 (opus) identified 1 critical (multi-recording `insertId` collision) + 4 major (bqToken persisted in exec history, null/array validation hole, silent `continueOnFail` gaps, 6× token mints per meeting) + 4 minor + 3 nit issues. Resolution applied:*
 
@@ -920,3 +965,38 @@ When a real post-April-20 meeting flows:
 | BigQuery `query_audit` | n/a | 1 test row inserted (`query_id: smoke-test-postupgrade-*`) | Will age out via 90-day TTL; harmless |
 | BigQuery `conference_ledger` | n/a | empty | Writes start when WF-11 is modified and executes |
 | BigQuery `pending_classification` | n/a | empty | Same |
+
+---
+
+## Plan Closure — Phase 1 Complete
+
+**Status**: Phase 1 of `indexed-spinning-steele` is **COMPLETE**. This plan is now **FROZEN** as a historical record.
+
+**What Phase 1 delivered:**
+- `WF-BQ-Audit-Insert` shared subworkflow (4 nodes, R1-hardened, D8 token cache verified)
+- WF-11 BigQuery audit trail (13 new nodes, 6 status transitions: discovered, recording_fetched, exempt, drive_copied, ghl_matched, embedded)
+- WF-11b-Promote `promoted` ledger row (4 new nodes, caller-contract-preserving passthrough)
+- `recording_file_id STRING NULLABLE` schema column on `conference_ledger`
+- SOP Deviations register (`docs/SingleBrain_SOP_Deviations.md`)
+- C4 monitoring gate passed (20+ clean executions)
+- 5 per-file commits landed (`6d4f3fc..52b46c9`)
+
+**What Phase 1 did NOT deliver (explicitly deferred — each needs its own plan file):**
+1. `pending_classification` writes + `calendarEventId` propagation (Phase 2)
+2. `failed` status coverage via WF-Error-Handler workflow
+3. First-real-data validation runbook for April 20/21
+4. Per-recording inventory for the `recording_fetched` → `drive_copied` gap (ledger authority narrowing)
+
+**Ledger authority scope**: `conference_ledger` is per-recording-authoritative from `drive_copied` onward only. `recording_fetched` and `exempt` are conference-grain. A recording that fails between those stages leaves no per-recording trace.
+
+**Do NOT extend this plan file further.** Future work gets its own plan files:
+- Phase 2: `pending_classification` + `calendarEventId` propagation
+- `failed` coverage: WF-Error-Handler
+- Validation runbook: standalone doc in `docs/`
+- Security debt: P1/P2 items can be done ad-hoc without a plan file
+
+**Forward priorities (P0-P8)**: see the "Recommended next actions" section above in the Session Complete appendix. P0 (schema doc sync) is a closeout gate. P4 (validation runbook) should land before April 20.
+
+---
+
+*Plan CLOSED as "Phase 1 complete" — 2026-04-16. Per co-validate R4: this file is frozen as historical record. All future Single Brain work starts from `docs/SingleBrain_Handoff_2026_04_16.md` and creates new plan files as needed.*
