@@ -57,9 +57,9 @@ Each round caught categorically different issue classes. R3 specifically drove t
 
 | Workflow | ID | Nodes (pre→post) | Cycle | Status |
 |----------|----|-----------------|-------|--------|
-| **WF-11** Meet Recording Sync | `IVkTrwmXcpuGDu6J` | 28 → **41** (+13 Phase 1) | 30 min | ACTIVE |
+| **WF-11** Meet Recording Sync | `IVkTrwmXcpuGDu6J` | 28 → 41 → **42** (+Node 18a Slack fix, 2026-04-17) | 30 min | ACTIVE |
 | **WF-11b-Commands** PM Approve/Reject | `NfLSIdqasBabiPWx` | 8 | Webhook | ACTIVE (unchanged) |
-| **WF-11b-Promote** Promotion Routine | `90AxnfJckVb1X2Z1` | 11 → **15** (+4 Phase 1) | Subworkflow | ACTIVE |
+| **WF-11b-Promote** Promotion Routine | `90AxnfJckVb1X2Z1` | 11 → 15 → **17** (+Is Skipped? + Blocked Result, 2026-04-17) | Subworkflow | ACTIVE |
 | **WF-BQ-Audit-Insert** | `bRGv8KZdBkSccllp` | **4** (new shared subworkflow, R1-hardened) | Subworkflow | ACTIVE |
 | **WF-12** Calendar Event Watcher | `DSp9WdWAKhxAL3gM` | 19 | 3 min | ACTIVE — **P1 CRED-004 PEM migrated to $vars (Nodes 6,13,2) + P2 F6 regex fix (Node 9)** applied 2026-04-16 |
 | **WF-07, WF-01, WF-04** | (unchanged from 2026-04-15) | (unchanged) | 30 min | ACTIVE |
@@ -244,4 +244,49 @@ If all executions are 'success' and no alerts: Phase 1 is healthy.
 
 ---
 
-*Handoff document v1.0 — 2026-04-16. Supersedes 2026-04-15 handoff for all WF-11 / WF-11b-Promote / BigQuery audit subject matter. This is the entry point for the next Single Brain development session.*
+## Session Update — 2026-04-17
+
+### Changes applied
+
+1. **D1 cutoff reverted**: Node 4 `D1_CUTOFF` back to `2026-04-20T00:00:00Z` (was test-specific `2026-04-16T13:25:00Z`). Safety gate — prevents unintended meeting processing while debugging.
+
+2. **Node 18b Slack PM Review fixed** (WF-11: 41 → 42 nodes):
+   - Added `Node 18a - Build Slack PM Payload` (Code v2) between Node 18 (Pinecone Upsert) and Node 18b
+   - Node 18a builds Block Kit JSON as clean JavaScript (no IIFE expression fragility)
+   - Node 18b's `jsonBody` simplified from complex IIFE to `={{ JSON.stringify($json) }}`
+   - All other Node 18b parameters preserved (`method`, `url`, `authentication`, `credentials`, `continueOnFail`)
+
+3. **WF-11b-Promote blocked-promote bug fixed** (WF-11b-Promote: 15 → 17 nodes):
+   - **Bug discovered**: Records with `sb_reclassify_pending === true` that a PM tried to promote were routed to the reject branch and **deleted from Pinecone** without being promoted. The existing `Promote or Reject?` IF node conflated "blocked promote" with "actual reject."
+   - **Fix**: Inserted `Is Skipped?` IF node + `Blocked Result` Code node. Skipped items (blocked, not_found, already_promoted) return an error status WITHOUT deleting. Only non-skipped items reach `Promote or Reject?`.
+   - **Test record `1f2l3iwNwYNuCFdEHw44yzaLzeLsaSjsH`** was deleted from Pinecone before the fix was applied (execution 13723). Not recovered — BQ audit trail (4 rows) still intact.
+
+### EW nodes currently at typeVersion 1
+
+All 6 WF-11 EW nodes + 1 WF-11b-Promote EW node are at typeVersion 1 (downgraded from 1.2 during earlier debugging). Follow-up needed to verify `onError: continueErrorOutput` works correctly at v1. If silently disabled, the BQ audit failure alerts won't fire on audit write errors.
+
+### Verification deferred to first real meeting post-April-20
+
+The following need live-data confirmation:
+- Node 18a → Node 18b Slack notification (Code v2 → simplified httpRequest)
+- WF-11b-Promote blocked-path safety (`Is Skipped?` routing)
+- Full promote lifecycle: Slack notification → user click → Pinecone namespace move → BQ `promoted` row
+
+### Updated priority order
+
+| Priority | Task | Status |
+|----------|------|--------|
+| ~~P0~~ | Schema doc `recording_file_id` | ✅ Done (2026-04-16) |
+| ~~P1~~ | WF-12 PEM migration (CRED-004) | ✅ Done (2026-04-16) |
+| ~~P2~~ | WF-12 regex fix (F6) | ✅ Done (2026-04-16) |
+| ~~P3~~ | n8n tips document | ✅ Done (2026-04-16) |
+| ~~P4~~ | Validation runbook | ✅ Done (2026-04-16) |
+| **NEW** | Verify EW v1 `onError` behavior | Pending |
+| **NEW** | Verify Node 18a→18b Slack fix with real meeting | Pending (post-April-20) |
+| P5 | Key rotation runbook (F12) | Pending |
+| P6 | `failed` status + WF-Error-Handler | Pending (separate plan) |
+| P8 | Phase 2 `pending_classification` | Pending (after Phase 1 validated) |
+
+---
+
+*Handoff document v1.1 — updated 2026-04-17. Session added Node 18b Slack fix (WF-11: 42 nodes), WF-11b-Promote blocked-promote safety fix (17 nodes), D1 cutoff reverted. Supersedes 2026-04-15 handoff for all WF-11 / WF-11b-Promote / BigQuery audit subject matter.*
