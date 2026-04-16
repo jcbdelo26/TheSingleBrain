@@ -1516,3 +1516,305 @@ Codex's key insight (accepted): don't relax the `sb_reclassify_pending` gate glo
 ---
 
 *Addendum v4 — 2026-04-17. Both tests passed. 3 production bugs found and fixed. Full promote lifecycle + Slack notification verified with real data.*
+
+---
+
+## ADDENDUM: WF-11b-Commands Fixes (2026-04-17, R7+R8 verification)
+
+### Context
+
+After Test B's Slack notification succeeded, user clicked Promote. Three cascading failures discovered:
+
+1. **Slack signature verification always fails** (R7) — n8n webhook parses URL-encoded body before Code node; HMAC computed on `JSON.stringify(parsed)` ≠ raw body. **FIXED**: enabled `rawBody: true` on webhook, Code node reads `$binary.data.data` (base64).
+
+2. **EW v1.2 `workflowInputs: { value: null }` bug** on `Call WF-11b-Promote` — same Tip #1 bug. This node was NEVER downgraded (the only EW at v1.2 left).
+
+3. **Field name mismatch** (R8 critical) — `Parse Slack Payload` outputs `recordId` (camelCase), `Validate + Route` reads `input.record_id` (snake_case). Pre-existing bug never hit because the flow never got past the signature check. Downgrading typeVersion unmasks it immediately.
+
+### Also verified: EW v1 `onError` works
+
+Empirical test (execution via temp workflow with bad BQ payload): error correctly routed to output 1 (error branch). **M4 resolved — no v1.2 upgrade needed.**
+
+### Fix Plan (3 operations on WF-11b-Commands `NfLSIdqasBabiPWx`)
+
+**Op 1: Fix field name in `Parse Slack Payload`**
+```
+patchNodeField: "Parse Slack Payload"
+  fieldPath: "parameters.jsCode"
+  patches: [{ find: "recordId,", replace: "record_id: recordId," }]
+```
+Changes output from `{ recordId, decision, ... }` to `{ record_id: recordId, decision, ... }`.
+`Validate + Route` in WF-11b-Promote reads `input.record_id` — now matches.
+No other nodes in WF-11b-Commands reference `recordId` from Parse Slack Payload.
+
+**Op 2: Downgrade `Call WF-11b-Promote` to typeVersion 1**
+```
+updateNode: "Call WF-11b-Promote"
+  updates: { "typeVersion": 1 }
+```
+Proven pattern from 7 sibling EW nodes. Residual `workflowInputs` field ignored at v1.
+
+**Op 3 (optional): Add `onError` to `Call WF-11b-Promote`**
+Currently no error handling — subworkflow failures crash WF-11b-Commands silently. Adding `onError: continueErrorOutput` + wiring error output to a Slack error message node would give PM feedback on failures. Deferred to a follow-up to keep this fix minimal.
+
+### Verification
+
+After applying Ops 1-2, user clicks Promote on the existing Slack notification:
+- Verify Slack Signature: ✅ (already fixed and verified — execution 13798 passed signature check)
+- Parse Slack Payload: outputs `record_id` (snake_case)
+- Stale Button?: routes to non-stale branch
+- Call WF-11b-Promote: typeVersion 1, no workflowInputs crash
+- WF-11b-Promote executes: Is Skipped? routes based on `sb_reclassify_pending`
+  - If still `true` (no sb_category): blocked, record preserved (expected)
+  - If `false` (manually patched): full promote lifecycle
+
+### Total bugs found this session: 6
+
+| # | Bug | Workflow | Status |
+|---|-----|----------|--------|
+| 1 | Node 18b IIFE corruption | WF-11 | ✅ Fixed (Node 18a) |
+| 2 | Blocked promotes delete record | WF-11b-Promote | ✅ Fixed (Is Skipped?) |
+| 3 | V4 tombstone `$json.recordId` undefined | WF-11b-Promote | ✅ Fixed |
+| 4 | Slack signature raw body mismatch | WF-11b-Commands | ✅ Fixed (rawBody + binary) |
+| 5 | EW v1.2 workflowInputs bug on Call WF-11b-Promote | WF-11b-Commands | Pending (Op 2) |
+| 6 | recordId vs record_id field name mismatch | WF-11b-Commands → WF-11b-Promote | Pending (Op 1) |
+
+---
+
+*Addendum v5 — 2026-04-17. R7 (opus) + R8 (sonnet) verification. Slack signature fixed, 2 more bugs found in WF-11b-Commands promote flow. EW v1 onError empirically verified.*
+
+---
+
+## ADDENDUM: Classify-Then-Promote Implementation (2026-04-17, R10-verified)
+
+### Context
+
+Issue 2 (sb_category gap) blocks ALL promotes. WF-12 doesn't set sb_category → Node 17 fail-closes → sb_reclassify_pending blocks promotes. Solution A (default to 'internal') was rejected by Codex R9: destroys "unknown" signal, mis-tags client meetings, forward-only. The correct approach: PM provides classification when clicking Promote.
+
+### R10 (opus) Findings Incorporated
+
+| # | Severity | Finding | Resolution |
+|---|----------|---------|------------|
+| **C1** | Critical | BQ Build reads pre-update Pinecone metadata — PM classification missing from BQ row | Add `Resolve PM Classification` Code node upstream of both V1 Upsert and BQ Build |
+| **M1** | Major | Stale 'promote' buttons crash webhook with unhandled throw | Catch 'promote' explicitly → return "use new buttons" message |
+| **M2** | Major | Category propagation through Stale Button? IF node unverified | n8n IF nodes pass through original JSON — verified by pattern. Confirm in testing. |
+| **m1** | Minor | Map duplication in 3 places | `Resolve PM Classification` node centralizes mapping (2 places: Node 17 + Resolve) |
+| **m2** | Minor | Slack confirmation should show classification | Update Slack: Confirm Action expression |
+| **S1** | Simplification | Use full category in action_id, eliminate CATEGORY_MAP | Adopted: `promote_client_fulfillment`, `promote_internal` |
+
+### Implementation: 7 Operations Across 3 Workflows
+
+#### WF-11 (`IVkTrwmXcpuGDu6J`) — 1 operation
+
+**Op 1: Update Node 18a** — Replace 2 buttons with 3 category-promote buttons
+
+```javascript
+// In the actions block:
+elements: [
+  {
+    type: 'button',
+    text: { type: 'plain_text', text: 'Promote: Client' },
+    style: 'primary',
+    action_id: 'promote_client_fulfillment',
+    value: String(recordId)
+  },
+  {
+    type: 'button',
+    text: { type: 'plain_text', text: 'Promote: Internal' },
+    style: 'primary',
+    action_id: 'promote_internal',
+    value: String(recordId)
+  },
+  {
+    type: 'button',
+    text: { type: 'plain_text', text: 'Reject' },
+    style: 'danger',
+    action_id: 'reject',
+    value: String(recordId)
+  }
+]
+```
+
+#### WF-11b-Commands (`NfLSIdqasBabiPWx`) — 2 operations
+
+**Op 2: Update Parse Slack Payload** — Extract category from action_id + handle stale buttons (M1 fix)
+
+```javascript
+const actionId = action.action_id;
+const recordId = action.value;
+
+let decision, category;
+if (actionId === 'reject') {
+  decision = 'reject';
+  category = null;
+} else if (actionId === 'promote') {
+  // M1: stale button from old notification — return structured error, don't throw
+  decision = 'promote';
+  category = null;  // Will be blocked by sb_reclassify_pending gate (correct behavior)
+} else if (actionId.startsWith('promote_')) {
+  decision = 'promote';
+  category = actionId.replace('promote_', '');  // S1: full category name in action_id
+} else {
+  throw new Error(`Unknown action_id: ${actionId}`);
+}
+
+return [{ json: { record_id: recordId, decision, category, ... } }];
+```
+
+**Op 3: Update Slack: Confirm Action** — Show classification in confirmation (m2 fix)
+
+```javascript
+// Add category display to confirmation message
+const categoryLabel = $json.category ? ` as ${$json.category}` : '';
+// "✅ Promoted as client_fulfillment by userName | Record: ..."
+// "⚠️ blocked_reclassify_pending — userName | Record: ..."
+```
+
+#### WF-11b-Promote (`90AxnfJckVb1X2Z1`) — 4 operations
+
+**Op 4: Add `Resolve PM Classification` Code node** (R10 C1 fix — the key architectural change)
+- Position: between `Validate + Route` and `Is Skipped?`
+- Reads `$('Validate + Route').item.json.category`
+- Resolves sensitivity + owning_department using the map
+- Outputs everything downstream nodes need
+
+```javascript
+const prev = $input.item.json;
+const pmCategory = prev.category || null;
+
+const SB_CATEGORY_SENSITIVITY = {
+  'client_fulfillment': 'internal',
+  'sales_call': 'internal',
+  'internal': 'internal',
+  'exception': 'restricted'
+};
+const SB_CATEGORY_DEPARTMENT = {
+  'client_fulfillment': 'fulfillment',
+  'sales_call': 'sales',
+  'internal': 'operations',
+  'exception': 'operations'
+};
+
+const resolved = pmCategory ? {
+  sb_category: pmCategory,
+  sensitivity: SB_CATEGORY_SENSITIVITY[pmCategory] || 'restricted',
+  owning_department: SB_CATEGORY_DEPARTMENT[pmCategory] || 'operations',
+  sb_reclassify_pending: false,
+  sb_classification_source: 'pm_manual'
+} : null;
+
+return [{ json: { ...prev, resolvedClassification: resolved } }];
+```
+
+**Op 5: Rewire connections** — Insert Resolve PM Classification into the flow
+- removeConnection: Validate + Route → Is Skipped?
+- addConnection: Validate + Route → Resolve PM Classification
+- addConnection: Resolve PM Classification → Is Skipped?
+
+**Op 6: Update Record Exists + Route** — PM category overrides sb_reclassify_pending block
+
+```javascript
+// Change the block condition:
+const pmCategory = $('Resolve PM Classification').item.json.resolvedClassification;
+if (metadata.sb_reclassify_pending === true && decision === 'promote' && !pmCategory) {
+  return [{ json: { recordId, decision, status: 'blocked_reclassify_pending', skipped: true } }];
+}
+```
+
+**Op 7: Update V1 Upsert + BQ Build** — Both reference Resolve PM Classification
+
+V1 Upsert metadata merge:
+```javascript
+const resolved = $('Resolve PM Classification').item.json.resolvedClassification;
+metadata: {
+  ...$json.metadata,
+  sb_promoted_at: Math.floor(Date.now()/1000),
+  ...(resolved || {})
+}
+```
+
+BQ Build Promoted Row — same resolved data:
+```javascript
+const resolved = $('Resolve PM Classification').item.json.resolvedClassification;
+// Apply to row fields:
+sb_category: resolved ? resolved.sb_category : (meta.sb_category || null),
+sensitivity: resolved ? resolved.sensitivity : (meta.sensitivity || null),
+```
+
+### Resulting Node Counts
+
+| Workflow | Before | After | Change |
+|----------|--------|-------|--------|
+| WF-11 | 42 | 42 | Node 18a updated (no new nodes) |
+| WF-11b-Commands | 8 | 8 | Parse Slack Payload + Confirm Action updated |
+| WF-11b-Promote | 17 | **18** | +Resolve PM Classification Code node |
+
+### Verification
+
+1. Deploy all 7 ops
+2. Trigger a new WF-11 poll (lower D1 cutoff briefly) → new Slack notification with 3 buttons
+3. PM clicks "Promote: Client" → WF-11b-Promote receives `category: 'client_fulfillment'`
+4. Resolve PM Classification maps to `sensitivity: 'internal'`, `owning_department: 'fulfillment'`
+5. Record Exists + Route: `pmCategory` present → bypasses `sb_reclassify_pending` block
+6. V1 Upsert writes classification to Pinecone metadata
+7. BQ Build writes classification to promoted row
+8. Slack confirmation: "✅ Promoted as client_fulfillment by [user]"
+
+---
+
+*Addendum v6 — 2026-04-17. Classify-then-promote design verified by R10 (opus). C1 critical finding incorporated: Resolve PM Classification node centralizes mapping. 7 operations across 3 workflows.*
+
+---
+
+## Session Wrap-Up (2026-04-17, 3:30 AM PHT)
+
+### What was accomplished this session
+
+| # | Change | Workflow | Status |
+|---|--------|----------|--------|
+| 1 | D1 cutoff reverted to 2026-04-20 | WF-11 (42 nodes) | ✅ Safe |
+| 2 | Node 18a (Build Slack PM Payload) + Node 18b simplified | WF-11 | ✅ Verified (Test B, exec 13759) |
+| 3 | Is Skipped? + Blocked Result (blocked-promote safety) | WF-11b-Promote (18 nodes) | ✅ Verified |
+| 4 | V4 tombstone `$json.recordId` fix | WF-11b-Promote | ✅ Verified (Test A, exec 13754) |
+| 5 | Slack signature rawBody fix | WF-11b-Commands (8 nodes) | ✅ Verified (exec 13798) |
+| 6 | recordId → record_id field name fix | WF-11b-Commands | ✅ Verified (full chain, exec showing ⚠️ blocked) |
+| 7 | EW v1.2 → v1 downgrade on Call WF-11b-Promote | WF-11b-Commands | ✅ Verified |
+| 8 | Classify-then-promote: 3 category buttons | WF-11 Node 18a | ✅ Deployed (awaiting end-to-end test) |
+| 9 | Classify-then-promote: Resolve PM Classification node | WF-11b-Promote | ✅ Deployed (awaiting test) |
+| 10 | Classify-then-promote: category extraction + confirm | WF-11b-Commands | ✅ Deployed (awaiting test) |
+| 11 | SEC-1 category allowlist validation | WF-11b-Promote | ✅ Applied |
+| 12 | C-2 button style distinction (grey vs green) | WF-11 Node 18a | ✅ Applied |
+
+### Verified findings
+
+- **EW v1 `onError: continueErrorOutput` WORKS** — empirically tested. No v1.2 upgrade needed (M4 resolved).
+- **WF-12 does NOT set sb_category** — this is a missing feature, not a bug. Classification happens at PM promote time (classify-then-promote).
+- **6 bugs found and fixed** in the Slack → Promote → BQ chain. All were pre-existing but never hit because the chain was never fully tested end-to-end before this session.
+
+### Awaiting end-to-end verification (next session)
+
+The classify-then-promote flow (items 8-12) is deployed but needs a real Slack button test:
+1. Lower D1 cutoff → clear processedFiles → wait for poll
+2. New Slack notification with 3 category buttons appears
+3. PM clicks "Promote: Client" → full classify-then-promote chain
+4. Verify BQ promoted row has `sb_category: client_fulfillment`, `sensitivity: internal`, `owning_department: fulfillment`
+5. Verify Pinecone metadata updated
+6. Revert D1 cutoff
+
+### Current live state
+
+| Workflow | ID | Nodes | Active |
+|----------|----|-------|--------|
+| WF-11 | `IVkTrwmXcpuGDu6J` | **42** | Yes, D1 cutoff at 2026-04-20 |
+| WF-11b-Commands | `NfLSIdqasBabiPWx` | **8** | Yes |
+| WF-11b-Promote | `90AxnfJckVb1X2Z1` | **18** | Yes |
+| WF-BQ-Audit-Insert | `bRGv8KZdBkSccllp` | **4** | Yes |
+
+### Alignment with other session reports
+
+- `reports/memoized-herding-fern.md` — Drive Ownership plan. No Single Brain changes needed. Two Drive surfaces documented.
+- `reports/tranquil-chasing-marshmallow.md` — Patricia's Q&A. Confirms PM classification at promote time was always the intended workflow. Our classify-then-promote buttons implement this.
+
+---
+
+*Plan CLOSED for this session — 2026-04-17 ~3:30 AM PHT. Next session: run the classify-then-promote end-to-end test, then commit all changes.*
