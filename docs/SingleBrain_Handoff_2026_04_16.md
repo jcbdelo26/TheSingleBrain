@@ -288,6 +288,29 @@ If all executions are 'success' and no alerts: Phase 1 is healthy.
 
 All 6 WF-11 EW nodes + 1 WF-11b-Promote EW node are at typeVersion 1 (downgraded from 1.2 during earlier debugging). Follow-up needed to verify `onError: continueErrorOutput` works correctly at v1.
 
+### Classify-Then-Promote Deployed (2026-04-17, post-session 2)
+
+Session 2 extended the fixes with a full classify-then-promote implementation. Instead of WF-12 building title-based classification (deferred feature), the PM provides the category at promote time via 3 Slack buttons.
+
+**7 additional operations across 3 workflows**:
+- WF-11 Node 18a: Replaced 2 buttons with 3 category-promote buttons
+- WF-11b-Commands Parse Slack Payload: Extract category from action_id (promote_client_fulfillment, promote_internal, reject)
+- WF-11b-Commands Slack: Confirm Action: Show classification in confirmation message
+- WF-11b-Promote: Added `Resolve PM Classification` Code node (15→17→**18 nodes**)
+- WF-11b-Promote Record Exists + Route: PM category overrides `sb_reclassify_pending` block
+- WF-11b-Promote V1 Upsert: Merge resolved classification into Pinecone metadata
+- WF-11b-Promote BQ: Build Promoted Row: Include PM-provided category + sensitivity
+
+**R11 review additions**:
+- SEC-1: Category allowlist validation in Resolve PM Classification
+- C-2: Button style distinction ("Promote: Client" green, "Promote: Internal" grey)
+
+**Execution 13836 (2026-04-16 19:30 UTC)**: Full 34-node pipeline SUCCESS. Node 18a built the 3-button Block Kit, Node 18b returned `ok: true`, all 4 BQ audit rows landed. The 3-button notification is live in `#single-brain-ops-alerts`.
+
+### EW v1 `onError` verified (2026-04-17)
+
+Empirical test: triggered a bad BQ payload through an EW v1 node with `onError: continueErrorOutput`. Response correctly routed to error output branch. M4 resolved — no v1.2 upgrade needed.
+
 ### Updated priority order
 
 | Priority | Task | Status |
@@ -297,14 +320,27 @@ All 6 WF-11 EW nodes + 1 WF-11b-Promote EW node are at typeVersion 1 (downgraded
 | ~~P2~~ | WF-12 regex fix (F6) | ✅ Done (2026-04-16) |
 | ~~P3~~ | n8n tips document | ✅ Done (2026-04-16) |
 | ~~P4~~ | Validation runbook | ✅ Done (2026-04-16) |
-| ~~NEW~~ | Node 18b Slack fix | ✅ Verified (2026-04-17, Test B) |
-| ~~NEW~~ | Promote lifecycle | ✅ Verified (2026-04-17, Test A) |
-| **NEW** | Build `sb_category` classification in WF-12 (or manual) | Blocking all real promotes |
-| **NEW** | Verify EW v1 `onError` behavior | Pending |
+| ~~NEW~~ | Node 18b Slack fix | ✅ Verified (Test B, exec 13759) |
+| ~~NEW~~ | Promote lifecycle | ✅ Verified (Test A, exec 13754) |
+| ~~NEW~~ | WF-11b-Commands signature + field name + EW v1.2 | ✅ Verified (exec 13798, blocked message confirms full chain) |
+| ~~NEW~~ | Classify-then-promote (3 buttons, Resolve PM Classification) | ✅ Deployed (exec 13836 clean pipeline) |
+| ~~NEW~~ | EW v1 onError behavior | ✅ Verified (empirical test) |
+| **PENDING** | PM clicks Promote: Client on 3-button notification | **Final end-to-end step** |
+| **NEW** | Phase 2 `pending_classification` + WF-12 title-based auto-classification | Next session planning |
 | P5 | Key rotation runbook (F12) | Pending |
 | P6 | `failed` status + WF-Error-Handler | Pending (separate plan) |
-| P8 | Phase 2 `pending_classification` | Pending (after Phase 1 validated) |
+
+### Bugs found and fixed this session (total: 6)
+
+| # | Bug | Workflow | Fix |
+|---|-----|----------|-----|
+| 1 | Node 18b IIFE corruption | WF-11 | Node 18a Code v2 + `JSON.stringify($json)` |
+| 2 | Blocked promotes delete record | WF-11b-Promote | Is Skipped? + Blocked Result routing |
+| 3 | V4 tombstone `$json.recordId` undefined | WF-11b-Promote | Changed to `$('Record Exists + Route')...` |
+| 4 | Slack signature rawBody mismatch | WF-11b-Commands | rawBody webhook option + binary.data.data read |
+| 5 | recordId vs record_id field name | WF-11b-Commands | Renamed in Parse Slack Payload output |
+| 6 | EW v1.2 workflowInputs bug | WF-11b-Commands | Downgraded Call WF-11b-Promote to v1 |
 
 ---
 
-*Handoff document v1.2 — updated 2026-04-17. Tests A+B passed. 3 production bugs found and fixed (blocked-promote-deletes, V4 tombstone reference, Node 18b IIFE). WF-12 sb_category gap identified as blocker for real promotes. D1 cutoff safely at 2026-04-20.*
+*Handoff document v1.3 — updated 2026-04-17. 6 production bugs fixed across WF-11, WF-11b-Commands, WF-11b-Promote. Classify-then-promote deployed + verified clean pipeline (exec 13836). EW v1 onError empirically verified. Only remaining step: PM clicks Promote: Client on the 3-button notification to close the end-to-end loop. D1 cutoff safely at 2026-04-20.*
