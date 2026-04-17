@@ -1818,3 +1818,70 @@ The classify-then-promote flow (items 8-12) is deployed but needs a real Slack b
 ---
 
 *Plan CLOSED for this session — 2026-04-17 ~3:30 AM PHT. Next session: run the classify-then-promote end-to-end test, then commit all changes.*
+
+---
+
+## Final State Update — 2026-04-17 (post-execution 13836)
+
+### Classify-then-promote: deployed AND full pipeline verified clean
+
+**Execution 13836** at 19:30 UTC (3:30 AM PHT) ran the full 34-node pipeline with ALL new classify-then-promote changes. **Zero errors**. The 3-button Slack notification posted successfully (`ok: true`, `ts: 1776367855.274069`).
+
+| Pipeline Stage | Result |
+|---------------|--------|
+| Calendar fetch + filter | ✅ Test meeting passed cutoff (D1 test value) |
+| Drive copy + GHL lookup | ✅ Unmatched path (no GHL contact) |
+| OpenAI embedding | ✅ 1536-dim vector |
+| Pinecone upsert | ✅ `upsertedCount: 1` to `caio-pending-review` |
+| **Node 18a → 18b (3 buttons)** | ✅ `ok: true` — Block Kit with category buttons delivered |
+| BQ audit trail | ✅ 4 rows (discovered, recording_fetched, drive_copied, embedded) |
+| Node 19 (LastRun Write) | ✅ |
+
+### Current live state (all workflows production-stable)
+
+| Workflow | ID | Nodes | Active | Verified |
+|----------|----|-------|--------|----------|
+| WF-11 | `IVkTrwmXcpuGDu6J` | 42 | Yes | ✅ Full 34-node pipeline clean (exec 13836) |
+| WF-11b-Commands | `NfLSIdqasBabiPWx` | 8 | Yes | ✅ Signature + field name + EW v1 all fixed |
+| WF-11b-Promote | `90AxnfJckVb1X2Z1` | 18 | Yes | ✅ Test A all 13 nodes + Resolve PM Classification deployed |
+| WF-BQ-Audit-Insert | `bRGv8KZdBkSccllp` | 4 | Yes | ✅ All 4 BQ writes successful in exec 13836 |
+| D1 cutoff | — | — | — | ✅ Reverted to `2026-04-20T00:00:00Z` (safe) |
+
+### Only remaining action: PM clicks "Promote: Client" on the 3-button notification
+
+The notification is in `#single-brain-ops-alerts` (posted 3:30 AM PHT). When the PM clicks "Promote: Client", the full classify-then-promote chain fires:
+
+1. WF-11b-Commands extracts `category: client_fulfillment` from action_id
+2. WF-11b-Promote `Resolve PM Classification` → `sensitivity: internal`, `owning_department: fulfillment`
+3. `Record Exists + Route` → PM category overrides `sb_reclassify_pending` block
+4. V1 Upsert to `caio-engagements` with PM-provided classification
+5. V4 Tombstone → Delete from `caio-pending-review`
+6. BQ `promoted` row with `sb_category: client_fulfillment`
+7. Slack confirmation: "✅ Promoted as client_fulfillment by [user]"
+
+### Recommended next course of action
+
+**For this session (final wrap-up):**
+1. ~~Revert D1 cutoff~~ ✅ Done (2026-04-20)
+2. ~~Commit session changes~~ ✅ Done (6 commits, 878d6a6..ab3136a)
+3. ~~Update memory~~ ✅ Done (Drive governance + updated project_phase1_bq_audit)
+4. Update handoff doc to reflect execution 13836 success — pending
+5. Final commit for handoff update — pending
+
+**For next session (fresh start):**
+1. **Promote action completion**: user clicks "Promote: Client" on the pending notification. Verify BQ `promoted` row + Pinecone namespace move + Slack confirmation.
+2. **Phase 2 planning**: `pending_classification` retry queue + WF-12 title-based auto-classification (Solution B from R9)
+3. **Key rotation runbook** (P5 security debt)
+4. **`failed` status coverage** (P6, separate plan for WF-Error-Handler)
+
+### What's been proven this session
+
+- **6 production bugs** found and fixed in the Slack → Promote → BQ chain
+- **EW v1 `onError: continueErrorOutput`** empirically verified — fail-soft architecture intact
+- **Classify-then-promote** deployed across 3 workflows, full pipeline clean in exec 13836
+- **4 subagent verification rounds** (R7-R11) caught critical bugs pre-apply (C1 BQ data integrity, recordId field mismatch)
+- **Stakeholder alignment** with Drive governance + Patricia's Q&A confirmed
+
+---
+
+*Plan v7 FINAL — 2026-04-17. Execution 13836 confirms full classify-then-promote pipeline production-stable. Only PM click remains to close the loop.*
