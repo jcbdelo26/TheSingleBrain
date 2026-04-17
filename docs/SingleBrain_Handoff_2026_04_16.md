@@ -364,3 +364,44 @@ Empirical test: triggered a bad BQ payload through an EW v1 node with `onError: 
 ---
 
 *Handoff document v1.4 — updated 2026-04-17. 8 production bugs fixed (2 more than v1.3: Validate + Route category drop + Execute Workflow Trigger workflowInputs filter). **Classify-then-promote FULLY VERIFIED END-TO-END** (exec 14148). Pinecone record moved to caio-engagements with PM classification. BQ promoted row with sb_category='client_fulfillment'. D1 cutoff safely at 2026-04-20. System is production-ready for April 20 meetings.*
+
+---
+
+## Session Update 2 — 2026-04-17 07:00 UTC (Real Slack Path Verified + Cleanup)
+
+### Real Slack button click verified
+
+After bugs #7 and #8 fixed via direct invocation (exec 14148), a fresh WF-11 poll generated a new 3-button notification. User clicked **"Promote: Client"** via actual Slack Block Kit buttons. Slack message updated to:
+
+> ✅ Promoted as client_fulfillment by jcbdelossantos.va | Record: 1f2l3iwNwYNuCFdEHw44yzaLzeLsaSjsH
+
+This confirms **both paths work**: direct invocation AND real Slack button click.
+
+### Test data cleanup
+
+| Artifact | Action | Rationale |
+|----------|--------|-----------|
+| Pinecone record in `caio-engagements` | **Deleted** via temp workflow | Prevent test data from polluting AI agent queries |
+| BQ `conference_ledger` rows (5 rows for test meeting) | **Kept** | GDPR Art. 30 audit evidence + debug trail |
+| Drive file in teams@'s `/Meet Recordings/` | **Kept** | Not indexed by Pinecone anymore, harmless |
+| D1 cutoff in WF-11 Node 4 | **Reverted to `2026-04-20T00:00:00Z`** | Prevent re-processing of test meeting |
+| Temp cleanup workflow | **Deleted** | Cleanup artifact |
+
+### Final verification: all 8 bug fixes preserved
+
+Verified post-cleanup: WF-11 (42 nodes), WF-11b-Commands (8 nodes), WF-11b-Promote (18 nodes), WF-BQ-Audit-Insert (4 nodes) — all active, all fixes intact.
+
+### Forward assessment
+
+See [`reports/indexed-spinning-steele.md`](../reports/indexed-spinning-steele.md) "Forward-Looking Assessment" section for next-session priorities.
+
+**TL;DR**:
+- **Priority 1**: Monitor first real April 20 meeting (no action until then)
+- **Priority 2**: Phase 2 `pending_classification` + WF-12 classification (after Phase 1 validated)
+- **Priority 3**: Ramona Drive governance (`reports/memoized-herding-fern.md`)
+- **Priority 4**: Send Patricia Q&A reply (`reports/tranquil-chasing-marshmallow.md`)
+- **Priority 5**: Security debt (P5 key rotation, P6 `failed` coverage, P7 OpenAI consent)
+
+---
+
+*Handoff document v1.5 — updated 2026-04-17 07:00 UTC. Real Slack button path verified. Test data cleaned up from production. All 8 bug fixes preserved. System production-ready for April 20. Next: monitor first real meeting, then Phase 2 planning.*

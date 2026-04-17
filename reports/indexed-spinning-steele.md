@@ -1949,3 +1949,131 @@ All 9 nodes clean end-to-end:
 ---
 
 *Plan v8 FINAL — 2026-04-17 06:10 UTC. Classify-then-promote fully verified end-to-end via execution 14148. 8 bugs total fixed. System production-ready.*
+
+---
+
+## v9 FINAL — Real Slack Button Path Verified + Test Data Cleanup (2026-04-17 07:00 UTC)
+
+### Real Slack button verification (execution ~14160)
+
+After fixes #7 and #8 deployed, a fresh WF-11 poll generated a new 3-button notification. User clicked **"Promote: Client"** via the actual Slack Block Kit buttons. Slack message updated to:
+
+```
+✅ Promoted as client_fulfillment by jcbdelossantos.va | Record: 1f2l3iwNwYNuCFdEHw44yzaLzeLsaSjsH
+```
+
+This proves the **full real-world path works**:
+- Slack Block Kit button click → WF-11b-Commands webhook
+- Slack signature verification (rawBody HMAC) passes
+- Parse Slack Payload extracts `category: client_fulfillment` from action_id
+- Call WF-11b-Promote (EW v1) passes category through workflowInputs
+- WF-11b-Promote: Resolve PM Classification → Is Skipped? FALSE → V1 Upsert → V4 Tombstone → Delete → Promote Result → BQ Build → BQ Insert → Return
+- Slack: Confirm Action posts "Promoted as client_fulfillment" confirmation
+
+### Test data cleanup (production hygiene)
+
+- **Deleted** Pinecone record `1f2l3iwNwYNuCFdEHw44yzaLzeLsaSjsH` from `caio-engagements` namespace (temp workflow, HTTP 200)
+- **Kept** BQ `conference_ledger` rows (discovered, recording_fetched, drive_copied, embedded, promoted) — audit trail for GDPR Art. 30 + debug evidence
+- **Kept** Drive file in teams@'s `/Meet Recordings/` folder (not indexed by Pinecone anymore, harmless)
+- **Kept** Calendar event (blocked from re-processing by D1 cutoff at April 20)
+- **Reverted** D1 cutoff to `2026-04-20T00:00:00Z`
+
+### Verification that cleanup preserved all fixes
+
+Post-cleanup state of 4 production workflows:
+
+| Workflow | Active | Node count | All fixes preserved |
+|----------|--------|-----------|---------------------|
+| WF-11 | ✅ | 42 | Node 18a + Node 18b simplified |
+| WF-11b-Commands | ✅ | 8 | rawBody + record_id + EW v1 |
+| WF-11b-Promote | ✅ | 18 | Resolve PM + Is Skipped? + V4 + Validate+Route category + workflowInputs |
+| WF-BQ-Audit-Insert | ✅ | 4 | Unchanged |
+
+### Final session stats
+
+- **8 production bugs** found + fixed + verified (via both direct invocation AND real Slack button click)
+- **4 subagent verification rounds** (R7-R11)
+- **5 successful production executions** proving stability: 13754, 13759, 13798, 13836, 14148, + real Slack click
+- **Memory updated** with Drive governance context from sibling reports
+- **10+ commits** (878d6a6..902e70d)
+
+### System is production-ready for April 20
+
+No outstanding bugs in the Slack → Promote → BQ → Pinecone chain. First real eligible meeting post-April-20 will flow through the full verified pipeline.
+
+---
+
+*Plan v9 FINAL — 2026-04-17 07:00 UTC. Real Slack button path verified end-to-end. Test data cleaned up from production namespace. All 8 bug fixes preserved. System production-ready.*
+
+---
+
+## Forward-Looking Assessment — Next Course of Action (2026-04-17)
+
+### Immediate (this session close-out)
+
+| Action | Purpose | Effort |
+|--------|---------|--------|
+| Update `docs/SingleBrain_Handoff_2026_04_16.md` v1.5 with real Slack verification + cleanup | Sources of truth in sync | 5 min |
+| Commit v9 plan + v1.5 handoff | Git history clean | 5 min |
+
+### Forward priorities (ranked)
+
+**Priority 1 — Monitor first real April 20 meeting (2026-04-20)**
+- No action needed until April 20. System is production-ready.
+- When first eligible meeting flows: verify BQ row counts match expectations per `docs/SingleBrain_FirstData_Validation_Runbook.md`
+- Watch `#single-brain-ops-alerts` for any `BQ: Audit Write Failure Alert` messages (should be zero)
+
+**Priority 2 — Phase 2: `pending_classification` retry queue + WF-12 classification (1-2 days)**
+- **Context**: Currently PMs classify at promote time (the fix from this session). Phase 2 would automate initial classification in WF-12 and use `pending_classification` as a retry queue for meetings awaiting classification.
+- **Deferred** per Codex R4: don't plan Phase 2 until real data validates Phase 1 end-to-end. Phase 1 now verified → Phase 2 is unblocked.
+- **Scope**: Title-based classification in WF-12 Node 9 (parse SOP convention `"Client | Type of Call"` → category), + `pending_classification` BQ table writes, + reconciliation sweep (Cloud Function).
+- **Effort**: New plan file. ~6 new nodes + 4 existing-node edits per original plan estimate.
+
+**Priority 3 — Ramona Drive governance (from `reports/memoized-herding-fern.md`)**
+- 4 tracks: Shared Drive role realignment, teams@ personal Drive access hygiene, `owning_department` metadata mapping, documentation refresh
+- **No code changes** required — only Drive UI + doc edits
+- Can be done anytime, parallel to other work
+- Effort: 1-2 hours total execution + PM coordination with Ramona
+
+**Priority 4 — Patricia Q&A reply (from `reports/tranquil-chasing-marshmallow.md`)**
+- Reply draft already prepared in the report
+- Action: joshdelos@ reviews + sends to Patricia via Slack
+- Covers privilege carve-out rules, sensitivity tiers, Slack channel choice
+- Effort: 10 min review + send
+
+**Priority 5 — Security debt (deferred items)**
+- **P5**: Key rotation runbook (F12) — doc-only, ~30 min
+- **P6**: `failed` status + WF-Error-Handler — separate plan, ~1 hour
+- **P7**: OpenAI ZDR + consent update (F5) — deferred security, ~1 hour
+
+**Priority 6 — WF-13 Gemini Notes integration (future)**
+- Out of scope for current plan. Separate plan file when ready.
+- Depends on Phase 2 being stable first.
+
+**Priority 7 — WF-05 Drive Ingestion (deferred to Step 24)**
+- Watches `/Clients/[GHL_ID]_[ClientName]/` paths in CAIO Shared Drive
+- Complements WF-11 (meeting recordings) with document ingestion
+- Requires Ramona's Drive governance track to complete first (Priority 3)
+
+### Recommended sequencing
+
+1. **Today**: Close out this session (commit v9 + handoff v1.5). ✅ Imminent.
+2. **Before April 20**: Complete Priority 4 (send Patricia reply). Optionally start Priority 3 (Ramona Drive) in parallel.
+3. **April 20 + 48 hours**: Monitor first real meeting per validation runbook (Priority 1).
+4. **Week of April 21**: Start Phase 2 planning (Priority 2) once Phase 1 has 5-10 real meetings flowing.
+5. **Week of April 28**: Execute Phase 2 + complete security debt (P5-P7).
+6. **May onwards**: WF-13 Gemini Notes + WF-05 Drive Ingestion.
+
+### What "done" looks like for current session
+
+- ✅ Classify-then-promote flow verified via real Slack button click
+- ✅ Test data cleaned from production
+- ✅ D1 cutoff safely at April 20
+- ✅ All 8 bug fixes preserved in live workflows
+- ✅ Memory updated with Drive governance + stakeholder context
+- ✅ Plan v9 final documented with forward priorities
+- **Pending**: Handoff doc v1.5 update + final commit
+
+---
+
+*Forward assessment added 2026-04-17 07:05 UTC. Session wraps after handoff + commit. Next session should start by reading this assessment + `docs/SingleBrain_Handoff_2026_04_16.md` v1.5.*
