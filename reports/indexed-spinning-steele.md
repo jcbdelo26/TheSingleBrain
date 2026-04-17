@@ -2077,3 +2077,170 @@ No outstanding bugs in the Slack → Promote → BQ → Pinecone chain. First re
 ---
 
 *Forward assessment added 2026-04-17 07:05 UTC. Session wraps after handoff + commit. Next session should start by reading this assessment + `docs/SingleBrain_Handoff_2026_04_16.md` v1.5.*
+
+---
+
+## Track A FINAL Plan — R12 (opus) + Codex + Independent Review (2026-04-17 08:00 UTC)
+
+### Context
+
+After session close-out, assessed what can develop in parallel. Proposed Track A (P5 key rotation + P6 OpenAI ZDR + P7 WF-Error-Handler) went through 3 review rounds:
+- **R12 (opus)**: Found 10 issues. Recommended P5 → P6 → defer P7.
+- **Codex**: Agreed with defer, but REFRAMED P7 (not just defer). Flagged parallelization opportunity (P5 and P6 preflight). Split P6 scope. Raised conference_id NOT NULL launch-blocker concern.
+- **My independent review**: Added P4 (Patricia) parallel with P5. Refined P7 deferral criterion to data-driven gate.
+
+### Launch-blocker verification (Codex flag)
+
+**Concern**: Can `conference_id NOT NULL` trip on the current happy path?
+
+**Verified NO**:
+- Node 4 Filter Meet Events (line 24): `if (!cd || cd.conferenceSolution?.key?.type !== 'hangoutsMeet' || !cd.conferenceId) return false;` — rejects events without conferenceId
+- All 6 BQ Builder nodes (discovered/recording_fetched/exempt/drive_copied/ghl_matched/embedded) write `conference_id: src.conferenceId` from filter-guaranteed value
+- WF-11b-Promote's Build Promoted Row uses `meta.meeting_cluster_id || meta.conferenceId || null` — `meeting_cluster_id` is set in Node 17 from `original.conferenceId` (Node 4 guaranteed)
+
+**Conclusion**: Happy path is safe. Codex's concern applies only to future P7 error handler (which catches failures pre-Node-4, where conferenceId may not exist).
+
+### Pre-Launch Principle (Codex)
+
+> Only ship **low-risk, reversible changes** before April 20: runbooks, decision records, approved consent copy. **NO runtime-behavior changes** until real failure modes are observed.
+
+### Revised Track A Plan
+
+| Track | Item | Type | Owner | Effort | Runs parallel with |
+|-------|------|------|-------|--------|-------------------|
+| A1 | **P5** — Key rotation runbook | Doc-only, reversible | Claude Code | 45-60 min | A2-preflight, B1 (Patricia) |
+| A2-preflight | **P6a** — OpenAI ZDR impact check + approval | Decision record | joshdelos@ | Variable (depends on OpenAI account inventory) | A1, B1 |
+| A2-toggle | **P6b** — ZDR toggle + consent text update | Console + doc | joshdelos@ (once A2-preflight clears) | 30 min | Post-approval |
+| A3 | **P7** — REFRAMED (see below) | Deferred + reframed | TBD | TBD | After April 20 gate |
+| B1 | **P4** — Send Patricia Q&A reply | Slack message | joshdelos@ | 15 min (draft ready) | A1 |
+| B2 | **P3** — Ramona Drive governance kickoff | Drive UI + docs | Ramona + joshdelos@ | 1-2 hours async | A1, B1 |
+| C | Phase 2 plan draft | Doc-only | Claude Code | 1 hour | Any |
+
+### P7 REFRAMED (per Codex)
+
+**DO NOT build a brand-new n8n error workflow pre-launch.** For April 20:
+
+**Step 1 (April 20 — manual monitoring)**:
+- Use n8n Executions UI to monitor WF-11, WF-11b-Commands, WF-11b-Promote, WF-BQ-Audit-Insert for error status
+- Cross-reference existing `BQ: Audit Write Failure Alert` Slack posts
+- Existing audit trail (discovered, recording_fetched, drive_copied, ghl_matched, embedded, promoted) shows what DID land — gaps reveal what failed
+- Document observed failure modes in a running log
+
+**Step 2 (after 5+ real meetings OR first real failure)**:
+- If failure modes align with hypothetical P7 coverage → implement durable failure capture (BQ-first, Slack-secondary)
+- If failure modes are different (e.g., mostly partial-execution) → rewrite P7 scope to match observed reality
+- Apply R1/R2/R3 verification discipline before build
+
+**Step 3 (P7 build, if justified)**:
+- Incorporate all 5 R12 gap fixes: recursion guard, PII sanitization, synthetic conference_id, Slack dedup, source allowlist
+- Implement with subagent verification loops (caught 8 bugs this session)
+
+**P7 gate criterion** (concrete, per my refinement):
+> Defer P7 build until EITHER:
+> - 5+ real meetings flow through WF-11 cleanly (zero `BQ: Audit Write Failure Alert` fires) AND a specific failure mode has been observed
+> - OR a real failure occurs that the current audit trail can't diagnose
+
+### Recommended Execution Order (parallel where possible)
+
+**Hour 1 (immediate, parallel)**:
+- Claude writes P5 runbook (45-60 min) → commit `docs/SingleBrain_PEM_Rotation_Runbook.md`
+- joshdelos@ sends P4 Patricia reply (15 min, draft in `reports/tranquil-chasing-marshmallow.md`)
+- joshdelos@ starts P6a OpenAI account inventory (async, variable time)
+
+**Hour 2-3 (if P6a clears)**:
+- P6b: enable ZDR + update consent text
+- B2: Ramona Drive governance kickoff (async coordination)
+
+**Post-April 20 (after 5+ real meetings)**:
+- Assess observed failure modes → rewrite P7 scope if needed → build with R1/R2/R3
+- Execute Phase 2 implementation (pending_classification + WF-12 classification)
+
+### Items firmly DEFERRED (no action until their gate)
+
+| Item | Gate |
+|------|------|
+| **P7** | Post-April-20 + 5+ clean meetings + observed failure mode |
+| **Phase 2** | Post-April-20 + Phase 1 stable for 7+ days with real data |
+| **WF-13 Gemini Notes** | Phase 2 stable |
+| **WF-05 Drive Ingestion** | B2 (Ramona Drive governance) complete |
+| **WF-14 Per-client folder auto-share** | Officer-to-client mapping source decision (Patricia + Josh) |
+
+### Files to create/modify (Track A)
+
+| File | Action | When |
+|------|--------|------|
+| `docs/SingleBrain_PEM_Rotation_Runbook.md` | CREATE | Hour 1 (A1) |
+| `docs/SingleBrain_DWD_Scope_Audit.md` line 56 cross-ref | REFERENCE | In P5 |
+| `docs/SingleBrain_FirstData_Validation_Runbook.md` line 217 cross-ref (D8 cache-clear) | REFERENCE | In P5 |
+| `config/consent_text.*` or equivalent | MODIFY | Hour 2 (P6b after preflight clears) |
+| `reports/tranquil-chasing-marshmallow.md` | NO CHANGE | Already drafted |
+| `reports/memoized-herding-fern.md` | NO CHANGE | Already drafted |
+
+### Verification (Track A deliverables)
+
+**P5 acceptance**:
+- Runbook covers all 4 affected workflow locations (WF-11 N2, WF-12 N6, WF-12 N13, WF-BQ-Audit-Insert Mint node)
+- Includes D8 cache-clear step cross-referenced to validation runbook
+- Steps are ordered and executable by ops staff without session context
+- Smoke test validation step included
+
+**P6a acceptance**:
+- Impact check documents every API key on the OpenAI org
+- Approval decision recorded with stakeholders + date
+- Consent text updated to reference ZDR if enabled
+
+**P7 gate acceptance (post-April-20)**:
+- 5+ real meetings flowed cleanly OR specific failure observed
+- Observed failure modes documented in running log
+- Revised P7 scope matches observed reality
+
+---
+
+*Track A final plan — 2026-04-17 08:00 UTC. R12 + Codex + independent review consolidated. Launch-blocker verified NOT applicable to happy path. P7 REFRAMED per Codex (not just deferred). Pre-launch principle: reversible changes only until real failure modes observed.*
+
+---
+
+## Track A Progress — P5 Delivered (2026-04-17)
+
+### What shipped
+
+**`docs/SingleBrain_PEM_Rotation_Runbook.md`** — committed `676c5bc`. 257 lines. Doc-only. Zero runtime-behavior changes.
+
+### Scope correction during authoring
+
+Original plan's P5 acceptance criterion said "Runbook covers all 4 affected workflow locations (WF-11 N2, WF-12 N6, WF-12 N13, WF-BQ-Audit-Insert Mint node)". While writing, I verified via live `n8n_get_workflow` structure pulls and found **6 PEM-touching locations, not 4**:
+
+| # | Workflow | Node | Discovered how |
+|---|----------|------|----------------|
+| 1 | WF-11 | `Node 2 - JWT + Setup` | Was assumed; confirmed by structure pull (actual name differs from the "Node 2 - Build DWD Token" label in plan) |
+| 2 | WF-11 | `Node 8 - Build Items + Drive Token` | **Missed in original plan**. Name makes Drive-scoped DWD minting explicit; added to runbook |
+| 3 | WF-12 | `Read State` (node2) | **Missed in original plan**. Per 2026-04-16 handoff line 64 ("P1 CRED-004 PEM migrated to \$vars (Nodes 6,13,2)"), Node 2 reads PEM chunks into execution scope for downstream reuse |
+| 4 | WF-12 | `Build Per-User JWT` (node6) | Covered in plan. Signs DWD JWT per domain user for calendar sync |
+| 5 | WF-12 | `Build Organizer JWT` (node13) | Covered in plan as "Build DWD Token (Drive)" — but ACTUAL role is Calendar PATCH impersonating organizer, not Drive. Fixed in runbook |
+| 6 | WF-BQ-Audit-Insert | `Mint BQ Token + Prepare Body` | Covered in plan. No-`sub` SA-IAM JWT for BigQuery streaming (not DWD) |
+
+**Takeaway**: the plan was drafted from memory + the handoff's summary table. Authoring against live workflow structure catches 2 missing locations + 1 misnamed node. Future runbooks: verify node names against `n8n_get_workflow mode=structure` before writing, not after.
+
+### Updated Track A status
+
+| Track | Item | Status |
+|-------|------|--------|
+| A1 | P5 — PEM Rotation Runbook | ✅ **DONE** (commit `676c5bc`) |
+| A2-preflight | P6a — OpenAI ZDR inventory | Awaiting joshdelos@ (async) |
+| A2-toggle | P6b — ZDR toggle + consent text | Blocked on A2-preflight |
+| A3 | P7 — reframed as manual monitoring | Deferred to post-April-20 |
+| B1 | P4 — Patricia Q&A reply | Awaiting joshdelos@ send (draft in `reports/tranquil-chasing-marshmallow.md`) |
+| B2 | P3 — Ramona Drive governance kickoff | Awaiting joshdelos@ + Ramona coordination |
+| C | Phase 2 plan draft | Not started (deprioritized per R4 — gate on real data) |
+
+### Next immediately-actionable work for Claude
+
+None until external coordination completes (P6a inventory / P4 Patricia send / P3 Ramona outreach are Josh-side; Phase 2 plan is gated on real data). If the user wants further parallel work, options:
+
+1. **Write Phase 2 plan draft** — doc-only, reversible, can be written now and reviewed pre-April-20
+2. **Update `docs/SingleBrain_DWD_Scope_Audit.md`** — the audit references WF-12 node code that may have shifted post P1 CRED-004 migration; verify scope list still matches
+3. **Expand the rotation log table in the new runbook** with an initial entry once the CURRENT key's fingerprint is known (requires joshdelos@ to pull GCP IAM metadata)
+
+---
+
+*Track A P5 DONE — 2026-04-17. Plan scope corrected from 4 → 6 PEM locations during authoring. Runbook committed as `676c5bc`.*
