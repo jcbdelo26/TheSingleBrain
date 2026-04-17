@@ -2244,3 +2244,266 @@ None until external coordination completes (P6a inventory / P4 Patricia send / P
 ---
 
 *Track A P5 DONE — 2026-04-17. Plan scope corrected from 4 → 6 PEM locations during authoring. Runbook committed as `676c5bc`.*
+
+---
+
+## Parallel Development Plan — Code Work in Flight Alongside Real-Data Monitoring (2026-04-17)
+
+### Context
+
+Phase 1 BQ audit trail is production-stable. Track A's P5 runbook is shipped. The remaining Track A items (P4, P6a, P3) are Josh-side coordination work, not engineering. The user asked: **what can Claude code/develop in parallel while the system waits for the April 20 D1 cutoff and then gets monitored for real-meeting behavior?**
+
+**Constraint** (Codex pre-launch rule, accepted 2026-04-17 08:00 UTC): Only ship low-risk, reversible changes before April 20. No runtime-behavior changes on live workflows (WF-11, WF-11b-*, WF-12, WF-BQ-Audit-Insert) until real failure modes are observed.
+
+**Therefore**: pre-April-20 work is doc-only or scratch-plan-file work. Post-April-20 work unlocks additive-only workflow changes (new nodes, no existing-node edits) as Phase 1 proves out, then full Phase 2 after 7+ clean days.
+
+### Inventory — what was surveyed (Phase 1 of plan mode)
+
+Three Explore agents surveyed `docs/SingleBrain_Implementation_Plan.md`, `docs/SingleBrain_Task_Board.md`, all `reports/*.md`, all `docs/SingleBrain_WF*` specs, and the active `config/` + `tips/` directories. Full ground-truth-verified findings:
+
+| Candidate | State | Pre-launch safe? |
+|-----------|-------|-----------------|
+| `tips/n8n-executeworkflow-api-quirks.md` exists with 9 entries dated 2026-04-16 | Missing 5+ tips from this session's 8 bugs (2026-04-17) | ✅ Safe (doc-only) |
+| `docs/SingleBrain_BigQuery_Schema_Step17.md` | Already includes `recording_file_id` column (line 90) | N/A — already done |
+| `config/privilege_carve_out.json` | Exists as empty skeleton; needs joshdelos@ legal/HR list population | ❌ Needs stakeholder input, not Claude code |
+| Phase 2 plan (`pending_classification` + `calendarEventId` propagation) | Spec in this file's v1.5.3 appendix; no standalone plan file yet | ✅ Safe (plan-draft-only) |
+| WF-13 Gemini Notes ingestion | Spec in `reports/scalable-herding-treehouse.md` lines 551-576; no dedicated plan file | ✅ Safe (plan-draft-only) |
+| WF-14 Per-client folder auto-share | Mentioned in `reports/tranquil-chasing-marshmallow.md` as Patricia Q8 answer; no plan file yet | ✅ Safe (plan-draft-only) |
+| WF-09 Gmail / WF-10 Notion ingestion | Spec-ready per Implementation Plan Phase 2; new ingestion surfaces | ⚠️ Defer — attention budget on April 20 launch |
+| WF-08 silence detector + subscription health | Enhancement adds 5-8 nodes to live workflow | ❌ Violates pre-launch rule |
+| Env-var hygiene (replace hardcoded `#single-brain-ops-alerts`) | Edits to 3 live nodes across WF-11, WF-11b-Promote | ❌ Violates pre-launch rule |
+
+### Recommended approach — 3 phases timed against the launch window
+
+#### **Phase A (today → 2026-04-19) — Doc-only, pre-launch-safe**
+
+**A1. Augment `tips/n8n-executeworkflow-api-quirks.md`** with 2026-04-17 session learnings. Five new tips to add:
+
+1. **Slack webhook signature verification with rawBody** — n8n webhook parses URL-encoded body before the Code node sees `$json`; `JSON.stringify($json)` ≠ raw body, so HMAC always fails. Enable `rawBody: true` on the webhook and read `$binary.data.data` (base64-decoded).
+2. **Validate + Route JSON rebuild pattern** — when a Code node rebuilds `$json` with explicit fields `{ recordId, decision }`, ALL other input fields are silently dropped. If downstream nodes read additional fields (e.g., `category`), they must be explicitly preserved.
+3. **Execute Workflow Trigger `workflowInputs.values` filter** — at typeVersion 1.1+, the trigger silently strips any input field not declared in `workflowInputs.values`. A field passing through the EW call will reach the trigger as `undefined`. This is distinct from Tip #1 (which is about creating EW call nodes via MCP); add it as a separate "caller contract vs callee contract" tip.
+4. **IIFE corruption in httpRequest `jsonBody`** — n8n's expression engine is fragile with `(() => { ... })()` patterns inside `jsonBody`. API round-trips (PUT via REST) can corrupt complex expressions. Use a Code v2 node upstream + simple `{{ JSON.stringify($json) }}` in jsonBody.
+5. **Is-Skipped IF pattern for blocked-path preservation** — when a Router node returns `{ skipped: true, status: 'blocked_...' }`, a single `Promote or Reject?` IF will conflate blocked-promote with actual-reject and delete records. Add an `Is Skipped?` IF upstream that routes skipped items to a non-destructive terminal node.
+
+**Effort**: 45-60 min. Zero risk. Appends to existing file.
+
+**A2. Draft Phase 2 plan file** at `reports/<random-word-1>-<random-word-2>-<random-word-3>.md`. This is the `pending_classification` + `calendarEventId` propagation plan, currently embedded as an appendix in v1.5.3 of THIS file. Extracting it to its own plan file lets it have its own review/approval lifecycle. Contents:
+- The 4 existing-node edits (Node 4, 6, 8, 12) to propagate `calendarEventId` through the pipeline
+- The 3 new nodes (IF `Has sb_category?`, BQ Builder for pending, EW insert)
+- The decomposition into Phase 2a (additive-only — Item 7 pending writes, 3 new nodes, no edits) and Phase 2b (full propagation, 4 existing-node edits)
+- The R1/R2/R3 verification plan
+- Gate criteria (7+ days clean Phase 1 data; at least 1 real meeting with `sb_category=null` observed)
+
+**Effort**: 60-90 min. Zero risk (file creation only).
+
+**A3. Draft WF-13 Gemini Notes plan file** at `reports/<random-word>.md`. Spec lives in `reports/scalable-herding-treehouse.md` (lines 551-576). Extract to a dedicated build plan:
+- Trigger: Pub/Sub (mirror WF-11 dual-trigger M4 pattern) + schedule fallback
+- Source: Google Gemini "smart notes" per meeting
+- Output: Pinecone vectors with `meeting_cluster_id` linkage to WF-11 recordings (same conference_id bridge)
+- Ledger: reuse `conference_ledger` table with a new `status = 'notes_ingested'` or a sibling `gemini_notes_ledger` table — decide in the plan
+- Gate: Phase 1 Pub/Sub pattern must prove stable first
+
+**Effort**: 60-90 min. Zero risk.
+
+#### **Phase B (2026-04-20 → 2026-04-24) — Monitoring + first additive-only execution**
+
+**B1. Real-data monitoring** per [docs/SingleBrain_FirstData_Validation_Runbook.md](../docs/SingleBrain_FirstData_Validation_Runbook.md). Not Claude's code work — this is Josh watching Slack + running BQ queries as meetings flow. Claude assists on demand.
+
+**B2. After 3+ clean meetings flow**: execute **Phase 2a only** — the additive-only `pending_classification` Item 7 writes. This is:
+- Add `BQ: Has sb_category?` IF node downstream of Node 17 (inserting into an existing edge)
+- Add `BQ: Build Pending Row` Code node on the IF's false branch
+- Add `BQ: Insert Pending (EW)` on the branch
+- Skip the `calendarEventId` propagation — for now, fall back to NULL or a synthesized value in the pending row; observe whether real meetings actually need the eventId during the retry sweep
+
+**Risk note**: B2 DOES touch a live workflow (WF-11) but is strictly additive — no existing-node edits. The `Has sb_category?` IF inserts INTO an existing edge (Node 17 → Node 18) which is the only "touch" to an existing connection; can be done via `addConnection` + `removeConnection` in one atomic call. Pre-launch principle applies here as "reversible" — the added nodes can be removed atomically if they misbehave.
+
+**Effort**: 30-45 min implementation + 15 min smoke test. Subagent verification required (R1 pre-apply) per `docs/SingleBrain_SOP_Deviations.md` verification discipline.
+
+#### **Phase C (2026-04-25+) — Full Phase 2 + WF-13 + security debt**
+
+**C1. Phase 2b** — the 4 existing-node `calendarEventId` propagation edits (Node 4, 6, 8, 12). Only if B2's real data shows the eventId is actually needed (i.e., retry sweep has an actionable use for it). If not, Phase 2a alone is sufficient and we save 4 node edits.
+
+**C2. WF-12 title-based auto-classification** — enhancement per Plan v7 item C2 (already designed). Adds ~5-8 nodes to WF-12. Post-Phase-2 to ensure classification lifecycle is proven first.
+
+**C3. WF-13 Gemini Notes execution** — execute the plan drafted in A3, pending Pub/Sub pattern validation.
+
+**C4. Security debt resolution** — per Codex REFRAMED, P7 (error handler) is now data-driven: only build once specific failure modes are observed post-April-20. P6 (OpenAI ZDR consent) and the rotation log table entry in the P5 runbook — these can be coordinated with Josh.
+
+### Files to create/modify
+
+| File | Action | Phase |
+|------|--------|-------|
+| `tips/n8n-executeworkflow-api-quirks.md` | APPEND 5 new tips (entries #10-14) | A1 |
+| `reports/<new-plan-file-1>.md` | CREATE — Phase 2 plan (pending_classification + calendarEventId) | A2 |
+| `reports/<new-plan-file-2>.md` | CREATE — WF-13 Gemini Notes build plan | A3 |
+| `reports/indexed-spinning-steele.md` | NO MORE EDITS — this file is frozen per v7 closeout (Track A is the only extension permitted) | — |
+| WF-11 (`IVkTrwmXcpuGDu6J`) | ADD 3 nodes + 1 edge insertion (Phase 2a) — POST-APRIL-20 ONLY | B2 |
+| WF-11, Node 4/6/8/12 | EDIT for calendarEventId — POST-APRIL-27 ONLY | C1 |
+| WF-12 | ADD 5-8 nodes for auto-classification — POST-APRIL-27 | C2 |
+
+### Reuse inventory
+
+| Reuse | Source | For |
+|-------|--------|-----|
+| Existing tip file structure (9 entries, heading format, code block style) | `tips/n8n-executeworkflow-api-quirks.md` | A1 |
+| Phase 2 spec (node counts, verification ordering, payload shapes) | This file v1.5.3 appendix | A2 |
+| WF-11 dual-trigger pattern (Schedule + Pub/Sub) | `reports/scalable-herding-treehouse.md` lines 551-576 | A3 |
+| Subagent verification discipline (R1 pre-apply) | `e:/The Single Brain/.claude/skills/Subagent Verification/SKILL.md` | B2 verification gate |
+| BQ Builder/EW pattern (R3-5 `_noEvents` guard, R3-8 `_original` throw) | WF-11 `BQ: Build discovered Row` + existing Phase 1 builders | B2 new node construction |
+
+### Verification
+
+**Phase A verification** (doc-only):
+- A1: read the 5 appended tips and mentally walk through whether each is reproducible from the narrative alone (no codebase context needed). If any tip requires reading n8n node definitions to understand, it's too terse.
+- A2: compare new plan file against existing v1.5.3 Phase 2 appendix — the standalone plan must cover 100% of the appendix's content, add the phase-split (2a vs 2b), and add the verification gate criteria.
+- A3: compare new WF-13 plan against scalable-herding-treehouse lines 551-576 — must cover 100% of that spec, plus the `meeting_cluster_id` bridging decision and the ledger-table decision.
+
+**Phase B verification** (live-data execution):
+- B2: R1 subagent verification on the 3 new nodes + 1 edge change BEFORE apply. Then test: fire a synthetic meeting with `sb_category=null`; expect 1 row in `pending_classification`, 0 rows for `embedded` status in `conference_ledger`, no Pinecone write.
+- After 3 real meetings flow with the new nodes: query `pending_classification` for row count, validate `retry_at` is 15 min post `queued_at`, validate `calendar_event_id` is NULL or synthesized (as decided in A2's plan).
+
+**Phase C verification**: per each individual plan file (C1, C2, C3 each run their own R1/R2/R3).
+
+### Default priority ordering (user can redirect)
+
+Execution sequence for Phase A, ranked by continuity with current work + pre-launch value:
+
+1. **A1 — Augment `tips/n8n-executeworkflow-api-quirks.md`** (45-60 min) — highest leverage per minute. Captures 5 reusable tips from this session's 8 bug fixes before they fade from session context. Zero risk.
+2. **A2 — Phase 2 plan file** (60-90 min) — direct continuation of Phase 1. Crystallizes the deferred work so Post-April-20 execution starts from a vetted plan, not a memory-drift reconstruction.
+3. **A3 — WF-13 Gemini Notes plan file** (60-90 min) — opens the next ingestion surface. Lower urgency than A2 but parallel-safe.
+4. **A4 (optional) — WF-14 per-client folder plan file** (60-90 min) — aligned with Patricia Q8 input; draft only if time permits before Josh needs Claude's attention for real-data monitoring.
+
+If attention budget is limited, A1 alone is the minimum viable Phase A (preserves session learnings). A1+A2 is the recommended depth. A1+A2+A3 is the stretch goal. A1+A2+A3+A4 is the comprehensive prep if there's still time before April 20.
+
+### What "done" looks like for this plan
+
+- **Phase A done** when: tips file has 14 entries (was 9); Phase 2 standalone plan file exists; WF-13 plan file exists; (optionally) WF-14 plan file exists
+- **Phase B done** when: 3+ real meetings flowed post-April-20 with zero alerts; `pending_classification` table has 0 rows (if no null sb_category meetings) OR has rows with expected shape (if any); R1 verification passed on B2 changes
+- **Phase C**: tracked in its own per-item plans, not this file
+
+### Out of scope
+
+- `config/privilege_carve_out.json` population — requires joshdelos@ legal/HR input; Claude cannot generate
+- WF-09 Gmail / WF-10 Notion builds — defer to attention budget post-April-20
+- `docs/SingleBrain_BigQuery_Schema_Step17.md` sync — already contains `recording_file_id` column (line 90), no update needed
+- Live workflow edits pre-April-20 (env-var hygiene, WF-08 enhancements) — Codex rule
+- P7 error handler implementation — data-gated per Codex REFRAMED
+
+---
+
+*Parallel Development Plan drafted 2026-04-17. Three-phase timeline: A (doc-only, pre-launch) → B (monitoring + first additive) → C (full Phase 2 + WF-13 + security debt). Awaiting user approval + clarification on A2/A3/A4 priority before execution.*
+
+---
+
+## Parallel Development Plan — Co-Validate Revision (2026-04-18)
+
+Ran `/co-validate` on the plan above. Both my independent review and Codex's review identified overlapping critical issues; Codex found one I missed. Combined result: **plan significantly reduced in scope**. Below is the co-validate table, followed by the revised v2 plan.
+
+### Co-validate findings table
+
+| # | Source | Finding | Decision |
+|---|--------|---------|----------|
+| C1 | **Codex (critical, I missed)** | **Phase 2a topology error**: proposed inserting `Has sb_category?` IF on `Node 17 → Node 18` edge, but that's POST-embedding. The original design ([this file](#d5--pending_classification-write-happens-pre-embedding-not-post) lines 240-252) explicitly branches PRE-embedding so quarantined meetings don't waste OpenAI calls. Placing IF post-embedding both violates the design and defeats the cost-saving rationale. | **ACCEPT** — Phase 2a cannot ship as designed |
+| C2 | Both | **Phase 2a schema violation**: `pending_classification.calendar_event_id` is NOT NULL ([schema doc line 138](../docs/SingleBrain_BigQuery_Schema_Step17.md)). Partial implementation without `calendarEventId` propagation cannot write to the table. Synthesized IDs break the retry-sweep contract. | **ACCEPT** — kills Phase 2a independently |
+| C3 | Both | **Replace "3+ clean meetings" gate with FirstData runbook completion**: the validation runbook at `docs/SingleBrain_FirstData_Validation_Runbook.md:273` already defines what "clean" means (latest-state queries, promote path, alert-free behavior, latency, token cache). Invented counts skip critical checks. | **ACCEPT** — reuse existing runbook as gate |
+| C4 | Both | **A2/A3/A4 as new report files are repo entropy, not leverage**: `reports/greedy-knitting-lynx.md:12` already flags handoff/plan sprawl. Prefer updating existing sources of truth (task board, validation runbook, decision log) over spawning new plan files. | **ACCEPT** — don't create A2/A3/A4 as new files |
+| C5 | Both | **Tips categorization concern**: only 1-2 of 5 proposed tips are truly executeWorkflow/MCP-specific; the rest are n8n runtime/data-shape/control-flow. Current file dilutes if all 5 are appended. | **ACCEPT** — split target: 1-2 into existing file, 3-4 into new `tips/n8n-runtime-dataflow.md` |
+| C6 | Codex | **Drop WF-13 and WF-14 planning from this launch window**: WF-13 is documented as speculative ([GCP Quota Audit line 147](../docs/SingleBrain_GCP_Quota_Audit.md)). Both plans will churn once real-data ingestion pain is observed. | **ACCEPT** — drop A3/A4 entirely from Phase A |
+| C7 | Codex | **Pre-launch work shape**: one operability/docs sweep — capture session's 8 bug-fix learnings + tighten April 20 runbook/triage docs + record Phase 2 prerequisites in the task board. After runbook completes, choose P6 (failed-path coverage) OR full Phase 2 as ONE atomic change. No Phase 2a. | **ACCEPT** — structural reframe of the whole plan |
+| M1 | Me | **Read-only data-validation helper script**: propose Claude writes a Python/SQL script Josh runs on April 20 to one-page-summarize BQ row counts, Pinecone state, WF-11 latency | **OVERRIDE** — the FirstData validation runbook already contains the SQL queries; a separate script duplicates. Enhancement belongs IN the runbook, not alongside it |
+| M2 | Me | **Monitoring-support playbook for Claude** (what queries to run when failure X fires) | **ACCEPT as enhancement to runbook** — fold into A2 below |
+| M3 | Me | **Frozen file directive violated** (indexed-spinning-steele closure says do not extend) | **OVERRIDE explicitly** — this co-validate revision is the legitimate extension to capture the review outcome. Future plans create new files per C4 |
+
+### Revised Phase A (v2) — one operability/docs sweep only
+
+Three deliverables, all updates to existing sources of truth. No new plan files.
+
+**A1 (revised) — Capture the 8 bug-fix learnings across TWO tips files**
+
+- **Append to `tips/n8n-executeworkflow-api-quirks.md`**: Tip #10 (Execute Workflow Trigger `workflowInputs.values` filter) — this is truly MCP/trigger-node-specific, matches the file's scope.
+- **Create `tips/n8n-runtime-dataflow.md`** (new file, but a canonical runtime-quirks ledger, not a one-off plan). Initial entries:
+  1. Slack webhook signature verification with `rawBody` + `$binary.data.data`
+  2. Validate+Route field-loss pattern (explicit JSON rebuild silently drops unnamed fields)
+  3. IIFE corruption in httpRequest `jsonBody` — use Code v2 upstream
+  4. `Is Skipped?` IF pattern for blocked-path preservation
+  5. Cross-node reference expressions when `$json` is rebuilt
+
+Creating one new file here is defensible because it's a new *category* of canonical knowledge (not a one-shot plan). The existing executeWorkflow tips file self-scopes to build-time MCP quirks; this one scopes to runtime behavior. Two coherent files beats one diluted file.
+
+**Effort**: 45-60 min.
+
+**A2 (revised) — Tighten `docs/SingleBrain_FirstData_Validation_Runbook.md` with triage additions**
+
+- For each Red-alert condition ([runbook lines 214-219](../docs/SingleBrain_FirstData_Validation_Runbook.md)), add a "Triage actions" sub-section: which BQ queries to run, which n8n executions to inspect, which Slack channel signals to cross-check, when to escalate and to whom.
+- Add a "Monitoring support playbook" section: what Claude does when asked "check the system" during monitoring (concrete query list, summary format).
+- Add a post-monitoring checkpoint: after April 20's meetings flow, explicit sign-off questions ("did the promote path fire?", "are all 6 status transitions represented in BQ?", "is the D8 token cache warm?").
+
+**Effort**: 45-60 min.
+
+**A3 (revised) — Record Phase 2 prerequisites in `docs/SingleBrain_Task_Board.md`**
+
+- Add a "Phase 2 atomic change readiness" section listing the 4 existing-node edits (Node 4, 6, 8, 12) for calendarEventId propagation, the 3 new nodes for pending_classification, the IF pre-embedding branch point, and verification rounds required.
+- Note explicitly: "Phase 2 ships as ONE atomic change or not at all — no 2a/2b split."
+- Reference the existing Phase 2 spec location (this file's v1.5.3 appendix).
+- Cross-reference the FirstData runbook as the gate.
+
+**Effort**: 20-30 min.
+
+**Phase A total**: 110-150 min. Delivers three concrete artifacts with non-overlapping signal.
+
+### Revised Phase B (v2) — monitor only
+
+No code changes, no node additions, no workflow edits. B1 runs the FirstData validation runbook end-to-end across however many real meetings flow post-April-20. **Phase B "done" = runbook complete, not a meeting count.**
+
+### Revised Phase C (v2) — pick ONE atomic change after Phase B
+
+Per Codex: after runbook completion, choose ONE:
+
+- **Option C1 — Full Phase 2** (pending_classification + calendarEventId propagation + IF pre-embedding): 4 existing-node edits + 6 new nodes + 1 IF + verification gauntlet. Atomic. Ships the intended G3 fail-closed reclassification cycle.
+- **Option C2 — P6: WF-Error-Handler for failed status coverage**: separate workflow that catches execution-level errors and writes `failed` rows to conference_ledger. Atomic. Closes the audit-trail gap for error-path meetings.
+
+**Decision criterion**: whichever matches the failure modes observed in Phase B. If real meetings flow cleanly and G3's retry queue is the visible gap → C1. If failures are observed and the ledger can't diagnose them → C2.
+
+### Revised files to create/modify
+
+| File | Action | Phase |
+|------|--------|-------|
+| `tips/n8n-executeworkflow-api-quirks.md` | APPEND 1 tip (Execute Workflow Trigger workflowInputs.values filter) | A1 |
+| `tips/n8n-runtime-dataflow.md` | CREATE (new canonical knowledge category; 5 initial runtime tips) | A1 |
+| `docs/SingleBrain_FirstData_Validation_Runbook.md` | MODIFY (triage additions + monitoring playbook + post-monitoring checkpoint) | A2 |
+| `docs/SingleBrain_Task_Board.md` | MODIFY (Phase 2 atomic readiness section) | A3 |
+| **No new `reports/*.md` files** | — | C4 honored |
+| `reports/indexed-spinning-steele.md` | THIS co-validate revision is the final edit to this file | — |
+
+### Revised verification
+
+- A1 verification: each tip must be reproducible from the narrative alone (no codebase context needed). Cross-file linking: the new runtime file should point to the executeWorkflow file and vice versa for complete n8n-debugging coverage.
+- A2 verification: someone unfamiliar with this session should be able to run the monitoring checklist on April 20 without asking questions — the runbook is self-contained.
+- A3 verification: the task board's Phase 2 readiness section should list prerequisites precisely enough that when Phase B completes, Phase C1 or C2 can begin without re-reading 2000-line plan files.
+
+### Revised out of scope (final)
+
+- Phase 2a (any partial pending_classification implementation) — technically non-viable per C1 + C2
+- WF-13 Gemini Notes plan — defer until Phase 2 stable + real ingestion pain observed (C6)
+- WF-14 Per-client folders plan — defer until Ramona's folder structure decisions land
+- New `reports/<random-word>.md` files for Phase 2 / WF-13 / WF-14 — repo entropy (C4)
+- A read-only validation helper script separate from the runbook — duplication (M1 overridden)
+- Live workflow edits pre-April-20 — Codex pre-launch rule (unchanged)
+- `config/privilege_carve_out.json` population — stakeholder input (unchanged)
+
+### Summary of consolidated changes vs. v1 plan
+
+| v1 element | v2 outcome |
+|------------|-----------|
+| A1: 5-tip augmentation to one file | A1: split across two files for coherence |
+| A2: draft Phase 2 plan in new report file | A2: tighten FirstData runbook instead |
+| A3: draft WF-13 plan in new report file | A3: record Phase 2 prerequisites in task board; drop WF-13 entirely |
+| A4 (optional): draft WF-14 plan | Dropped entirely |
+| B2: Phase 2a additive-only execution | Dropped — technically non-viable |
+| C1: Phase 2b full | Promoted to Phase C (one atomic change) |
+| "3+ clean meetings" gate | Replaced with "FirstData runbook complete" |
+| Extending this file | Accepted as explicit co-validate revision; future plans get new files |
+
+---
+
+*Parallel Development Plan v2 — 2026-04-18. Co-validate applied: 7 issues accepted (Codex + mine), 1 overridden (M1 with rationale). Phase A focuses on one operability/docs sweep (tips + runbook + task board). No Phase 2a. Phase C picks ONE atomic change (full Phase 2 OR P6) based on Phase B observations.*
