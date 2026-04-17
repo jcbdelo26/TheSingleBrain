@@ -209,4 +209,38 @@ n8n warns if you use numeric indices instead of `branch="true"/"false"` — both
 
 ---
 
-*Tips v1.0 — 2026-04-16. From the Wave 2 Items 6+7 build session (plan `indexed-spinning-steele`). See also: CLAUDE.md "n8n MCP Gotchas" section for the one-liner versions of these.*
+## 10. Execute Workflow Trigger `workflowInputs.values` silently filters unknown fields
+
+**Problem**: The `executeWorkflowTrigger` node at `typeVersion >= 1.1` accepts a `workflowInputs.values` array that DECLARES expected input fields. **Anything the caller passes in that isn't in this list is silently stripped before downstream nodes see it.**
+
+**Concrete failure mode discovered during classify-then-promote debugging (session 2026-04-17, bug #8)**: a caller workflow passed `{ record_id, decision, category }` into the subworkflow. The trigger declared only:
+```json
+"workflowInputs": {
+  "values": [
+    { "name": "record_id" },
+    { "name": "decision" }
+  ]
+}
+```
+The `category` field was filtered. Downstream `Validate + Route` received `category: undefined` and wrote `null` into the routed object. The bug manifested as "PM classification silently dropped" — no error, no log, just wrong behavior.
+
+**Why it's hard to debug**: the caller side looks correct (category is in the outbound payload). The subworkflow side looks correct (Validate + Route reads `input.category` as any other field). The trigger's filtering is invisible unless you open the trigger node's parameters and read the `workflowInputs.values` list.
+
+**Fix**: add every field the subworkflow needs to `workflowInputs.values`:
+```json
+"workflowInputs": {
+  "values": [
+    { "name": "record_id" },
+    { "name": "decision" },
+    { "name": "category" }
+  ]
+}
+```
+
+**Distinct from Tip #1**: Tip #1 is about `executeWorkflow` call-site nodes (the CALLER) auto-injecting broken `workflowInputs` at v1.2. This tip is about `executeWorkflowTrigger` subworkflow-entry nodes (the CALLEE) filtering caller inputs at v1.1+. Caller contract vs. callee contract — both can break independently.
+
+**Rule of thumb**: when adding a new field to any subworkflow call, check BOTH sides — the call-site's payload shape AND the trigger's declared input list. If either drops the field, it never reaches the destination.
+
+---
+
+*Tips v1.1 — 2026-04-18. Tip #10 added from classify-then-promote debugging session (2026-04-17, bug #8 in the 8-bug series). See also: `tips/n8n-runtime-dataflow.md` for runtime-behavior tips from the same session (Slack rawBody signature, Validate+Route field loss, IIFE corruption, Is Skipped IF pattern, cross-node reference expressions).*
