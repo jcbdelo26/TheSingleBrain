@@ -220,6 +220,197 @@ This is what the M4 reconciliation sweep will use. Each row represents the lates
 
 ---
 
+## Triage Actions — One Recipe per Red Alert
+
+When any Red-alert condition fires, run the corresponding triage recipe below. Each recipe is a fixed sequence: **inspect → diagnose → decide**. Do not improvise — the recipes are designed so the same sequence produces the same answer regardless of who runs them.
+
+### Triage R1 — WF-11 execution `status: "error"`
+
+**Inspect**:
+```
+mcp__n8n-direct__n8n_executions action=get id=<execId> mode=error
+```
+
+**Diagnose** — match the error signature to one of:
+
+| Error pattern | Likely cause | Next check |
+|---------------|-------------|------------|
+| `invalid_grant: Invalid JWT Signature` | PEM rotation mid-execution OR `$vars` chunk mismatch | `tips/n8n-executeworkflow-api-quirks.md` #1 + `docs/SingleBrain_PEM_Rotation_Runbook.md` Step 4 (cache clear) |
+| `HTTP 403 PERMISSION_DENIED` on Google API | DWD scope missing OR SA key revoked | `docs/SingleBrain_DWD_Scope_Audit.md` § Per-Workflow API Inventory |
+| `HTTP 429 Too Many Requests` | Quota hit | `docs/SingleBrain_GCP_Quota_Audit.md` — check current burn rate |
+| `ECONNREFUSED` / `ETIMEDOUT` | n8n → external network issue | retry manually in 5 min; if persistent, escalate to infra |
+| `invalid syntax` from Slack | Node 18b IIFE corruption recurrence | `tips/n8n-runtime-dataflow.md` #3 |
+
+**Decide**:
+- Known cause in table → apply fix, re-trigger the scheduled poll (no manual re-run needed; WF-11 picks up on next 30-min cadence)
+- Unknown pattern → pause WF-11 (`active: false`), screenshot error, @josh@ in `#single-brain-ops-alerts` with execId
+
+### Triage R2 — `BQ: Audit Write Failure Alert` fires on EVERY execution
+
+**Inspect**:
+```
+mcp__n8n-direct__n8n_executions action=list workflowId=bRGv8KZdBkSccllp limit=5
+```
+(WF-BQ-Audit-Insert ID is `bRGv8KZdBkSccllp`.)
+
+**Diagnose** — likely one of:
+
+| Signal | Likely cause | Fix |
+|--------|-------------|-----|
+| All executions `status: "error"` with `invalid_grant` | PEM rotation happened but D8 cache still serving old token | Deactivate + reactivate WF-BQ-Audit-Insert (clears staticData). Reference: [PEM Rotation Runbook Step 4](SingleBrain_PEM_Rotation_Runbook.md) |
+| Executions `status: "success"` but Slack alert fires | BQ `insertErrors` non-empty — schema violation or NOT NULL field missing | Read the alert's `error` field; check recent schema changes against row payload |
+| `workflowId` not found errors | WF-BQ-Audit-Insert became inactive | Reactivate (`n8n_update_partial_workflow active: true`) |
+| Quota exceeded on BigQuery | Streaming insert rate limit (rare at our volume) | Check BQ project quota; wait 1 hour |
+
+**Decide**:
+- PEM/cache issue → apply Step 4 cache-clear, watch next 3 executions
+- Schema issue → stop the specific audit branch by disabling the failing Insert EW node; leave main flow running (its `onError: continueErrorOutput` isolates the audit failure)
+- Quota/infra → pause audit writes via Rollback § Quick fix below; escalate
+
+### Triage R3 — Zero `conference_ledger` rows after 3+ eligible meetings
+
+**Inspect**:
+```
+mcp__n8n-direct__n8n_executions action=list workflowId=IVkTrwmXcpuGDu6J limit=10
+# pick the most recent "success" execution
+mcp__n8n-direct__n8n_executions action=get id=<execId> mode=preview nodeNames=["BQ: Build discovered Row","BQ: Insert discovered (EW)"]
+```
+
+**Diagnose**:
+
+| Observation | Interpretation | Fix |
+|-------------|---------------|-----|
+| `BQ: Build discovered Row` ran but output has `_noEvents: true` or empty array | No eligible meetings actually passed Node 4's D1 cutoff filter | Check D1 cutoff date; confirm meetings are eligible (post-cutoff, have `conferenceData`) |
+| `BQ: Build discovered Row` not in execution trace at all | Fanout edge from Node 4 → `BQ: Build discovered Row` disconnected | Run `n8n_validate_workflow`; check connections; re-add edge via `n8n_update_partial_workflow addConnection` |
+| Builder ran, EW ran, but BQ query returns 0 rows | BigQuery streaming buffer delay (~1 min) OR `insertId` dedup window | Wait 2 min; re-run query |
+| Builder ran, EW ran with `success: false` in its output | Row validation failure | Read EW's error output; fix row payload |
+
+**Decide**:
+- No eligible meetings → not actually an alert, just silence. Green.
+- Disconnected fanout → apply connection fix, wait for next poll to verify
+- Streaming delay → patience
+- Row validation → code-level fix required; route to dev session
+
+### Triage R4 — `promoted` row never appears after PM approval
+
+**Inspect**:
+```
+mcp__n8n-direct__n8n_executions action=list workflowId=90AxnfJckVb1X2Z1 limit=5
+```
+(WF-11b-Promote ID is `90AxnfJckVb1X2Z1`.)
+
+**Diagnose**:
+
+| Signal | Cause | Fix |
+|--------|-------|-----|
+| WF-11b-Promote execution has `status: "error"` at `Call WF-11b-Promote` | Execute Workflow v1.2 `workflowInputs` filter issue | `tips/n8n-executeworkflow-api-quirks.md` #1 and #10 |
+| Execution succeeded but BQ Build Promoted Row node skipped | Node wiring issue — fanout edge from `Promote Result` not connected | Validate workflow structure |
+| BQ Build ran but Insert EW failed | Same causes as Triage R2 | Apply R2 recipe |
+| Execution succeeded, BQ rows landed, but PM sees no Slack confirmation | `Slack: Confirm Action` node failed — check its execution | Check Slack API credentials; check rate limits |
+| `Is Skipped?` routed to Blocked Result (record had `sb_reclassify_pending: true`) | Expected behavior when PM classification missing | Confirm `category` field was passed through Execute Workflow Trigger's `workflowInputs.values` — must include `category` |
+
+**Decide**:
+- Classify-then-promote chain broke → compare against `tips/n8n-runtime-dataflow.md` #2 (field loss) and #5 (cross-node references)
+- Slack confirmation only → non-critical; BQ + Pinecone both reflect the promote; can be diagnosed without pausing system
+
+---
+
+## Monitoring Support Playbook — What Claude Does During Phase B
+
+When the PTO asks Claude during the April 20-24 monitoring window, these are the canonical responses. Prefer running these over improvising — they produce consistent, comparable diagnostics.
+
+### "Check the system" — one-page health summary
+
+Claude runs, in order:
+1. WF-11 last 10 executions: `mcp__n8n-direct__n8n_executions action=list workflowId=IVkTrwmXcpuGDu6J limit=10`
+2. BQ Query 1 (row counts by status) from § "Query 1" above
+3. Count of `BQ: Audit Write Failure Alert` messages in `#single-brain-ops-alerts` over last 24h (if Slack access available; otherwise ask PTO)
+4. WF-11b-Promote executions over last 24h
+
+**Report format** (1 page):
+```
+Last 24h:
+- WF-11: N executions, M success, K error. Avg duration: Xs.
+- BQ conference_ledger: {discovered: N, recording_fetched: N, ..., promoted: N}
+- Audit failures: 0 (or N with summary)
+- WF-11b-Promote: N executions, M promoted, K blocked
+- Anomalies: [concrete list, empty if clean]
+Verdict: GREEN / YELLOW / RED per § Alert Thresholds
+```
+
+### "Did meeting X get processed?"
+
+Given a meeting title or conferenceId:
+```sql
+SELECT processing_status, source_workflow, recording_file_id, last_updated_at
+FROM `high-bee-492616-f4.single_brain_audit.conference_ledger`
+WHERE conference_id = '<conferenceId>'
+   OR meeting_title LIKE '%<title>%'
+ORDER BY last_updated_at
+```
+Report: the status timeline. If `embedded` is missing, explain why (exempt / unmatched GHL / blocked pre-classification). If `promoted` is missing, check WF-11b-Promote executions.
+
+### "First promote — did it work end-to-end?"
+
+Run Query 3 (promoted rows) + verify the corresponding Pinecone record moved from `caio-pending-review` to `caio-engagements` via a Pinecone fetch request. Report:
+- BQ row present: YES/NO
+- Pinecone namespace: `<actual>`
+- Promote latency (Slack click → BQ row landing): Xs
+- Expected: YES, `caio-engagements`, <10s
+
+### "Is the system ready for more load?"
+
+Aggregate over last 7 days (or however long data exists):
+- Execution success rate: X%
+- Avg duration: Xs
+- P95 duration: Xs
+- BQ write success rate: X% (1 - audit_alerts / total_writes)
+- D8 cache hit rate: estimate from duration distribution (cold mints ~2400ms, warm ~700ms)
+
+Report GREEN if all >95%, else list specific weaknesses.
+
+---
+
+## Post-Monitoring Sign-Off — Explicit Questions
+
+Replace the checkbox list in "Post-Validation Checklist" (above) with these explicit yes/no questions the PTO answers before declaring Phase 1 validated:
+
+1. **Coverage**: Did at least 1 meeting of EACH path flow?
+   - Matched GHL path (5 rows: discovered, recording_fetched, drive_copied, ghl_matched, embedded): [YES/NO]
+   - Unmatched path (4 rows, no ghl_matched): [YES/NO]
+   - External-org exempt path (1-2 rows: discovered, exempt): [YES/NO]
+
+2. **Lifecycle closure**: Did at least 1 meeting reach the `promoted` status after PM approval? [YES/NO]
+
+3. **Grain correctness**: On a 2+ recording meeting, were there distinct rows per fileId for drive_copied/ghl_matched/embedded (not dedup-collapsed)? [YES/NO/N-A — no multi-recording meetings flowed]
+
+4. **Classification**: Did classify-then-promote work end-to-end for at least 1 real meeting? (Slack button → Resolve PM Classification → V1 upsert → BQ promoted with correct `sb_category`, `sensitivity`, `owning_department`) [YES/NO]
+
+5. **Failure isolation**: If any audit write failed, did the main flow continue? (Check: for that execution, did `Node 19 - Final LastRun Write` still execute?) [YES/NO/N-A]
+
+6. **Latency**: Are execution durations in the 10-30s band for eligible meetings? [YES/NO]
+
+7. **Token cache**: Did D8 cache behavior match expected (first mint ~2400ms, subsequent ~700ms within the hour)? [YES/NO]
+
+8. **Alerting**: Zero unexpected alerts in `#single-brain-ops-alerts` during the monitoring window? [YES/NO]
+
+**Verdict rules**:
+- 8 YES → Phase 1 validated. Proceed to Phase C decision (full Phase 2 OR P6).
+- Any Q1-Q4 NO (coverage/lifecycle/grain/classification) → Phase 1 NOT validated. Extend monitoring, add missing scenarios.
+- Q5-Q8 NO → document exception in `docs/SingleBrain_SOP_Deviations.md`, decide whether to extend monitoring or proceed with awareness.
+
+### Phase C decision criterion (after sign-off)
+
+Based on observed failure modes during Phase B:
+
+| Observed pattern | Recommended Phase C | Rationale |
+|-----------------|---------------------|-----------|
+| Zero failures, `pending_classification` retry queue is the visible gap | **Full Phase 2** (pending_classification + calendarEventId propagation, one atomic change) | Close the G3 reclassification loop |
+| Specific execution-level failures observed that ledger can't diagnose | **P6: WF-Error-Handler** for `failed` status coverage | Close the audit-trail gap for error-path meetings |
+| Both issues tied for urgency | Ship P6 first (smaller blast radius, 1 new workflow), then Phase 2 | Sequence atomic changes by size |
+
+---
+
 ## Rollback Procedure
 
 If Phase 1 audit writes are causing production issues (extremely unlikely given `onError: continueErrorOutput` isolates them from the main flow):
@@ -291,4 +482,4 @@ Once all boxes are checked, Phase 1 is **fully validated with real data**. The n
 
 ---
 
-*Validation runbook v1.0 — 2026-04-16. Covers first real data flow post-D1-cutoff (2026-04-20). Maintained by Single Brain project leads. Superseded when Phase 2 (`pending_classification`) changes the expected row patterns.*
+*Validation runbook v1.1 — 2026-04-18. v1.0 covered the queries only; v1.1 adds Triage Actions (one recipe per Red alert), Monitoring Support Playbook (canonical Claude responses during the April 20-24 window), and Post-Monitoring Sign-Off (8 explicit questions + Phase C decision criterion). See also: `tips/n8n-runtime-dataflow.md` and `tips/n8n-executeworkflow-api-quirks.md` cross-referenced in triage recipes.*
