@@ -330,7 +330,7 @@ Empirical test: triggered a bad BQ payload through an EW v1 node with `onError: 
 | P5 | Key rotation runbook (F12) | Pending |
 | P6 | `failed` status + WF-Error-Handler | Pending (separate plan) |
 
-### Bugs found and fixed this session (total: 6)
+### Bugs found and fixed this session (total: 8)
 
 | # | Bug | Workflow | Fix |
 |---|-----|----------|-----|
@@ -340,7 +340,27 @@ Empirical test: triggered a bad BQ payload through an EW v1 node with `onError: 
 | 4 | Slack signature rawBody mismatch | WF-11b-Commands | rawBody webhook option + binary.data.data read |
 | 5 | recordId vs record_id field name | WF-11b-Commands | Renamed in Parse Slack Payload output |
 | 6 | EW v1.2 workflowInputs bug | WF-11b-Commands | Downgraded Call WF-11b-Promote to v1 |
+| 7 | Validate + Route discards `category` field | WF-11b-Promote | Added `const category = input.category \|\| null;` to return shape |
+| 8 | Execute Workflow Trigger `workflowInputs.values` filters out unknown fields | WF-11b-Promote | Added `category` to trigger's allowed inputs list |
+
+### Final End-to-End Verification ✅ (2026-04-17 06:10 UTC, exec 14148)
+
+**Classify-then-promote: PASSED all 9 nodes**
+
+| Node | Output |
+|------|--------|
+| Resolve PM Classification | `sb_category=client_fulfillment, sensitivity=internal, dept=fulfillment, pending=false` |
+| Is Skipped? | Routed to FALSE (not skipped) |
+| V1 Upsert to caio-engagements | `upsertedCount: 1` |
+| V4 Tombstone | `upsertedCount: 1` |
+| Delete from caio-pending-review | success |
+| Promote Result | `status: 'promoted'` |
+| BQ: Build Promoted Row | `sb_category='client_fulfillment', sensitivity='internal', source_workflow='WF-11b-Promote', pinecone_namespace='caio-engagements'` |
+| BQ: Insert Promoted (EW) | `success: true, kind: bigquery#tableDataInsertAllResponse` |
+| Return Promote Result | `status: 'promoted'` |
+
+**Response**: `{recordId, decision: 'promote', status: 'promoted', promoted_at: 1776406227}`
 
 ---
 
-*Handoff document v1.3 — updated 2026-04-17. 6 production bugs fixed across WF-11, WF-11b-Commands, WF-11b-Promote. Classify-then-promote deployed + verified clean pipeline (exec 13836). EW v1 onError empirically verified. Only remaining step: PM clicks Promote: Client on the 3-button notification to close the end-to-end loop. D1 cutoff safely at 2026-04-20.*
+*Handoff document v1.4 — updated 2026-04-17. 8 production bugs fixed (2 more than v1.3: Validate + Route category drop + Execute Workflow Trigger workflowInputs filter). **Classify-then-promote FULLY VERIFIED END-TO-END** (exec 14148). Pinecone record moved to caio-engagements with PM classification. BQ promoted row with sb_category='client_fulfillment'. D1 cutoff safely at 2026-04-20. System is production-ready for April 20 meetings.*
