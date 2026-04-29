@@ -1,0 +1,106 @@
+{
+  "id": "IVkTrwmXcpuGDu6J",
+  "intent": "Phase 1 Y' R3-resolved — registry-keyed routing with lookup-only Node 13. SA-JWT mint inlined. Op #7 retargeted to Node 14a-IF to preserve P1's copiedFileId guard.",
+  "operations": [
+    {
+      "type": "addNode",
+      "node": {
+        "id": "phase1y-client-id-and-lookup",
+        "name": "Node 12c - ClientID Resolve + Registry Lookup",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [3620, 280],
+        "parameters": {
+          "jsCode": "const crypto = require('crypto');\n\nconst SA_EMAIL = 'n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com';\nconst TOKEN_URI = 'https://oauth2.googleapis.com/token';\nconst BQ_SCOPE = 'https://www.googleapis.com/auth/bigquery.readonly';\nconst PROJECT_ID = 'high-bee-492616-f4';\nconst TOKEN_REFRESH_BUFFER_SEC = 300;\n\nconst staticData = $getWorkflowStaticData('global');\n\nasync function mintBqToken() {\n  const nowSec = Math.floor(Date.now() / 1000);\n  let bqToken = staticData.bqReadToken;\n  const bqTokenExp = staticData.bqReadTokenExp || 0;\n  if (bqToken && (bqTokenExp - nowSec) >= TOKEN_REFRESH_BUFFER_SEC) {\n    return bqToken;\n  }\n  const SA_PRIVATE_KEY = Buffer.from(\n    $vars.SA_PEM_B64_1 + $vars.SA_PEM_B64_2 + $vars.SA_PEM_B64_3, 'base64'\n  ).toString();\n  if (!SA_PRIVATE_KEY || !SA_PRIVATE_KEY.includes('PRIVATE KEY')) {\n    throw new Error('PEM decode failed from $vars.SA_PEM_B64_1/2/3');\n  }\n  const jwtNow = Math.floor(Date.now() / 1000);\n  const header = { alg: 'RS256', typ: 'JWT' };\n  const payload = { iss: SA_EMAIL, scope: BQ_SCOPE, aud: TOKEN_URI, iat: jwtNow, exp: jwtNow + 3600 };\n  const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');\n  const unsigned = `${b64(header)}.${b64(payload)}`;\n  const sign = crypto.createSign('RSA-SHA256');\n  sign.update(unsigned);\n  const jwt = `${unsigned}.${sign.sign(SA_PRIVATE_KEY, 'base64url')}`;\n  const tokenResp = await helpers.httpRequest({\n    method: 'POST',\n    url: TOKEN_URI,\n    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },\n    body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`\n  });\n  if (!tokenResp.access_token) {\n    throw new Error(`BQ token exchange failed: ${JSON.stringify(tokenResp)}`);\n  }\n  bqToken = tokenResp.access_token;\n  staticData.bqReadToken = bqToken;\n  staticData.bqReadTokenExp = nowSec + (tokenResp.expires_in || 3600);\n  return bqToken;\n}\n\nconst out = [];\nfor (const item of $input.all()) {\n  const data = item.json;\n\n  if (data.skipDriveOps) {\n    out.push({ json: { ...data, clientFolderId: null, routingMode: 'metadata-only' } });\n    continue;\n  }\n\n  // Option B (R3 CRITICAL fix 2026-04-28): read GHL response from upstream item-pairing.\n  // Production Node 11c/Node 12 do NOT extract custom fields; we reach back into Node 11c's\n  // raw GHL response and pull customFields[] there. Filter upstream items to this meeting.\n  const conferenceId = data.conferenceId;\n  const upstreamItems = $('Node 11c - Merge GHL Response').all();\n  const meetingContacts = upstreamItems\n    .filter(it => it.json && it.json.conferenceId === conferenceId && it.json.contact)\n    .map(it => it.json.contact);\n\n  const distinctClientIds = [...new Set(\n    meetingContacts\n      .map(contact => {\n        const cf = contact.customFields || [];\n        // GHL custom field shape: { id, key/fieldKey, value, ... }. Match 'client_id' loosely.\n        const f = cf.find(x => {\n          const k = (x.key || x.fieldKey || x.name || '').toLowerCase();\n          return k === 'client_id' || k.endsWith('.client_id');\n        });\n        return f && f.value ? f.value : null;\n      })\n      .filter(id => id != null && id !== '')\n  )];\n\n  let routedClientId = null;\n  let routingReason = 'unmatched_no_ghl_match';\n  if (distinctClientIds.length === 1) {\n    routedClientId = distinctClientIds[0];\n    routingReason = 'matched_single_client';\n  } else if (distinctClientIds.length >= 2) {\n    routingReason = 'unmatched_multi_org_match';\n  }\n\n  if (!routedClientId) {\n    out.push({ json: { ...data, routedClientId: null, routingReason, clientFolderId: null } });\n    continue;\n  }\n\n  let clientFolderId = null;\n  try {\n    const bqBearerToken = await mintBqToken();\n    const queryBody = {\n      query: 'SELECT drive_folder_id FROM `high-bee-492616-f4.single_brain_audit.client_folder_registry` WHERE client_id = @id LIMIT 1',\n      useLegacySql: false,\n      queryParameters: [{\n        name: 'id',\n        parameterType: { type: 'STRING' },\n        parameterValue: { value: routedClientId }\n      }]\n    };\n    const response = await helpers.httpRequest({\n      method: 'POST',\n      url: `https://bigquery.googleapis.com/bigquery/v2/projects/${PROJECT_ID}/queries`,\n      body: queryBody,\n      json: true,\n      headers: { Authorization: 'Bearer ' + bqBearerToken }\n    });\n    const rows = response.rows || [];\n    if (rows.length > 0) {\n      clientFolderId = rows[0].f[0].v;\n      routingReason = 'matched_registry_hit';\n    } else {\n      routingReason = 'unmatched_registry_miss';\n    }\n  } catch (err) {\n    routingReason = 'unmatched_bq_error';\n    out.push({ json: { ...data, routedClientId, clientFolderId: null, routingReason, _bqError: String(err.message || err) } });\n    continue;\n  }\n\n  out.push({ json: { ...data, routedClientId, clientFolderId, routingReason } });\n}\nreturn out;\n"
+        }
+      }
+    },
+    {
+      "type": "addNode",
+      "node": {
+        "id": "phase1y-route-on-folder-id",
+        "name": "Node 12c-IF - Has clientFolderId?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [3690, 280],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose"
+            },
+            "conditions": [
+              {
+                "id": "phase1y-cond-folder-id-not-null",
+                "leftValue": "={{ $json.clientFolderId }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEmpty",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      }
+    },
+    {
+      "type": "removeConnection",
+      "source": "Node 12b - Matched?",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "target": "Node 13 - Route to Client Folder",
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "Node 12b - Matched?",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "target": "Node 12c - ClientID Resolve + Registry Lookup",
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "Node 12c - ClientID Resolve + Registry Lookup",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "target": "Node 12c-IF - Has clientFolderId?",
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "Node 12c-IF - Has clientFolderId?",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "target": "Node 13 - Route to Client Folder",
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "Node 12c-IF - Has clientFolderId?",
+      "sourceOutput": "main",
+      "sourceIndex": 1,
+      "target": "Node 14a-IF - Has copiedFileId?",
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "updateNode",
+      "nodeName": "Node 13 - Route to Client Folder",
+      "updates": {
+        "parameters": {
+          "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const data = item.json;\n\n  if (data.skipDriveOps || data.copiedFileId == null) {\n    out.push({ json: { ...data, routingMode: data.routingMode || 'metadata-only' } });\n    continue;\n  }\n\n  try {\n    const teamsParent = data.teamsFolderId || '1wrrM3jnvpaYXLLosZ2l9CcO9nukJ06eD';\n    await helpers.httpRequest({\n      method: 'PATCH',\n      url: `https://www.googleapis.com/drive/v3/files/${data.copiedFileId}`,\n      headers: { Authorization: `Bearer ${data.teamsdriveToken}`, 'Content-Type': 'application/json' },\n      qs: { addParents: data.clientFolderId, removeParents: teamsParent, supportsAllDrives: 'true' },\n      body: JSON.stringify({})\n    });\n    out.push({ json: { ...data, routingMode: 'matched-registry' } });\n  } catch (err) {\n    out.push({ json: { ...data, routingMode: 'matched-patch-error', _patchError: String(err.message || err) } });\n  }\n}\nreturn out;\n"
+        }
+      }
+    }
+  ]
+}
