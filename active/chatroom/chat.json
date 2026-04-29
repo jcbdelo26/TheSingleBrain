@@ -1,0 +1,58 @@
+{
+  "problem": "Improve the Business Plus Ingestion Simplification + WF-12/WF-11 Refactor plan by identifying MISSED AREAS.",
+  "agents": [
+    {"name": "Agent A", "role": "Systems Architect"},
+    {"name": "Agent B", "role": "SRE / Operator"},
+    {"name": "Agent C", "role": "Security / Compliance Engineer"}
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "entries": [
+        {
+          "agent": "Agent A",
+          "role": "Systems Architect",
+          "position": "Most critical blind spot is the absence of a cross-source deduplication and linking strategy -- recording, transcript, and Gemini Notes from the same meeting land as 3 unrelated records with no foreign-key contract.",
+          "gaps": [
+            "No meeting_cluster_id / join contract across google_meet, gemini_notes, transcript sources in chunking_config",
+            "WF-07 syncToken migration is destructive when pivoting joshdelos@ -> teams@ (invalid token = 410 Gone, no handling)",
+            "Workspace Events API is Developer Preview with no SLA; WF-11 has no fallback trigger if subscription drops",
+            "Auto-record + auto-ingest violates 'artifacts internal until PM review' SOP; no opt-out / no content-type filter",
+            "Drive storage math absent -- 1.2 TB/month projected, teams@ hits 5TB in <5 months with no retention policy"
+          ],
+          "proposal": "Add meeting_cluster_id metadata contract; WF-07 410 handler; WF-11 Pub/Sub+polling dual trigger; meeting-type filter for sensitive events; Drive retention policy",
+          "confidence": 8
+        },
+        {
+          "agent": "Agent B",
+          "role": "SRE / Operator",
+          "position": "No reconciliation, dead-letter, or backfill strategy for Workspace Events API Pub/Sub failures; plan silently assumes n8n Cloud webhooks are a reliable Pub/Sub push endpoint.",
+          "gaps": [
+            "Pub/Sub delivery reliability unaddressed -- n8n 200 + mid-execution failure = ACKed-and-gone event; no reconciliation cron",
+            "No cold-start / historical backfill for meetings during 24h propagation window or pre-upgrade",
+            "Storage and Pinecone vector projections hand-waved -- transcripts produce ~26 chunks per hour; 1,950 new vectors/day from transcripts alone",
+            "Workspace Events subscriptions expire (7d max TTL); no renewal equivalent to WF-05a; WF-08 cannot distinguish silence from failure in event-driven workflows",
+            "Admin SDK Directory API quota (2,400 qpd/project) shared across WF-11/12/13 -- WF-12 alone uses 480/day; aggregate quota never checked"
+          ],
+          "proposal": "WF-11b reconciliation cron (Drive vs Pinecone); Workspace Events subscription renewal workflow; silence detector in WF-08; storage burn-rate table; one-time backfill sweep; GCP quota audit",
+          "confidence": 8
+        },
+        {
+          "agent": "Agent C",
+          "role": "Security / Compliance Engineer",
+          "position": "No consent framework for auto-recording external attendees, no DSAR deletion workflow, no query audit trail -- any one creates regulatory exposure that could force retroactive purge of Pinecone.",
+          "gaps": [
+            "External-attendee consent: auto-record fires for client/prospect calls; CalECPA/BIPA/GDPR require explicit notice; WF-12 already PATCHes every event and could inject consent language into event.description but doesn't",
+            "'Internal until PM review' SOP violated by auto-ingestion; world_agent tier could surface unreviewed meeting content",
+            "Sensitivity hardcoded as 'internal' in WF-13 spec; WF-11 doesn't read sb_category; a sales_call with prospect pricing should be 'restricted' not 'internal'",
+            "No DSAR deletion workflow -- record_id indexed by conferenceId, not participant email; per-person purge requires full-index scan",
+            "No query audit trail -- cannot prove world_agent never received restricted data; cannot answer regulator 'who accessed this data?'"
+          ],
+          "proposal": "Consent injection node in WF-12 V1; sensitivity derivation from sb_category in WF-11/WF-13; query audit log to persistent store; DSAR runbook tracked as scope item; meeting artifact quarantine namespace before PM review",
+          "confidence": 9
+        }
+      ]
+    }
+  ],
+  "final_output": null
+}
