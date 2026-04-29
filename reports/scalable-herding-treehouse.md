@@ -79,6 +79,8 @@ A 3-agent chatroom (Systems Architect, SRE, Security/Compliance) debated the pla
 
 #### G1. M6 Promotion Mechanism — RESOLVED
 
+> ⚠️ **2026-04-15 design change**: the 48h auto-promote fallback was removed. Current production design is **strict PM-gated** — meetings remain in `caio-pending-review` indefinitely until Patricia clicks Promote/Reject in Slack (Node 18b → WF-11b-Promote). The text below is preserved as the original Apr 13 plan-of-record for audit trail; the auto-promote sweep was never built. See [`SingleBrain_Handoff_2026_04_15.md`](../docs/SingleBrain_Handoff_2026_04_15.md) for the design-change rationale and Drive Governance memory entry for stakeholder context.
+
 **Mechanism**: Slack-driven + 48h auto-promote fallback.
 
 1. WF-11 ingests a meeting → writes vectors to `caio-pending-review` → posts Slack DM to PM: `"New meeting ingested for review: [title] | [attendees] | [sensitivity]. Use /promote-meeting <record_id> or /reject-meeting <record_id> within 48h. Will auto-promote if no action."`
