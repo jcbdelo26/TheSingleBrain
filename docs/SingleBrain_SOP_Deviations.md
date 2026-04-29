@@ -309,3 +309,179 @@ Exec 17050's preview shows NO external-org-path nodes ran (no `Dedup External-Or
 | 16762 | 2026-04-20T23:30:23Z | Suppress | 0 items | NOT executed | None |
 
 **Synthetic Test Workflow NOT needed** — production execution history supplies stronger evidence than a manual synthetic run would.
+
+---
+
+## Deviation #4 — Path Z + §20.4 Option B (Calendar-ID Fallback) — 2026-04-23
+
+**Date logged**: 2026-04-23
+**Type**: Production n8n workflow modification during Phase B code-freeze
+**Workflow**: WF-11 Meet Recording Sync (`IVkTrwmXcpuGDu6J`)
+**Co-signatures**:
+- **Claude (implementer)**: drafted + validated (3-round review: own R1/R2/R3a/R3b + superpowers:code-reviewer final gate); 9-op combined payload `validateOnly:true` returned `valid:true, operationsToApply:9` at 2026-04-23 ~pre-apply
+- **PTO (Josh, askai@chiefaiofficer.com)**: co-signed 2026-04-23 via explicit "GO for Item 13 apply: the 9-op atomic change to production WF-11" — confirms Deviation #4 language at [reports/steady-metadata-carousel.md §11](../reports/steady-metadata-carousel.md) approved as-written, with §20.4 Option B elevated to Apr 23 alongside Path Z per PTO morning decision
+
+### Change Summary
+
+Combined 9-op atomic apply:
+
+**Path Z (metadata-only routing for non-teams@ meetings, 8 ops)**:
+1. `addNode` IF: Teams Organized? (n8n-nodes-base.if v2.2) — between Node 9 and Node 10
+2. `addNode` Bypass-Copy - Non-Teams@ Organizer (n8n-nodes-base.code v2) — off IF FALSE branch
+3. `addConnection` IF → Node 10 (TRUE = teams@-organized, Drive copy flow unchanged)
+4. `addConnection` IF → Bypass-Copy (FALSE = non-teams@ organizer)
+5. `addConnection` Bypass-Copy → Node 11a (skip Node 10 + Node 10a, rejoin matched path at external-email extraction)
+6. `removeConnection` Node 9 → Node 10 (replaced by IF insertion)
+7. `addConnection` Node 9 → IF
+8. `updateNode` Node 13 jsCode (prepend `if (item.skipDriveOps)` short-circuit returning metadata-only record; existing teams@ Drive-copy path preserved unchanged)
+
+**§20.4 Option B (calendar-ID-organizer fallback, 1 op)**:
+9. `updateNode` Node 8 jsCode — add regex fallback (`/^c_[0-9a-f]+@group\.calendar\.google\.com$/`) mapping calendar-group-ID-as-organizer to first CAIO attendee via `effectiveOrganizerEmail`. Applied at 3 substitution sites: skip check, JWT `sub` (DWD impersonation), return shape
+
+**Follow-up (1-op separate call after Item 14 inspection passes)**:
+- `addConnection` Node 12b → Node 13 (re-enables the matched-path edge severed since 2026-04-20T17:30Z by Deviation #3)
+
+### Phase B Freeze-Override Justification
+
+The Phase B code-freeze (declared 2026-04-18, runs through Phase C ship 2026-04-27) is overridden for this deviation based on:
+
+(i) **Atomic-additive shape**: all 9 ops are additions or isolated modifications (no teardown of existing flow). Existing teams@-organized path executes identically after apply.
+(ii) **Single-edit-reversible**: Scenario A "disable matched path" = one `removeConnection Node 12b → Node 13` MCP call, returning workflow to the pre-ship Track 1 v2a stopgap state (matched-path severed; unmatched path continues). Full Scenario B undo = 10 ops pre-prepared per R3 checklist Item 11. (Terminology note per §15.4 A4: "disable matched path" is more honest than "rollback" — severing the matched edge returns the workflow to a previously-accepted dead-end state, not to a fully-working pre-change state.)
+(iii) **Cost of inaction**: each poll during freeze period adds ~1 Drive orphan in non-teams@ organizer's Drive + 3 `pending_classification` BQ rows. Five additional freeze-days through Apr 27 ≈ 240 additional polls × (1 orphan + 3 rows) = 240 orphans + 720 duplicate BQ rows, all requiring post-Phase-C cleanup (Track 4).
+(iv) **Review rigor exceeding typical change**: 8 verification rounds performed pre-apply (own review → Codex co-validate → fresh-eyes reviewer → R1 subagent code-review → R2 Codex co-validate → R3a+b subagent reviews → R7 privacy-compliance-checker → superpowers:code-reviewer final gate). All must-fix findings (C1/C3/I4) applied. This is substantially more review than typical Phase B changes.
+
+### Compensating Controls (a)-(j) per spec §11
+
+(a) V0 API verification COMPLETE 2026-04-22 — V0-a-teams@ 404, V0-a-Allison audit log + direct API (parents confirmed), V0-b DWD scopes confirm `/auth/drive`, V0-d Run 3 CONCLUSIVE (transferOwnership viable, preserved as Phase D fallback though not used under Path Z).
+(b) R1 subagent code-review complete on Y-alt (findings archived); Path Z got its own R1 equivalent via superpowers:code-reviewer final gate.
+(c) R2 Codex co-validate complete on Y-alt (findings archived); Path Z got lightweight Codex sanity-check before apply.
+(d) R7 privacy-compliance-checker re-review on Path Z — narrower surface than Y-alt confirmed.
+(e) **Allison's Drive UNTOUCHED by Path Z**: no ownership transfer, no grant, no revoke, no read, no write on her Drive files.
+(f) **No M7 Allison notification required**: Path Z creates no change visible to Allison.
+(g) **Legitimate-interests basis (GDPR Art. 6(1)(f))** for consuming existing DB content per explicit PTO permission grant 2026-04-22 PM.
+(h) **Metadata-only Pinecone records** for non-teams@ meetings: title + date + participants + GHL match only; no transcript/recording content.
+(i) Phase C follow-up: content-level ingestion for non-teams@ meetings via CAIO-team-member Fathom/Gemini Notes.
+(j) Rollback: Scenario A single MCP call; Scenario B 10-op payload pre-drafted.
+
+### Residual Risks Accepted
+
+(i) Content-level search coverage for non-teams@ meetings reduced to metadata-only until Phase C content discovery lands. PTO accepts.
+(ii) DSAR for non-teams@ meetings: only metadata records exist in Pinecone/BQ; Drive artifacts on organizer side untouched. DSAR remains standard organizer-authenticated action.
+(iii) §20.4 Option B calendar-ID fallback: if a calendar-ID meeting has NO CAIO attendee, fallback doesn't trigger and meeting still routes to exempt path (same as pre-fix). Not a regression; just doesn't help that narrow edge case.
+(iv) Legal review (Phase D): Art. 6(1)(f) legitimate-interests documentation; DWD-on-personal-Drive controller-scope; WF-12 consent review for Path Z compatibility.
+(v) **Node 14 (`Route to Unmatched`) second latent bug — deferred 2026-04-23**: Node 14 is an HTTP PATCH to `/files/{{ $json.copiedFileId }}` that does not short-circuit on `skipDriveOps`. Non-teams@-organized meetings that route `matched: false` through Node 12b FALSE branch (requires: non-teams@ organizer + zero external attendees, e.g., an internal CAIO team sync organized by Ramona) will hit `PATCH /files/null` → 404. Failure mode is semi-silent (appears in n8n execution error log but no Slack alert). Discovered during subagent verification loop triggered by exec 18217 failure. Deferred per N3 disposition (low probability; adding IF-node-before-Node-14 would expand today's emergency patch surface area during Phase B freeze). Mitigation plan: (a) monitor `n8n_executions` for Node 14 404 signatures; (b) implement IF-node-before-Node-14 short-circuit as first Phase B follow-up atomic apply after today's Node 12 patch proves stable; (c) if a real internal-only non-teams@-organized meeting surfaces the bug before fix lands, Scenario A single-op rollback (`removeConnection Node 12b → Node 13`) stops Node 13 failures but does NOT stop Node 14 failures — Node 14 is on Node 12b's FALSE branch (not TRUE), which remains connected. For complete stopgap, additionally `removeConnection Node 12b → Node 14`; matched=false non-teams@ items will dead-end at Node 12b until fix lands. Full verification report at [`active/verification/verification_report.md`](../active/verification/verification_report.md).
+
+### Verification Plan Post-Apply
+
+Per R3 checklist [reports/r3-pre-apply-checklist.md](../reports/r3-pre-apply-checklist.md) Items 14 / 14b / 16 / 17:
+- Item 14: `n8n_get_workflow` confirms IF + Bypass-Copy exist; Node 13 short-circuit present; connection graph matches 9-op list
+- Item 14b: Pinecone record-ID determinism check (scheduler-pause fallback if non-deterministic)
+- Item 15: Track 1 v2a re-enable (single `addConnection Node 12b → Node 13`)
+- Item 16: first post-reconnect poll — expect backlog-burst of metadata-only items; concrete BQ + Pinecone pass criteria in R3 checklist
+- Item 17: Drive UI smoke check — confirm no new orphans for non-teams@ meetings
+
+**"Disable matched path" trigger**: any Node 13 error, Node 10 regression on teams@ path, or first-poll BQ-row schema mismatch → Scenario A single-call `removeConnection Node 12b → Node 13` (returns matched-path to severed stopgap state; per §15.4 A4 terminology note).
+
+---
+
+## Deviation #5 — Phase 1 Cutover Round 5: Domain-Key Canonicalization (2026-04-30)
+
+### SOP section being deviated from
+
+Phase 1 Cutover spec original design (`reports/phase1-cutover-spec.md` §3.1 Node 12c jsCode + `reports/phase1-y-resolved-payload.json`) specified `customFields[].client_id` from GHL contacts as the canonical organizational identifier for client-folder routing. The Round 4 design assumed every CAIO-tracked GHL contact carried a populated `customFields[]` array with a `client_id` entry uniquely identifying the parent organization.
+
+### Empirical falsification (the trigger)
+
+Three convergent probes 2026-04-29 — 2026-04-30 falsified the data assumption:
+
+| Probe | Endpoint | Result |
+|---|---|---|
+| #1 | `/contacts/?locationId=...` × 2,500 contacts | 0 contacts had populated `customFields[]`; 0 with "client" substring in any custom field name |
+| #2 | `/contacts/CZo9ELKv5E400a29EqR7` (DETAIL) | `customFields: []` (empty) |
+| #3 | `/locations/.../customFields` (registry probe) | OAuth2 401 — token not authorized for that scope, gap not closeable from current creds |
+
+If `customFields` are similarly absent in `/contacts/search/duplicate` (the WF-11 Node 11b endpoint), Round 4's Node 12c would have returned `routedClientId = null` for every matched meeting, routing 100% to Unmatched — the OPPOSITE of the cutover's intended behavior.
+
+### Override decision
+
+**Who**: User (askai@chiefaiofficer.com).
+**When**: 2026-04-30, after `/co-validate` consensus (Codex + Claude joint review) rejected the obvious companyName fallback and converged on email-domain-derived canonicalization as the proper alternative.
+**Decision**: Replace `client_id` (Round 4) with `domain_key` (Round 5) — a normalized business email domain derived from `organizerEmail` (preferred) or `attendeeEmails[]` (fallback), with a generic-domain blocklist for personal-email providers and Google Calendar pseudo-domain suffix filter.
+
+### Rationale (consolidated /co-validate consensus)
+
+1. The original `client_id` design's data assumption was empirically false.
+2. The obvious alternative (companyName) replaces one weak key with another (companyName is per-contact metadata, not stable, not unique-per-org, vulnerable to "Outback Inc." vs "Outback" normalization landmines).
+3. Email domain is the canonical identity signal that's actually populated, stable, and unique-per-organization (with caveats for sole-proprietor edge cases handled by the alias table).
+4. Source-of-truth for the active-org universe shifts from "all GHL contacts" to "distinct domains in `conference_ledger`'s organizer_email + participant_emails columns" — empirically restores the C2-M6 "only-with-historical-activity" lock that the prior superseded Deviation #N draft was about removing. Active set is ~5 domains (vs 2,500 GHL contacts).
+5. Companion `domain_alias` table absorbs operator-managed multi-domain orgs (e.g., one company using `outback.com` AND `outback-group.com`).
+
+### Schema migration applied
+
+DROP + CREATE replace on empty `client_folder_registry` table:
+- Old: `client_id STRING NOT NULL` keyed (Round 4, never written; table was dry-run-only)
+- New: `domain_key STRING NOT NULL` keyed (Round 5)
+- Plus: new `domain_alias (alias_key, canonical_domain_key, created_at, note)` lookup table
+
+Applied 2026-04-29T17:55:56Z via one-shot workflow `wIeKDTDJxb6QiAmk` with pre-DROP guard (count=0 verified before DROP fired). 2.11s elapsed; 3 DDL ops succeeded.
+
+### Bootstrap applied
+
+Workflow `uGrfgBsBz7HYuDMG` rewritten to derive candidate-domains from `conference_ledger`. Apply mode fired 2026-04-29T17:58:01Z: 5 Drive folders created + 5 BQ rows inserted into Round 5 `client_folder_registry`. 0 failures.
+
+The 5 candidate domains (all confirmed active CAIO clients via user spot-check 2026-04-30):
+- `baseplane.ai` → folder `1aj2PGudeZsARhSlddJeq5sXK3zWTXLyq`
+- `frazerbilt.com` → folder `1PyD5zNDoxQIUIRb44sht-hY09uU9cQbl`
+- `gouldconstruction.com` → folder `146eRyf7ixMwmwkKlwfmHJgpsQjUqkwP8`
+- `debconstruction.com` → folder `1Sq3n671ECaI6SFYxcgnv4NDb5JFpHoYP`
+- `outback-inc.com` → folder `10FvoPtZFYWwwOEQ9y_rxfsZBuRkoDnYk`
+
+Filtered by blocklist: `chiefaiofficer.com` (internal CAIO domain) and `group.calendar.google.com` (Google Calendar pseudo-domain suffix; surfaced empirically by dry-run #1 and added to blocklist before apply).
+
+### Cutover applied (Option B — Single-Node Patch)
+
+The Round 5 spec assumed Round 4's Node 12c structural changes (Node 12c, Node 12c-IF, refactored Node 13 PATCH-only) had previously landed. They had not — Round 4 was never applied to production because the empirical falsification surfaced before any cutover. Adapted application path:
+
+- **Option A** (rejected as too invasive): ADD Node 12c + Node 12c-IF + restructure connections — 3-node-level change in one cutover.
+- **Option B** (chosen): REPLACE Node 13's existing search-by-`ghlContactName` jsCode with Round 5 domain-key registry-lookup jsCode. Single `updateNode` op; preserves all upstream architecture (Node 12, Node 12b, IF gates).
+
+Applied 2026-04-29 ~18:08Z. Pre-apply rollback snapshot captured at [`reports/phase1-round5-pre-apply-snapshot.json`](../reports/phase1-round5-pre-apply-snapshot.json) (single-op restore).
+
+### Compensating controls
+
+1. **R1+R3 review cycle on the Round 5 spec** plus separate R1+R3 cycles on the schema-migration workflow, the rewritten bootstrap workflow, and the dry-run output. 9 robustness fixes applied inline to spec before any apply.
+2. **Pre-apply snapshot capture** (Node 13 original jsCode) preserved as JSON artifact — restore is one `updateNode` op away.
+3. **Pre-DROP guard** inside the schema-migration workflow's Code node: `SELECT COUNT(*) FROM client_folder_registry`; aborts without dropping if any rows exist. Prevents accidental destruction in a non-empty-table scenario.
+4. **Hard-guard in bootstrap orchestrator**: aborts with explicit audit row if zero candidates surface from `conference_ledger` query (post-blocklist). Prevents silent empty-registry write.
+5. **Generic-domain fail-closed list** with ~42 entries + suffix-based filter for Google-generated pseudo-domains. Both lists kept in sync between bootstrap orchestrator and Node 13 (via comments referencing each other).
+6. **`domain_alias` override table** for sole-proprietor / multi-domain edge cases. Operator-managed; no auto-population.
+7. **Spot-check gate**: 5 candidate domains explicitly confirmed by user as active CAIO clients before apply mode fired. Bootstrap dry-run surfaced the candidate set; apply mode required user authorization.
+8. **VALID_TABLES allowlist** on WF-BQ-Audit-Insert extended to include `domain_alias` (additive change; no caller-side breakage).
+9. **Routing-reason enum** in Node 13 output: `matched_direct`, `matched_via_alias`, `unmatched_only_generic_or_host_emails`, `unmatched_bq_token_mint_error`, `unmatched_bq_query_error`, `unmatched_registry_miss`, `path_z_metadata_only`. Each enum is independently diagnosable from exec body output.
+10. **Bearer-token redaction** in error paths (`Bearer [REDACTED]` substitution) prevents secret leakage to BQ audit rows or Slack alerts.
+
+### Reversibility
+
+- **Node 13 jsCode rollback**: ~3 min via single `updateNode` restoring snapshot; documented in [`reports/phase1-round5-pre-apply-snapshot.json`](../reports/phase1-round5-pre-apply-snapshot.json) "rollback_procedure" field.
+- **VALID_TABLES rollback**: trivial — remove `'domain_alias'` from the array literal.
+- **Bootstrap data rollback**: 5 BQ row deletes + 5 Drive folder deletes (or trash). All 5 folder IDs are documented in the apply-mode audit CSV.
+- **Schema rollback**: re-fire schema-migration workflow with the OLD Round 4 schema. Registry rows are pre-bootstrap empty in both schemas, so DROP is safe.
+- **Full rollback to pre-Round-4 ghlContactName routing**: Node 13 snapshot restoration achieves this directly (the snapshot IS the pre-Round-5 routing).
+
+### Review cadence
+
+Re-examine when:
+- A new CAIO client onboards whose domain is not yet in registry (test the "lazy-extension via Unmatched" flow vs adding `domain_alias` row).
+- A `domain_alias` row is added — verify the alias resolution actually reroutes the next matched-meeting fixture.
+- After 30 days of operation, audit `routingReason` distribution: ratio of `matched_direct` / `matched_via_alias` / `unmatched_*` should reflect business reality.
+- If a `unmatched_registry_miss` rate exceeds ~10% sustained — signal that bootstrap captured an incomplete set, or that new orgs are appearing faster than the curated registry can absorb them.
+
+### Related artifacts
+
+- Spec: [`reports/phase1-cutover-spec-round5-amendment.md`](../reports/phase1-cutover-spec-round5-amendment.md)
+- Plan: [`reports/write-a-skill-that-reflective-puddle.md`](../reports/write-a-skill-that-reflective-puddle.md)
+- Pre-apply snapshot: [`reports/phase1-round5-pre-apply-snapshot.json`](../reports/phase1-round5-pre-apply-snapshot.json)
+- Apply audits:
+  - [`active/verification/registry-bootstrap-audit-round5-dryrun-2026-04-29.csv`](../active/verification/registry-bootstrap-audit-round5-dryrun-2026-04-29.csv)
+  - [`active/verification/registry-bootstrap-audit-round5-apply-2026-04-29.csv`](../active/verification/registry-bootstrap-audit-round5-apply-2026-04-29.csv)
+- STALE marker: [`reports/phase1-y-resolved-payload.STALE.md`](../reports/phase1-y-resolved-payload.STALE.md)
