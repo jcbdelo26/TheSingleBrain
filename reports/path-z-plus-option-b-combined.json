@@ -1,0 +1,113 @@
+{
+  "id": "IVkTrwmXcpuGDu6J",
+  "operations": [
+    {
+      "type": "addNode",
+      "node": {
+        "id": "if-teams-organized",
+        "name": "IF: Teams Organized?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          2330,
+          280
+        ],
+        "parameters": {
+          "conditions": {
+            "combinator": "and",
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose"
+            },
+            "conditions": [
+              {
+                "id": "teams-organizer-check",
+                "leftValue": "={{ $json.organizerEmail }}",
+                "rightValue": "teams@chiefaiofficer.com",
+                "operator": {
+                  "type": "string",
+                  "operation": "equals"
+                }
+              }
+            ]
+          },
+          "options": {}
+        }
+      }
+    },
+    {
+      "type": "addNode",
+      "node": {
+        "id": "bypass-copy",
+        "name": "Bypass-Copy - Non-Teams@ Organizer",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2550,
+          440
+        ],
+        "parameters": {
+          "jsCode": "const item = $input.item.json;\nreturn [{ json: {\n  ...item,\n  copiedFileId: null,\n  copyFailed: false,\n  skipDriveOps: true,\n  routingMode: 'metadata-only',\n  bypassReason: `organizer ${item.organizerEmail} is not teams@; Path Z skips Drive copy + client-folder routing; metadata-only indexing via Node 13 short-circuit`,\n  bypassed_at_utc: new Date().toISOString()\n}}];"
+        }
+      }
+    },
+    {
+      "type": "addConnection",
+      "source": "IF: Teams Organized?",
+      "target": "Node 10 - Copy to Teams Drive",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "IF: Teams Organized?",
+      "target": "Bypass-Copy - Non-Teams@ Organizer",
+      "sourceOutput": "main",
+      "sourceIndex": 1,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "Bypass-Copy - Non-Teams@ Organizer",
+      "target": "Node 11a - Extract External Emails",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "removeConnection",
+      "source": "Node 9 - Split Recordings",
+      "target": "Node 10 - Copy to Teams Drive",
+      "sourceOutput": "main",
+      "sourceIndex": 1
+    },
+    {
+      "type": "addConnection",
+      "source": "Node 9 - Split Recordings",
+      "target": "IF: Teams Organized?",
+      "sourceOutput": "main",
+      "sourceIndex": 1,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "updateNode",
+      "nodeName": "Node 13 - Route to Client Folder",
+      "updates": {
+        "parameters.jsCode": "const item = $input.item.json;\n\n// Path Z: short-circuit metadata-only items (no Drive operations)\nif (item.skipDriveOps) {\n  return [{ json: {\n    ...item,\n    clientFolderId: null,\n    folderName: null,\n    routingMode: 'metadata-only'\n  }}];\n}\n\n// Existing flow (teams@ organizer only; Node 10 copy succeeded; Drive operations safe)\nconst teamsdriveToken = item.teamsdriveToken;\nconst copiedFileId = item.copiedFileId;\nconst teamsFolderId = item.teamsFolderId;\nconst rawFolderName = item.ghlContactName || 'Unknown Client';\n\n// P5: Sanitize folderName\nconst folderName = rawFolderName\n  .replace(/[^A-Za-z0-9 \\-_.&()]/g, '')\n  .replace(/\\s+/g, ' ')\n  .trim()\n  .substring(0, 100) || 'Unknown Client';\n\n// Search for existing client subfolder\nconst searchResult = await helpers.httpRequest({\n  method: 'GET',\n  url: 'https://www.googleapis.com/drive/v3/files',\n  headers: { Authorization: `Bearer ${teamsdriveToken}` },\n  qs: {\n    q: `name='${folderName.replace(/\\\\/g, '\\\\\\\\').replace(/'/g, \"\\\\'\")}'  and '${teamsFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,\n    supportsAllDrives: 'true',\n    includeItemsFromAllDrives: 'true',\n    fields: 'files(id,name)'\n  }\n});\n\nlet clientFolderId;\nif (searchResult.files && searchResult.files.length > 0) {\n  clientFolderId = searchResult.files[0].id;\n} else {\n  const createResult = await helpers.httpRequest({\n    method: 'POST',\n    url: 'https://www.googleapis.com/drive/v3/files',\n    headers: { Authorization: `Bearer ${teamsdriveToken}`, 'Content-Type': 'application/json' },\n    qs: { supportsAllDrives: 'true' },\n    body: JSON.stringify({ name: folderName, mimeType: 'application/vnd.google-apps.folder', parents: [teamsFolderId] })\n  });\n  clientFolderId = createResult.id;\n}\n\n// PATCH file into client folder (teams@ owns; no 403 possible because organizer=teams@ on this branch)\nawait helpers.httpRequest({\n  method: 'PATCH',\n  url: `https://www.googleapis.com/drive/v3/files/${copiedFileId}`,\n  headers: { Authorization: `Bearer ${teamsdriveToken}`, 'Content-Type': 'application/json' },\n  qs: { addParents: clientFolderId, removeParents: teamsFolderId, supportsAllDrives: 'true' },\n  body: JSON.stringify({})\n});\n\nreturn [{ json: { ...item, clientFolderId, folderName, routingMode: 'drive-copy' } }];"
+      }
+    },
+    {
+      "type": "updateNode",
+      "nodeName": "Node 8 - Build Items + Drive Token",
+      "updates": {
+        "parameters.jsCode": "const crypto = require('crypto');\n\nconst SA_EMAIL = 'n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com';\nconst TOKEN_URI = 'https://oauth2.googleapis.com/token';\n\n// PEM stored as base64 in n8n Variables (split into 3 parts due to 1000-char limit)\nconst SA_PRIVATE_KEY = Buffer.from(\n  $vars.SA_PEM_B64_1 + $vars.SA_PEM_B64_2 + $vars.SA_PEM_B64_3, 'base64'\n).toString();\nif (!SA_PRIVATE_KEY || !SA_PRIVATE_KEY.includes('PRIVATE KEY')) {\n  throw new Error('PEM decode failed from $vars.SA_PEM_B64_1/2/3 — check n8n Variables');\n}\n\nconst setup = $('Node 2 - JWT + Setup').item.json;\nconst teamsdriveToken = setup.teamsdriveToken;\nconst teamsFolderId = setup.teamsFolderId;\nconst unmatchedFolderId = setup.unmatchedFolderId;\nconst conferenceId = $input.item.json.conferenceId;\nconst organizerEmail = $input.item.json.organizerEmail;\nconst attendeeEmails = $input.item.json.attendeeEmails;\nconst title = $input.item.json.title;\nconst meetingDate = $input.item.json.meetingDate;\nconst sbCategory = $input.item.json.sbCategory || null;\nconst recordings = $input.item.json.recordings;\n\n// §20.4 Option B (2026-04-23): calendar-ID-as-organizer fallback.\n// Google Calendar API reports organizer as a calendar group ID (e.g. c_hex@group.calendar.google.com)\n// for recurring / resource-booked / multi-calendar meetings. These falsely trip the external-org\n// skip below unless we fall back to the first CAIO attendee as the effective organizer.\nlet effectiveOrganizerEmail = organizerEmail;\nif (/^c_[0-9a-f]+@group\\.calendar\\.google\\.com$/.test(organizerEmail)) {\n  const firstCAIOAttendee = (attendeeEmails || []).find(e => e && e.endsWith('@chiefaiofficer.com'));\n  if (firstCAIOAttendee) {\n    effectiveOrganizerEmail = firstCAIOAttendee;\n    console.log(`Node 8 calendar-ID fallback: ${organizerEmail} → ${effectiveOrganizerEmail}`);\n  }\n}\n\n// Site 1 (skip check): uses effectiveOrganizerEmail so calendar-ID fallback reaches matched path\nif (!effectiveOrganizerEmail.endsWith('@chiefaiofficer.com')) {\n  return [{ json: { skip: true, reason: 'external_organizer', organizerEmail: effectiveOrganizerEmail, title, meetingDate, conferenceId } }];\n}\n\nfunction buildJWT(scopes, impersonateEmail) {\n  const now = Math.floor(Date.now() / 1000);\n  const header = { alg: 'RS256', typ: 'JWT' };\n  const payload = { iss: SA_EMAIL, scope: scopes, aud: TOKEN_URI, iat: now, exp: now + 3600 };\n  if (impersonateEmail) payload.sub = impersonateEmail;\n  const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');\n  const unsigned = `${b64(header)}.${b64(payload)}`;\n  const sign = crypto.createSign('RSA-SHA256');\n  sign.update(unsigned);\n  return `${unsigned}.${sign.sign(SA_PRIVATE_KEY, 'base64url')}`;\n}\n\n// Site 2 (JWT sub claim): DWD impersonates effectiveOrganizerEmail (real CAIO user, not the calendar-ID)\nconst jwt = buildJWT('https://www.googleapis.com/auth/drive', effectiveOrganizerEmail);\nconst tokenData = await helpers.httpRequest({\n  method: 'POST',\n  url: TOKEN_URI,\n  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },\n  body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`\n});\nif (!tokenData.access_token) throw new Error(`Organizer token failed for ${effectiveOrganizerEmail}: ${JSON.stringify(tokenData)}`);\nconst driveAccessToken = tokenData.access_token;\n\nconst readyRecordings = recordings.filter(r => r.state === 'FILE_GENERATED' && r.driveDestination?.file);\n\n// Site 3 (return shape): propagates effectiveOrganizerEmail so IF node + BQ + Path Z bypass logic see the fallback value\nreturn readyRecordings.map(r => ({\n  json: { fileId: r.driveDestination.file.replace('files/', ''), driveAccessToken, teamsdriveToken, teamsFolderId, unmatchedFolderId, conferenceId, organizerEmail: effectiveOrganizerEmail, attendeeEmails, title, meetingDate, sbCategory }\n}));"
+      }
+    }
+  ]
+}
