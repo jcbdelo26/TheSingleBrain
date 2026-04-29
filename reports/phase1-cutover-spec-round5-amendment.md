@@ -393,34 +393,46 @@ For each candidate domain, attempt one GHL search to get a real companyName for 
 
 This is best-effort and non-blocking. Bootstrap proceeds with fallback display_name even if GHL lookup fails.
 
-## 5. Apply Procedure (Phase 1 Cutover Apply, Round 5)
+## 5. Apply Procedure (Phase 1 Cutover Apply, Round 5) — ✅ APPLIED 2026-04-29
+
+> **2026-04-30 update**: This section originally specified `updateNode Node 12c` based on the assumption that Round 4's structural changes had previously landed. Empirical inspection 2026-04-30 found Node 12c does NOT exist on production WF-11 — Round 4 was never applied (the customFields falsification surfaced before any Round 4 cutover). **Cutover applied via Option B (single-node Node 13 jsCode replacement)** rather than the Option A multi-node restructure originally implied here. The Apply Procedure block below has been corrected to reflect what actually executed.
 
 After R1 + R3 PASS + schema migration applied + bootstrap dry-run + spot-check + bootstrap apply:
 
 ```
-1. Deactivate WF-11 (scheduler pause)
-2. n8n_update_partial_workflow on WF-11:
-   - updateNode Node 12c: replace jsCode with Round 5 jsCode (§3 above, with __MINT_BQ_TOKEN__ inlined)
-   - All other connections from Round 4 Path Y' remain as-is (Node 12c-IF, Node 13 PATCH-only, etc.)
-3. Structure verify: confirm Node 12c jsCode delta applied
-4. (recommended) n8n_test_workflow with synthetic matched-meeting fixture
+1. Capture pre-apply snapshot of Node 13's current jsCode (writes to
+   reports/phase1-round5-pre-apply-snapshot.json with rollback procedure
+   inline). The snapshot IS the rollback payload.
+2. Deactivate WF-11 (scheduler pause)
+3. n8n_update_partial_workflow on WF-11 (IVkTrwmXcpuGDu6J):
+   - updateNode "Node 13 - Route to Client Folder": replace jsCode with
+     Round 5 jsCode adapted to camelCase runtime field names (organizerEmail,
+     attendeeEmails) and with the SA-JWT BQ-readonly mint inlined
+     (__MINT_BQ_TOKEN__ placeholder is replaced with actual mint code).
+     Single op — no other node changes; no connection rewiring.
+4. Structure verify: confirm Node 13 jsCode delta applied (n8n_get_workflow
+   mode:structure)
 5. Activate WF-11
-6. Monitor first 2-3 polls + first matched meeting for routingReason output
+6. Monitor first 2-3 polls + first matched-meeting-with-recording for
+   routingReason output (matched_direct / matched_via_alias /
+   unmatched_only_generic_or_host_emails / unmatched_registry_miss /
+   unmatched_bq_token_mint_error / unmatched_bq_query_error /
+   path_z_metadata_only)
 ```
 
-If first matched meeting routes correctly: confirmed apply. If routes to Unmatched unexpectedly: rollback per §8 below.
+If first matched-meeting-with-recording routes correctly: confirmed apply. If routes to Unmatched unexpectedly via `unmatched_registry_miss` for a known-registered domain: rollback per §5.1.
 
 ### 5.1 Round 5 rollback strategy (R1#8 — explicit, not hand-waved)
 
-Pre-apply, capture WF-11's CURRENT Node 12c jsCode via `n8n_get_workflow mode:full` — write to `reports/phase1-round5-pre-apply-snapshot.json`. The captured jsCode IS the rollback payload: a single `updateNode` op restoring Node 12c to its prior state.
+Pre-apply, capture WF-11's CURRENT Node 13 jsCode via `n8n_get_workflow mode:full` → write to `reports/phase1-round5-pre-apply-snapshot.json`. The captured jsCode IS the rollback payload: a single `updateNode` op restoring Node 13 to its prior state (the legacy ghlContactName-based search-by-name routing).
 
 Rollback procedure (~3 min):
 1. `n8n_update_partial_workflow({operations: [{type: "deactivateWorkflow"}]})` — pause scheduler
-2. `n8n_update_partial_workflow({operations: [{type: "updateNode", nodeName: "Node 12c - ClientID Resolve + Registry Lookup", updates: {parameters: {jsCode: "<snapshot jsCode>"}}}]})`
-3. Structure verify
+2. `n8n_update_partial_workflow({operations: [{type: "updateNode", nodeName: "Node 13 - Route to Client Folder", updates: {parameters: {jsCode: "<snapshot jsCode>"}}}]})`
+3. Structure verify (`n8n_get_workflow mode:structure`)
 4. `n8n_update_partial_workflow({operations: [{type: "activateWorkflow"}]})`
 
-The Round 5 schema in BQ persists post-rollback (registry rows + alias entries left in place; if Round 4 client_id is restored, registry would have wrong primary key but be empty until re-bootstrapped). For full schema rollback: re-run Round5-Schema-Migration with the OLD Round 4 schema instead.
+The Round 5 BQ schema persists post-rollback (registry rows + alias entries left in place — they're inert until Node 13 reads them). For full schema rollback: re-fire Round5-Schema-Migration with the OLD Round 4 schema instead — but the rollback above (Node 13 only) is sufficient to restore pre-Round-5 routing behavior.
 
 ## 6. R1 + R3 Review Scope
 
