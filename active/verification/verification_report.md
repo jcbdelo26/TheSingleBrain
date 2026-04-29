@@ -1,50 +1,59 @@
-# Subagent Verification Report — R7 (2026-04-17)
+# Subagent Verification Report — WF-08 Phase 2 Fix Proposal
 
-**Artifact**: Three production issues discovered during fast-track end-to-end testing
-**Date**: 2026-04-17
-**Rounds**: 1 (opus reviewer)
-**Prior rounds**: R1-R3 (Phase 1 build, 2026-04-16), R4 (Node 18b IIFE), R5 (co-validate Node 18b fix), R6 (co-validate Option C)
+**Artifact**: WF-08 Health Monitor enumeration-bug fix proposal (Options 2a mode-flip + 2b positional-refactor)
+**Date**: 2026-04-25
+**Rounds**: 1 (reviewer only; resolver not spawned because issues require user-visible scope changes + empirical tests)
+**Supersedes**: Prior 2026-04-25 R1 verification of Phase 2 Atomic Change pre-spec (that artifact + report are retained in git history)
 
-## Review Verdict: ISSUES_FOUND (3 confirmed, 0 new, 1 edge case added)
+---
 
-All three issues correctly diagnosed by implementer. Reviewer confirmed root causes, elevated Issue 3 to highest priority, identified one additional edge case (timingSafeEqual length mismatch).
+## Review Verdict: ISSUES_FOUND → FIX PROPOSAL REVISED; DOES NOT PROCEED TO APPLY
+
+---
+
+## Context
+
+User reported persistent false-positive WF-01 CRITICAL alerts in `#single-brain-ops-alerts`. Triage found WF-01 is healthy; WF-08's Build Health Status node drops 6 of 7 source items (confirmed via exec 19543 filtered-mode inspection). Proposed 1-op fix (mode flip runOnceForAllItems → runOnceForEachItem OR explicit iteration refactor). User invoked /subagent-verification-loops before apply.
 
 ## Issues Found
 
 | # | Severity | Location | Problem | Status |
 |---|----------|----------|---------|--------|
-| 3 | **P0 critical** | WF-11 + WF-11b-Promote: 7 EW nodes at typeVersion 1 | `onError: continueErrorOutput` may be silently ignored at v1. BQ failures crash main pipeline with no alerting. | Pending: verify empirically, then upgrade to v1.2 |
-| 1 | **P0 blocker** | WF-11b-Commands: `Verify Slack Signature` | n8n webhook parses URL-encoded body → `JSON.stringify(parsed)` ≠ raw body → HMAC never matches | Pending: enable `rawBody: true` on webhook |
-| 1b | minor | WF-11b-Commands: `Verify Slack Signature` | `timingSafeEqual` throws TypeError on length mismatch | Pending: add length pre-check |
-| 2 | **P1 operational** | WF-12 Node 9 + WF-11 Node 17 + WF-11b-Promote | `sb_category` never set. All promotes blocked. | Pending: design decision |
+| 1 | CRITICAL | Option 2a mode flip | `$('...').item.json` in per-item mode depends on pairedItem metadata; HTTP Request nodes typically reset pairedItem. Result: could throw, produce 7 identical WF-01 rows, or crash — worse than current bug | Accepted — Option 2a retracted |
+| 2 | MAJOR | Option 2b positional refactor | Index alignment between `sources[i]` and `pineconeResults[i]` not guaranteed across HTTP fan-out with `continueOnFail: true`. One Pinecone error → wrong-workflow alerts (worse than current visible bug) | Accepted — name-based pairing required |
+| 3 | MAJOR | Scope overstatement | Enumeration fix alone may not eliminate WF-01 false positives if cadence-config drift is also a factor. Proposal claimed fix resolves user's complaint; doesn't without cadence audit bundled | Accepted — scope-split explicit (enumeration+cadence in Phase 1 of 2; severity-logic rewrite Phase 2 of 2 deferred) |
+| 4 | MINOR | Option 2a MCP feasibility | Didn't pre-verify `mode` param is exposed via MCP | Accepted — moot since Option 2a retracted |
+| 5 | MINOR | Verification plan | "Wait for daily firing" unacceptable for 3-day-old active bug | Accepted — manual trigger as R1; daily firing as R2 |
 
-## Reviewer's Key Insight
+## Simplifications Applied
 
-> "If `onError: continueErrorOutput` is silently ignored at v1, you get fail-hard with no alerting — the exact opposite of the intended behavior. The architecture was explicitly designed for fail-soft audit writes."
+- **Option 2a dropped entirely**. Saves a dead-end implementation path.
+- **Option 2b revised** to name-injection two-node refactor (conservative, works regardless of pairedItem behavior).
 
-Issue 3 is highest-risk despite being least visible. Issues 1 and 2 are user-facing; Issue 3 is a silent architectural compromise that manifests only under failure conditions.
+## Changes Made to Fix Strategy
 
-## Simplifications
+**Before** (original proposal):
+- Option 2a: mode flip (primary)
+- Option 2b: positional iteration refactor (fallback)
+- 1 MCP op
+- "Apply tonight; formal review is over-discipline"
 
-1. Issue 1: single webhook config change + one Code line change
-2. Issue 2: manual override in promote payload (hours, not days)
-3. Issue 3: 5-minute empirical test resolves the unknown
-4. All 7 EW nodes upgradeable in one atomic MCP call
+**After** (reviewer-revised):
+- Phase 1b NEW: empirical pairedItem verification via test WF-08 execution
+- Phase 2 revised: name-injection two-node refactor (two nodes modified: Query Pinecone Stats + Build Health Status) + cadence audit bundled
+- ~1.5-2 hours Phase 1b + refactor + R1 + manual trigger verify
+- Severity-logic rewrite (Codex's prior recommendation) explicitly deferred to separate Phase 2 of 2 scope
 
-## Recommended Fix Order
+## Resolver's Notes
 
-1. **Issue 3**: Verify EW v1 onError (empirical), then upgrade to v1.2
-2. **Issue 1**: Enable rawBody on webhook, fix signature code
-3. **Issue 2**: Short-term manual override, medium-term Phase 2
+Resolver agent was NOT spawned for this round. Rationale: the reviewer's findings require user-visible scope changes (split into Phase 1 of 2 + Phase 2 of 2) + empirical tests that a resolver can't execute autonomously. Orchestrator (Claude) applies the findings as a human-in-the-loop revision rather than asking an LLM resolver to second-guess the reviewer's already-clear prescriptions.
 
-## Bugs Found and Fixed Earlier This Session (for context)
+If scope grows again (e.g., the two-node refactor design needs R1 rigor), spawn a dedicated code-review subagent on the concrete jsCode before apply.
 
-| # | Bug | Fix | Verified |
-|---|-----|-----|----------|
-| A | Node 18b IIFE expression corrupted | Node 18a Code v2 + simplified jsonBody | Test B: ok:true (exec 13759) |
-| B | Blocked promotes delete record from Pinecone | Is Skipped? IF + Blocked Result | Test A: skipped=false routed correctly |
-| C | V4 tombstone `$json.recordId` undefined | Changed to `$('Record Exists + Route')...` | Test A: all 13 nodes success (exec 13754) |
+## Reviewer's Summary (verbatim)
 
-## Changes Made
+> Diagnosis is correct (7→1 drop is the "Run Once for All Items" single-execution bug — classic n8n Code node pitfall, consistent with the exec-19543 evidence). Fix direction is correct but the primary option (2a mode flip) is UNSAFE as specified because `$('...').item.json` does not reliably resolve across an HTTP Request fan-out boundary in per-item mode — it may produce 7 identical WF-01 rows or a crash, not 7 distinct statuses. Option 2b is safer but has a latent index-alignment bug if Query Pinecone Stats ever returns responses out-of-order or with `continueOnFail` dropping an item — which would produce wrong-workflow alerts (false negatives disguised as valid data — worse than the current visible false positive). Additionally, the enumeration fix does not address the user's root complaint (false-positive WF-01 alerts) if the real cause is cadence-config drift, not enumeration. This fix is NOT safe to apply without the R1/R2/R3 gauntlet. Required before apply: (1) pin Option 2b as primary with name-based pairing OR empirical pairedItem verification, (2) audit all 7 sources' intervalMin vs actual trigger cadence, (3) communicate to user that this is Phase 1 of 2 if severity-logic rewrite is deferred, (4) use manual trigger not daily-firing wait for R1 verification.
 
-None yet for R7 issues — all fixes pending implementation.
+## Apply Status
+
+**NOT APPLIED.** Reviewer's "NOT safe to apply without R1/R2/R3 gauntlet" recommendation accepted. No production changes to WF-08 from this session. Revised approach surfaced to user; awaiting decision between Options A (proper gauntlet) / B (minimum safe fix) / C (defer with temporary mute).
