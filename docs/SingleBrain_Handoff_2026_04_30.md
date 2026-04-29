@@ -88,13 +88,15 @@ Node 13's output `routingReason` field is the canonical routing diagnosis:
 
 | Item | Status | Owner |
 |---|---|---|
-| 90-min observation: first matched-meeting fixture | In progress (waiting on traffic) | Claude (next-session resume) or user |
-| Per-file commit pass (~95 uncommitted files) | Pending | Claude (next session) |
-| Python artifact disposition (`scripts/registry_bootstrap.py`, `.venv/`) | Pending | User decision: D1 delete / D2 keep with header / D3 archive |
-| Boundary-assessment follow-on #1 (emergent-pattern review SOP) | Deferred | Future plan |
-| Boundary-assessment follow-on #2 (extend static drift gate to runtime) | Deferred | Future plan |
-| Pinecone half of Art. 17 E2E test | Deferred | Future plan |
-| Doc cleanup of stale 48h-auto-promote refs | Deferred | Future plan |
+| Empirical Node 13 verification: first matched-meeting-with-recording fixture | In progress (waiting on traffic; 5 post-cutover schedule fires healthy at 19:00–21:00 UTC; all `no_video_attachments` so Node 13 unexercised) | Claude (next-session resume) or user |
+| Per-file commit pass | ✅ DONE this session (92 commits) | — |
+| Python artifact disposition | ✅ DONE this session (D3 archive applied to `archive/registry-bootstrap-python-superseded-2026-04-30/`) | — |
+| Doc cleanup of stale 48h-auto-promote refs | ✅ DONE this session (annotated `scalable-herding-treehouse.md` G1 + corrected `privacy-compliance-checker.md` P5) | — |
+| Boundary-assessment follow-on #1 (emergent-pattern review SOP) | Deferred | Future plan; needs /co-validate cycle |
+| Boundary-assessment follow-on #2 (extend static drift gate to runtime) | Deferred | Future plan; needs /co-validate cycle |
+| Pinecone half of Art. 17 E2E test | Deferred | User-owned (~10 min) |
+| LIA co-sign distribution (Deliverable 1) | Deferred | PTO-gated |
+| §25.7 boundary-framing comms distribution | Deferred | PTO-gated |
 
 ## Active Workflows (post-cutover)
 
@@ -117,10 +119,9 @@ Node 13's output `routingReason` field is the canonical routing diagnosis:
 
 ## Next-Session Focus (priority order)
 
-1. **Validate Round 5 routing empirically** — check `n8n_executions` for any matched-meeting fixture that flowed through Node 13 since this handoff was written. Look for `routingReason` in the terminal output. If `matched_direct` or `matched_via_alias` appeared at least once with a real meeting, declare Round 5 validated.
-2. **Per-file commit pass** — ~95 uncommitted files. CLAUDE.md mandates one-file-per-commit; Codex correction was clear that this is closeout hygiene, not a safety gate, so it follows the validation step.
-3. **Python artifact disposition** — user decision required.
-4. **Surface unmatched_* rate** — once Round 5 has been live for ~24h, audit the routingReason distribution. If `unmatched_registry_miss` appears, that's a signal a new org joined or someone changed domains.
+1. **Validate Round 5 routing empirically** — check `n8n_executions` for any matched-meeting fixture that flowed through Node 13 since this handoff was last touched. Look for `routingReason` in the terminal output. If `matched_direct` or `matched_via_alias` appeared at least once with a real meeting, declare Round 5 validated. As of session-end (~21:30 UTC), 5 post-cutover schedule fires (19:00–21:00) all hit `no_video_attachments` — Node 13 unexercised; first real recorded meeting is the unblocker.
+2. **Surface unmatched_* rate** — once Round 5 has been live for ~24h with real recording traffic, audit the routingReason distribution. If `unmatched_registry_miss` appears, that's a signal a new org joined (add a `domain_alias` row OR re-fire bootstrap) or someone changed domains. If `unmatched_bq_token_mint_error` or `unmatched_bq_query_error` appears, immediate investigation — the SA-JWT mint or BQ permissions surface needs review.
+3. **Followup doc cleanup** — Round 5 spec (`reports/phase1-cutover-spec-round5-amendment.md`) still references "Node 12c" in its apply procedure (§5). Since Option B was chosen (single-node patch on Node 13), those references are stale. Update §5 + §5.1 to reflect Node 13 as the actual cutover target.
 
 ## What I'd Do Differently Mid-Session
 
