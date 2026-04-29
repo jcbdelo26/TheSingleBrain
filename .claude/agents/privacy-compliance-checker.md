@@ -72,7 +72,7 @@ For each workflow change, check ALL of the following:
 
 ### P5. Quarantine Before Exposure (M6)
 
-**Rule**: Meeting records MUST land in `caio-pending-review` namespace first. No agent can query this namespace. Records only reach queryable namespaces after PM review or 48h auto-promote.
+**Rule**: Meeting records MUST land in `caio-pending-review` namespace first. No agent can query this namespace. Records only reach queryable namespaces after explicit PM Promote action via Slack (Node 18b → WF-11b-Promote). The 48h auto-promote fallback originally specified in the Apr 13 plan was removed Apr 15 — current design is strict PM-gated with no time-based auto-promote.
 
 **Check**: Verify:
 - WF-11 writes to `caio-pending-review`
