@@ -1,9 +1,47 @@
 # Single Brain — GCP API Quota Audit
 
-**Date**: 2026-04-14
+**Date**: 2026-04-14 (quota figures) / 2026-04-23 (DWD scope list)
 **Project**: `high-bee-492616-f4`
 **Service Account**: `n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com`
 **Purpose**: Quantify aggregate daily API call volume against documented quota limits; identify headroom; flag at-risk workflows.
+
+---
+
+## Canonical DWD-Granted Scope List (11 scopes, verified 2026-04-23)
+
+The SA is authorized for the following scopes via Domain-Wide Delegation in Google Admin Console. The SA JWT's `scope` claim MUST match a granted scope exactly — requesting a narrower variant returns `401` at token exchange (verified empirically 2026-04-23 via Meet API probe).
+
+| # | Scope | Used By |
+|---|-------|---------|
+| 1 | `https://www.googleapis.com/auth/admin.directory.user.readonly` | WF-12 (list CAIO users) |
+| 2 | `https://www.googleapis.com/auth/calendar` | WF-12 PATCH (add attendee) |
+| 3 | `https://www.googleapis.com/auth/calendar.events` | WF-12 PATCH |
+| 4 | `https://www.googleapis.com/auth/calendar.events.readonly` | WF-11 discovery, WF-12 list |
+| 5 | `https://www.googleapis.com/auth/meetings.space.created` | (available; not currently used) |
+| 6 | `https://www.googleapis.com/auth/meetings.space.readonly` | Meet API probe (2026-04-23); future WF-13 |
+| 7 | `https://www.googleapis.com/auth/meetings.space.settings` | (available; not currently used) |
+| 8 | `https://www.googleapis.com/auth/cloud-platform` | BQ via DWD (broad scope; use SA-IAM for BQ when possible — see note below) |
+| 9 | `https://openid.net/specs/openid-connect-core-1_0.html` (openid) | OIDC token claim population |
+| 10 | `https://www.googleapis.com/auth/userinfo.email` | OIDC email claim |
+| 11 | `https://www.googleapis.com/auth/drive` (FULL) | WF-11 Node 10 copy, Node 13 PATCH, Drive GET/list probes |
+
+### NOT Granted (causes 401 at token exchange if requested)
+
+- `drive.readonly` — use `drive` full instead; it's strictly a superset
+- `drive.file` — use `drive` full
+- `documents.readonly` — NOT available; for Docs reads via DWD, use Drive API `files.get` via `drive` scope
+- `docs` — NOT available
+- `bigquery.readonly` / `bigquery.insertdata` — for BQ, the SA uses SA-IAM mode (no `sub` claim), not DWD. See Note 2 below.
+
+### Scope Usage Notes
+
+**Note 1 — Token minting**: JWT `scope` claim must be space-separated list of fully-qualified scope URLs. Example for Meet API probe: `"https://www.googleapis.com/auth/meetings.space.readonly https://www.googleapis.com/auth/drive"`.
+
+**Note 2 — BQ uses SA-IAM, not DWD**: the SA `n8n-google-meet-and-gemini@...` has `BigQuery Data Editor` role on the `single_brain_audit` dataset. BQ calls mint tokens WITHOUT `sub` claim (no impersonation) using scopes: `https://www.googleapis.com/auth/bigquery.insertdata` (WF-BQ-Audit-Insert) or `https://www.googleapis.com/auth/bigquery.readonly` (BQ-Sizing-Probe-Coverage-Fraction, 2026-04-23). See WF-BQ-Audit-Insert (`bRGv8KZdBkSccllp`) for the canonical pattern.
+
+**Note 3 — Meet API two-layer entitlement**: `spaces.get` by meeting code is cross-tenant resolvable; `conferenceRecords.list` is organizer/host-filtered per-record (attendee-only users see 0 records). Verified empirically 2026-04-23 via `reports/provide-clarity-what-s-the-splendid-journal.md` §25.9.9.
+
+**Note 4 — Scope additions require Workspace Admin action**: to add a scope to the DWD grant list, Super Admin must open Admin Console → Security → API Controls → Domain-Wide Delegation → edit the client ID for `n8n-google-meet-and-gemini` and add the scope. Cannot be done via API.
 
 ---
 
