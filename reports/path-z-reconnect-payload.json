@@ -1,0 +1,19 @@
+{
+  "__description": "Track 1 v2a re-enable — single-op addConnection Node 12b → Node 13. Fires IMMEDIATELY after path-z-atomic-payload.json applies and n8n_get_workflow inspection passes. Matched path resumes routing.",
+  "__source_spec": "reports/steady-metadata-carousel.md §8.1",
+  "__validation_evidence": "validateOnly:true returned { valid: true, operationsToApply: 1 } on 2026-04-22 ~01:45Z.",
+  "__apply_command": "mcp__n8n-direct__n8n_update_partial_workflow with id='IVkTrwmXcpuGDu6J', validateOnly=false, operations=<the operations array below>",
+  "__rollback": "Scenario A rollback = single removeConnection with same source/target — reverts to Track 1 v2a severed state.",
+  "id": "IVkTrwmXcpuGDu6J",
+  "operations": [
+    {
+      "type": "addConnection",
+      "source": "Node 12b - Matched?",
+      "target": "Node 13 - Route to Client Folder",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "targetInput": "main",
+      "targetIndex": 0
+    }
+  ]
+}
