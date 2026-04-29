@@ -303,11 +303,11 @@ Run all 4 validation queries against a real active client:
 
 ## WF-11: Google Meet Recording Sync (Added 2026-04-10)
 
-**n8n Workflow ID**: TBD (not yet created)
+**n8n Workflow ID**: `IVkTrwmXcpuGDu6J`
 **Trigger**: Schedule — every 30 minutes
-**Architecture**: Calendar-first discovery → Meet REST API recordings → Drive routing via DWD
-**Node count**: 19 nodes
-**Status**: PLANNED — pending DWD authorization in Google Admin Console
+**Architecture**: Calendar-first discovery → Meet REST API recordings → Drive routing via DWD; Path Z metadata-only branch for non-teams@ organizers (applied 2026-04-23); P1 IF-short-circuit on Node 14 (applied 2026-04-28)
+**Node count**: 46 nodes (post-P1)
+**Status**: ✅ ACTIVE; first-poll empirically verified 2026-04-29 (5 successful execs at clean 30-min cadence: 22471 / 22487 / 22502 / 22518 / 22535); Phase 1 cutover line gated on registry-bootstrap script + PTO sign-off (post-Phase-C)
 
 ### Design Document
 
@@ -317,14 +317,22 @@ Full plan with verified implementation code: `reports/precious-tickling-thimble.
 
 The Meet Participants API returns display names and numeric user IDs, NOT email addresses. `meetings.space.readonly` scope only returns conferences the impersonated user attended. Therefore WF-11 uses **Calendar API** (via joshdelos@ Super Admin DWD) for discovery — it provides `attendees[].email` directly and `conferenceData.conferenceId` for cross-referencing with Meet API.
 
+**Additional empirical findings (2026-04-23 Meet API probe — `reports/provide-clarity-what-s-the-splendid-journal.md` §25.9.9)**:
+- `conferenceRecords.list` is organizer/host-filtered at the per-record level — non-organizer attendees get 0 records even when they verifiably attended. Implication: attendee-impersonate probes cannot enumerate external-organized conferences, confirming external-hosted meeting content is unreachable via Meet API.
+- `spaces.get(meetingCode)` IS cross-tenant resolvable (anyone with the meeting code can fetch space metadata), but this only returns the space resource, not artifacts.
+- `transcripts.entries.list` IS Meet-scoped (not Drive-backed) and returns structured text content — but requires upstream conferenceRecord access, which is organizer-gated, so the Meet-scoped bypass is moot for cross-tenant.
+- `smartNotes` + `recordings` resolve to Drive-owned `documentId` / `fileId` and route through Drive ACL.
+
+Net: Meet API offers no attendee-initiated bypass for external-hosted meeting content. External-hosted meetings are a designed coverage boundary per §25.9.3 product-constraint framing.
+
 ### DWD Service Account
 
 - **Email**: `n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com`
 - **GCP Project**: `high-bee-492616-f4`
 - **n8n Credential**: "Google Service Account account - teams calendar and google meet"
 - **Impersonation**: `joshdelos@chiefaiofficer.com` (Super Admin)
-- **DWD Scopes**: `drive`, `meetings.space.readonly`, `calendar.events.readonly`, `calendar.readonly`, `admin.directory.user.readonly`, `calendar.events` (6th scope added for WF-12 read+write)
-- **Blocker**: DWD runtime token generation fails. PEM key is valid but n8n Code node JWT signing fails. Root cause under investigation. DWD scopes are authorized in Admin Console (9 scopes including calendar.events).
+- **DWD Scopes (canonical list as of 2026-04-23, 11 scopes)**: `admin.directory.user.readonly`, `calendar`, `calendar.events`, `calendar.events.readonly`, `meetings.space.created`, `meetings.space.readonly`, `meetings.space.settings`, `cloud-platform`, `openid`, `userinfo.email`, `drive` (full). **NOT granted**: `drive.readonly`, `drive.file`, `documents.readonly`, `docs`. The SA JWT's `scope` claim MUST match a granted scope exactly — requesting a narrower variant like `drive.readonly` returns 401 at token exchange.
+- **Previous blocker RESOLVED** (2026-04-23): earlier "DWD runtime token generation fails" note is superseded — WF-11 Node 2 + WF-12 + today's Meet API / BQ sizing probes all successfully mint DWD tokens. PEM via `$vars.SA_PEM_B64_1/2/3` reassembly works reliably. See `reports/provide-clarity-what-s-the-splendid-journal.md` §25.9.9 for Meet API probe + §25.9.8 for BQ probe.
 
 ### Prerequisites (before build)
 
