@@ -5,6 +5,8 @@
 **Prepared by**: Josh Delos Santos (joshdelos@chiefaiofficer.com)
 **Status**: Pre-activation review — WF-11 (Meet Recording Sync) ready to go live
 
+> See [`SingleBrain_Admin_Data_Handling_Guide.md`](SingleBrain_Admin_Data_Handling_Guide.md) for the end-to-end admin overview (ingestion, documentation, processing, organization, routing, and safety posture). This doc remains the drill-down on call storage and access tiers.
+
 ---
 
 ## Executive Summary
