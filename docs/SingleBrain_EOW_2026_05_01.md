@@ -8,7 +8,9 @@
 
 ### Source-of-truth conflicts
 
-None detected. WF-11 confirmed `active: true` (live check 2026-05-01) consistent with 2026-05-01 handoff. All five INACTIVE workflow IDs (`wIeKDTDJxb6QiAmk`, `uGrfgBsBz7HYuDMG`, `HCzIDsDc6gW9Q2AK`, `9HBb8qpLat1hdVnL`) confirmed inactive per live state. Implementation Plan WF-11 status was stale pre-handoff; patched inline (commit `2b5810c`) during this session.
+**Discovered + corrected post-EOW-publish (2026-05-01 via /grill-me)**: original draft of this EOW (committed mid-day) framed Path D Stage 1 as silently slipped + Stage 2 as deferred. Reality: Path D Stage 1a was applied 2026-04-30 18:19–18:25Z by a parallel session, ~2h after this EOW's first commit. EOW patched in-place to reflect Stage 1a APPLIED + 24h soak state. See "Post-EOW addendum: Path D Stage 1a apply" at end of §5.
+
+WF-11 confirmed `active: true` (live check 2026-05-01) consistent with 2026-05-01 handoff. Implementation Plan WF-11 status was stale pre-handoff; patched inline during this week.
 
 ---
 
@@ -44,7 +46,8 @@ This week delivered the Phase 1 cutover Round 5 — the single biggest productio
 | WF-12 Calendar Event Watcher | ✅ ACTIVE | Not modified this week |
 | WF-13 Query | ✅ ACTIVE | Not modified this week |
 | WF-02 Fathom | ⚠️ INACTIVE | DNS/webhook state unchanged from §30 assessment; deferred |
-| WF-08 Health Monitor | ⚠️ INACTIVE | Pending Path D deletion; Stage 2 (May 3–4) not yet reached |
+| WF-08 Health Monitor | ⚪ DEACTIVATED 2026-04-30T18:24:52Z | Path D Stage 1a deactivation; archive ~May 5–6 gated on Stage 2 + Freshness Dashboard ship |
+| Error Receiver (Path D Stage 1a) | ✅ ACTIVE | NEW — `2cAM8nV2jR2krrMN`; 3 nodes; fires on errorWorkflow link from any source; do not modify during 24h soak |
 | Round5-Schema-Migration | ⚪ INACTIVE | `wIeKDTDJxb6QiAmk`; one-shot; held for emergency rollback re-fire |
 | Registry-Bootstrap (Round 5) | ⚪ INACTIVE | `uGrfgBsBz7HYuDMG`; one-shot; held for future bootstrap re-fires when new orgs join |
 | Round5-BQLookup-Probe | ⚪ INACTIVE | `HCzIDsDc6gW9Q2AK`; re-runnable validation harness; disposition pending |
@@ -68,6 +71,7 @@ BQ tables (`high-bee-492616-f4.single_brain_audit`): `conference_ledger` ✅ · 
 - **Round 5 empirical validation #1** (Apr 29 21:30:34Z): Exec `23591`, Gould | AI Council meeting fixture, `routingReason: "path_z_metadata_only"` — first Round 5 enum validated on real production traffic. Node 8 calendar-ID fallback + Bypass-Copy + Path Z early-return chain all correct. [Handoff 2026-04-30 §4]
 - **Round 5 BQ-lookup probe PASS** (Apr 30 14:52:59Z): Out-of-band workflow `HCzIDsDc6gW9Q2AK`. All 3 steps green: SA-JWT `bigquery.readonly` mint (52ms), `domain_alias` parameterized query (929ms, 0 rows), `client_folder_registry` parameterized query (814ms, drive_folder_id exact-match). Coverage ~80% closed. [Audit: `active/verification/round5-bqlookup-probe-2026-04-30.json`]
 - **98 per-file commits** (Apr 29–30): session commit pass per CLAUDE.md rule; working tree clean. [git log --since=2026-04-29: 98 entries]
+- **Path D Stage 1a APPLIED** (Apr 30 18:19–18:25Z, by parallel session): created Error Receiver workflow `2cAM8nV2jR2krrMN` (3 nodes); wired `settings.errorWorkflow` on WF-01 (`EZ9e4ZuLncqTLTu5`) → Error Receiver; deactivated WF-08 (`WduPGVEaqJrPr9ee`) at 18:24:52Z. Synthetic-test PASS (Slack ts `1777573453.402779` in `#single-brain-ops-alerts`/`C0ARQNZ2U5V`). One mid-apply correction: validate_node false-positive on Code-node `runOnceForEachItem` return-shape contract caught at synthetic-test runtime; ~60s fix via `updateNode`. Pre-apply rollback snapshot at [`reports/path-d-stage-1a-pre-apply-snapshot.json`](../reports/path-d-stage-1a-pre-apply-snapshot.json) (~5 min restore). 24h soak in progress; ends ~2026-05-01T18:25Z.
 
 ### Architecture + design decisions
 
@@ -103,6 +107,8 @@ BQ tables (`high-bee-492616-f4.single_brain_audit`): `conference_ledger` ✅ · 
 | Schema migration (`wIeKDTDJxb6QiAmk`) | 2026-04-29T17:55Z | ✅ PASS | Guard count=0, DROP, CREATE×2; 2.11s |
 | Round 5 Node 13 empirical #1 | 2026-04-29T21:30Z exec 23591 | ✅ `path_z_metadata_only` VALIDATED | Bypass-Copy → Path Z early-return; full downstream health |
 | Round 5 BQ-lookup probe (`HCzIDsDc6gW9Q2AK`) | 2026-04-30T14:53Z | ✅ ALL 3 STEPS PASS | SA-JWT `bigquery.readonly`, `domain_alias` query, `client_folder_registry` query — exact match |
+| Path D Stage 1a induced-test fire (Error Receiver `2cAM8nV2jR2krrMN`) | 2026-04-30T18:24:13Z exec 24252 | ✅ PASS | Slack ts `1777573453.402779` in `C0ARQNZ2U5V`; 265ms; preceded by exec 24250 (54ms error) — first iteration runtime-rejected `runOnceForEachItem` return-shape, fixed mid-apply via updateNode |
+| Path D Stage 1a 24h soak — Error Receiver fires post-apply | 2026-05-01 (in progress) | ✅ ON-TRACK | Zero post-soak Error Receiver execs through current poll; soak ends ~18:25Z 2026-05-01 |
 | R1 review: Round 5 spec | 2026-04-30 | ✅ SHIP_AS_IS (9 fixes) | [reports/phase1-cutover-spec-round5-amendment.md] |
 | R3 review: Round 5 spec | 2026-04-30 | ✅ SHIP_AS_IS | 4 checks PASS |
 | R1 + R3: schema-migration workflow | 2026-04-30 | ✅ SHIP_AS_IS both rounds | — |
@@ -126,19 +132,32 @@ BQ tables (`high-bee-492616-f4.single_brain_audit`): `conference_ledger` ✅ · 
 11. ✅ World Model Boundary Assessment shipped — Apr 28
 12. ✅ Boundary follow-on #2 outline drafted — Apr 30
 13. ✅ 98 per-file commits; working tree clean — Apr 29–30
-14. ⏳ Round 5 empirical validation #2 (`matched_direct` / `unmatched_*`) — traffic-dependent; target: May 4–8
-15. ⏳ /co-validate on boundary follow-on #2 outline — 30 min; target: May 4
-16. ⏳ Boundary follow-on #1 (emergent-pattern review SOP) outline — target: May 6
-17. ⏳ LIA co-sign + §25.7 comms distribution — PTO-gated; ~30 min each
-18. ⏳ Phase 2 calendarEventId propagation — gated on Phase 1 full verification
-19. ⏳ Round5-BQLookup-Probe disposition — 5 min; target: May 4
-20. ⏳ Pinecone half of Art. 17 E2E test — user-owned ~10 min
+14. ✅ Path D Stage 1a applied (Error Receiver build + WF-01 errorWorkflow + WF-08 deactivation) — Apr 30 18:19–18:25Z
+15. ✅ Path D Stage 1a induced-test PASS — Apr 30 exec 24252
+16. ⏳ Path D Stage 1a 24h soak verification — ends ~2026-05-01T18:25Z
+17. ⏳ Manual UI delete of `[DELETE-CANDIDATE 2026-05-01]` test workflow `3tgCrtwodE7Bbsrt` — n8n_delete_workflow not in MCP toolset; user-owned
+18. ⏳ Round 5 empirical validation #2 (`matched_direct` / `unmatched_*`) — traffic-dependent; target: May 4–8 (also unblocks Stage 1b)
+19. ⏳ Path D Stage 1b (WF-11 errorWorkflow) — gated on matched_direct enum; target: post-Stage-1a soak PASS
+20. ⏳ Path D Stage 2 (WF-04/05/07/12 errorWorkflow pilot) — gated on Stage 1b ship; target: May 3–4 may slip
+21. ⏳ Freshness Dashboard build — May 4–5 target; closes staleness + silent-drop coverage gaps
+22. ⏳ WF-08 archive + delete — May 5–6 gated on Dashboard ship
+23. ⏳ /co-validate on boundary follow-on #2 outline — 30 min; target: May 4
+24. ⏳ Boundary follow-on #1 (emergent-pattern review SOP) outline — target: May 6
+25. ⏳ LIA co-sign + §25.7 comms distribution — PTO-gated; ~30 min each
+26. ⏳ Phase 2 calendarEventId propagation — gated on Phase 1 full verification
+27. ⏳ Round5-BQLookup-Probe disposition — 5 min; target: May 4
+28. ⏳ Pinecone half of Art. 17 E2E test — user-owned ~10 min
 
 ---
 
 ## 8. Key Risk
 
-**Phase 1 validation completeness**: Round 5's registry-lookup enums (`matched_direct`, `unmatched_registry_miss`, etc.) require a teams@-organized recorded meeting flowing through WF-11 Node 13. Over 100 post-cutover schedule fires produced only 1 Node 13 invocation (exec `23591`), which took the Bypass-Copy/Path Z path. CAIO's current traffic pattern is predominantly client-side-organized recurring meetings, all routing Bypass-Copy. If no teams@-organized recorded meeting surfaces by May 8, Phase 2 inherits an unverified premise. Mitigation: BQ-lookup probe closed ~80% of coverage out-of-band; structural risk of remaining 20% is bounded by the rollback snapshot (~3 min restore). No code change needed; this is purely an observation gap.
+**Two co-equal observation windows** are open simultaneously:
+
+1. **Phase 1 validation completeness**: Round 5's registry-lookup enums (`matched_direct`, `unmatched_registry_miss`, etc.) require a teams@-organized recorded meeting through WF-11 Node 13. 100+ post-cutover schedule fires produced only 1 Node 13 invocation (exec `23591`, Bypass-Copy/Path Z path). CAIO's current traffic is predominantly client-organized recurring meetings — all routing Bypass-Copy. If no teams@-organized recorded meeting surfaces by May 8, Phase 2 inherits unverified premise + Path D Stage 1b stays gated. Mitigation: BQ-lookup probe closed ~80% out-of-band; rollback snapshot ~3 min restore.
+2. **Path D Stage 1a 24h soak**: applied 2026-04-30 18:25Z; soak ends ~2026-05-01T18:25Z. Success criteria: zero false-positive Error Receiver fires + WF-08's daily 11:00 UTC fire window passes silently today. If soak fails, Stage 1a rollback per `reports/path-d-stage-1a-pre-apply-snapshot.json` (~5 min). Currently on-track (zero post-apply Error Receiver execs through latest poll).
+
+Both observation gaps are bounded by their respective rollback artifacts; no code-change risk; just calendar-time exposure.
 
 ---
 
@@ -154,14 +173,21 @@ BQ tables (`high-bee-492616-f4.single_brain_audit`): `conference_ledger` ✅ · 
 
 | Day | Action | Owner | Est |
 |---|---|---|---|
+| Fri May 1 (today) | Path D Stage 1a 24h soak completion at ~18:25Z; declare PASS or fail-investigate | Claude | 5 min check |
+| Fri May 1 (today) | If Stage 1a soak PASS — draft + post founder Slack notification per gleaming-bachman §"Founder communication" | Claude (draft) + User (post) | 5 min |
+| Mon May 4 | Manual UI delete of `[DELETE-CANDIDATE 2026-05-01]` test workflow `3tgCrtwodE7Bbsrt` | User | 2 min |
 | Mon May 4 | Poll WF-11 execs for first `matched_direct` / `unmatched_*` enum invocation | Claude | 5 min |
 | Mon May 4 | Dispatch /co-validate on boundary follow-on #2 outline | Claude + Codex | 30 min |
 | Mon May 4 | Decide Round5-BQLookup-Probe disposition (retain / delete / cron) | User | 5 min |
 | Tue May 5 | Finalize boundary follow-on #2 plan post-/co-validate; lock R1 scope | Claude | 30 min |
+| Tue May 5 | Path D Stage 1b spec drafting (WF-11 errorWorkflow) — assumes matched_direct landed | Claude | 30–45 min |
 | Wed May 6 | Begin boundary follow-on #2 R1 (WF-DriftGate-Runtime-Daily skeleton) | Claude | 2–3h |
 | Wed May 6 | Draft boundary follow-on #1 outline (emergent-pattern review SOP) | Claude | 1h |
+| Wed May 6 | Path D Stage 2 spec drafting (WF-04/05/07/12 errorWorkflow pilot) | Claude | 1h |
+| Thu May 7 | Path D Stage 1b apply (gated on R1+R3 PASS); Stage 2 R1+R3 review | Claude + User authorize | 30 min each |
 | Thu May 7 | Phase 2 pre-spec — calendarEventId propagation through Nodes 4/6/8/12 | Claude | 1–2h |
 | Thu May 7 | LIA co-sign + §25.7 comms (if PTO available) | User | 30 min each |
+| Fri May 8 | Freshness Dashboard build (closes staleness + silent-drop coverage) | Claude | 2–3h |
 | Fri May 8 | /sb-eow for week ending 2026-05-08 | Claude | 15 min |
 
 ---
@@ -175,9 +201,13 @@ BQ tables (`high-bee-492616-f4.single_brain_audit`): `conference_ledger` ✅ · 
 | P2 BQ DDL apply | Apr 29 | ✅ Exec `22714`, 1.95s |
 | Phase 1 cutover Round 5 apply | Post-Phase-C | ✅ Applied Apr 29; ~80% verified |
 | Phase 1 cutover Round 5 full validation | Stochastic | ⏳ ~80% closed; remaining 20% traffic-gated |
-| Path D Stage 2 (WF-04/05/07/12 pilot) | May 3–4 | ⏳ DEFERRED — Phase 1 cutover took priority this week |
+| Path D Stage 1a apply | May 1 (was May 3–4 Stage 2 in prior frame) | ✅ APPLIED 2026-04-30 18:25Z; soak ends 2026-05-01T18:25Z |
+| Path D Stage 1b (WF-11 errorWorkflow) | May 5–7 | ⏳ Gated on Round 5 matched_direct enum |
+| Path D Stage 2 (WF-04/05/07/12 pilot) | May 7–8 (revised; was May 3–4) | ⏳ Gated on Stage 1b ship |
+| Freshness Dashboard build | May 8 (revised; was May 4–5) | ⏳ Gated on Stage 2 (closes coverage gaps) |
+| WF-08 archive + delete | May 11–12 (revised; was May 5–6) | ⏳ Gated on Freshness Dashboard ship |
 | Phase 2 calendarEventId propagation | Post-Phase-1 | ⏳ Not started; gated |
-| Boundary follow-on #1 + #2 R1 | TBD | ⏳ #2 outline ready; #1 outline pending |
+| Boundary follow-on #1 + #2 R1 | May 4–8 | ⏳ #2 outline ready; #1 outline pending |
 
 ---
 
