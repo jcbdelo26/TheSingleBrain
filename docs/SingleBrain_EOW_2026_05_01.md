@@ -1,0 +1,195 @@
+# Single Brain — Estimate of Work (Week Ending 2026-05-01)
+
+**Week**: Phase 1 Cutover Delivery Week (post-Phase-C; week of Apr 25–May 1)
+**Generated**: 2026-05-01T00:00Z
+**Source handoffs**: `SingleBrain_Handoff_2026_04_25.md`, `SingleBrain_Handoff_2026_04_28.md`, `SingleBrain_Handoff_2026_04_29.md`, `SingleBrain_Handoff_2026_04_29_evening.md`, `SingleBrain_Handoff_2026_04_30.md`, `SingleBrain_Handoff_2026_05_01.md`
+
+---
+
+### Source-of-truth conflicts
+
+None detected. WF-11 confirmed `active: true` (live check 2026-05-01) consistent with 2026-05-01 handoff. All five INACTIVE workflow IDs (`wIeKDTDJxb6QiAmk`, `uGrfgBsBz7HYuDMG`, `HCzIDsDc6gW9Q2AK`, `9HBb8qpLat1hdVnL`) confirmed inactive per live state. Implementation Plan WF-11 status was stale pre-handoff; patched inline (commit `2b5810c`) during this session.
+
+---
+
+## 2. Executive Summary
+
+This week delivered the Phase 1 cutover Round 5 — the single biggest production change since WF-11 went live. WF-11 Node 13 now routes recordings to client folders via a BQ `client_folder_registry` table keyed on normalized email domain (`domain_key`), replacing the legacy per-person `ghlContactName` search-by-name pattern. The pivot was forced by empirical falsification of the Round 4 `customFields[].client_id` design assumption (0 of 2,500 GHL contacts had populated `customFields[]` across three convergent probes). Next week's priority is completing the remaining ~20% of Round 5 verification coverage (registry-lookup enums on a teams@-organized recorded meeting) and dispatching a /co-validate cycle on the boundary follow-on #2 runtime drift gate outline.
+
+---
+
+## 3. Scorecard
+
+| Metric | Target | Actual | Status |
+|---|---|---|---|
+| Coverage (canonical %) | ≥90% | 92.6% (no change; baseline from Apr 25) | ✅ |
+| WF-11 uptime (% polls green) | ≥95% | 100% (100/100 sampled execs in window: execs 22627–24190, zero errors) | ✅ |
+| Phase C milestone | Apr 27 GO → slipped to Apr 29 | ✅ CLOSED Apr 29 on 3/3 hard-gates (A4 + A6 + N-A2) + 2/4 critical should-land | ✅ |
+| Phase 1 cutover Round 5 | Post-Phase-C delivery | ✅ APPLIED Apr 29 ~18:08Z; ~80% empirically verified | ✅ |
+| R1 + R3 review cycles completed | Per plan | 6 review cycles across 3 artifacts (Round 5 spec, schema-migration workflow, bootstrap workflow) | informational |
+| SOP deviations register | Current | Deviation #5 logged (commit `a629818`); total 5 deviations on record | ✅ |
+| Active incidents | 0 | 0 | ✅ |
+| Working tree / commit hygiene | Per CLAUDE.md | 98 commits this session; working tree clean | ✅ |
+
+---
+
+## 4. Platform Status Dashboard
+
+| Platform | Status | Note |
+|---|---|---|
+| WF-11 Meet Recording Sync | ✅ ACTIVE | 46 nodes; Round 5 routing in Node 13; last exec 24190 (2026-04-30T16:30Z); 100% green this week |
+| WF-BQ-Audit-Insert | ✅ ACTIVE | `bRGv8KZdBkSccllp`; VALID_TABLES extended for `domain_alias` (Apr 29); all insert types healthy |
+| WF-11b-Commands | ✅ ACTIVE | Not modified this week |
+| WF-11b-Promote | ✅ ACTIVE | Not modified this week |
+| WF-12 Calendar Event Watcher | ✅ ACTIVE | Not modified this week |
+| WF-13 Query | ✅ ACTIVE | Not modified this week |
+| WF-02 Fathom | ⚠️ INACTIVE | DNS/webhook state unchanged from §30 assessment; deferred |
+| WF-08 Health Monitor | ⚠️ INACTIVE | Pending Path D deletion; Stage 2 (May 3–4) not yet reached |
+| Round5-Schema-Migration | ⚪ INACTIVE | `wIeKDTDJxb6QiAmk`; one-shot; held for emergency rollback re-fire |
+| Registry-Bootstrap (Round 5) | ⚪ INACTIVE | `uGrfgBsBz7HYuDMG`; one-shot; held for future bootstrap re-fires when new orgs join |
+| Round5-BQLookup-Probe | ⚪ INACTIVE | `HCzIDsDc6gW9Q2AK`; re-runnable validation harness; disposition pending |
+| P2-DDL-Apply | ⚪ INACTIVE | `9HBb8qpLat1hdVnL`; held for future schema work |
+
+BQ tables (`high-bee-492616-f4.single_brain_audit`): `conference_ledger` ✅ · `pending_classification` ✅ · `query_audit` ✅ · `precopy_claim` ✅ · `slack_notification_dedup` ✅ · `client_folder_registry` ✅ (Round 5 schema, 5 rows) · `domain_alias` ✅ (0 rows, operator-managed)
+
+---
+
+## 5. What Was Built and Improved This Week
+
+### Production shipping events
+
+- **P1 Node 14 IF-short-circuit — first-poll VERIFIED** (Apr 28-29): WF-11 applied 2026-04-28 (nodeCount 45→46); first-poll empirically verified Apr 29 green on 5 clean 30-min execs (`22471 / 22487 / 22502 / 22518 / 22535`). [Handoff 2026-04-28 §4]
+- **P2 BQ DDL applied** (Apr 29 17:39Z): One-shot workflow `9HBb8qpLat1hdVnL`, exec `22714`, 1.95s. Created 3 tables: `precopy_claim` (180-day partition), `slack_notification_dedup` (60-day partition), `client_folder_registry` (clustered by `client_id` — Round 4 schema, subsequently replaced by Round 5 schema same day). [Handoff 2026-04-29 §4]
+- **Phase C ✅ CLOSED** (Apr 29): 3/3 hard-gates (A4 + A6 + N-A2) + 2/4 critical should-land. N-A2 = Art. 17 E2E erasure test exec `22701` (6.72s, 4-step BQ cascade PASS); A3/A5 structural PASS; N-A1/N-A7 deferred to this-week follow-ons. [Handoff 2026-04-29 §4]
+- **Round 5 schema migration applied** (Apr 29 17:55:56Z): Workflow `wIeKDTDJxb6QiAmk`, 2.11s, 3 DDL ops. DROP + CREATE `client_folder_registry` (domain_key keyed, replaces Round 4 client_id schema), CREATE `domain_alias`. Pre-DROP guard verified empty-table before DROP. [Handoff 2026-04-30 §4; SOP Deviation #5 compensating control #3]
+- **VALID_TABLES extended on WF-BQ-Audit-Insert** (Apr 29): hot-patch on `bRGv8KZdBkSccllp` node; added `'domain_alias'` to allowlist. Additive-only; no caller regressions. [Handoff 2026-04-30 §4]
+- **Registry Bootstrap apply** (Apr 29 17:57:52–17:58:01Z): Workflow `uGrfgBsBz7HYuDMG` mode=apply. 5 Drive folders created; 5 BQ rows inserted into Round 5 `client_folder_registry`. `bq_inserts_failed: 0`, `registry_schema_ready: true`. [Audit: `active/verification/registry-bootstrap-audit-round5-apply-2026-04-29.csv`]
+- **Phase 1 cutover Round 5 applied to WF-11** (Apr 29 ~18:08Z): Single `updateNode` op on `Node 13 - Route to Client Folder`. Option B (single-node replacement, no connection rewiring). WF-11 reactivated. Rollback snapshot: `reports/phase1-round5-pre-apply-snapshot.json` (~3 min restore). [Handoff 2026-04-30 §4; SOP Deviation #5]
+- **Round 5 empirical validation #1** (Apr 29 21:30:34Z): Exec `23591`, Gould | AI Council meeting fixture, `routingReason: "path_z_metadata_only"` — first Round 5 enum validated on real production traffic. Node 8 calendar-ID fallback + Bypass-Copy + Path Z early-return chain all correct. [Handoff 2026-04-30 §4]
+- **Round 5 BQ-lookup probe PASS** (Apr 30 14:52:59Z): Out-of-band workflow `HCzIDsDc6gW9Q2AK`. All 3 steps green: SA-JWT `bigquery.readonly` mint (52ms), `domain_alias` parameterized query (929ms, 0 rows), `client_folder_registry` parameterized query (814ms, drive_folder_id exact-match). Coverage ~80% closed. [Audit: `active/verification/round5-bqlookup-probe-2026-04-30.json`]
+- **98 per-file commits** (Apr 29–30): session commit pass per CLAUDE.md rule; working tree clean. [git log --since=2026-04-29: 98 entries]
+
+### Architecture + design decisions
+
+- **Round 5 domain-key canonicalization ratified** (Apr 29–30): `/co-validate` × 2 (Codex + Claude) rejected companyName fallback; converged on normalized email domain as primary key with `domain_alias` override table. Supersedes Round 4 `customFields[].client_id` design (empirically falsified). [reports/phase1-cutover-spec-round5-amendment.md; SOP Deviation #5]
+- **Option B cutover path** (Apr 30): Round 5 spec assumed Node 12c exists; inspection found it never landed. Adapted to single `updateNode` on Node 13. [Handoff 2026-04-30; Round 5 spec §5]
+- **World Model Boundary Assessment shipped** (Apr 28): 3 artifacts, two follow-ons named (#1 emergent-pattern SOP, #2 runtime drift gate extension). [reports/single-brain-world-model-boundary-{assessment,register}.md; reports/_transcript_summary_block_world_model.md]
+- **Boundary follow-on #2 outline drafted** (Apr 30): `reports/boundary-followon-2-runtime-drift-gate-extension.md`; 4-phase staging R1-R4; ready for /co-validate. [Handoff 2026-05-01 §4]
+
+### Compliance + operational work
+
+- **SOP Deviation #5 logged** (Apr 30): Round 5 canonicalization pivot; 10 compensating controls + full reversibility ladder. [docs/SingleBrain_SOP_Deviations.md; commit `a629818`]
+- **Stale 48h-auto-promote refs corrected** (Apr 30): 2 files updated. [commits `906ae3f`, `e699045`]
+- **Round 5 spec §5 corrected** (Apr 30): Apply Procedure updated from Node 12c → Node 13. [commit `cfb3c89`]
+
+### Verification + testing
+
+- **Bootstrap dry-run × 2** (Apr 29): Run #1 surfaced `group.calendar.google.com` pseudo-domain (blocklist extended); Run #2 confirmed 5 clean candidate domains (all confirmed by user spot-check as active CAIO clients). [Audit: `active/verification/registry-bootstrap-audit-round5-dryrun-2026-04-29.csv`]
+- **3 convergent probes falsifying Round 4** (Apr 29): LIST × 2,500 contacts, DETAIL single-contact, OAuth2 401 on customFields registry. [Round 5 spec §0]
+- **R1 + R3 review cycles × 3 artifacts** (Apr 29–30): Round 5 spec (9 fixes), migration workflow (SHIP_AS_IS), bootstrap workflow (SHIP_AS_IS). [Multiple handoffs]
+- **Art. 17 E2E erasure PASS** (Apr 29 exec `22701`, 6.72s, 4-step BQ cascade). [Handoff 2026-04-29 §4]
+
+---
+
+## 6. Evaluations & Tests
+
+| Test | Date | Result | Notes |
+|---|---|---|---|
+| Art. 17 E2E erasure (`FyvJaRhfbnZFVMpx`) | 2026-04-29 | ✅ PASS | Exec `22701`, 6.72s, 4-step BQ cascade verified |
+| Phase C Gate (A4/A6/N-A2) | 2026-04-29 | ✅ 3/3 hard-gates PASS | A3/A5 structural PASS; N-A1/N-A7 deferred |
+| Bootstrap dry-run #1 (`uGrfgBsBz7HYuDMG`) | 2026-04-29 | ✅ PASS (with finding) | 6 domains surfaced; pseudo-domain blocklist extended |
+| Bootstrap dry-run #2 (`uGrfgBsBz7HYuDMG`) | 2026-04-29 | ✅ PASS | 5 candidate domains; all confirmed active CAIO clients |
+| Bootstrap apply (`uGrfgBsBz7HYuDMG`) | 2026-04-29T17:58Z | ✅ PASS | 5 folders + 5 BQ rows; `bq_inserts_failed: 0`; `registry_schema_ready: true` |
+| Schema migration (`wIeKDTDJxb6QiAmk`) | 2026-04-29T17:55Z | ✅ PASS | Guard count=0, DROP, CREATE×2; 2.11s |
+| Round 5 Node 13 empirical #1 | 2026-04-29T21:30Z exec 23591 | ✅ `path_z_metadata_only` VALIDATED | Bypass-Copy → Path Z early-return; full downstream health |
+| Round 5 BQ-lookup probe (`HCzIDsDc6gW9Q2AK`) | 2026-04-30T14:53Z | ✅ ALL 3 STEPS PASS | SA-JWT `bigquery.readonly`, `domain_alias` query, `client_folder_registry` query — exact match |
+| R1 review: Round 5 spec | 2026-04-30 | ✅ SHIP_AS_IS (9 fixes) | [reports/phase1-cutover-spec-round5-amendment.md] |
+| R3 review: Round 5 spec | 2026-04-30 | ✅ SHIP_AS_IS | 4 checks PASS |
+| R1 + R3: schema-migration workflow | 2026-04-30 | ✅ SHIP_AS_IS both rounds | — |
+| R1 + R3: bootstrap workflow | 2026-04-30 | ✅ SHIP_AS_IS both rounds | — |
+| Round 5 empirical validation #2 (`matched_direct`) | Pending | ⏳ PENDING | Requires teams@-organized recorded meeting |
+
+---
+
+## 7. Action Items
+
+1. ✅ Phase C Art. 17 E2E erasure test (N-A2) — exec `22701` Apr 29
+2. ✅ P2 BQ DDL apply (3 tables, exec `22714`, 1.95s) — Apr 29
+3. ✅ Round 5 spec authored (R1+R3 PASS, 9 fixes) — Apr 29–30
+4. ✅ Round 5 schema migration applied — Apr 29
+5. ✅ Bootstrap apply (5 folders + 5 rows) — Apr 29
+6. ✅ Phase 1 cutover Round 5 applied to WF-11 (Option B) — Apr 29
+7. ✅ Round 5 empirical validation #1 (`path_z_metadata_only`) — Apr 29
+8. ✅ BQ-lookup probe PASS — Apr 30
+9. ✅ SOP Deviation #5 logged — Apr 30
+10. ✅ Doc cleanup (48h-auto-promote refs + Round 5 spec §5) — Apr 30
+11. ✅ World Model Boundary Assessment shipped — Apr 28
+12. ✅ Boundary follow-on #2 outline drafted — Apr 30
+13. ✅ 98 per-file commits; working tree clean — Apr 29–30
+14. ⏳ Round 5 empirical validation #2 (`matched_direct` / `unmatched_*`) — traffic-dependent; target: May 4–8
+15. ⏳ /co-validate on boundary follow-on #2 outline — 30 min; target: May 4
+16. ⏳ Boundary follow-on #1 (emergent-pattern review SOP) outline — target: May 6
+17. ⏳ LIA co-sign + §25.7 comms distribution — PTO-gated; ~30 min each
+18. ⏳ Phase 2 calendarEventId propagation — gated on Phase 1 full verification
+19. ⏳ Round5-BQLookup-Probe disposition — 5 min; target: May 4
+20. ⏳ Pinecone half of Art. 17 E2E test — user-owned ~10 min
+
+---
+
+## 8. Key Risk
+
+**Phase 1 validation completeness**: Round 5's registry-lookup enums (`matched_direct`, `unmatched_registry_miss`, etc.) require a teams@-organized recorded meeting flowing through WF-11 Node 13. Over 100 post-cutover schedule fires produced only 1 Node 13 invocation (exec `23591`), which took the Bypass-Copy/Path Z path. CAIO's current traffic pattern is predominantly client-side-organized recurring meetings, all routing Bypass-Copy. If no teams@-organized recorded meeting surfaces by May 8, Phase 2 inherits an unverified premise. Mitigation: BQ-lookup probe closed ~80% of coverage out-of-band; structural risk of remaining 20% is bounded by the rollback snapshot (~3 min restore). No code change needed; this is purely an observation gap.
+
+---
+
+## 9. Current Trajectory + Next Week
+
+### 9a. Current Trajectory
+
+- **Phase progress**: Phase C ✅ CLOSED Apr 29. Phase 1 cutover ✅ APPLIED + ~80% verified. Phase 2 deferred; inherits Phase 1 premise.
+- **Multi-week arrow**: `Apr 27–29 Phase C + P1 verified` → `Apr 29–30 Round 5 cutover applied + ~80% validated` → `May 4–8 Round 5 full validation + /co-validate drift gate + Phase 2 spec` → `May 11+ Phase 2 apply + boundary follow-on R1` → `May 18+ Path D Stage 2 (WF-04/05/07/12 pilot)`
+- **Course-correction vs prior EOW promise**: Apr 25 EOW "Next Week" named Phase C Apr 27 (slipped 2 days to Apr 29 — N-A2 authorization gate), P2 DDL apply (✅ Apr 29), Phase 1 cutover (✅ Apr 29). All three delivered. Phase C 2-day slip was the only delta.
+
+### 9b. Next Week (May 4–8)
+
+| Day | Action | Owner | Est |
+|---|---|---|---|
+| Mon May 4 | Poll WF-11 execs for first `matched_direct` / `unmatched_*` enum invocation | Claude | 5 min |
+| Mon May 4 | Dispatch /co-validate on boundary follow-on #2 outline | Claude + Codex | 30 min |
+| Mon May 4 | Decide Round5-BQLookup-Probe disposition (retain / delete / cron) | User | 5 min |
+| Tue May 5 | Finalize boundary follow-on #2 plan post-/co-validate; lock R1 scope | Claude | 30 min |
+| Wed May 6 | Begin boundary follow-on #2 R1 (WF-DriftGate-Runtime-Daily skeleton) | Claude | 2–3h |
+| Wed May 6 | Draft boundary follow-on #1 outline (emergent-pattern review SOP) | Claude | 1h |
+| Thu May 7 | Phase 2 pre-spec — calendarEventId propagation through Nodes 4/6/8/12 | Claude | 1–2h |
+| Thu May 7 | LIA co-sign + §25.7 comms (if PTO available) | User | 30 min each |
+| Fri May 8 | /sb-eow for week ending 2026-05-08 | Claude | 15 min |
+
+---
+
+## 10. Timeline Check
+
+| Milestone | Target Date | Status |
+|---|---|---|
+| Phase C ship | Apr 27 | ⚠️ SLIPPED 2 days → ✅ CLOSED Apr 29 |
+| P1 Node 14 IF-short-circuit + first-poll verified | Apr 28–29 | ✅ Applied + verified |
+| P2 BQ DDL apply | Apr 29 | ✅ Exec `22714`, 1.95s |
+| Phase 1 cutover Round 5 apply | Post-Phase-C | ✅ Applied Apr 29; ~80% verified |
+| Phase 1 cutover Round 5 full validation | Stochastic | ⏳ ~80% closed; remaining 20% traffic-gated |
+| Path D Stage 2 (WF-04/05/07/12 pilot) | May 3–4 | ⏳ DEFERRED — Phase 1 cutover took priority this week |
+| Phase 2 calendarEventId propagation | Post-Phase-1 | ⏳ Not started; gated |
+| Boundary follow-on #1 + #2 R1 | TBD | ⏳ #2 outline ready; #1 outline pending |
+
+---
+
+## 11. Plain-English Bottom Line
+
+This week WF-11's recording-to-client-folder routing went live on a new design that eliminates the fragile per-person folder pattern and replaces it with an organization-level registry keyed on email domain — any future Gould meeting lands in the "Gouldconstruction" folder regardless of which Gould employee organized it. The system has been active since Tuesday with no errors across 100+ scheduling cycles. The new routing logic has been partially validated on a real meeting recording, with deeper validation expected next week as more team-hosted recordings flow through. Planning work for the next major phase (extending the project's behavioral health monitoring) is outlined and ready for a final engineering review before implementation begins next week.
+
+---
+
+## 12. Footer
+
+---
+**Next EOW**: 2026-05-08
+**Generated by**: /sb-eow skill | 2026-05-01T00:00Z | v1
+**Primary sources**: `SingleBrain_Handoff_2026_04_25.md`, `SingleBrain_Handoff_2026_04_28.md`, `SingleBrain_Handoff_2026_04_29.md`, `SingleBrain_Handoff_2026_04_29_evening.md`, `SingleBrain_Handoff_2026_04_30.md`, `SingleBrain_Handoff_2026_05_01.md`, `docs/SingleBrain_Implementation_Plan.md`, `docs/SingleBrain_SOP_Deviations.md`, live n8n exec history (execs 22627–24190)
