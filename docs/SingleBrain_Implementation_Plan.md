@@ -231,13 +231,26 @@ Run across 3 test clients. Can overlap with infrastructure setup.
 
 ## Week 4: Health Monitor + Validation
 
-### Days 1-2: WF-08 — Health Monitor
+### Days 1-2: WF-08 — Health Monitor (DEPRECATED — replaced by Path D Stage 1a, 2026-04-30)
 
-**Trigger**: Schedule (daily, 7:00 AM UTC)
-**Checks per source**: last_run timestamp, record count, error count, match failure rate
-**Status thresholds**: ok (< 20 min / < 25h daily, 0 errors), warning (< 2x threshold, 1-2 errors), critical (> 2x, 3+ errors)
-**Match failure rate**: warning if > 5% match failures per source per day
-**Output**: Post to `#ops-alerts`. DM Chris on critical.
+WF-08's daily polling-based health summary is replaced by n8n-native push semantics applied 2026-04-30 18:24Z. Component breakdown:
+
+- **Error coverage**: per-workflow `errorWorkflow` setting points to the **Error Receiver** workflow (`2cAM8nV2jR2krrMN`). Triggers on uncaught workflow-level errors, posts immediately to `#single-brain-ops-alerts` (channel `C0ARQNZ2U5V`) with format `:rotating_light: *WF error — <name>*` followed by failing node, error message, click-through execution URL, and ISO timestamp.
+- **Staleness coverage**: deferred to **Freshness Dashboard** (separate spec, May 4–5 target).
+- **Silent-drop coverage** (continueOnFail suppression of Pinecone failures in WF-04/WF-05/WF-11): also Freshness Dashboard.
+- **Missed Schedule Trigger fires**: also Freshness Dashboard (n8n-native cron heartbeat).
+
+WF-08 deactivated 2026-04-30 (workflow ID `WduPGVEaqJrPr9ee`); archive + manual UI delete ~May 5–6 gated on Stage 1b + Stage 2 + Dashboard ship.
+
+Stage 1a applied to **WF-01 only** (`EZ9e4ZuLncqTLTu5`). Stage 1b adds WF-11 once Round 5 lands ≥1 `matched_direct` empirical enum. Stage 2 fans errorWorkflow to WF-04, WF-05, WF-07, WF-12 (May 3–4 target).
+
+Apply plan: [reports/provide-clarity-and-explain-gleaming-bachman.md](../reports/provide-clarity-and-explain-gleaming-bachman.md). Pre-apply snapshot: [reports/path-d-stage-1a-pre-apply-snapshot.json](../reports/path-d-stage-1a-pre-apply-snapshot.json).
+
+**Legacy WF-08 spec retained for archaeology** (do NOT use as source of truth):
+- Trigger: Schedule (daily, 7:00 AM UTC)
+- Checks per source: last_run timestamp, record count, error count, match failure rate
+- Status thresholds: ok (< 20 min / < 25h daily, 0 errors), warning (< 2x threshold, 1-2 errors), critical (> 2x, 3+ errors)
+- Output: Post to `#ops-alerts`. DM Chris on critical. *(This is the path Chris was experiencing. Now stopped.)*
 
 ### Days 3-5: End-to-End Validation + Buffer
 
