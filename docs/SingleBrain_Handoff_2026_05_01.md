@@ -145,3 +145,93 @@ Drive (under teams@'s `1wrrM3jnvpaYXLLosZ2l9CcO9nukJ06eD` parent): 5 active clie
 ## Next Wake-Up Action
 
 `mcp__n8n-direct__n8n_executions list workflowId=IVkTrwmXcpuGDu6J limit=10` — scan for new execs since 24190; any with >4s duration + 33+ executedNodes is a candidate for matched_direct enum validation.
+
+---
+
+# Addendum — Path D Stage 1a Apply (2026-04-30 18:19–18:25 UTC, post-closeout)
+
+This addendum captures a **second workstream** that landed later this same UTC day, after the Round 5 closeout above. Triggered by founder Chris Daigle's Slack question about repeated `🔴 WF-01: GHL: critical` daily false-positives. Plan + 4-round verification + apply.
+
+## TL;DR (addendum)
+
+The 8-day-running founder-facing daily false-positive is **stopped at source**. WF-08 (Health Monitor) deactivated 2026-04-30 18:24:52 UTC; replacement architecture (Path D Stage 1a — n8n-native `errorWorkflow` push semantics) live; end-to-end validated via synthetic-test fire (Slack ts `1777573453.402779`).
+
+## What Changed (addendum)
+
+| Time (UTC) | Action | Result |
+|---|---|---|
+| 18:19:08Z | Pre-apply checks (0a/0b/0c) | Slack cred verified; WF-08 last 5 fires confirmed daily 11:00 UTC pattern; WF-01 baseline 6-key settings snapshot |
+| 18:20:35Z | Created **Error Receiver** `2cAM8nV2jR2krrMN` (3 nodes, inactive) | Validation: `valid: true`, 0 errors, 3 informational warnings |
+| 18:21:11Z | Activated Error Receiver | active=true |
+| 18:21:48Z | **Updated WF-01 `settings.errorWorkflow`** with full 7-key merged object | All 6 originals preserved + new errorWorkflow key. versionCounter 53→56. |
+| 18:22:30Z | Created TEST workflow `3tgCrtwodE7Bbsrt` (webhook + throw, active) | Webhook URL live |
+| 18:22:56Z | TEST fired (iteration 1) | Error Receiver fired but Build Slack Alert errored ("'json' isn't an object") — Code node return-shape mismatch in `runOnceForEachItem` mode |
+| 18:23:40Z | Patched Error Receiver Code node via `updateNode` (`return [{...}]` → `return {...}`) | Op succeeded |
+| 18:24:11Z | TEST fired (iteration 2) | exec 24251 → Error Receiver exec 24252 succeeded (3 nodes, 265ms) → **Slack post landed** (ts `1777573453.402779`, channel `C0ARQNZ2U5V`) |
+| 18:24:31Z | TEST workflow atomic-batch deactivate + rename to `[DELETE-CANDIDATE 2026-05-01]` | 2 ops in 1 transaction |
+| 18:24:52Z | **WF-08 deactivated** | active=false; tomorrow's 11:00 UTC fire will not occur |
+
+## Post-Apply Artifact Registry (additions)
+
+| Artifact | ID | Status | Notes |
+|---|---|---|---|
+| Error Receiver | `2cAM8nV2jR2krrMN` | ✅ active | NEW — 3 nodes; fires on `errorWorkflow` link from any source |
+| WF-01 GHL Ingestion | `EZ9e4ZuLncqTLTu5` | ✅ active | settings.errorWorkflow → `2cAM8nV2jR2krrMN`; version 56 |
+| WF-08 Health Monitor | `WduPGVEaqJrPr9ee` | ⚪ INACTIVE | DEACTIVATED today 18:24:52Z; archive ~May 5–6 |
+| TEST (parked) | `3tgCrtwodE7Bbsrt` | ⚪ INACTIVE | NEW — `[DELETE-CANDIDATE 2026-05-01] [STAGE-1A-INDUCED-TEST] Path D Validation`; manual UI delete next session |
+| Pre-apply snapshot | [`reports/path-d-stage-1a-pre-apply-snapshot.json`](../reports/path-d-stage-1a-pre-apply-snapshot.json) | ✅ written | Rollback artifact for both WF-01 and WF-08 |
+
+## Verification Discipline (addendum)
+
+| Round | Tool | Outcome |
+|---|---|---|
+| R1 | Self-review | 9 findings; 7 accepted, 2 deferred |
+| R2 | `/co-validate` (Codex MCP path) | 4 findings; 3 accepted, 1 partial-accept (deferred staleness coverage to Freshness Dashboard) |
+| R3 | Concrete-payload subagent (read-only n8n MCP) | 4 BLOCKERs + 5 CONCERNs + 1 optional integrated |
+| R3-light | Re-validate revised jsCode + op names + Slack discriminator | 5/6 PASS; **1 false-positive PASS on Code-node return shape — caught at synthetic-test runtime instead** |
+| R7 | Privacy-compliance | N/A — no PII surface |
+
+## What Chris Will See
+
+- **Stops**: daily 11:00 UTC `🔴 Single Brain Health Report — N CRITICAL source(s) — WF-01: GHL: critical` Slack post + DM
+- **Replaces with**: per-workflow `:rotating_light: *WF error — <name>*` posts in `#single-brain-ops-alerts`, fired only on real uncaught failures (Error Receiver)
+- **One artifact in channel right now**: induced-test post named `[STAGE-1A-INDUCED-TEST] Path D Validation` — self-explanatory, will not recur
+
+## What "Permanent Fix" Means (addendum)
+
+`errorWorkflow` covers **uncaught workflow-level errors only**. NOT covered (deferred to Freshness Dashboard, May 4–5 target):
+- Missed Schedule Trigger fires
+- Self-handled partial failures suppressed by `continueOnFail` / `onError=continueErrorOutput`
+- Staleness (workflow runs but returns 0 records)
+
+Diagnostic order post-Stage-1a: inspect last `n8n_executions` directly + check Error Receiver inbox. Do NOT infer health from WF-08 (deactivated).
+
+## Stage 1a Validation Status (24h Soak)
+
+- ✅ Q1 live-write confirmed (errorWorkflow setting persisted on WF-01)
+- ✅ Error Receiver wiring proven via synthetic test
+- ✅ All 6 original WF-01 settings preserved post-update (no clobber)
+- ✅ WF-08 deactivated; tomorrow's 11:00 UTC fire will not arrive
+- ⏳ **24h soak in progress**. First milestone: 2026-05-01 11:10 UTC (WF-08 fire window passes). Second milestone: 2026-05-01 18:25 UTC (24h post-apply mark with zero false-positive Error Receiver fires)
+
+## What's Next (addendum, priority order)
+
+1. **24h soak observation** — passive; first milestone tomorrow 11:10 UTC
+2. **Manual UI delete** of `[DELETE-CANDIDATE 2026-05-01] [STAGE-1A-INDUCED-TEST]` (`3tgCrtwodE7Bbsrt`) next session
+3. **Stage 1b** — add `errorWorkflow` to WF-11. Gated on Round 5 landing ≥1 `matched_direct` empirical fire (also Priority 1 of the original handoff)
+4. **Stage 2** — extend `errorWorkflow` to WF-04, WF-05, WF-07, WF-12 (May 3–4 target)
+5. **Freshness Dashboard build** — May 4–5; closes staleness + silent-drop gaps
+6. **WF-08 archive + delete** — May 5–6 gated on Dashboard ship
+7. **Drift gate hook** — extend PreLaunch_DriftGate to read `settings.errorWorkflow` for WF-01 (and subsequent workflows). Cheap follow-up.
+
+## Stage 1a — What I'd Do Differently
+
+1. **R3-light's `validate_node` PASS on Code-node return shape was a false positive.** Static syntax accepted; runtime contract for `runOnceForEachItem` mode (single-object return, not array) caught only at synthetic-test time. Memory entry [`feedback_validate_node_pre_apply.md`](../../../C:/Users/ADMIN/.claude/projects/e--The-Single-Brain/memory/feedback_validate_node_pre_apply.md) updated to reflect this gap: validate_node necessary but not sufficient — synthetic test is the canonical pre-apply runtime gate.
+2. **The plan v3 → v4 → v5 → applied progression took 4 verification cycles** to converge. Each was load-bearing. Without the discipline, apply would have failed at 4+ different places.
+
+## Key References (addendum)
+
+1. **Plan**: [`reports/provide-clarity-and-explain-gleaming-bachman.md`](../reports/provide-clarity-and-explain-gleaming-bachman.md) — full v1→v5 evolution + apply outcome
+2. **Pre-apply snapshot**: [`reports/path-d-stage-1a-pre-apply-snapshot.json`](../reports/path-d-stage-1a-pre-apply-snapshot.json)
+3. **Gate 1 prep** (still authoritative for Q1–Q4 architecture): [`reports/gate-1-prep-verification.md`](../reports/gate-1-prep-verification.md)
+4. **Founder context**: Chris Daigle's "i see a couple of these have come in over the past couple days … anything we need to work on?" question on 2026-04-30 (Slack)
