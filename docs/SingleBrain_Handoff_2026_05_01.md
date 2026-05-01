@@ -142,9 +142,27 @@ Drive (under teams@'s `1wrrM3jnvpaYXLLosZ2l9CcO9nukJ06eD` parent): 5 active clie
 - **Sources of truth**: 2026-05-01 handoff (this file) supersedes 2026-04-30; EOW for week ending 2026-05-01 regenerated; Implementation Plan WF-11 status patched; MEMORY index updated
 - **Readiness**: Phase 2 (calendarEventId propagation) gated on Phase 1 verification completion; boundary follow-on #2 outline ready for /co-validate; #1 outline pending
 
+## Locked Decisions (2026-05-01 evening, post Path D Stage 1a discovery)
+
+Two decisions locked via /grill-me + AskUserQuestion confirmations. Update sequencing below accordingly.
+
+1. **Round 5 `matched_direct` enum validation = INDUCED-TEST** (not organic-traffic wait)
+   - Mon May 4 Priority 1: design + execute one-off teams@-organized recorded test meeting
+   - Mirror gleaming-bachman induced-test pattern (Stage 1a's `[STAGE-1A-INDUCED-TEST]` parked workflow)
+   - ~30 min: create meeting, record short fixture, wait one schedule-trigger cycle (≤30 min)
+   - Acceptance: Node 13 exec body shows `routingReason: "matched_direct"` + `clientFolderId` matches expected registry value
+   - Post-test cleanup: delete the synthetic fixture from `conference_ledger` + Drive (low noise, isolated)
+   - Unblocks: Stage 1b WF-11 errorWorkflow apply (gated on this empirical fire)
+
+2. **Branch merge (`feature/wf-11-meet-recording-sync` → `main`) = AFTER Phase 1 full validation**
+   - Trigger: `matched_direct` enum lands (via induced-test #1 above)
+   - Scope: ~100 commits squashed; closes the Phase 1 cutover Round 5 chapter cleanly
+   - Subsequent Stage 1b/Stage 2/Dashboard land via separate smaller branches
+   - Estimated merge window: this week (Mon May 4 induced-test → mid-week merge)
+
 ## Next Wake-Up Action
 
-`mcp__n8n-direct__n8n_executions list workflowId=IVkTrwmXcpuGDu6J limit=10` — scan for new execs since 24190; any with >4s duration + 33+ executedNodes is a candidate for matched_direct enum validation.
+**Mon May 4 first action**: design induced-test for Round 5 `matched_direct` enum (per Locked Decisions above). Write spec into `reports/round5-matched-direct-induced-test-spec.md`; R1+R3 review; execute; verify exec body. Once `matched_direct` empirically observed: Phase 1 full validation closed + merge branch to main.
 
 ---
 
