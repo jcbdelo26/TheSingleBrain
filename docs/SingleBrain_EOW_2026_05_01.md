@@ -171,20 +171,26 @@ Both observation gaps are bounded by their respective rollback artifacts; no cod
 
 ### 9b. Next Week (May 4–8)
 
+**Locked decisions (2026-05-01 evening)**:
+- Round 5 `matched_direct` enum validation = **INDUCED-TEST** (Mon May 4 Priority 1; ~30 min; mirrors gleaming-bachman pattern)
+- Branch merge `feature/wf-11-meet-recording-sync` → `main` = **AFTER Phase 1 full validation** (post-induced-test PASS)
+
 | Day | Action | Owner | Est |
 |---|---|---|---|
 | Fri May 1 (today) | Path D Stage 1a 24h soak completion at ~18:25Z; declare PASS or fail-investigate | Claude | 5 min check |
-| Fri May 1 (today) | If Stage 1a soak PASS — draft + post founder Slack notification per gleaming-bachman §"Founder communication" | Claude (draft) + User (post) | 5 min |
+| Fri May 1 (today) | If Stage 1a soak PASS — paste drafted founder Slack notification | User | 30 sec |
+| **Mon May 4 (P1)** | **Round 5 `matched_direct` induced-test: design spec → R1+R3 → execute teams@-organized recorded test meeting → verify Node 13 exec body shows `routingReason: matched_direct`** | Claude + User authorize | 30 min |
 | Mon May 4 | Manual UI delete of `[DELETE-CANDIDATE 2026-05-01]` test workflow `3tgCrtwodE7Bbsrt` | User | 2 min |
-| Mon May 4 | Poll WF-11 execs for first `matched_direct` / `unmatched_*` enum invocation | Claude | 5 min |
-| Mon May 4 | Dispatch /co-validate on boundary follow-on #2 outline | Claude + Codex | 30 min |
+| Mon May 4 | Dispatch /co-validate on boundary follow-on #2 outline (parallel-track) | Claude + Codex | 30 min |
 | Mon May 4 | Decide Round5-BQLookup-Probe disposition (retain / delete / cron) | User | 5 min |
+| Tue May 5 | **If induced-test PASSED**: merge `feature/wf-11-meet-recording-sync` → `main` (squash; ~100 commits) | User authorize + Claude execute | 15 min |
 | Tue May 5 | Finalize boundary follow-on #2 plan post-/co-validate; lock R1 scope | Claude | 30 min |
-| Tue May 5 | Path D Stage 1b spec drafting (WF-11 errorWorkflow) — assumes matched_direct landed | Claude | 30–45 min |
+| Tue May 5 | Path D Stage 1b spec drafting (WF-11 errorWorkflow; now unblocked by matched_direct empirical fire) | Claude | 30–45 min |
+| Wed May 6 | Path D Stage 1b apply (R1+R3 PASS gate) | Claude + User authorize | 30 min |
+| Wed May 6 | Path D Stage 2 spec drafting (WF-04/05/07/12 errorWorkflow pilot) | Claude | 1h |
 | Wed May 6 | Begin boundary follow-on #2 R1 (WF-DriftGate-Runtime-Daily skeleton) | Claude | 2–3h |
 | Wed May 6 | Draft boundary follow-on #1 outline (emergent-pattern review SOP) | Claude | 1h |
-| Wed May 6 | Path D Stage 2 spec drafting (WF-04/05/07/12 errorWorkflow pilot) | Claude | 1h |
-| Thu May 7 | Path D Stage 1b apply (gated on R1+R3 PASS); Stage 2 R1+R3 review | Claude + User authorize | 30 min each |
+| Thu May 7 | Path D Stage 2 apply (R1+R3 PASS gate) | Claude + User authorize | 30 min |
 | Thu May 7 | Phase 2 pre-spec — calendarEventId propagation through Nodes 4/6/8/12 | Claude | 1–2h |
 | Thu May 7 | LIA co-sign + §25.7 comms (if PTO available) | User | 30 min each |
 | Fri May 8 | Freshness Dashboard build (closes staleness + silent-drop coverage) | Claude | 2–3h |
