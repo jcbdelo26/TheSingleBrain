@@ -485,3 +485,44 @@ Re-examine when:
   - [`active/verification/registry-bootstrap-audit-round5-dryrun-2026-04-29.csv`](../active/verification/registry-bootstrap-audit-round5-dryrun-2026-04-29.csv)
   - [`active/verification/registry-bootstrap-audit-round5-apply-2026-04-29.csv`](../active/verification/registry-bootstrap-audit-round5-apply-2026-04-29.csv)
 - STALE marker: [`reports/phase1-y-resolved-payload.STALE.md`](../reports/phase1-y-resolved-payload.STALE.md)
+
+---
+
+## Deviation #6 — Layer-2 v1 Scope Expansion: F-1 archive_enforcement Bundle (2026-05-06)
+
+### SOP section being deviated from
+
+Layer-2 Intelligence v1 plan ([`reports/here-s-a-thread-that-streamed-wreath.md`](../reports/here-s-a-thread-that-streamed-wreath.md), DRAFT post-/co-validate Round 3) defines a 6-column ALTER batch (5 columns on `conference_ledger` + 1 column on `domain_alias`) scoped to alias attribution + routing context surfacing in the PM Review queue. The plan's apply procedure (T+0 → T+13, 13-min window) and verification cycle (R3 + R7 + 24h soak) explicitly bound the scope to those 2 BQ tables.
+
+The Drive Blueprint × SB alignment doc ([`reports/head-of-operations-is-gleaming-globe.md`](../reports/head-of-operations-is-gleaming-globe.md), shipped 2026-05-06 via 5-layer review chain) makes a downstream architectural decision — F-1 — that bundles a 7th ALTER ADD COLUMN (`archive_enforcement TIMESTAMP NULL` on `client_folder_registry`) plus a Node 13 archived-row short-circuit branch plus a new `Archive-Set-Manual` operator workflow into Layer-2 v1's existing apply window. This expands Layer-2 v1's scope from 2 tables to 3 tables.
+
+### Trigger (alignment-doc grill round Q2-grill, 2026-05-05)
+
+User authority decision via `/grill-me` Q2: chose Option B (bundle F-1 into Layer-2 v1) over Option A (ship F-1 standalone before Layer-2) and Option C (ship F-1 standalone after Layer-2). Rationale: apply-cycle economy (one apply instead of two) + ratification-gate consolidation (Patricia + Ramona ack two SOPs in one meeting) + test consolidation (one synthetic-test harness covers both alias-attribution AND archive-skip fixtures).
+
+Codex `/co-validate` Round 1 pushed back on this bundling: "Don't bundle archived_at into Layer-2 v1 by default. That couples an ops migration dependency to an already-gated intelligence release. A one-column registry migration plus one guarded routing branch is small enough to ship independently behind a feature flag."
+
+### Override decision
+
+**Who**: User (askai@chiefaiofficer.com)
+**When**: 2026-05-05, after `/co-validate` Round 1 + `/grill-me` Q2 lock + verification-loop Sim #2 (collapsed 2-column to single-column design)
+**Decision**: Honor the Q2 lock (bundle) BUT merge Codex's safety concern via feature-flag default-OFF design: column ships with Layer-2 v1's apply window in inert state (`archive_enforcement = NULL` for all rows by default = current behavior preserved); archive-skip behavior fires ONLY when an operator explicitly populates `archive_enforcement = NOW()` per row. Layer-2 v1 doesn't ship behavioral change, just an inert column.
+
+### Compensating controls
+
+1. **Feature-flag default-OFF design** — column NULL = current behavior; populated = enforce. Ramona's blueprint Phase 3 archive enforcement is the rollout vector, not the schema migration.
+2. **Pinecone-coupling pre-apply trace gate** — before F-1 ships, trace WF-11's Pinecone payload data lineage to confirm decoupling from Drive copy artifact (acceptance procedure documented in alignment doc HB-2; ~30 min, SB lead). If Pinecone IS coupled, redesign HB-2 as stub-copy pattern.
+3. **Stage 2 PRE-RATIFICATION GATE** — File B (Layer-2 plan) must be amended per alignment-doc SB-MUST-DO #6's 12-point list BEFORE Patricia/Ramona ratify; otherwise they ratify a stale 6-ALTER plan and apply lands with F-1 silently missing. Per /co-validate Round 2 review.
+4. **Single-column simplification (verification-loop Sim #2)** — `archive_enforcement TIMESTAMP NULL` natively handles all 3 Q3-grill outcomes (auto-skip / SOP-only / dropped) by populated-vs-NULL semantics. Eliminates the V-3/F-1/brief column-count drift the verification-loop reviewer caught.
+5. **Synthetic-test extension** — Layer-2 v1's R3 + synthetic-test gate extends to cover archived-row fixture (seed `archive_enforcement = NOW()`, expect `routingReason: 'path_archived_skip'`) AND negative-case fixture (seed `archive_enforcement = NULL`, expect `matched_direct`). Verifies both behaviors before T+0.
+6. **Layer-2 rollback contract validation** — F-1 column drop must fit within Layer-2's documented ~5-min rollback window. Confirmed pre-apply per alignment doc HB-2.
+7. **F-7 Registry-MergeRefresh recovery harness** — UPDATE-only (not DELETE+INSERT), pre-positioned during Stage 0b calm window, dual-scope SA-JWT (BQ + Drive), shortcut-normalization defensive check, parameterized-query SQL injection safety. Available as recovery vector if F-1 + Layer-2 apply state needs to be reconciled with new folder IDs post-migration.
+8. **5-layer review chain audit trail** — alignment doc went through Plan agent → 8-round /grill-me → /co-validate Round 1 → verification-loop → code-reviewer → cross-document drift cross-check → /co-validate Round 2 (each layer's findings traceable to specific decision provenance per the plan file's section markers).
+9. **Cross-document drift D-1 explicit tracking** — drift between alignment doc and Layer-2 plan is documented in alignment doc §Cross-Document Drift section + tracked as SB-MUST-DO #6 + tracked as Stage 0b checklist item + tracked as Stage 2 PRE-RATIFICATION GATE. Multiple checkpoints prevent silent slip.
+10. **Reversibility ladder**: if F-1 needs to be backed out post-apply, single-column drop + Node 13 jsCode revert + Archive-Set-Manual workflow deactivation. ~10 min standalone rollback (separate from Layer-2 v1's full rollback).
+
+### Audit references
+
+- [`reports/head-of-operations-is-gleaming-globe.md`](../reports/head-of-operations-is-gleaming-globe.md) — full alignment doc with 5-layer review chain history, F-1 spec, HB-2 design, drift D-1 finding
+- [`reports/here-s-a-thread-that-streamed-wreath.md`](../reports/here-s-a-thread-that-streamed-wreath.md) — Layer-2 v1 plan (DRAFT, awaits File B amendment per alignment-doc SB-MUST-DO #6)
+- [`docs/SingleBrain_Handoff_2026_05_06.md`](SingleBrain_Handoff_2026_05_06.md) — closeout state + Wave-based sequencing
