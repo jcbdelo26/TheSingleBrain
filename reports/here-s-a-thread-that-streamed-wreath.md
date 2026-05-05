@@ -2,7 +2,7 @@
 
 **Status**: DRAFT — post `/co-validate` Round 3 + `superpowers:code-reviewer` topology audit (3 critical correctness fixes folded in)
 **Plan kind**: substrate spike (Layers 2+4 paired) anchored at human decision surfaces, per Sentra "Company Brain" article (Chapters 1 + 2 substrate scope; Chapter 3 "Interaction Memory" deferred to Forward Roadmap Follow-ons J/K/L) AND repo's existing 2026-04-28 boundary register
-**Sizing**: small-medium — 6 ALTER TABLE ADD COLUMN ops + 3 WF-11 jsCode patches (Node 13 + `BQ: Build ghl_matched Row` + Node 18a) + WF-13 response contract + manual SOP doc; ~24h soak; ~5 min rollback. **Slack `/add-alias` slash command write UX deferred to v1.5 (Follow-on I).**
+**Sizing**: small-medium — 7 ALTERs (5 conference_ledger + 1 domain_alias + 1 client_folder_registry) + 3 WF-11 jsCode patches (Node 13 with archived-row short-circuit branch + `BQ: Build ghl_matched Row` + Node 18a) + WF-13 response contract + 2 manual SOP docs (Alias-Add + Archive-Set) + Archive-Set-Manual workflow; ~24h soak; ~5 min rollback. **Slack `/add-alias` slash command write UX deferred to v1.5 (Follow-on I).** *2026-05-06 amendment per alignment-doc SB-MUST-DO #6: F-1 archive_enforcement bundle absorbed (column + Archive-Set-Manual workflow + Node 13 archived-row short-circuit) — UNBLOCKS Stage 2 ratification.*
 **Branch**: `feature/wf-11-meet-recording-sync`
 **Live WF-11 topology pinned** (via `n8n_get_workflow IVkTrwmXcpuGDu6J mode:structure`, 2026-05-02): 46 nodes; Node 13 = Code; Node 13a = Code (canonical `processedFiles` writer — DO NOT modify); `BQ: Build ghl_matched Row` (id `bq-build-ghl-matched`) = Code, builds the conference_ledger row payload, fires after Node 13a; Node 18a (id `c79aecde-7a63-430c-9ee1-42b245c06478`) = Code, builds Slack PM payload; Node 18b (id `55098a45-ecf6-4ee3-a742-0041491c1943`) = httpRequest, sends payload to Slack — **NOT a template node**.
 
@@ -57,15 +57,17 @@ Surface routing decisions AND underlying `domain_alias` attribution + freshness 
 
 ## In Scope (v1)
 
-- **BQ schema** (6 ALTER TABLE ADD COLUMN ops, all additive nullable):
+- **BQ schema** (7 ALTERs across 3 tables, all additive nullable):
   - `conference_ledger`: ADD COLUMN `match_method` STRING, `match_confidence` STRING, `alias_age_days` INT64, `routing_alternatives` JSON, **`matched_alias_key` STRING** *(per /co-validate C2 — flat column for cheap use_count joins)*
   - `domain_alias`: ADD COLUMN `created_by` STRING (operator email; populated forward-only via manual Operator SOP)
+  - `client_folder_registry`: ADD COLUMN `archive_enforcement` TIMESTAMP DEFAULT NULL (per 2026-05-06 SB-MUST-DO #6 absorption — F-1 archive-on-purpose gating signal; populated forward-only via Archive-Set-Manual SOP)
 - **WF-11 Node 13 jsCode patch**: compute `routing_context` from existing in-flight signals; SELECT alias attribution (`created_by`, `note`, `created_at`) when matched_via_alias; emit `matched_alias_key`; compute `alias_use_count` via 1 BQ query against the new flat column; append fields to Node 13's return JSON. Existing routing logic preserved.
 - **WF-11 `BQ: Build ghl_matched Row` jsCode patch** *(NEW — discovered via topology audit)*: extend the row payload builder to project the 5 new conference_ledger columns from upstream Node 13 output. Without this patch, the new fields never reach BQ even though Node 13 emits them. Reads `$('Node 13 - Route to Client Folder').item.json` for the four routing fields + Node 13's `matched_alias_key` emit.
 - **WF-11 Node 18a jsCode patch** *(corrected target — Node 18b is httpRequest, not template)*: extend the Slack PM payload builder to render match_method + verbal trust label always; render attribution + note + alternatives **only when confidence ∈ {medium, low} AND match_method='registry_via_alias'** (per /co-validate C6 + reviewer I3 — gate alias-line on alias-route, not just confidence).
 - **WF-13 query response contract patch**: extend response shape per result row.
 - **Forward-only fill**: existing rows remain NULL.
 - **Manual Operator SOP — Alias Addition** (NEW DOC `docs/SingleBrain_SOP_Alias_Addition.md`): operator messages PTO or Ramona; PTO/Ramona triggers `Alias-Add-Manual` one-shot DDL with explicit `created_by`. Ratified by Patricia + Ramona before T+0.
+- **F-1 bundling: archive_enforcement column + Archive-Set-Manual workflow + Node 13 archived-row short-circuit** (per 2026-05-06 alignment-doc SB-MUST-DO #6 absorption — 8-round /grill-me + /co-validate ratified the bundling decision; default-OFF behavior preserved when `archive_enforcement IS NULL`).
 
 ## Out of Scope (deferred — see Forward Roadmap with cross-references)
 
@@ -97,9 +99,13 @@ ALTER TABLE `high-bee-492616-f4.single_brain_audit.conference_ledger`
 -- 2. domain_alias — Chapter 2 attribution column
 ALTER TABLE `high-bee-492616-f4.single_brain_audit.domain_alias`
   ADD COLUMN created_by STRING OPTIONS(description="Operator email at alias-creation time. NULL for any rows created before this column was added (0 today). Populated forward-only via manual Operator SOP. v1.5 will migrate to Slack-driven capture (Follow-on I).");
+
+-- 3. client_folder_registry — F-1 archive enforcement column (per 2026-05-06 alignment-doc SB-MUST-DO #6 absorption)
+ALTER TABLE `high-bee-492616-f4.single_brain_audit.client_folder_registry`
+  ADD COLUMN archive_enforcement TIMESTAMP DEFAULT NULL OPTIONS(description="When non-NULL, the timestamp at which an operator marked this client folder archived; Node 13 short-circuits routing for archived rows (routingReason='path_archived_skip'). NULL = default-OFF (active client). Populated forward-only via Archive-Set-Manual SOP.");
 ```
 
-**Total: 6 ALTER TABLE ADD COLUMN ops** (5 on conference_ledger + 1 on domain_alias). All additive, leave-in-place safe.
+**Total: 7 ALTERs (5 conference_ledger + 1 domain_alias + 1 client_folder_registry)** — additive, leave-in-place safe. *2026-05-06 amendment per alignment-doc SB-MUST-DO #6 absorbs F-1 archive_enforcement bundling decision (Stage 2 ratification gate).*
 
 **Row-type scoping** (per code-review topology audit): rows written by `BQ: Build ghl_matched Row` (matched + path_z fixtures) populate the 5 new conference_ledger columns. Other row types (`discovered`, `recording_fetched`, `drive_copied`, `exempt`, `embedded`) leave them NULL. Observability queries scope to `created_at >= T+0` AND `match_method IS NOT NULL` to filter.
 
@@ -125,15 +131,15 @@ Mirrors Path D Stage 1a deploy-wave style; ~13 min contiguous. All times UTC.
 | Time | Op | Reversibility |
 |---|---|---|
 | **0a** | Pre-apply: WF-11 active; Node 13/Node 18a/`BQ: Build ghl_matched Row` jsCode SHAs captured; WF-13 response-shape captured; **Operator SOP ratified by Patricia + Ramona**; no in-flight WF-11 execs | observation only |
-| **0b** | Pre-apply snapshot → `reports/routing-context-v1-pre-apply-snapshot.json` (4 jsCode snapshots + 2 schema descriptors) | rollback artifact |
+| **0b** | Pre-apply snapshot → `reports/routing-context-v1-pre-apply-snapshot.json` (4 jsCode snapshots + 3 schema descriptors: conference_ledger + domain_alias + client_folder_registry — extended per 2026-05-06 SB-MUST-DO #6h to include the registry baseline now that F-1 amends a 3rd table) | rollback artifact |
 | **0c** | Pre-apply: confirm SA `n8n-google-meet-and-gemini@…` has `BigQuery Data Editor` on dataset; dry probe `tables.get` on conference_ledger AND domain_alias | abort if fail |
-| **T+0** | Schema migration: clone `9HBb8qpLat1hdVnL` → `Routing-Context-v1-Schema-Apply`; SQL = §Schema Additions (6 ALTER TABLE statements); activate; manual trigger; verify 5 new columns on conference_ledger + 1 on domain_alias via `tables.get`; deactivate | reverse via 6 × ALTER TABLE DROP COLUMN |
+| **T+0** | Schema migration: clone `9HBb8qpLat1hdVnL` → `Routing-Context-v1-Schema-Apply`; SQL = §Schema Additions (7 ALTER TABLE statements across 3 tables); activate; manual trigger; verify 5 new columns on conference_ledger + 1 on domain_alias + 1 on client_folder_registry via `tables.get` (3 tables touched, NOT 2); deactivate | reverse via 7 × ALTER TABLE DROP COLUMN |
 | **T+3** | Deactivate WF-11 (allows in-flight execution to drain before patches; T+0→T+3 wait for n8n schedule-trigger to settle) | re-activate |
-| **T+4** | `n8n_update_partial_workflow` on WF-11 `IVkTrwmXcpuGDu6J`: single batched call with 3 `updateNode` ops — Node 13 + `BQ: Build ghl_matched Row` + Node 18a. Round 5 Option B pattern (single-jsCode-patch, no topology change). Per Round 1 /co-validate C2, Node 13a remains untouched. | snapshot restore (3 jsCode reverts) |
+| **T+4** | `n8n_update_partial_workflow` on WF-11 `IVkTrwmXcpuGDu6J`: single batched call with 3 `updateNode` ops — Node 13 (extends EXISTING jsCode patch with the archived-row short-circuit branch — one new conditional that fires when registry-row's `archive_enforcement IS NOT NULL`, sets `routingReason='path_archived_skip'`, bypasses files.copy; this is NOT a separate patch, it's an additional branch inside the same Node 13 jsCode revision applied at this step) + `BQ: Build ghl_matched Row` + Node 18a. Round 5 Option B pattern (single-jsCode-patch, no topology change). Per Round 1 /co-validate C2, Node 13a remains untouched. | snapshot restore (3 jsCode reverts) |
 | **T+6** | `n8n_update_partial_workflow` on WF-13: `updateNode` op on response-shape node | snapshot restore |
 | **T+7** | R3 + synthetic-test fire (see §Verification). T+6→T+7 wait covers R3 review window before activation. | observation gate |
 | **T+10** | Activate WF-11 | deactivate |
-| **T+11** | First post-apply WF-11 schedule fire — observe Node 13 output carries new fields; conference_ledger row written non-NULL on ghl_matched fixture | observation gate |
+| **T+11** | First post-apply WF-11 schedule fire — observe Node 13 output carries new fields; conference_ledger row written non-NULL on ghl_matched fixture; **confirm BOTH alias-attribution AND archive routing land** (alias-attribution: matched_alias_key non-NULL on alias-routed fire; archive routing: any synthetic archive-row fixture produces `routingReason='path_archived_skip'` with zero files.copy) | observation gate |
 | **T+13** | Apply complete; begin 24h soak | — |
 
 ## MCP Payload Shapes
@@ -363,17 +369,37 @@ Per-result-row response shape (additive — existing consumers ignore unknown fi
 
 **Frequency assumption**: ~1-2/month (unverified). Manual SOP is operationally tractable at this rate; v1.5 (Follow-on I) replaces it with `/add-alias` slash command before bursty rates challenge the queue.
 
+## Manual Operator SOP — Archive Setting (NEW DOC, v1 deliverable, per 2026-05-06 SB-MUST-DO #6i)
+
+**Location**: `docs/SingleBrain_SOP_Archive_Setting.md`. **Purpose**: capture operator intent at the moment a client folder transitions to archived state — Node 13's archived-row short-circuit branch consumes `archive_enforcement IS NOT NULL` as the gating signal.
+
+**Workflow**: `Archive-Set-Manual` — PARALLEL to `Alias-Add-Manual` (clone the workflow pattern; swap the UPDATE statement to `UPDATE \`high-bee-492616-f4.single_brain_audit.client_folder_registry\` SET archive_enforcement = @ts WHERE domain_key = @key`). Held inactive between operator-triggered fires. Same SA-JWT scaffold lineage.
+
+**Procedure (one page, mirrors Alias Addition SOP)**:
+1. **When**: an operator (Patricia, Ramona, or PTO) determines a client folder should stop receiving new meeting routings (project ended, client churned, archive-on-purpose).
+2. **Operator messages PTO or Ramona** in `#single-brain-ops-alerts` with: `domain_key` (the canonical client_folder_registry domain), `archive_reason` (free text), `operator_email`.
+3. **Pre-flight**: PTO/Ramona confirms the registry row exists (no INSERT — only UPDATE).
+4. **The update**: PTO/Ramona triggers `Archive-Set-Manual`. Trigger params: `domain_key`, `ts` (defaults to NOW() ISO). Workflow runs the parameterized UPDATE.
+5. **Verification**: PTO/Ramona runs `Round5-BQLookup-Probe` to confirm `archive_enforcement` is non-NULL on the row.
+6. **Reversal**: to UN-archive (rare), trigger the same workflow with explicit param `ts = NULL` (or run a one-shot DDL with `SET archive_enforcement = NULL WHERE domain_key = @key`).
+7. **Audit trail**: every archive-set is logged in `#single-brain-ops-alerts` (request message + post-update confirmation).
+
+**Default-OFF discipline**: any registry row with `archive_enforcement IS NULL` (today: 100% of rows) routes normally. Operator must explicitly opt-in per row.
+
 ## Verification Cycle
 
 | Round | Tool | Coverage | Acceptance |
 |---|---|---|---|
 | **R1** | Self-review | jsCode mechanics on all 3 patches; matchMethodMap completeness; alias_age_days computation; confidence rules; SELECT extension; use_count parameterized query against `matched_alias_key`; row-builder field projection; Node 18a rendering rules including alias-route gating | Trace line-by-line; all NOT NULL fields explicit |
 | **R2** | `/co-validate` Round 3 + `superpowers:code-reviewer` (DONE) | 6 /co-validate dispositions + 8 reviewer findings folded in (3 critical: count, synthetic-test seeding, Node 13 SELECT/topology — all addressed; 5 important addressed or documented) | Plan reflects all dispositions |
-| **R3** | Concrete-payload subagent (read-only n8n MCP) — **first action: `n8n_get_workflow IVkTrwmXcpuGDu6J mode:full` to pin Node 13 + `BQ: Build ghl_matched Row` + Node 18a current jsCode + variable names** | After pin: `validate_node` on all 3 patched nodes + WF-13 response formatter; `tools_documentation` on `n8n_update_partial_workflow`; `tables.get` on conference_ledger + domain_alias post-ALTER | 0 BLOCKERs; all CONCERNs either dispositioned (defer with rationale) or fixed in plan before T+0 |
+| **R3** | Concrete-payload subagent (read-only n8n MCP) — **first action: `n8n_get_workflow IVkTrwmXcpuGDu6J mode:full` to pin Node 13 + `BQ: Build ghl_matched Row` + Node 18a current jsCode + variable names** | After pin: `validate_node` on all 3 patched nodes (including the new Node 13 archived-row short-circuit branch per 2026-05-06 SB-MUST-DO #6g) + WF-13 response formatter + the new `Archive-Set-Manual` workflow node payloads; `tools_documentation` on `n8n_update_partial_workflow`; `tables.get` on conference_ledger + domain_alias + client_folder_registry post-ALTER (verify the new `archive_enforcement` column landed alongside the 6 prior ALTERs) | 0 BLOCKERs; all CONCERNs either dispositioned (defer with rationale) or fixed in plan before T+0 |
 | **R3-light** | Re-validate post-R3 | Mode discipline (Node 13 stays runOnceForAllItems; row builder + Node 18a modes unchanged); SELECT extension preserves existing query semantics | All flags resolved |
 | **R7** | `privacy-compliance-checker` agent | Operator email rendered in PM DM (Patricia recipient — within-tenant; CalECPA scope check); `routing_alternatives` (attendee-domain counts; pre-flag any external personal-email domain leakage like gmail/icloud per code-review m4); confirm no external-attendee identifier leakage | PASS or one-line SOP deviation |
-| **Synthetic test** | **Direct DDL bypass of SOP (per code-review C2 + 2026-05-04 codex P2 streaming-buffer fix)**: insert a `domain_alias` row via one-shot DDL `INSERT INTO` workflow (clone `Routing-Context-v1-Schema-Apply`; **NOT** `tabledata.insertAll` — DDL bypasses BigQuery's streaming buffer entirely, allowing immediate DELETE on cleanup). Row payload: explicit `created_at=<NOW()-3d ISO>`, `created_by='synthetic-test@chiefaiofficer.com'`, `note='synthetic test alias'`, `alias_key='synthetic-test-outback-group.com'` (clearly-synthetic key — does NOT shadow any real domain, so cleanup-failure blast radius is bounded), `canonical_domain_key='outback-inc.com'` (existing live registry domain). Trigger WF-11 against a Calendar fixture with attendee `someone@synthetic-test-outback-group.com`. | Runtime gate: jsCode SELECT extension (alias_key, canonical_domain_key, drive_folder_id, created_by, note, created_at), use_count=0 query against matched_alias_key, BQ: Build ghl_matched Row projection, Node 18a rendering of all four conditional lines, trust label correctness, conference_ledger insert | DM lands in `#single-brain-ops-alerts` with all 4 lines (low-confidence alias-unsoaked path); conference_ledger row carries `match_confidence='low'`, `alias_age_days=3`, `matched_alias_key='synthetic-test-outback-group.com'`, `routing_alternatives` non-empty; **post-test cleanup**: fire a NEW one-shot DDL execution of the `Routing-Context-v1-Schema-Apply` scaffold (same workflow ID, but with the SQL node's body REPLACED to: `DELETE FROM \`high-bee-492616-f4.single_brain_audit.domain_alias\` WHERE alias_key='synthetic-test-outback-group.com'` — DO NOT re-fire the original ALTER TABLE SQL, which would either no-op or surface schema-already-exists errors). The DELETE works immediately because the row was DDL-inserted, not streamed. If cleanup fails for any reason, the synthetic-test alias_key is non-shadowing so production routing remains unaffected. |
-| **24h soak** | Passive observation | Every WF-11 schedule fire writes non-NULL match_method on ghl_matched rows; PM Review fixtures render template correctly; query interface returns extended shape; alias-route fires (if any) trigger use_count query without errors; alias-add latency metric (if SOP fires) within 1h | `COUNT(*) WHERE match_method IS NOT NULL AND processing_status IN ('ghl_matched', 'path_z_metadata_only')` matches new-fire count; zero rendering errors in n8n_executions; Patricia confirms readability of new DM lines in #ops-alerts thread |
+| **HB-2 Pinecone-coupling gate (per 2026-05-06 alignment-doc SB-MUST-DO #6f)** | Pre-apply data-lineage trace | Trace WF-11's Pinecone upsert payload data lineage to confirm the embedding/text content derives upstream of `files.copy` (i.e., from Gemini Notes / transcript content captured BEFORE the Drive copy step), NOT from the post-copy artifact's drive_file_id metadata. If the Pinecone payload is structurally coupled to the post-copy artifact, the F-1 archived-row short-circuit (which bypasses files.copy) would also break Pinecone embedding — making the bundling decision unsafe. | **BLOCK T+0 if trace fails** (i.e., Pinecone payload is post-copy coupled). Acceptance: Pinecone upsert proven independent of files.copy; archived-row short-circuit can skip files.copy without breaking metadata-only embedding path |
+| **Synthetic test (alias-attribution fixture)** | **Direct DDL bypass of SOP (per code-review C2 + 2026-05-04 codex P2 streaming-buffer fix)**: insert a `domain_alias` row via one-shot DDL `INSERT INTO` workflow (clone `Routing-Context-v1-Schema-Apply`; **NOT** `tabledata.insertAll` — DDL bypasses BigQuery's streaming buffer entirely, allowing immediate DELETE on cleanup). Row payload: explicit `created_at=<NOW()-3d ISO>`, `created_by='synthetic-test@chiefaiofficer.com'`, `note='synthetic test alias'`, `alias_key='synthetic-test-outback-group.com'` (clearly-synthetic key — does NOT shadow any real domain, so cleanup-failure blast radius is bounded), `canonical_domain_key='outback-inc.com'` (existing live registry domain). Trigger WF-11 against a Calendar fixture with attendee `someone@synthetic-test-outback-group.com`. | Runtime gate: jsCode SELECT extension (alias_key, canonical_domain_key, drive_folder_id, created_by, note, created_at), use_count=0 query against matched_alias_key, BQ: Build ghl_matched Row projection, Node 18a rendering of all four conditional lines, trust label correctness, conference_ledger insert | DM lands in `#single-brain-ops-alerts` with all 4 lines (low-confidence alias-unsoaked path); conference_ledger row carries `match_confidence='low'`, `alias_age_days=3`, `matched_alias_key='synthetic-test-outback-group.com'`, `routing_alternatives` non-empty; **post-test cleanup**: fire a NEW one-shot DDL execution of the `Routing-Context-v1-Schema-Apply` scaffold (same workflow ID, but with the SQL node's body REPLACED to: `DELETE FROM \`high-bee-492616-f4.single_brain_audit.domain_alias\` WHERE alias_key='synthetic-test-outback-group.com'` — DO NOT re-fire the original ALTER TABLE SQL, which would either no-op or surface schema-already-exists errors). The DELETE works immediately because the row was DDL-inserted, not streamed. If cleanup fails for any reason, the synthetic-test alias_key is non-shadowing so production routing remains unaffected. |
+| **Synthetic test (archive-row fixture, ADDITIONAL — per 2026-05-06 SB-MUST-DO #6e)** | Seed a `client_folder_registry` row with `archive_enforcement = NOW()` via one-shot DDL UPDATE (synthetic non-shadowing `domain_key='synthetic-archive-test.com'` pre-seeded in registry; or UPDATE an existing test-only registry row). Trigger WF-11 against a Calendar fixture whose attendees resolve to that domain_key. | Runtime gate: Node 13 archived-row short-circuit branch fires; `routingReason='path_archived_skip'`; zero `files.copy` invocations on Drive; Pinecone upsert still occurs (metadata-only path); Slack PM Review DM still fires with archive-route messaging | conference_ledger row carries `match_method='path_archived_skip'` (or path_z_metadata_only family); files.copy executions = 0; Pinecone vector upserted; PM Review DM landed in `#single-brain-ops-alerts`; cleanup: UPDATE the registry row `SET archive_enforcement = NULL WHERE domain_key = 'synthetic-archive-test.com'` |
+| **Synthetic test (archive-row negative case, per 2026-05-06 SB-MUST-DO #6e)** | Seed (or confirm) a `client_folder_registry` row with `archive_enforcement = NULL`. Trigger WF-11 against fixture resolving to that domain_key. | Default-OFF behavior preserved — Node 13's archived-row branch does NOT fire when `archive_enforcement IS NULL`; routing proceeds via the normal registry path | `routingReason='matched_direct'` (or `matched_via_alias`); files.copy fires; conference_ledger row carries `match_method='registry_direct'` (or `registry_via_alias`); confirms F-1 bundling does not regress non-archived rows |
+| **24h soak** | Passive observation | Every WF-11 schedule fire writes non-NULL match_method on ghl_matched rows; PM Review fixtures render template correctly; query interface returns extended shape; alias-route fires (if any) trigger use_count query without errors; alias-add latency metric (if SOP fires) within 1h; **archive_enforcement column observability (per 2026-05-06 SB-MUST-DO #6k)**: query `client_folder_registry` for any rows where `archive_enforcement IS NOT NULL` post-soak — non-zero count indicates the operator triggered Archive-Set-Manual at least once; zero count is expected baseline (default-OFF) | `COUNT(*) WHERE match_method IS NOT NULL AND processing_status IN ('ghl_matched', 'path_z_metadata_only')` matches new-fire count; zero rendering errors in n8n_executions; Patricia confirms readability of new DM lines in #ops-alerts thread; `client_folder_registry` archive-enforcement query runs without error |
 
 ## Rollback Procedure (~5 min)
 
@@ -383,7 +409,7 @@ Per-result-row response shape (additive — existing consumers ignore unknown fi
 | T+0:30 | `n8n_update_partial_workflow` on WF-11: 3 × `updateNode` ops (Node 13 + `BQ: Build ghl_matched Row` + Node 18a) ← snapshot's original jsCode for each |
 | T+2:00 | `updateNode` WF-13 response formatter ← snapshot's original |
 | T+3:00 | Activate WF-11; verify via `n8n_get_workflow mode:structure` |
-| T+4:00 | (Optional) BQ schema rollback: 6 × ALTER TABLE DROP COLUMN — only if forensic-clean rollback required. Columns are harmless at rest (NULL on existing + new rows once jsCode is reverted). |
+| T+4:00 | (Optional) BQ schema rollback: 7 × ALTER TABLE DROP COLUMN (5 conference_ledger + 1 domain_alias + 1 client_folder_registry: `ALTER TABLE client_folder_registry DROP COLUMN archive_enforcement`) — only if forensic-clean rollback required. Columns are harmless at rest (NULL on existing + new rows once jsCode is reverted). The 7th column-drop fits within the existing 5-min rollback window (single ALTER TABLE statement, sub-second BQ DDL). |
 
 Schema additions are **leave-in-place safe**.
 
@@ -425,6 +451,15 @@ SELECT COUNT(*) total_aliases,
        COUNTIF(note IS NOT NULL) with_note
 FROM `high-bee-492616-f4.single_brain_audit.domain_alias`;
 ```
+
+**Archive enforcement coverage** (per 2026-05-06 SB-MUST-DO #6k — confirms Archive-Set-Manual SOP firings during soak):
+```sql
+SELECT domain_key, archive_enforcement
+FROM `high-bee-492616-f4.single_brain_audit.client_folder_registry`
+WHERE archive_enforcement IS NOT NULL
+ORDER BY archive_enforcement DESC;
+```
+Expected baseline: 0 rows (default-OFF). Non-zero indicates the operator triggered Archive-Set-Manual; cross-reference with #single-brain-ops-alerts request thread for audit trail.
 
 **Alias-add SOP latency** (if any alias-add SOP fires during soak):
 ```sql
@@ -499,6 +534,7 @@ Cross-reference with #single-brain-ops-alerts request message ts; latency = (ins
 **To create**:
 - [`reports/routing-context-v1-pre-apply-snapshot.json`](routing-context-v1-pre-apply-snapshot.json) — pre-apply snapshot (4 jsCode capture: Node 13 + `BQ: Build ghl_matched Row` + Node 18a + WF-13 response node + 2 schema descriptors)
 - [`docs/SingleBrain_SOP_Alias_Addition.md`](../docs/SingleBrain_SOP_Alias_Addition.md) — manual SOP
+- [`docs/SingleBrain_SOP_Archive_Setting.md`](../docs/SingleBrain_SOP_Archive_Setting.md) — manual SOP for archive_enforcement (per 2026-05-06 SB-MUST-DO #6i absorption of F-1 bundle)
 
 **To modify (live n8n)**:
 - WF-11 `IVkTrwmXcpuGDu6J` — 3 nodes: Node 13 (`node13`) + `BQ: Build ghl_matched Row` (`bq-build-ghl-matched`) + Node 18a (`c79aecde-7a63-430c-9ee1-42b245c06478`)
@@ -507,15 +543,17 @@ Cross-reference with #single-brain-ops-alerts request message ts; latency = (ins
 **To modify (live BigQuery)**:
 - `conference_ledger` — 5 × ALTER TABLE ADD COLUMN
 - `domain_alias` — 1 × ALTER TABLE ADD COLUMN
+- `client_folder_registry` — 1 × ALTER TABLE ADD COLUMN `archive_enforcement` (per 2026-05-06 SB-MUST-DO #6 F-1 absorption)
 
 **To create (live n8n)**:
 - `Routing-Context-v1-Schema-Apply` (cloned from `9HBb8qpLat1hdVnL`; held inactive after firing)
 - `Alias-Add-Manual` (cloned from bootstrap pattern; one-shot DDL helper for SOP step 4; held inactive between operator-triggered fires)
+- `Archive-Set-Manual` (cloned from `Alias-Add-Manual` pattern; one-shot DDL UPDATE helper for Archive Setting SOP; held inactive between operator-triggered fires; per 2026-05-06 SB-MUST-DO #6i)
 
 **Source-of-truth co-updates landed in this diff** (per 2026-05-04 codex adversarial review medium finding — boundary register update is co-shipped, NOT deferred to post-apply):
 - ✅ [`reports/single-brain-world-model-boundary-register.md`](single-brain-world-model-boundary-register.md) **Row 1** amended with reciprocal cross-link to Follow-on J (utterance-scale extension of WF-12 structured-ontology trap).
 - ✅ [`reports/single-brain-world-model-boundary-register.md`](single-brain-world-model-boundary-register.md) **Row 2** amended with **Status (2026-05-04)** line noting v1 plan in flight surfaces `match_method` + `match_confidence` + alias attribution at PM Review DM. Row's **Gap** field intentionally left as-is until v1 apply lands; updated then to deployed-state language.
-- ✅ [`reports/single-brain-world-model-boundary-register.md`](single-brain-world-model-boundary-register.md) **Row 5** amended with **Status (2026-05-04)** line noting v1 plan in flight extends WF-13 per-result-row response with `match_method`, `match_confidence`, `alias_age_days`, `matched_alias_key`, `routing_alternatives`. Also names that Chapter-3 role-personalization is owned by Follow-on J, NOT Follow-on E.
+- ✅ [`reports/single-brain-world-model-boundary-register.md`](single-brain-world-model-boundary-register.md) **Row 5** amended with **Status (2026-05-04)** line noting v1 plan in flight extends WF-13 per-result-row response with `match_method`, `match_confidence`, `alias_age_days`, `matched_alias_key`, `routing_alternatives`. Also names that Chapter-3 role-personalization is owned by Follow-on J, NOT Follow-on E. **Refreshed (2026-05-06 per SB-MUST-DO #6l)**: Layer-2 v1's scope is no longer alias-attribution + routing-context only — F-1 archive_enforcement bundling absorbed (column on `client_folder_registry` + Archive-Set-Manual workflow + Node 13 archived-row short-circuit), so Row 5's Layer-2 v1 reference must also claim **archive enforcement** as part of v1's surfaced substrate. Row 2's Status line similarly extends: v1 also delivers operator-triggered archive routing at the Node 13 decision point (not just match_method/match_confidence surfacing).
 
 **Post-apply update obligations** (smaller residual scope):
 - **Boundary register Row 2 + Row 5 deployed-state update** — once v1 plan applies (T+0 schema migration + jsCode patches landed), update the Row 2 + Row 5 **Gap** fields from "not surfaced today" to deployed-state language (e.g., "Surfaced via Node 18a PM Review DM at WF-11 IVkTrwmXcpuGDu6J + WF-13 response shape extension"). **Owner**: same operator who applies v1 plan. **Deadline**: T+24h after v1 plan apply lands. **/sb-closeout surface**: this obligation MUST be checked before close-out marks the v1 plan complete.
