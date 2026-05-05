@@ -27,6 +27,7 @@ Each row maps a specific claim from the talk to a specific Single Brain mechanis
 | **Where human interpretation is mandatory** | Novel topic types not in the pattern list; topic-based vs attendee-based classification (per memory entry: client/internal decided by *topic* not attendee composition) |
 | **Current control** | PM Review Promote Gate catches mistags before promotion ([`SingleBrain_Handoff_2026_04_15.md:80`](../docs/SingleBrain_Handoff_2026_04_15.md#L80) confirms binding gate) |
 | **Gap** | No proactive discovery process for emergent patterns. AI Council recurring meeting was discovered REACTIVELY after 4 duplicate Slack alerts in one morning ([`SingleBrain_SOP_Deviations.md`](../docs/SingleBrain_SOP_Deviations.md) Deviation #2). Closes only after a human notices and hand-fixes. |
+| **Cross-link (utterance-scale extension, 2026-05-04)** | See **Follow-on J** in [`reports/here-s-a-thread-that-streamed-wreath.md`](here-s-a-thread-that-streamed-wreath.md) for utterance-scale extension of this trap (LLM extraction of decision/commitment/objection/dependency/assumption/open-question/hedge/disagreement/declined-commitment over Gemini Notes); soft-taxonomy + raw-utterance preservation + tagger_version per row + single-LLM-pass re-tagging discipline applies — encoded as binding constraints, not advisory. |
 
 ### Row 2 — GHL Client Matching (`client_id`)
 
@@ -39,6 +40,7 @@ Each row maps a specific claim from the talk to a specific Single Brain mechanis
 | **Where human interpretation is mandatory** | Low/medium-confidence matches; multi-candidate ambiguity; recently-changed contact emails |
 | **Current control** | PM Review Promote Gate downstream; `match_confidence` field stored in record metadata |
 | **Gap** | `match_method` and `match_confidence` are stored but **not surfaced** to the PM Review DM or the Query Interface response contract. PM acts on matches without seeing the heuristic that produced them. |
+| **Status (2026-05-04)** | Gap is being addressed by the v1 plan in [`reports/here-s-a-thread-that-streamed-wreath.md`](here-s-a-thread-that-streamed-wreath.md) — surfaces `match_method` + `match_confidence` + alias attribution + `routing_alternatives` at PM Review DM (Node 18a) AND extends WF-13 query response contract. Plan in flight (post-codex-review fixes folded in 2026-05-04); apply pending v1 schema migration + topology pin. Once applied, this row's **Gap** field becomes historical — leave as-is until apply lands, then update with deployed-state language. |
 
 ### Row 3 — Audit-Row `participant_emails`
 
@@ -75,6 +77,7 @@ Each row maps a specific claim from the talk to a specific Single Brain mechanis
 | **Where human interpretation is mandatory** | Semantic search results when relevance is ambiguous; "is this top-K hit really what the user asked about?" |
 | **Current control** | Tier labels (CANONICAL / METADATA-ONLY / OUT-OF-SCOPE) per [`metadata-only-consumption-ux.md`](metadata-only-consumption-ux.md) §4.1; Critical Design Rule §4.3 against returning canonical-only results to content-grounded queries that yielded only metadata-only matches |
 | **Gap** | No `score`, `match_method`, or `match_confidence` in the response contract today. Phase 2+ agents (Intake, Monitor Phase A, Learning) will inherit unlabeled top-K unless the contract is fixed before they wire up. |
+| **Status (2026-05-04)** | Gap is being addressed by the v1 plan in [`reports/here-s-a-thread-that-streamed-wreath.md`](here-s-a-thread-that-streamed-wreath.md) — extends WF-13 per-result-row response shape with `match_method`, `match_confidence`, `alias_age_days`, `matched_alias_key`, `routing_alternatives` (top-2 projection, Drive folder IDs stripped). Plan in flight (post-codex-review fixes folded in 2026-05-04); apply pending v1 schema migration + topology pin. **Personalization-by-role on query response (Chapter-3 form)** is owned by Follow-on J's WF-13 query extension (see plan §Forward Roadmap), NOT by Follow-on E (which substrates Chapter-2 form only). **Note on `score`**: the original Gap text above lists `score` as missing alongside `match_method`/`match_confidence` — but `score` is already present in the existing WF-13 response contract (confirmed by v1 plan response-shape patch which marks it `// existing semantic-search score`). Only `match_method`, `match_confidence`, `alias_age_days`, `matched_alias_key`, and `routing_alternatives` are net-new additions in v1. |
 
 ### Row 6 — Static Drift Gate (existing scaffolding the talk doesn't credit)
 
