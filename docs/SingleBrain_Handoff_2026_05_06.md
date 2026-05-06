@@ -91,6 +91,7 @@ Read in order:
 | Registry-Bootstrap (Round 5) | `uGrfgBsBz7HYuDMG` | ⚪ INACTIVE | 2026-04-29T17:58:01Z | Held for future bootstrap re-fires |
 | Round5-BQLookup-Probe | `HCzIDsDc6gW9Q2AK` | ⚪ INACTIVE | 2026-04-30T14:53:01Z | Held as re-runnable validation harness |
 | P2-DDL-Apply | `9HBb8qpLat1hdVnL` | ⚪ INACTIVE | 2026-04-29 | Held for future schema work |
+| Registry-MergeRefresh (F-7) | `5BC0wNfRc8E8aypm` | ⚪ INACTIVE | 2026-05-06 | Recovery harness for HB-1 (parent-folder migration drift); dual-scope SA-JWT, parameterized UPDATE-only, shortcut-rejection at boundary; held INACTIVE per Stage 0b pre-position. First-fire prereq: build `Registry-RecoveryColumns-Add` DDL workflow to add `recovery_source` + `recovery_at` columns. |
 
 BQ tables (`high-bee-492616-f4.single_brain_audit`):
 - `conference_ledger` ✅ · `pending_classification` ✅ · `query_audit` ✅ · `precopy_claim` ✅ · `slack_notification_dedup` ✅ · `client_folder_registry` ✅ (Round 5 schema, 5 rows, **PRE-F-1 — does NOT yet have `archive_enforcement` column**) · `domain_alias` ✅ (0 rows, operator-managed)
