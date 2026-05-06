@@ -1,0 +1,104 @@
+{
+  "audit_doc": "F-7 Registry-MergeRefresh build audit",
+  "build_date": "2026-05-06",
+  "executor": "Claude Code (Opus 4.7 1M)",
+  "plan_ref": "docs/superpowers/plans/2026-05-06-drive-blueprint-alignment-execution.md (Task 7)",
+
+  "workflow": {
+    "id": "5BC0wNfRc8E8aypm",
+    "name": "Registry-MergeRefresh",
+    "active": false,
+    "active_confirmed_via": "n8n_get_workflow mode=minimal post-create",
+    "node_count": 9,
+    "purpose": "Recovery harness for HB-1 violations (parent folder ID 1wrrM3jnvpaYXLLosZ2l9CcO9nukJ06eD not preserved during teams@-tree migration). Held INACTIVE; fired manually only when migration drift detected.",
+    "fire_mode": "manual_only",
+    "execution_modes": ["dry-run (default)", "apply"]
+  },
+
+  "nodes": [
+    { "name": "Manual Trigger", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1 },
+    { "name": "Code: Input Defaults", "type": "n8n-nodes-base.code", "typeVersion": 2, "mode": "runOnceForAllItems" },
+    { "name": "Code: SA-JWT Mint (BQ scope)", "type": "n8n-nodes-base.code", "typeVersion": 2, "mode": "runOnceForAllItems", "scope": "https://www.googleapis.com/auth/bigquery" },
+    { "name": "Code: SA-JWT Mint (Drive scope)", "type": "n8n-nodes-base.code", "typeVersion": 2, "mode": "runOnceForAllItems", "scope": "https://www.googleapis.com/auth/drive", "impersonate": "teams@chiefaiofficer.com" },
+    { "name": "Code: Boundary Normalization Loop", "type": "n8n-nodes-base.code", "typeVersion": 2, "mode": "runOnceForAllItems", "purpose": "shortcut/folder-mime gate per Codex #5 + Q7-7a-B" },
+    { "name": "Code: Dry-Run Diff Builder", "type": "n8n-nodes-base.code", "typeVersion": 2, "mode": "runOnceForAllItems", "purpose": "build parameterized SQL preview without executing" },
+    { "name": "If: mode === apply", "type": "n8n-nodes-base.if", "typeVersion": 2, "purpose": "branch dry-run vs apply" },
+    { "name": "Code: BQ Apply (parameterized UPDATE)", "type": "n8n-nodes-base.code", "typeVersion": 2, "mode": "runOnceForAllItems", "purpose": "execute parameterized UPDATE via BQ jobs.query (apply branch only)" },
+    { "name": "Code: Audit Builder", "type": "n8n-nodes-base.code", "typeVersion": 2, "mode": "runOnceForAllItems", "purpose": "assemble audit JSON output" }
+  ],
+
+  "r3_validate_node_results": {
+    "manualTrigger": { "valid": true, "errors": 0, "warnings": 0 },
+    "code": { "valid": true, "errors": 0, "warnings": 0, "note": "validated with runOnceForAllItems mode" },
+    "httpRequest": { "valid": true, "errors": 0, "warnings": 0, "note": "validated as reference; final implementation uses helpers.httpRequest from inside Code nodes (matching Round5-BQLookup-Probe pattern, runtime-validated 2026-04-30)" },
+    "if": { "valid": true, "errors": 0, "warnings": 0, "concern": "validate_node accepts typeVersion 2; live latest is 2.3 (warning, non-blocking; matches existing production If nodes)" }
+  },
+
+  "validate_workflow_result": {
+    "valid": true,
+    "errorCount": 0,
+    "warningCount": 13,
+    "warning_categories": {
+      "code_node_error_handling_advisory": 7,
+      "static_analyzer_helpers_vs_dollarHelpers_false_positive": 4,
+      "if_node_typeVersion_advisory_2_vs_2_3": 1,
+      "if_node_onError_continueErrorOutput_advisory": 1
+    },
+    "concern_dispositions": {
+      "helpers_vs_dollarHelpers": "FALSE POSITIVE — Round5-BQLookup-Probe (production-validated 2026-04-30) uses bare 'helpers.httpRequest' identically; this is the runtime-correct identifier inside Code nodes regardless of static-analyzer hint",
+      "if_node_typeVersion": "NON-BLOCKING — live latest 2.3 is backward-compatible; matches existing production patterns",
+      "if_onError_main1_warning": "ACCEPTABLE — 'main[1]' is the false-branch (dry-run path), not an error output; warning is a misclassification by the static analyzer"
+    }
+  },
+
+  "correctness_rules_applied": {
+    "sql_parameterization": "ALL UPDATE statements use @new_id and @key parameters via queryParameters array; NO string concat of user-controlled data into SQL body. Verified per Codex verification-loop minor.",
+    "code_node_return_shape": "All Code nodes use mode=runOnceForAllItems and return [{json: {...}}] (array-of-one or array-of-many) per CLAUDE.md mode-dependent contract",
+    "dual_scope_jwt": "TWO separate tokens minted: bq_token (bigquery scope, no impersonation) and drive_token (drive scope, sub=teams@chiefaiofficer.com impersonation). Per CAIO DWD pattern.",
+    "shortcut_rejection_at_boundary": "Boundary Normalization Loop REJECTS shortcuts (mime=application/vnd.google-apps.shortcut). Original ID + resolved target ID logged in rejected_rows for audit; neither written to registry. Per Codex #5 / Q7-7a-B.",
+    "non_folder_rejection": "Boundary Normalization Loop REJECTS any mimeType !== application/vnd.google-apps.folder (and != shortcut). Logged with reason.",
+    "update_only_not_delete_insert": "F-7 emits UPDATE statements only; no DELETE, no INSERT. Preserves registry history per Codex #4."
+  },
+
+  "dry_run_test": {
+    "fired": false,
+    "reason": "Workflow uses Manual Trigger; n8n_test_workflow MCP supports only webhook/form/chat trigger types. Per task spec: 'skip if MCP doesn't support manual fire'.",
+    "next_action": "When F-7 first fires, the operator manually triggers from n8n UI with a synthetic dry-run input first (e.g., {mode: 'dry-run', rows: [{domain_key: 'test-fixture-only.example', new_drive_folder_id: '1xTestNonexistent'}]}); expected: workflow completes; rejected_rows contains entry with drive.files.get 404; no BQ write fired."
+  },
+
+  "schema_column_decision": {
+    "option_chosen": "(b) — defer Registry-RecoveryColumns-Add DDL workflow to first F-7 fire",
+    "rationale": "F-7 is recovery-only (fires rarely). Decoupling from Layer-2 v1's apply window keeps Layer-2 scope focused (7 ALTERs not 9). Pattern: clone Round5-Schema-Migration; ~5 minutes when needed.",
+    "missing_columns_referenced_by_f7": [
+      { "column": "recovery_source", "type": "STRING", "default_value_in_update": "'post_migration_refresh'" },
+      { "column": "recovery_at", "type": "TIMESTAMP", "default_value_in_update": "CURRENT_TIMESTAMP()" }
+    ],
+    "first_f7_fire_prerequisites": [
+      "Build Registry-RecoveryColumns-Add workflow (clone SA-JWT one-shot DDL pattern; ALTER TABLE client_folder_registry ADD COLUMN recovery_source STRING, ADD COLUMN recovery_at TIMESTAMP)",
+      "Fire DDL workflow once",
+      "Then fire F-7 dry-run; verify; fire F-7 apply"
+    ]
+  },
+
+  "active_status": {
+    "value": false,
+    "verification_method": "n8n_get_workflow mode=minimal post-create",
+    "guarantee": "DO NOT activate until manual recovery scenario triggered + Registry-RecoveryColumns-Add DDL has been applied"
+  },
+
+  "pattern_lineage": {
+    "anchor_workflow": "Round5-BQLookup-Probe (HCzIDsDc6gW9Q2AK)",
+    "reused_patterns": [
+      "$vars.SA_PEM_B64_1/2/3 PEM reassembly via Buffer.from(...,'base64')",
+      "RS256 JWT mint via crypto.createSign + base64url",
+      "helpers.httpRequest from inside Code node (no separate HTTP Request nodes)",
+      "Parameterized BQ jobs.query body shape (queryParameters array)"
+    ],
+    "additions_beyond_anchor": [
+      "Dual-token mint (BQ + Drive separately)",
+      "Drive files.get with shortcut/folder mime gate",
+      "If-branch for dry-run vs apply",
+      "Audit builder consolidating input/normalized/rejected/sql_previews/apply_results"
+    ]
+  }
+}
