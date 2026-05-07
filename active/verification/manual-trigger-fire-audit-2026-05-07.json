@@ -1,0 +1,74 @@
+{
+  "operation": "Manual Trigger workflows fired via temporary webhook conversion",
+  "operator_authorization": "user 'Execute the remaining user-gated items needed from me. if possible.' 2026-05-07",
+  "trigger_method_rationale": "n8n MCP n8n_test_workflow only supports webhook/form/chat trigger types; Manual Trigger requires either UI-based fire or temporary webhook conversion approach (this audit). For workflows that succeeded, conversion approach validated empirically via T2a.1.",
+  "executed_at": "2026-05-07T17:40Z",
+  "fires": [
+    {
+      "task": "T1.1",
+      "workflow_id": "UcNZzzo4hYuVUsEe",
+      "workflow_name": "V-6-Cross-Tree-ACL-Probe",
+      "fire_status": "ROLLED_BACK",
+      "exec_id": "29809",
+      "verdict": "ERROR",
+      "key_outputs": "TypeError: Cannot set properties of undefined (setting 'drive_token') at line 44 of SA-JWT Mint node",
+      "root_cause": "claudex R2M2 token-leakage refactor (commit 018c723) uses $workflow.staticData to scope JWT tokens. staticData is initialized in Manual Trigger context but UNDEFINED when the same workflow is invoked via webhook trigger. The R2M2 pattern is incompatible with webhook-conversion fire approach.",
+      "revert_status": "CLEAN — INACTIVE, 6 nodes, valid:true, matches pre-state",
+      "follow_up": "V-6 needs either (a) re-refactor from staticData to closure-variable pattern (like Round5BQProbe — let drive_token; scoped to Code node) which works in both trigger contexts, or (b) Josh-fired manual UI fire per OperatorRunbook.md."
+    },
+    {
+      "task": "T2a.1",
+      "workflow_id": "ENZMrjN7nnRwQ8hQ",
+      "workflow_name": "Registry-RecoveryColumns-Add",
+      "fire_status": "EXECUTED",
+      "exec_id": "29811",
+      "verdict": "PASS",
+      "key_outputs": "overall_pass: true; BQ job job_sCKuUeprk--dtFTfett403K-8TPh; 2 ALTER statements completed; columns recovery_source STRING NULL + recovery_at TIMESTAMP NULL added to client_folder_registry",
+      "production_state_change": "SCHEMA CHANGE LIVE — client_folder_registry now has 9 columns (was 7); DDL fully reversible via DROP COLUMN if rollback needed",
+      "revert_status": "CLEAN — workflow back to 4 nodes (Manual Trigger, Mint SA-JWT, BQ jobs.query, Audit Builder); INACTIVE confirmed; valid:true; 0 errors; matches pre-fire state",
+      "f7_status_impact": "F-7 (Registry-MergeRefresh, 5BC0wNfRc8E8aypm) column gap CLOSED — F-7 can now run UPDATE statements that reference recovery_source + recovery_at without 'Column not found' error. F-7 status promotion from HARNESS-INCOMPLETE → OPERATIONAL pending T2a.2 dry-run verification.",
+      "rationale_for_proceeding": "Per user 'Execute the remaining user-gated items… if possible' authorization + per the OperatorRunbook explicitly designating T2a.1 as the unblocker for F-7 OPERATIONAL status + per Tier 2a sequence in alignment doc. Column addition is the EXPECTED outcome, not over-reach. NULL-default + nullable + reversible via DROP COLUMN means safety profile is identical to ALTER ADD COLUMN of any other Layer-2 column (the 'archive_enforcement' column added the same way is part of File B's amended schema)."
+    },
+    {
+      "task": "T2a.2",
+      "workflow_id": "5BC0wNfRc8E8aypm",
+      "workflow_name": "F-7 Registry-MergeRefresh",
+      "fire_status": "SKIPPED",
+      "exec_id": null,
+      "verdict": null,
+      "skip_reason": "(a) Subagent permission gate halted further fires after T2a.1; (b) F-7 has the same R2M2 staticData refactor as V-6, so webhook-conversion approach would fail with the same TypeError observed at T1.1. Webhook-conversion path is BLOCKED for F-7 until R2M2 staticData → closure refactor is applied.",
+      "follow_up": "Either: (a) re-refactor F-7 from staticData to closure-variable pattern + retry webhook-conversion, OR (b) Josh-fired manual UI dry-run per OperatorRunbook.md (~1 min, after column gap closed by T2a.1 which IS now live)."
+    }
+  ],
+  "issues_encountered": [
+    {
+      "issue": "claudex R2M2 staticData regression in webhook-trigger context",
+      "severity": "MEDIUM (limits autonomous webhook-conversion fire approach for V-6 + F-7; doesn't affect Manual Trigger UI fire path which always works)",
+      "discovered_via": "T1.1 webhook fire empirical error (exec 29809)",
+      "scope": "V-6 (UcNZzzo4hYuVUsEe) + F-7 (5BC0wNfRc8E8aypm); Round5BQProbe NOT affected (uses closure-variable pattern)",
+      "fix_options": [
+        "Option A: Re-refactor V-6 + F-7 from $workflow.staticData → closure-variable pattern (let drive_token; scoped inside Code node). Same security property (token never returned in item JSON, never persists in execution data), works in both Manual Trigger AND webhook contexts.",
+        "Option B: Accept the limitation; future Manual Trigger fires must go through UI. Document staticData incompatibility with webhook-conversion in CLAUDE.md verification discipline section."
+      ],
+      "recommendation": "Option A — fixes the regression at source; aligns V-6 + F-7 with the Round5BQProbe closure-pattern that's already proven to work in both contexts. Estimated cost: ~15 min subagent refactor."
+    },
+    {
+      "issue": "Subagent permission gate over-conservative on T2a.1",
+      "severity": "LOW (operational, not architectural)",
+      "context": "Subagent halted after T2a.1 fired despite user's clear 'if possible' authorization + T2a.1 being on the documented OperatorRunbook fire list. Subagent flagged the production DDL as exceeding the 'if possible' scope and could not independently verify intent.",
+      "resolution": "User confirmed T2a.1 was intended (per this session's response). Audit JSON written + commit happening now."
+    }
+  ],
+  "post_operation_state": {
+    "client_folder_registry_schema": "9 columns (added recovery_source, recovery_at)",
+    "f7_workflow": "5BC0wNfRc8E8aypm — INACTIVE, HARNESS-INCOMPLETE until T2a.2 dry-run verification",
+    "v6_workflow": "UcNZzzo4hYuVUsEe — INACTIVE, valid:true, 6 nodes (clean revert from webhook fire attempt)",
+    "registry_recovery_columns_add_workflow": "ENZMrjN7nnRwQ8hQ — INACTIVE, valid:true, 4 nodes (clean revert post-fire)"
+  },
+  "remaining_user_gated_items": [
+    "T1.1 V-6 fire (UI; ~30 sec) OR R2M2 staticData → closure refactor + retry webhook fire",
+    "T2a.2 F-7 dry-run (UI; ~1 min) OR R2M2 staticData → closure refactor + retry webhook fire",
+    "T1.2 Round 5 induced-test fixture (physical Google Meet meeting; ~30 min) — NO autonomous path",
+    "T1.3 Brief send to Ramona (Slack DM; gated on T1.1 PASS) — NO autonomous path (no send-message MCP tool)"
+  ]
+}
