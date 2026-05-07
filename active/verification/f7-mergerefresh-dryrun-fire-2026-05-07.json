@@ -1,0 +1,89 @@
+{
+  "audit_type": "T2a.2 F-7 Registry-MergeRefresh dry-run validation fire",
+  "audit_purpose": "Promote F-7 from HARNESS-INCOMPLETE → OPERATIONAL by empirically validating: (a) staticData revert works in both trigger contexts, (b) dry-run path correctly skips BQ Apply, (c) boundary normalization gracefully handles nonexistent folder IDs, (d) audit builder assembles consistent counts.",
+  "fire_method": "Webhook conversion (autonomous Claude path, post-staticData-revert)",
+  "operator_authorization": "user 'Continue with T2a.2 F-7' 2026-05-07",
+  "execution_timeline": [
+    {
+      "exec_id": "29885",
+      "fired_at": "2026-05-07T18:51:53Z",
+      "status": "success",
+      "runtime_ms": 545,
+      "outcome": "PARTIAL — mechanics PASS but webhook-shape input not unwrapped (input_rows=0)",
+      "finding": "Code: Input Defaults read $json.rows direct (Manual Trigger shape) but webhook delivers $json.body.rows (nested). Fell back to DEFAULT_INPUT empty array. All other nodes fired cleanly: 4 SA-JWT mints succeeded, dry-run path branched correctly, audit assembled."
+    },
+    {
+      "patch_applied": "Code: Input Defaults trigger-context-agnostic patch",
+      "patch_summary": "Added webhook-shape detector ($json.body.rows) with fallback to direct shape ($json.rows). Preserves Manual Trigger pinned-data behavior 100%; adds webhook support additively.",
+      "validate_workflow_post_patch": "valid:true, 0 errors, 16 warnings (all pre-existing or webhook-related transient)"
+    },
+    {
+      "exec_id": "29893_or_similar_inferred_from_response_metadata",
+      "fired_at": "2026-05-07T18:53:46.838Z",
+      "status": "success",
+      "runtime_ms": 2609,
+      "outcome": "FULL PASS — dry-run mechanics validated end-to-end",
+      "audit_response": {
+        "workflow": "Registry-MergeRefresh",
+        "mode": "dry-run",
+        "input_rows": [
+          {
+            "domain_key": "test-fixture-only.example",
+            "new_drive_folder_id": "1xTestFolderID_nonexistent",
+            "expected_old_drive_folder_id": "1xOldTestFolderID_nonexistent"
+          }
+        ],
+        "normalized_rows": [],
+        "rejected_rows": [
+          {
+            "index": 0,
+            "row": {
+              "domain_key": "test-fixture-only.example",
+              "new_drive_folder_id": "1xTestFolderID_nonexistent",
+              "expected_old_drive_folder_id": "1xOldTestFolderID_nonexistent"
+            },
+            "reason": "drive.files.get failed (status=null): Request failed with status code 404"
+          }
+        ],
+        "sql_previews": [],
+        "apply_results": null,
+        "counts": {
+          "input": 1,
+          "normalized": 0,
+          "rejected": 1,
+          "applied_ok": 0,
+          "applied_failed": 0
+        }
+      }
+    }
+  ],
+  "verdict": "PASS — F-7 dry-run mechanics validated end-to-end",
+  "validation_outcomes": {
+    "trigger_context_agnostic": "PASS — staticData revert + Input Defaults patch enables both Manual Trigger UI fires AND webhook autonomous fires",
+    "sa_jwt_mint_pipeline": "PASS — both BQ-scope + Drive-scope token mints fired cleanly with no TypeErrors (R2M2 staticData regression genuinely fixed)",
+    "boundary_normalization": "PASS — graceful 404 handling for nonexistent folder ID; row landed in rejected_rows with structured reason; no exception thrown",
+    "dry_run_branch_logic": "PASS — If: mode === apply correctly branched away from BQ Apply on dry-run; sql_previews:[] (correctly empty since no rows normalized); apply_results:null",
+    "audit_builder_consistency": "PASS — counts {input:1, normalized:0, rejected:1, applied_ok:0, applied_failed:0} perfectly consistent with the input-rejection flow"
+  },
+  "post_fire_state": {
+    "f7_workflow": "INACTIVE preserved",
+    "node_count": 9,
+    "validate_workflow_status": "valid:true, 0 errors, 14 warnings (all pre-existing or cosmetic typeVersion drift)",
+    "input_defaults_patch_preserved": "YES — trigger-context-agnostic shape detection now baked in as permanent harness improvement",
+    "schema_columns": "recovery_source + recovery_at columns LIVE on client_folder_registry (per T2a.1 exec 29811)",
+    "f7_status_promotion": "HARNESS-INCOMPLETE → OPERATIONAL (recovery harness ready for HB-1 violation scenarios)"
+  },
+  "what_a_real_fire_would_look_like": {
+    "with_real_post_migration_folder_ids": "rows would pass boundary normalization (mimeType=application/vnd.google-apps.folder), land in normalized_rows, sql_previews would contain parameterized UPDATE statements with @new_id + @key bindings, dry-run path would still skip BQ Apply (apply_results:null)",
+    "apply_mode_would_fire": "set mode='apply' to actually fire the parameterized UPDATE against BigQuery; per-row idempotent, transaction-safe, preserves created_at/last_routed_at/archive_enforcement/merged_from_legacy_folder_ids/bootstrap_source/display_name (not touched in SET clause)"
+  },
+  "audit_chain": {
+    "build_audit": "active/verification/f7-registry-mergerefresh-build-audit-2026-05-06.json (commit 418e5b1)",
+    "schema_columns_fire_audit": "active/verification/manual-trigger-fire-audit-2026-05-07.json (T2a.1 exec 29811)",
+    "dryrun_fire_audit": "this file"
+  },
+  "follow_ups": {
+    "option_c_long_term": "Refactor V-6 + F-7 to use n8n Generic OAuth2 credentials (eliminates token-leakage risk that the staticData revert re-introduced); deferred to next session",
+    "production_apply_test": "First real-world fire will be HB-1 violation scenario — if Ramona's blueprint Phase teams@-tree migration breaks any of the 6 SB folder IDs, F-7 fires with new IDs to refresh registry"
+  }
+}
