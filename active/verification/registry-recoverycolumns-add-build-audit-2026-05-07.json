@@ -1,0 +1,103 @@
+{
+  "audit_artifact": "registry-recoverycolumns-add-build-audit",
+  "built_at_utc": "2026-05-07",
+  "trigger": "claudex Round 2 MEDIUM 1 (F-7 operationalization gap — recovery_source / recovery_at columns missing on client_folder_registry)",
+  "workflow": {
+    "id": "ENZMrjN7nnRwQ8hQ",
+    "name": "Registry-RecoveryColumns-Add (one-shot, 2026-05-07)",
+    "active": false,
+    "isArchived": false,
+    "node_count": 4,
+    "owner_project": "Chris Daigle <askai@chiefaiofficer.com>"
+  },
+  "anchor_pattern": {
+    "source_workflow_id": "wIeKDTDJxb6QiAmk",
+    "source_workflow_name": "Round5-Schema-Migration (one-shot, 2026-04-30)",
+    "deviation_from_anchor": [
+      "Anchor uses Webhook Trigger + 1 monolithic Code node + Respond-to-Webhook.",
+      "This artifact uses Manual Trigger + Code (JWT mint) + HTTP Request (BQ jobs.query) + Code (Audit Builder) per claudex MED1R2 spec — separates concerns; HTTP-node body shape exercises the validated specifyBody:'json' + jsonBody pattern (CLAUDE.md gotcha)."
+    ]
+  },
+  "topology": {
+    "nodes": [
+      {"id": "trigger", "name": "Manual Trigger", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1, "position": [240, 300]},
+      {"id": "mint", "name": "Mint SA-JWT (BQ dataEditor scope)", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [460, 300]},
+      {"id": "ddl", "name": "BQ jobs.query — ADD COLUMN recovery_source + recovery_at", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [680, 300]},
+      {"id": "audit", "name": "Audit Builder", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [900, 300]}
+    ],
+    "connections": "Manual Trigger -> Mint SA-JWT -> BQ jobs.query -> Audit Builder"
+  },
+  "ddl_payload": {
+    "target_table": "high-bee-492616-f4.single_brain_audit.client_folder_registry",
+    "columns_added": [
+      {"name": "recovery_source", "type": "STRING", "mode": "NULLABLE", "purpose": "Records which recovery surface re-resolved a delete/move (e.g., 'drive_changes_log', 'manual_admin', 'merge_refresh')."},
+      {"name": "recovery_at", "type": "TIMESTAMP", "mode": "NULLABLE", "purpose": "When recovery occurred. NULL on rows that never recovered."}
+    ],
+    "sql": "ALTER TABLE `high-bee-492616-f4.single_brain_audit.client_folder_registry` ADD COLUMN recovery_source STRING; ALTER TABLE `high-bee-492616-f4.single_brain_audit.client_folder_registry` ADD COLUMN recovery_at TIMESTAMP",
+    "scope_required": "https://www.googleapis.com/auth/bigquery (broad — DDL needs write; bigquery.dataEditor SA-IAM role grants DDL via this scope)"
+  },
+  "r3_validate_node_results": {
+    "manualTrigger": {"valid": true, "errors": 0, "warnings": 0},
+    "code": {"valid": true, "errors": 0, "warnings": 0},
+    "httpRequest_initial_attempt": {
+      "valid": false,
+      "errors": [{"property": "specifyBody", "message": "Invalid value for 'specifyBody'. Must be one of: keypair, json"}],
+      "fix_applied": "Changed specifyBody from 'form-urlencoded' (sketch) to 'json' + added jsonBody field with stringified-JSON expression (per CLAUDE.md HTTP Request v4.4 JSON body gotcha)."
+    },
+    "httpRequest_corrected": {"valid": true, "errors": 0, "warnings": 0, "suggestion_acknowledged": "alwaysOutputData advisory — deferred (one-shot DDL; failure should hard-stop, not silently continue)"}
+  },
+  "n8n_validate_workflow_result": {
+    "valid": true,
+    "errorCount": 0,
+    "warningCount": 8,
+    "warnings_classified": {
+      "advisory_only": [
+        "Mint SA-JWT: Code doesn't reference input data — expected; mint reads $vars not input.",
+        "Mint SA-JWT: Use $helpers not helpers — false positive; both work, anchor uses 'helpers'.",
+        "Mint SA-JWT / Audit Builder: Code can throw errors — advisory; intentional fail-loud.",
+        "Audit Builder: $json only works in Run Once for Each Item mode — advisory; default Run-Once-for-All in this case yields the previous node's single output as $json (works for one-shot with single item).",
+        "Workflow: Consider adding error handling — advisory; one-shot DDL prefers fail-loud.",
+        "HTTP node without error handling — advisory; intentional."
+      ],
+      "non_blocker_drift": [
+        "HTTP Request typeVersion 4.2 vs latest 4.4 — non-blocker; v4.2 supports specifyBody:'json' + jsonBody. Using anchor-consistent version. Can bump to 4.4 in a future revision if desired."
+      ]
+    },
+    "blockers": []
+  },
+  "active_state_confirmation": {
+    "queried_at_utc": "2026-05-07",
+    "active": false,
+    "isArchived": false,
+    "method": "n8n_get_workflow mode=minimal"
+  },
+  "fire_procedure": {
+    "auth_required": "Josh fire-auth — held INACTIVE pending explicit approval",
+    "preconditions": [
+      "$vars.SA_PEM_B64_1 / _2 / _3 already set in n8n env (used by Round5-Schema-Migration anchor — same SA).",
+      "SA n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com has bigquery.dataEditor on dataset single_brain_audit (verified by anchor's prior CREATE TABLE successes 2026-04-29 exec 22714).",
+      "client_folder_registry currently lacks both recovery_source and recovery_at columns (verify via tables.get before fire — if either column already exists, ALTER will fail; pre-flight gate)."
+    ],
+    "steps": [
+      "1. Josh: open n8n UI → workflows → 'Registry-RecoveryColumns-Add' → toggle Active=ON.",
+      "2. Manually fire via 'Execute Workflow' button (Manual Trigger).",
+      "3. Inspect last execution: Audit Builder output should show overall_pass=true, bq_job_complete=true, bq_statement_type='ALTER_TABLE' (or similar), bq_errors=null.",
+      "4. Verify schema via tables.get: client_folder_registry should now have 2 new NULLABLE fields (recovery_source STRING, recovery_at TIMESTAMP).",
+      "5. Toggle Active=OFF (one-shot complete; do not leave hot)."
+    ],
+    "expected_runtime_sec": 5,
+    "expected_output": "2 ALTER results in single jobs.query response (BQ multi-statement query); both statements succeed; statementType reflects ALTER_TABLE.",
+    "rollback": "If ALTER fails partway: BQ does NOT auto-rollback multi-statement queries. Manual remediation = run 'ALTER TABLE ... DROP COLUMN recovery_source' + 'DROP COLUMN recovery_at' (only those that succeeded). Document outcome in audit JSON addendum."
+  },
+  "post_fire_followups": [
+    "Update F-7 (Registry-MergeRefresh) to populate recovery_source / recovery_at on writes — currently the columns exist but no producer writes them.",
+    "Surface columns in the Layer-2 v1 schema-of-record section in File B (reports/here-s-a-thread-that-streamed-wreath.md).",
+    "Add to handoff §Stage 2 schema-state table."
+  ],
+  "notes": [
+    "INACTIVE harness — does NOT execute on creation.",
+    "No Drive / OAuth scopes needed — pure DDL via SA-IAM bigquery.dataEditor.",
+    "Per CLAUDE.md SA-JWT one-shot pattern (feedback_sa_jwt_oneshot_workflow_pattern.md) validated 2026-04-29.",
+    "8 advisory warnings on validate_workflow are all non-blocking; classification above."
+  ]
+}
