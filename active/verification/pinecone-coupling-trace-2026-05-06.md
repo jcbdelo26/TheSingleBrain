@@ -132,3 +132,14 @@ HB-2's `skipDriveOps` design is structurally safe. **No "stub-copy to sandbox fo
 - Source file (large-result spill): `C:\Users\ADMIN\.claude\projects\e--The-Single-Brain\184339c9-4b2e-4272-8fa7-84fe7a4881d2\tool-results\mcp-n8n-direct-n8n_get_workflow-1778019720273.txt`
 - Auditor: Claude (subagent for Task 6, plan `2026-05-06-drive-blueprint-alignment-execution.md`)
 - WF-11 not modified (read-only).
+
+---
+
+## Footnote — claudex Round 1 HIGH 1 (added 2026-05-07)
+
+The PASS verdict above (Pinecone payload independence from Drive copy artifact) HOLDS — the data-lineage trace is correct and Layer-2's archive-skip design is structurally safe FROM A PINECONE PERSPECTIVE.
+
+However, claudex Round 1 caught an ADDITIONAL correctness gate this trace did not address: the placement of the archive short-circuit. Even though Pinecone is decoupled, Node 10 (files.copy) runs UPSTREAM of Node 13. Placing the archive short-circuit at Node 13 means the Drive copy already happened by the time the archive check fires.
+
+Fix: archive short-circuit moved to Node 8 (pre-Node-10), colocated with existing Path Z `skipDriveOps` pattern. Pinecone payload independence still holds. See alignment doc HB-2 update + File B re-amendment commit (post-2026-05-07).
+
