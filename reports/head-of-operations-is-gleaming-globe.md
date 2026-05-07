@@ -110,8 +110,9 @@ Phase 1 (doctordaigle@-tree migration) is NOT gated by any HB — those start ru
 - **Verification**: Post-move full WF-11 synthetic against the moved child folder must show: `routingReason: matched_direct` (or expected enum), `files.copy` succeeds with 200, Pinecone upsert fires with downstream-readable Drive context, Slack PM Review DM lands. Same for all 5 client IDs in [Handoff §What's LIVE](../docs/SingleBrain_Handoff_2026_05_01.md). `files.get` returning 200 alone is necessary-not-sufficient.
 - **Mitigation if violated** (per Q4-grill = Option B + Codex #4 — corrected; verification-loop Major #2 — column name fixed): Fire **F-7 Registry-MergeRefresh** one-shot workflow (built ahead of time, held INACTIVE as recovery harness — see Follow-on Work Items). Inputs: array of `{domain_key, new_drive_folder_id}`. **Behavior**: per-row idempotent `UPDATE drive_folder_id = @new_id, recovery_source = 'post_migration_refresh', recovery_at = CURRENT_TIMESTAMP() WHERE domain_key = @key` with transaction semantics + dry-run diff output. **Preserves** (by virtue of not being touched in the SET clause): `created_at`, `last_routed_at`, `archive_enforcement` (post-HB-2), `merged_from_legacy_folder_ids`, `bootstrap_source`, `display_name`. The "Preserves" list is informational, not a `SELECT … INSERT` round-trip. **Why UPDATE not DELETE+INSERT** (per Codex review): DELETE+INSERT loses registry history, creates audit-trail gaps, and risks race conditions with concurrent Node 13 reads. UPDATE keyed on `domain_key` is idempotent, transaction-safe, and preserves lineage. Adds new column to track recovery: `recovery_source STRING NULL` (default NULL; set to `'post_migration_refresh'` only when F-7 fires). Estimated recovery: ~15 min once new folder IDs are captured (5 folders × `files.get` ≈ 2 min + 1 dry-run diff + 1 UPDATE apply + 1 sanity-check Node 13 fire). **Historical note**: the original "30-min Registry-Bootstrap re-fire" was empirically wrong — Registry-Bootstrap is INSERT-only and would silently create duplicate rows on a re-fire against existing domain_keys.
 
-### HB-2: `archive_enforcement` flag on `client_folder_registry` (Q3 = Hard blocker; Q1-grill = Path Z-style destination; Codex #1 + #2 + Mine #3 + #5 — feature-flag merged; verification-loop Sim #2 — collapsed to single column)
-- **Constraint**: Before Ramona's blueprint Phase 3 (weeks 5-6, archive setup) begins, `client_folder_registry` must gain ONE new column: `archive_enforcement TIMESTAMP NULL`. Semantics: NULL = current behavior preserved (route normally — default OFF); populated TIMESTAMP = enforce archive-skip behavior from that date forward (Node 13 short-circuits via Path Z pattern). The single column carries BOTH the "when did this archive?" signal (the timestamp value) AND the "is enforcement active?" signal (NULL vs populated) by virtue of its semantics. New routing reason `path_archived_skip` reuses the existing Path Z metadata-only pattern (`if (data.skipDriveOps)` short-circuit per [Round 5 spec lines 216-217](phase1-cutover-spec-round5-amendment.md)). When triggered: Drive zero ops, Pinecone ingestion proceeds (subject to Pinecone-coupling verification below), Slack PM Review DM fires with reason `path_archived_skip` so Patricia can triage.
+### HB-2: `archive_enforcement` flag on `client_folder_registry` (Q3 = Hard blocker; Q1-grill = Path Z-style destination; Codex #1 + #2 + Mine #3 + #5 — feature-flag merged; verification-loop Sim #2 — collapsed to single column; claudex R1 HIGH 1 — Node 8 placement fix)
+- **Constraint**: Before Ramona's blueprint Phase 3 (weeks 5-6, archive setup) begins, `client_folder_registry` must gain ONE new column: `archive_enforcement TIMESTAMP NULL`. Semantics: NULL = current behavior preserved (route normally — default OFF); populated TIMESTAMP = enforce archive-skip behavior from that date forward. **Node 8 must short-circuit (extends existing Path Z `skipDriveOps` pattern at the pre-Node-10 short-circuit point)**, NOT Node 13. The single column carries BOTH the "when did this archive?" signal (the timestamp value) AND the "is enforcement active?" signal (NULL vs populated) by virtue of its semantics. New routing reason `path_archived_skip` reuses the existing Path Z metadata-only pattern (`if (data.skipDriveOps)` short-circuit per [Round 5 spec lines 216-217](phase1-cutover-spec-round5-amendment.md)). When triggered: Drive zero ops, Pinecone ingestion proceeds (subject to Pinecone-coupling verification below), Slack PM Review DM fires with reason `path_archived_skip` so Patricia can triage.
+- **Why Node 8, NOT Node 13** (per claudex R1 HIGH 1): Node 13 placement is too late — Node 10 (Files: Copy to Client Folder) runs upstream of Node 13. Archive-enforcement lookup must happen at Node 8 (BQ-lookup extension) so that `skipDriveOps: true` is set BEFORE Node 10 fires, mirroring existing External Org Path Z behavior. Placing the short-circuit at Node 13 means the Drive copy already happened by the time the archive check fires — the synthetic test would pass on `routingReason` while Drive artifacts were silently created. The archive lookup colocates with Node 8's existing registry read; the short-circuit colocates with Path Z at the pre-Node-10 branch.
 - **Why ONE column, not two** (per verification-loop Sim #2): Earlier 2-column draft (`archived_at` informational + `archive_enforcement` actionable) preserved an "archived but not enforced" state that the plan never surfaces a use case for. Outcome B (Ramona softens to SOP-only) is better expressed by leaving the column NULL entirely and tracking archive state externally (in GHL contact status or future Notion DB). Single column eliminates the V-3 / brief inconsistency the verification-loop reviewer caught, drops F-1's column count from 8 back to 7 (Layer-2's 6 + 1), and matches the brief's "~1 column" claim natively.
 - **Why feature-flag default-OFF design** (per Codex #2): Codex pushed back on bundling F-1 into Layer-2 v1 because it couples ops migration to a gated intelligence release. User locked Q2 = Option B (bundle), so the design honors the bundle BUT defaults the new behavior OFF: column-level migration ships with Layer-2 v1's apply window, but archive-skip behavior only fires when an operator explicitly populates `archive_enforcement = NOW()` per row. This eliminates Codex's coupling concern (Layer-2 v1 doesn't ship behavioral change; just an inert column).
 - **Pinecone-coupling verification gate (per Codex #1 — pre-apply, hardened per verification-loop Major #4)**: BEFORE F-1 ships in Layer-2 v1's bundle, trace WF-11's actual Pinecone ingestion path to confirm Pinecone upsert is decoupled from the Drive-copy artifact.
@@ -123,9 +124,9 @@ Phase 1 (doctordaigle@-tree migration) is NOT gated by any HB — those start ru
 - **Trigger spec for populating `archive_enforcement` (per Mine #5 — completeness)**: who/what sets the timestamp when an engagement archives? Default operator-driven per Layer-2 v1's manual-SOP pattern: Patricia or Ramona messages PTO in `#single-brain-ops-alerts` with `domain_key` + intended archive date; PTO runs `Archive-Set-Manual` one-shot workflow (clone of `Alias-Add-Manual` pattern, swap UPDATE statement to `SET archive_enforcement = @ts WHERE domain_key = @key`). Future v1.5 follow-on: Slack `/archive-domain` slash command (analogous to Layer-2's `/add-alias` v1.5).
 - **Why Path Z-style (not Unmatched, not a new folder)**: Unmatched is for unknown domains — mixing in archived-known-domains corrupts queue semantics. A dedicated archive folder adds storage cost + a new folder ID surface for events that happen weeks-to-months apart. Path Z reuse is a ~5-line jsCode delta on top of the existing short-circuit, zero new Drive surface, and Patricia already understands the Path Z queue from Round 5.
 - **Sequencing**: F-1 bundles into Layer-2 Intelligence v1's existing 6-column ALTER batch (now 7-column with `archive_enforcement`). Bundling rationale per Q2-grill; safety preserved via feature-flag default-OFF per Codex #2. Layer-2 v1 ships unchanged behavior on Day 1; Phase 3 archive enforcement is the rollout vector.
-- **Verification (per Codex #1 — Pinecone trace + standard synthetic)**:
+- **Verification (per Codex #1 — Pinecone trace + standard synthetic; claudex R1 HIGH 1 — assert PRE-Node-10 path)**:
   1. Pre-apply: WF-11 → Pinecone path trace as gating step (above)
-  2. Synthetic test: seed a registry row with `archive_enforcement = NOW()`, fire WF-11 with a meeting whose `domain_key` matches, confirm `routingReason = 'path_archived_skip'` in exec body, zero `files.copy` calls, Pinecone upsert fires correctly with downstream-readable transcript context, Slack PM Review DM lands
+  2. Synthetic test (PRE-Node-10 assertion): seed a registry row with `archive_enforcement = NOW()`, fire WF-11 with a meeting whose `domain_key` matches, confirm **(a)** `routingReason = 'path_archived_skip'` in exec body, **(b)** `files.copy` count = 0 across full execution path (inspect node-execution history; zero invocations of Node 10), **(c)** Pinecone upsert fires correctly with downstream-readable transcript context, **(d)** Slack PM Review DM lands. The PRE-Node-10 zero-`files.copy` check is the load-bearing acceptance criterion — without it, the synthetic could pass on `routingReason` while Drive artifacts were silently created.
   3. Negative-case synthetic: seed a row with `archive_enforcement = NULL` — confirm normal `matched_direct` routing fires (default-OFF behavior preserved)
 - **Layer-2 rollback contract validation (per Mine #10)**: Before F-1 apply, confirm Layer-2 v1's existing rollback procedure handles the 1-column extension. Acceptance: rollback dry-run cleanly drops `archive_enforcement` without affecting Layer-2's other 6 columns; rollback time stays within Layer-2's documented ~5-minute window.
 - **Huddle contingency simplified** (per Q5-grill + feature-flag merge): the feature-flag design natively handles all three Q3 outcomes:
@@ -243,6 +244,7 @@ If meeting volume grows past ~5 new clients/month and the lazy-create race becom
 | RQ-4 | Does Ramona's Notion blueprint expect each client's Drive folder to be linked from a single Notion record (Client Tracker), or many? | Affects F-5 handshake spec. Many-to-one vs one-to-one shapes the Notion-side schema. | Assume one-to-one until F-5 is in scope; not blocking. |
 | RQ-5 | If Sales pre-creates a folder at prospect stage and the deal closes 3+ months later, does Ramona expect SB to be silent during the prospect period (no recordings, no registry row), or to register the ID at Sales-stage? | Decides Model A vs Model B from §Lifecycle Analysis. | Model A + Sales SOP guardrail (per recommendation). |
 | RQ-6 | Does Ramona's blueprint Phase 1 (doctordaigle@ tree) have any cross-tree ACL, ownership, or shortcut relationship to the teams@-owned `1wrrM3...` parent or its 5 client folders? (Per Mine #6 — Phase 1 cross-tree probe) | Determines whether the TL;DR's "Phase 1 doesn't touch SB at all" claim holds empirically. If there ARE cross-tree relationships, Phase 1 may have invisible side-effects on SB folders. | Default: assume independent. Verify via V-6 before relying on this assumption. |
+| RQ-7 | Are there any shortcuts in your doctordaigle@ tree whose target is one of SB's 6 folder IDs (parent `1wrrM3jnvpaYXLLosZ2l9CcO9nukJ06eD` or any of the 5 client folders)? If unknown, please run `drive.files.list q=mimeType:shortcut` from your doctordaigle@ Drive UI and grep target IDs against the 6 SB folder IDs. If any matches, alert SB before Phase 1 begins. (Per claudex Round 1 MEDIUM 2 — V-6 inbound-shortcut narrowing) | Inbound shortcut detection from doctordaigle@'s personal Gmail tree is INFEASIBLE programmatically (DWD scope excludes personal Gmail). Manual Ramona-side verification is the residual surface. | Assume zero inbound shortcuts; Ramona confirms manually before Phase 1 begins. |
 
 ---
 
@@ -315,6 +317,9 @@ Path Z is independent of folder-rename properties (it fires on non-teams@ organi
 
 ### V-6: Phase 1 cross-tree ACL/ownership probe (per Mine #6 + RQ-6)
 **Goal**: empirically verify the TL;DR's "Phase 1 doesn't touch SB" assumption by probing for any cross-tree relationship between Ramona's doctordaigle@ tree and SB's `1wrrM3...` tree.
+
+**Scope-narrowing note (per claudex Round 1 MEDIUM 2)**: V-6 verifies "no doctordaigle@ in OUR folders' ACL/ownership" but does NOT verify "no doctordaigle@ shortcuts pointing AT our folders". Inbound shortcut detection from doctordaigle@'s personal Gmail tree is INFEASIBLE programmatically (DWD scope set excludes doctordaigle@gmail.com — personal Gmail, not Workspace). Manual operator verification by Ramona is the residual surface; tracked as RQ-7.
+
 - Mint a teams@-impersonation JWT with `drive` scope (per Round5-BQLookup-Probe pattern, but Drive-side)
 - For the parent folder + each of the 5 client folders (6 total), run `drive.files.get(fileId, fields='id,name,parents,owners,permissions,driveId,sharingUser,mimeType')`
 - Inspect each result for:
@@ -423,12 +428,14 @@ Copy-paste-ready Slack DM — ~400 words, ~3-min skim. Send T-3 days from huddle
 > 2. **Archive flag**: SB needs to add an `archive_enforcement` column to its folder registry before your blueprint Phase 3 (week 5-6 archive enforcement). This is small (~1 column + ~5 jsCode lines), bundling into other planned work; default-OFF design means it ships inert and only activates when you populate per-domain at archive time.
 > 3. **DWD verification**: post-migration, SB runs a 60-second probe to confirm teams@'s Drive write access still works. If it fails, halt and pivot.
 >
-> **5 questions for the huddle**:
+> **7 questions for the huddle**:
 > 1. Timeline — when does Phase teams@-tree land relative to Phase 1?
 > 2. Will the post-migration parent path be `02_CLIENT_FULFILLMENT_B2B/Active/<existing teams@ tree>` or different?
 > 3. When archives happen, who triggers — you, Patricia, or Sales/Fulfillment?
 > 4. Notion Client Tracker linkage to Drive folders — one-to-one per client, or many-to-one?
 > 5. Sales pre-creates a folder at prospect stage — should SB register the ID at sales-stage, or wait until first meeting (default: wait)?
+> 6. (RQ-6 — answered by V-6 PASS before brief send; included for transparency, no action needed from you) Cross-tree ACL/ownership/shortcut relationship between doctordaigle@ tree and SB's `1wrrM3...` parent + 5 client folders.
+> 7. (RQ-7 — Ramona action) Are there any shortcuts in your doctordaigle@ tree whose target is one of SB's 6 folder IDs? If unknown, please run `drive.files.list q=mimeType:shortcut` from your doctordaigle@ Drive UI and grep target IDs against the 6 SB folder IDs (parent `1wrrM3jnvpaYXLLosZ2l9CcO9nukJ06eD` + 5 client folders). If any matches, alert SB before Phase 1 begins. If none, just confirm and we proceed.
 >
 > **3 specific asks**:
 > - Ack the 3 commitments in writing post-huddle (Slack thread is fine)
@@ -566,6 +573,188 @@ Dependency-ordered. Items within the same wave can run in parallel.
 3. **V-6 (cross-tree ACL probe) is the only Wave 1a strict gate** — Without it, the brief makes an unverified claim.
 4. **Waves 7-10 are gated to Ramona's blueprint cadence (out of SB's control)** — SB can't pull these forward.
 5. **/sb-closeout is the right tool for Wave 0**; manual execution for Waves 1+ (no `/gsd-execute-phase` applicability per assessment above).
+
+---
+
+## Execution State Snapshot (2026-05-06 post-Wave-1b)
+
+This section is an **evolving status snapshot** — a pointer to the most recent execution state for the consolidated alignment + Layer-2 plan ecosystem. Strategic content above is locked; this section updates as Waves complete. Distinct from "What's LIVE" surfaces in handoffs because it's *plan-scoped* not *production-scoped*.
+
+### Plan ecosystem — consolidated cross-reference
+
+| File / Artifact | Type | Status | Role |
+|---|---|---|---|
+| `reports/head-of-operations-is-gleaming-globe.md` (this file) | Strategic plan | ✅ SHIPPED | Drive Blueprint × SB alignment; 3 HBs + 9 follow-ons + 6 RQs + 6 Vs + 5-stage sign-off + Wave 0–10 sequencing |
+| `reports/here-s-a-thread-that-streamed-wreath.md` | Strategic plan | ✅ AMENDED 2026-05-06 (commit `fb598bf`) | Layer-2 Intelligence v1; 7 ALTERs (post-F-1 bundle); Stage 2 ratification UNBLOCKED |
+| `docs/superpowers/plans/2026-05-06-drive-blueprint-alignment-execution.md` | Tactical execution plan | ✅ landed (commit `1d739f6`) | 9-task breakdown of Wave 0 + Wave 1 with explicit dependencies, acceptance criteria, failure routing |
+| `active/verification/pinecone-coupling-trace-2026-05-06.md` | Audit | ✅ PASS (commit `1b90392`) | WF-11 Pinecone uses pre-copy `fileId` from Meet API; F-1 HB-2 Path Z design structurally safe |
+| `active/verification/f7-registry-mergerefresh-build-audit-2026-05-06.json` | Audit | ✅ build verified (commit `418e5b1`) | F-7 Registry-MergeRefresh INACTIVE workflow `5BC0wNfRc8E8aypm`; held as recovery harness |
+| `active/verification/v6-cross-tree-acl-probe-build-audit-2026-05-06.json` | Audit | ✅ build verified (commit `4b25050`) | V-6 Cross-Tree ACL Probe INACTIVE workflow `UcNZzzo4hYuVUsEe`; held awaiting fire-auth |
+
+### Recently tackled (2026-05-06 session, 13 commits)
+
+| Wave | Task | Result | Primary key |
+|---|---|---|---|
+| Wave 0 | SoT sync (handoff + EOW patch + Implementation Plan drift fix + Deviation #6 + plan ecosystem commits) | ✅ 9 commits | `e5d3427` → `1d739f6` |
+| Wave 1 | Task 4 — Round 5 `matched_direct` status check | **Path B**: induced-test never fired May 4 (May 4 stream all baseline 2-3.5s) | `n8n_executions` list 27250–28286 |
+| Wave 1b | Task 5 — File B amendment per SB-MUST-DO #6 (12 sub-edits a–l) | ✅ Stage 2 ratification UNBLOCKED | commit `fb598bf` |
+| Wave 1b | Task 6 — Pinecone-coupling pre-apply trace (HB-2 gate) | ✅ PASS — F-1 design structurally safe | commit `1b90392` |
+| Wave 1b | Task 7 — F-7 Registry-MergeRefresh build | ✅ INACTIVE; 9 nodes; R3 PASS; validate_workflow 0 errors | workflow `5BC0wNfRc8E8aypm`, commits `418e5b1` + `61bb67c` |
+| Wave 1a | Task 8 — V-6 Cross-Tree ACL Probe build | ✅ INACTIVE; 6 nodes; R3 PASS; validate_workflow 0 errors | workflow `UcNZzzo4hYuVUsEe`, commits `4b25050` + `5d1df62` |
+
+### Remaining To-Do Inventory — 7 tiers (consolidated from all sources)
+
+Sources merged: plan-mode todo list (3 immediate) + §Execution Sequencing Waves 2–10 + §Follow-on Work Items F-2 through F-9 (un-done) + §Open Questions RQ-1 through RQ-6 + §Sign-off Checklist Stages 1–5 + handoff §Open Items + post-claudex SoT delta + carried items from prior handoffs (2026-05-01 + earlier).
+
+#### Tier 1 — User-gated immediate (3 items, this week)
+
+| ID | Item | Time | Gates | Owner |
+|---|---|---|---|---|
+| T1.1 | Fire V-6 probe (workflow `UcNZzzo4hYuVUsEe`) | ~30 sec | T1.3 brief send | Josh (n8n UI) |
+| T1.2 | Create Round 5 `matched_direct` induced-test fixture (teams@-organized Meet meeting + ≥30 sec recording + 1 schedule-trigger cycle wait) — **PROMOTED to Tier 3 pre-Stage-2 gate per claudex Round 1 MEDIUM 1; previously Tier 1 parallel.** Tracked as T3.0 in Tier 3 table | ~30 min | Layer-2 v1 apply path full empirical confidence; gates T3.5 ratification | Josh |
+| T1.3 | Brief send to Ramona (Slack DM, paste from §Appendix) | ~5 min | T1.1 PASS + explicit send-auth | Josh OR Claude (with auth) |
+
+#### Tier 2 — Post-claudex SoT delta sync (2 actions, this session post-exit)
+
+| ID | Item | Time | Gates | Notes |
+|---|---|---|---|---|
+| T2.1 | Run `/claudex:plan` loop on consolidated alignment + Layer-2 design | ~3 rounds × ~5 min | None | Adversarial Codex review on bundled F-1 + Stage 2 PRE-RATIFICATION GATE + 5-stage sign-off; iterate to LGTM or 3 rounds; outputs in `reviews/` |
+| T2.2 | SoT delta sync — handoff Dashboard 5 row updates (V-6 BUILT, Pinecone PASS, F-7 BUILT, File B LANDED, Round 5 Path B) + EOW addendum 5-bullet extension + per-file commits | ~20 min | T2.1 LGTM | Update `docs/SingleBrain_Handoff_2026_05_06.md` + `docs/SingleBrain_EOW_2026_05_01.md` |
+
+#### Tier 2a — F-7 Operationalization (BEFORE Stage 2 ratification)
+
+Added per claudex Round 1 MEDIUM 1 R2 — F-7 is built-but-not-operational because (a) `recovery_source` + `recovery_at` columns don't exist in `client_folder_registry`, (b) no manual UI dry-run has been performed (MCP doesn't support Manual Trigger fire). F-7 is meant to be ready-at-emergency; closing the operational gap before Stage 2 ratification.
+
+| ID | Item | Time | Gates | Notes |
+|---|---|---|---|---|
+| T2a.1 | Build `Registry-RecoveryColumns-Add` one-shot DDL workflow (clones Round5-Schema-Migration pattern); held INACTIVE on creation; fire once to add `recovery_source STRING NULL` + `recovery_at TIMESTAMP NULL` to client_folder_registry; deactivate post-fire | ~30 min | T2.1 | Required for F-7 to be operational |
+| T2a.2 | F-7 manual UI dry-run by Josh; verify SQL diff output + boundary-normalization results + audit JSON | ~5 min | T2a.1 fire complete | Closes the "never dry-run" gap from claudex MED1R2 |
+| T2a.3 | Update F-7 audit JSON with "STATUS: OPERATIONAL POST-DRY-RUN" + dry-run exec ID | ~5 min | T2a.2 PASS | Audit closure |
+
+#### Tier 3 — Wave 2 + Wave 3 (Ramona huddle + Layer-2 ratification, ~next week)
+
+| ID | Item | Time | Gates | Owner |
+|---|---|---|---|---|
+| T3.0 | Round 5 `matched_direct` empirical evidence captured (induced-test fired by Josh, exec body shows `routingReason: 'matched_direct'`) — **gates T3.5 ratification per claudex R1 MEDIUM 1**; promoted from former T1.2 | ~30 min | None | Josh |
+| T3.1 | Stage 1 — Blueprint huddle (Mon 2026-05-11) | 30 min | T1.3 brief sent | Josh + Ramona + Patricia observer |
+| T3.2 | Ramona ack of HB-1 + HB-2 Phase-3 timing + HB-3 + F-4 (in writing post-huddle) | included in T3.1 | T3.1 | Ramona |
+| T3.3 | Ramona answers RQ-1 (Phase 1 → teams@-tree timeline) — gates Wave 8 timing | included in T3.1 | T3.1 | Ramona |
+| T3.4 | Ramona answers RQ-2 through RQ-6 OR accepts defaults | included in T3.1 | T3.1 | Ramona |
+| T3.5 | Stage 2 — Layer-2 v1 ratification (~Wed 2026-05-13) | 30 min | T3.0 (Round 5 matched_direct empirical) + T3.1 + T3.2 + (PRE-RATIFICATION GATE: File B amendment landed — already true via `fb598bf`) | Patricia + Ramona drivers; Josh observer; PTO invited |
+| T3.6 | R3 + R7 review re-run on AMENDED File B; acceptance status confirmed | ~1 hour | T3.5 | Patricia + Ramona + Claude |
+| T3.7 | Layer-2 v1 apply window scheduled | ~5 min | T3.5 | Patricia |
+
+#### Tier 4 — Wave 4 (Layer-2 v1 apply + soak, ~Thu 2026-05-14)
+
+| ID | Item | Time | Gates | Notes |
+|---|---|---|---|---|
+| T4.1 | Build `Archive-Set-Manual` operator workflow (clone of `Alias-Add-Manual` pattern, swap UPDATE statement) | ~30 min | T3.7 | Per Layer-2 plan §Manual Operator SOP (post-amendment) |
+| T4.2 | Build `Registry-RecoveryColumns-Add` one-shot DDL workflow (deferred per F-7 build option-b; clone Round5-Schema-Migration pattern) | ~5 min | First F-7 fire (whenever HB-1 violation occurs) | Adds `recovery_source` + `recovery_at` columns to `client_folder_registry` |
+| T4.3 | Layer-2 v1 T+0 apply per amended File B (7 ALTERs across 3 tables: 5 conference_ledger + 1 domain_alias + 1 client_folder_registry) | 13 min | T3.6 + T3.7 | Per Layer-2 plan §Apply Procedure |
+| T4.4 | Synthetic test fixtures fire — alias-attribution + archive-enforcement (NOW()) + negative-case (NULL) | ~10 min | T4.3 | Per Layer-2 plan §Verification Cycle (amended) |
+| T4.5 | 24h soak observation window | 24 hrs | T4.3 + T4.4 PASS | Per Layer-2 plan §Soak |
+
+#### Tier 5 — Wave 5 + Wave 6 (post-apply follow-ons, within 1 week)
+
+| ID | Item | Time | Gates | Owner |
+|---|---|---|---|---|
+| T5.1 | F-4 Sales SOP one-liner ratified by Ramona at huddle, distributed to Sales team (GHL contact notes `DRIVE_FOLDER_ID:` prefix) | ~5 min for Ramona; ~15 min Sales-team comms | T3.2 | Ramona → Sales lead |
+| T5.2 | F-9 manual-merge runbook drafted + sample SQL UPDATE template + 1 dry-run rehearsal | ~30 min | T4.5 | Claude / Josh |
+| T5.3 | F-8 shortcut-normalization defensive check expansion (Registry-Bootstrap + future Notion-driven write paths + F-9 runbook) | ~1 hour | None (low-priority hardening) | Claude |
+
+#### Tier 6 — Wave 7 + Wave 8 + Wave 9 + Wave 10 (future-gated milestones)
+
+| ID | Item | Gates | Trigger | Notes |
+|---|---|---|---|---|
+| T6.1 | Stage 3 — Pre-Phase-3 verification: HB-2 (`archive_enforcement` flag + Node 13 short-circuit) shipped + verified via synthetic test (already covered by T4.3+T4.4); F-4 Sales SOP confirmed live + Sales-team-acked | T4.5 + T5.1 | Ramona's blueprint Phase 3 (weeks 5-6 of her 8-week migration) | Per Stage 3 sign-off |
+| T6.2 | F-2 — Pre-migration folder-ID snapshot (capture parent + 5 children via `files.get`) | None | Before any teams@-tree touch | ~15 min |
+| T6.3 | F-3 — DWD probe for Drive write (modeled on Round5-BQLookup-Probe) built + baseline-tested | None | Before any teams@-tree touch | ~2 hours |
+| T6.4 | F-7 dry-run re-validation against current schema | T4.5 | Before any teams@-tree touch | F-7 already BUILT INACTIVE; just re-validate dry-run |
+| T6.5 | One-folder pre-flight: migrate ONE child folder via Ramona's exact migration mechanism + run full WF-11 synthetic copy + Pinecone ingestion + Slack PM Review fire | T6.2 + T6.3 + T6.4 | Before bulk migration | Per HB-1 strengthened pre-flight |
+| T6.6 | Stage 5 — Post-teams@-tree-touch: HB-3 DWD probe re-fires + WF-11 synthetic test (`matched_direct` enum) + F-7 fires only if HB-3 fails | T6.5 PASS | After Ramona's migration completes | Per Stage 5 sign-off |
+| T6.7 | F-6 — Round 5 spec path update committed (cosmetic) | T6.6 | After teams@-tree migration | ~10 min |
+| T6.8 | Notify Ramona post-registry-audit | T6.6 | After teams@-tree migration | ~5 min |
+| T6.9 | F-5 — Notion ↔ SB handshake spec (includes Pkg 1 → Pkg 3 backfill: grep GHL notes for `DRIVE_FOLDER_ID:` prefix → Notion `drive_folder_id` property) | None | After Notion DBs exist (post-blueprint Phase 3 + WF-10 build) | ~3 hours + 30 min one-time backfill |
+
+#### Tier 7 — Carried open items (from prior handoffs, not yet closed)
+
+| ID | Item | Time | Gates | Owner | Source |
+|---|---|---|---|---|---|
+| T7.1 | LIA co-sign distribution (Deliverable 1, §24.12 N-A1) | ~30 min | None | Josh | Carried from 2026-05-01 handoff §Open Items (PTO-gated) |
+| T7.2 | §25.7 boundary-framing comms distribution | ~30 min | None | Josh | Same Phase C deferred item |
+| T7.3 | Pinecone half of Art. 17 E2E test | ~10 min | None | Josh | User-owned validation step |
+| T7.4 | Decision on Round5-BQLookup-Probe disposition (retain / delete / cron-ify) | ~5 min | None | Josh | Carried from 2026-05-01 handoff |
+| T7.5 | Boundary follow-on #1 (emergent-pattern review SOP) — outline drafted | ~2 hours | None (low priority) | Claude | Carried; sibling to follow-on #2 |
+| T7.6 | Boundary follow-on #2 (runtime drift gate extension) — `/co-validate` cycle on outline | ~30 min | None | Claude | Carried from 2026-05-01 handoff; outline already at `reports/boundary-followon-2-runtime-drift-gate-extension.md` |
+| T7.7 | Phase 2 (`pending_classification` calendarEventId propagation through Nodes 4/6/8/12) | ~3 hours | T1.2 (Round 5 matched_direct empirical) | Claude | Carried; per CLAUDE.md "Phase 2 deferred" |
+| T7.8 | Path D Stage 1b — extend `errorWorkflow` to WF-11 | ~1 hour | T1.2 (Round 5 matched_direct empirical) | Claude | Carried; gated on Round 5 per 2026-05-01 handoff Addendum |
+| T7.9 | Path D Stage 2 — extend `errorWorkflow` to WF-04, WF-05, WF-07, WF-12 | ~2 hours | T7.8 | Claude | Carried; was May 3-4 target, slipped |
+| T7.10 | Freshness Dashboard build (closes staleness + silent-drop gaps) | ~6 hours | T7.9 | Claude | Carried; was May 4-5 target, slipped |
+| T7.11 | WF-08 archive + delete | ~30 min | T7.10 | Claude | Carried; gated on Freshness Dashboard ship |
+| T7.12 | Drift gate hook extension — PreLaunch_DriftGate reads `settings.errorWorkflow` for WF-01 + subsequent | ~1 hour | T7.9 | Claude | Carried; cheap follow-up per 2026-05-01 handoff |
+| T7.13 | Manual UI delete of `[STAGE-1A-INDUCED-TEST]` workflow `3tgCrtwodE7Bbsrt` | ~1 min | None | Josh | Carried from 2026-05-01 handoff §Next Steps |
+
+#### Summary count
+
+- **Tier 1 (this week, user-gated)**: 3 items
+- **Tier 2 (post-exit)**: 2 + Tier 2a (operationalize F-7 before Stage 2): 3 actions
+- **Tier 3 (next week, huddle + ratification)**: 7 items (5 Ramona-actions, 2 SB-team)
+- **Tier 4 (Layer-2 v1 apply + soak)**: 5 items
+- **Tier 5 (post-apply within 1 week)**: 3 items
+- **Tier 6 (future-gated milestones)**: 9 items
+- **Tier 7 (carried from prior handoffs)**: 13 items
+
+**Total remaining to-dos: 42 items** across 7 dependency tiers. Critical path runs T1.1 → T1.3 → T3.1 → T3.5 → T4.3 → T4.5 → Tier 5–6 in sequence; T1.2 unblocks T7.7 + T7.8 + T7.9 + T7.10 + T7.11 in parallel.
+
+### SoT sync delta (Wave 0 was incomplete; rows now stale post-Wave-1b)
+
+Wave 0's handoff was written before Wave 1b completed. Several Current State Dashboard rows in `docs/SingleBrain_Handoff_2026_05_06.md` now reflect stale state:
+
+| Dashboard row | Wave 0 state | Post-Wave-1b state | Action |
+|---|---|---|---|
+| V-6 cross-tree ACL probe | ⏳ NOT FIRED | ✅ BUILT INACTIVE (`UcNZzzo4hYuVUsEe`) | Update row to "BUILT INACTIVE; awaits Josh fire-auth" |
+| Pinecone-coupling trace | ⏳ NOT FIRED | ✅ PASS | Update row to "PASS — F-1 design safe" |
+| F-7 Registry-MergeRefresh build | ⏳ NOT BUILT | ✅ INACTIVE (`5BC0wNfRc8E8aypm`) | Update row to "BUILT INACTIVE; ready for HB-1 recovery scenarios" |
+| File B amendment per SB-MUST-DO #6 | ⏳ NOT STARTED | ✅ LANDED (commit `fb598bf`) | Update row to "LANDED — Stage 2 ratification UNBLOCKED" |
+| Round 5 enum validation: `matched_direct` | ⏳ STATUS UNKNOWN | ⏳ Path B (induced-test never fired) | Update row to "Path B confirmed via n8n_executions check; needs Josh-created test fixture (~30 min)" |
+
+EOW 2026-05-01 closeout addendum also needs extension with Wave 1b completions (5 new bullets). MEMORY entry forward-looking and remains accurate.
+
+### Next-action sequence (post-plan-mode-exit)
+
+1. **Run /claudex:plan loop on consolidated alignment + Layer-2 design** — adversarial Codex review pass on the now-consolidated design (alignment doc + amended Layer-2 plan + execution plan + verification audits + INACTIVE harnesses). Specifically: validate the bundled F-1 design holds after Pinecone-coupling PASS, validate the Stage 2 PRE-RATIFICATION GATE handoff between File A and File B, validate the 5-stage sign-off sequence is still load-bearing post-amendment. Iterate until LGTM or 3 rounds. Outputs land in `reviews/` directory.
+2. **SoT sync delta** — apply the 5 Current State Dashboard row updates to handoff; extend EOW addendum with 5 Wave 1b bullets; per-file commits per CLAUDE.md "one file per commit" rule.
+3. **Wait on Josh** for the 3 user-gated items (P1 → P2 → P3 sequence; P1 unblocks P3, P2 runs in parallel).
+4. **Wave 2 trigger**: Ramona huddle Mon 2026-05-11 (Stage 1 of sign-off checklist) → Stage 2 ratification ~Wed 2026-05-13 (with PRE-RATIFICATION GATE check that File B amendment landed — already true post-fb598bf) → Layer-2 v1 apply ~Thu 2026-05-14.
+
+### Sequence diagram (post-exit)
+
+```
+[ExitPlanMode]
+     │
+     ▼
+[/claudex:plan loop]──[3 rounds max]──► reviews/<date>-claudex-loop-N.md
+     │ LGTM
+     ▼
+[T2.2 SoT delta sync] ──► handoff dashboard updates + EOW extension + 2 commits
+     │
+     ▼
+[Wait on Josh]
+     ├─[V-6 fire ~30 sec]──[PASS]──► [brief prep]──[Josh-auth]──► Slack DM to Ramona
+     │                  └─[FAIL]──► STOP, redraft TL;DR + HB-4
+     ▼
+[Wave 2: Mon 2026-05-11 Ramona huddle (Stage 1 ack)]
+     │
+     ▼
+[T3.0: Round 5 `matched_direct` induced-test fixture ~30 min] ──► [verify exec body shows matched_direct ✅]
+     │  (per claudex R1 MED1: empirical baseline MUST land before T3.5; T4.4 negative-case fixture
+     │   needs known-good `matched_direct` baseline to fire against)
+     ▼
+[Wave 3: T3.5 Stage 2 ratification ~Wed 2026-05-13]
+     │
+     ▼
+[Wave 4: T4.3 Layer-2 v1 apply + T4.4 synthetic fixtures (alias-attribution + archive NOW() + negative-case NULL) ~Thu 2026-05-14]
+```
 
 ---
 
