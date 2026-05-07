@@ -421,7 +421,7 @@ Copy-paste-ready Slack DM — ~400 words, ~3-min skim. Send T-3 days from huddle
 
 > **Brief: Drive Blueprint × Single Brain Alignment (3-min skim)**
 >
-> Ramona — your blueprint and Single Brain are friendly co-tenants. Phase 1 (doctordaigle@ tree) doesn't touch SB at all. Phase teams@-tree (whenever it lands) needs 3 commitments from your migration team. I have 5 questions for you. Here's the surface:
+> Ramona — your blueprint and Single Brain are friendly co-tenants. Phase 1 (doctordaigle@ tree) doesn't touch SB at all (empirically verified 2026-05-07 via SB internal probe — all 6 SB target folders are teams@-owned, zero doctordaigle@ presence in any ACL). Phase teams@-tree (whenever it lands) needs 3 commitments from your migration team. I have 7 questions for you (one is just for transparency; one needs your manual check). Here's the surface:
 >
 > **3 commitments your migration team needs to ack** (covered in detail in the alignment doc — `reports/head-of-operations-is-gleaming-globe.md`):
 > 1. **Preserve folder IDs**: when you eventually move SB's parent folder `1wrrM3jnvpaYXLLosZ2l9CcO9nukJ06eD` (and its 5 client subfolders), use Drive Move not Copy + Delete-original. IDs survive moves; recreating breaks SB's routing.
@@ -755,6 +755,108 @@ EOW 2026-05-01 closeout addendum also needs extension with Wave 1b completions (
      ▼
 [Wave 4: T4.3 Layer-2 v1 apply + T4.4 synthetic fixtures (alias-attribution + archive NOW() + negative-case NULL) ~Thu 2026-05-14]
 ```
+
+---
+
+## Operator Quick-Fire Navigation (post-T2a.1 EXECUTED 2026-05-07)
+
+T2a.1 fired autonomously via webhook conversion (exec `29811`); recovery columns are live in `client_folder_registry`. Two remaining Manual Trigger fires (T1.1 + T2a.2) initially expected to require Josh's n8n UI per Option 1 — but **empirical UI fire test 2026-05-07 confirmed staticData regression affects BOTH trigger contexts, not just webhook**.
+
+### 🚨 STATICDATA REGRESSION — UPGRADED FINDING (2026-05-07 post-UI-fire)
+
+**Empirical evidence**:
+- Webhook fire attempt (exec `29809`): TypeError `Cannot set properties of undefined (setting 'drive_token') [line 44]` at SA-JWT Mint node
+- Manual Trigger UI fire attempt (Josh, 2026-05-07): IDENTICAL error — same node, same line, same TypeError
+- Affected workflows: **V-6** (`UcNZzzo4hYuVUsEe`) + **F-7** (`5BC0wNfRc8E8aypm`) — both received the R2M2 refactor (commit `018c723`)
+- Round5BQProbe NOT affected (uses closure-variable pattern, never refactored)
+
+**Root cause**: claudex R2M2 token-leakage refactor used `$workflow.staticData.drive_token = <token>` and `$workflow.staticData.bq_token = <token>` as direct property assignments. **`$workflow.staticData` is not a writable surface in n8n's Code node runtime** — n8n provides `$getWorkflowStaticData('global')` as the function-based accessor; direct property assignment silently fails because the object itself is undefined until initialized via the function.
+
+**Why validate_workflow passed**: validate_node + validate_workflow check syntax, not runtime semantics. Same runtime-vs-static gap CLAUDE.md flags: *"validate_node accepts mode-dependent runtime contract violations as static-valid. Always run a synthetic-test workflow fire as the runtime gate before declaring apply-ready."* The R2M2 refactor subagent didn't fire-test; relied on validate_workflow alone.
+
+### Fix paths (3 options)
+
+| Option | Approach | Cost | Pros | Cons |
+|---|---|---|---|---|
+| **A** (recommended unblocker) | Revert R2M2 refactor on V-6 + F-7 — restore original token-in-item-JSON pattern via `git revert 018c723` or targeted patch | ~10 min subagent | Working workflows immediately; allows T1.1 + T2a.2 to fire today | Re-introduces token-leakage into execution history (claudex R2M2 finding); document as known issue + revisit with Option B/C later |
+| **B** | Re-refactor to use `$getWorkflowStaticData('global').drive_token` (correct n8n staticData API) | ~20 min subagent + synthetic test | Same security profile as original R2M2 intent; n8n-native pattern | Requires runtime fire-test; `getWorkflowStaticData` persists across runs which leaks tokens forward (token rotation needed) |
+| **C** | Refactor to use n8n credentials (Generic OAuth2 / API Key cred) for HTTP Request auth instead of inline JWT mint | ~1 hour | Cleanest long-term; cred references never leak; standard n8n pattern | Requires creating new credentials; restructures both workflows; bigger change |
+
+**Recommended sequence**:
+1. **Now**: Apply Option A (revert) — unblocks T1.1 + T2a.2 immediately; ship working workflows for today's critical path
+2. **Follow-up (~next session)**: Apply Option C as the proper long-term fix; document Option B as the n8n-native alternative if creds aren't viable
+
+### Post-fix instructions for T1.1 + T2a.2
+
+After Option A revert lands and V-6 + F-7 are restored to working state:
+
+#### T1.1 — V-6 Cross-Tree ACL Probe (~30 sec)
+1. n8n UI → Workflows → open `V-6-Cross-Tree-ACL-Probe` (ID `UcNZzzo4hYuVUsEe`)
+2. Click "Execute Workflow" (orange button, top-right)
+3. Wait ~30 sec; click into the new execution
+4. Inspect "Audit Builder" node output — `verdict` field
+5. Capture exec ID + verdict; report back as: *"V-6 fired, exec `<id>`, verdict `<PASS|FAIL|CAUTION>`"*
+
+**Expected**: PASS verdict (all 6 folders ✅ teams@-only). PASS unblocks T1.3 brief send.
+
+#### T2a.2 — F-7 Registry-MergeRefresh dry-run (~1 min)
+1. n8n UI → Workflows → open `Registry-MergeRefresh` (ID `5BC0wNfRc8E8aypm`)
+2. **Pin test input data** on the Manual Trigger node:
+   ```json
+   {
+     "mode": "dry-run",
+     "rows": [
+       {
+         "domain_key": "test-fixture-only.example",
+         "new_drive_folder_id": "1xTestFolderID_nonexistent",
+         "expected_old_drive_folder_id": "1xOldTestFolderID_nonexistent"
+       }
+     ]
+   }
+   ```
+3. Click "Execute Workflow"
+4. Wait ~1 min; click into the execution
+5. Inspect "Audit Builder" node output — should show `mode: "dry-run"`, `applied: false`, parameterized SQL preview
+6. Capture exec ID + audit summary; report back as: *"F-7 dry-run fired, exec `<id>`, audit looks `<expected|unexpected>`"*
+
+**Expected**: SQL preview visible; no actual BQ write fired; PASS promotes F-7 from HARNESS-INCOMPLETE → OPERATIONAL.
+
+### T1.1 — V-6 Cross-Tree ACL Probe (~30 sec)
+1. n8n UI → Workflows → open `V-6-Cross-Tree-ACL-Probe` (ID `UcNZzzo4hYuVUsEe`)
+2. Click "Execute Workflow" (orange button, top-right)
+3. Wait ~30 sec; click into the new execution
+4. Inspect "Audit Builder" node output — `verdict` field
+5. Capture exec ID + verdict; report back as: *"V-6 fired, exec `<id>`, verdict `<PASS|FAIL|CAUTION>`"*
+
+**Expected**: PASS verdict (all 6 folders ✅ teams@-only). PASS unblocks T1.3 brief send.
+
+### T2a.2 — F-7 Registry-MergeRefresh dry-run (~1 min)
+1. n8n UI → Workflows → open `Registry-MergeRefresh` (ID `5BC0wNfRc8E8aypm`)
+2. **Pin test input data** on the Manual Trigger node (click the trigger node → "Set Mock Data" or the pin icon):
+   ```json
+   {
+     "mode": "dry-run",
+     "rows": [
+       {
+         "domain_key": "test-fixture-only.example",
+         "new_drive_folder_id": "1xTestFolderID_nonexistent",
+         "expected_old_drive_folder_id": "1xOldTestFolderID_nonexistent"
+       }
+     ]
+   }
+   ```
+3. Click "Execute Workflow"
+4. Wait ~1 min; click into the execution
+5. Inspect "Audit Builder" node output — should show `mode: "dry-run"`, `applied: false`, parameterized SQL preview for the synthetic input
+6. Capture exec ID + audit summary; report back as: *"F-7 dry-run fired, exec `<id>`, audit looks `<expected|unexpected>`"*
+
+**Expected**: SQL preview visible; no actual BQ write fired; boundary normalization step returned 404 on test ID (graceful handling); `mode: 'dry-run'` confirmed. PASS promotes F-7 from HARNESS-INCOMPLETE → OPERATIONAL.
+
+### Recommended order
+1. **T1.1 first** (independent; gates T1.3 brief send)
+2. **T2a.2 second** (depends on T2a.1 columns which are now live; promotes F-7 to OPERATIONAL)
+
+Total wall-clock: ~2 min for both fires + reporting.
 
 ---
 
