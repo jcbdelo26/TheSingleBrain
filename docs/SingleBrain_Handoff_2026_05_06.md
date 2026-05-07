@@ -73,7 +73,7 @@ Read in order:
 | Stage 2 pre-ratification gate script | ✅ BUILT | `scripts/stage2-pre-ratification-gate.sh` 290 lines; 6 assertion classes (commit-hash + 9 greps + runtime WF-11 topology + canary + R3/R7 markers); commit `6c19ef8` |
 | Registry deduplication guard script | ✅ BUILT | `scripts/dedupe-registry.sh` 218 lines; 2 BQ duplicate-detection queries; commit `647c072` |
 | Layer-2 v1 ratification + apply | 📅 SEQUENCED | Wave 3 (~Wed 2026-05-13) → Wave 4 (~Thu 2026-05-14); now 8 ALTERs (was 7) due to new `archive_action_audit` table |
-| Token-leakage refactor (V-6 + F-7 + Round5BQProbe + Archive-Set-Manual + Alias-Add-Manual) | ⏳ AWAITS JOSH AUTH | Per claudex MED2R2; tokens currently leak into n8n execution history via item JSON; production change |
+| Token-leakage refactor (V-6 + F-7 + Round5BQProbe + Archive-Set-Manual + Alias-Add-Manual) | ✅ PARTIAL — V-6 + F-7 PATCHED; Round5BQProbe already clean; Archive-Set-Manual + Alias-Add-Manual deferred | V-6 + F-7 refactored to use `$workflow.staticData.{drive,bq}_token` (15 leak points eliminated) — commit `018c723`. Round5BQProbe pre-existing local-closure pattern; no leak. Archive-Set-Manual + Alias-Add-Manual to be built per scrub-from-design (staticData pattern documented as standard for new SA-JWT workflows) |
 | Boundary follow-on #1 (emergent-pattern SOP) | ⏳ NOT STARTED | Future plan |
 | Boundary follow-on #2 (runtime drift gate extension) | ⏳ DRAFT | Outline ready for /co-validate |
 | LIA co-sign + §25.7 comms distribution | ⛔ PTO-GATED | Awaits stakeholder action (carried from prior handoffs) |
