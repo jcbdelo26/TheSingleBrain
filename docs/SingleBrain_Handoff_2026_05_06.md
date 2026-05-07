@@ -55,21 +55,25 @@ Read in order:
 
 | Item | Status | Detail |
 |---|---|---|
-| Drive Blueprint × SB alignment doc | ✅ SHIPPED | 5-layer review chain complete; uncommitted in working tree |
-| Layer-2 Intelligence v1 plan | ⏳ DRAFT | Awaiting File B amendment per drift D-1 before Stage 2 ratification |
-| Drift finding D-1 (F-1 bundling) | 🔴 OPEN | SB-MUST-DO #6 = 12-point File B amendment, ~45 min, BLOCKS Stage 2 |
+| Drive Blueprint × SB alignment doc | ✅ SHIPPED | 5-layer review chain + 2-round claudex loop (16 findings ACCEPTED); commit `4ae19cd` post-claudex |
+| Layer-2 Intelligence v1 plan | ✅ FULLY AMENDED | File B re-amended via `4e283ee` post-claudex (Node 8 topology fix + 7 other fixes); Stage 2 ratification UNBLOCKED |
+| Drift finding D-1 (F-1 bundling) | ✅ RESOLVED | SB-MUST-DO #6 12 sub-edits + 7 claudex fixes all landed; File B at commit `4e283ee` |
 | Round 5 cutover apply | ✅ APPLIED | 2026-04-29 ~18:08Z; WF-11 Node 13 routes via `client_folder_registry` |
 | Round 5 enum validation: `path_z_metadata_only` | ✅ VALIDATED | Exec 23591 (Gould \| AI Council fixture, 2026-04-29) |
-| Round 5 enum validation: `matched_direct` (induced-test) | ⏳ STATUS UNKNOWN | Was scheduled Mon May 4 per prior handoff §Locked Decisions; needs status check |
+| Round 5 enum validation: `matched_direct` (induced-test) | ⏳ Path B PROMOTED to Tier 3 pre-Stage-2 gate | Per claudex MED1R1: ratification cannot proceed without empirical `matched_direct` evidence; Josh-created fixture required (~30 min) |
 | Round 5 enum validation: BQ-side half | ✅ VALIDATED | Out-of-band probe `HCzIDsDc6gW9Q2AK` exec 2026-04-30 14:53Z |
 | Path D Stage 1a (errorWorkflow) | ✅ APPLIED | 2026-04-30 18:24Z; 24h soak passed; WF-08 deactivated |
-| WF-11 active scheduler | ✅ HEALTHY | Last visible exec 24190 (2026-04-30T16:30Z); active=true confirmed 2026-05-01 |
-| Ramona blueprint huddle | 📅 SCHEDULED | Target Mon 2026-05-11 (per Ramona's "next week" Slack); brief send target Fri 2026-05-08 |
-| V-6 cross-tree ACL probe | ⏳ NOT FIRED | Wave 1a strict gate before brief send |
-| Pinecone-coupling trace | ⏳ NOT FIRED | Wave 1b; gates F-1 design |
-| F-7 Registry-MergeRefresh build | ⏳ NOT BUILT | Wave 1b pre-position during calm window |
-| File B amendment per SB-MUST-DO #6 | ⏳ NOT STARTED | Wave 1b; BLOCKS Stage 2 ratification (per /co-validate Round 2) |
-| Layer-2 v1 ratification + apply | 📅 SEQUENCED | Wave 3 (~Wed 2026-05-13) → Wave 4 (~Thu 2026-05-14) |
+| WF-11 active scheduler | ✅ HEALTHY | Last visible exec 28286 (2026-05-05T22:00Z); active=true confirmed via n8n_executions |
+| Ramona blueprint huddle | 📅 SCHEDULED | Target Mon 2026-05-11; brief send target Fri 2026-05-08 |
+| V-6 cross-tree ACL probe | ✅ BUILT INACTIVE | Workflow `UcNZzzo4hYuVUsEe`; awaits Josh fire-auth (~30 sec); scope narrowed per claudex MED2R1 (RQ-7 added for Ramona-owned inbound shortcut check) |
+| Pinecone-coupling trace | ✅ PASS | Audit at `active/verification/pinecone-coupling-trace-2026-05-06.md` (commit `1b90392`); claudex footnote `864539b`; F-1 design safe; Node 8 placement is additional gate per claudex R1H1 |
+| F-7 Registry-MergeRefresh build | ✅ INACTIVE — NEEDS Tier 2a OPS | Workflow `5BC0wNfRc8E8aypm`; HARNESS-INCOMPLETE until T2a.1 (Registry-RecoveryColumns-Add fire) + T2a.2 (F-7 dry-run) per claudex MED1R2 |
+| Registry-RecoveryColumns-Add (DDL for F-7 ops) | ✅ BUILT INACTIVE | Workflow `ENZMrjN7nnRwQ8hQ`; awaits Josh fire-auth (~5 sec); adds `recovery_source` + `recovery_at` to `client_folder_registry`; build audit `6f47af2` |
+| File B amendment per SB-MUST-DO #6 | ✅ LANDED + RE-AMENDED | Original 12 sub-edits at commit `fb598bf`; 7 claudex fixes at commit `4e283ee` (Node 8 topology + archive_action_audit table + BQ uniqueness + quiesce-locked apply + F-7 optimistic locking + fixture run-id + rollback guard) |
+| Stage 2 pre-ratification gate script | ✅ BUILT | `scripts/stage2-pre-ratification-gate.sh` 290 lines; 6 assertion classes (commit-hash + 9 greps + runtime WF-11 topology + canary + R3/R7 markers); commit `6c19ef8` |
+| Registry deduplication guard script | ✅ BUILT | `scripts/dedupe-registry.sh` 218 lines; 2 BQ duplicate-detection queries; commit `647c072` |
+| Layer-2 v1 ratification + apply | 📅 SEQUENCED | Wave 3 (~Wed 2026-05-13) → Wave 4 (~Thu 2026-05-14); now 8 ALTERs (was 7) due to new `archive_action_audit` table |
+| Token-leakage refactor (V-6 + F-7 + Round5BQProbe + Archive-Set-Manual + Alias-Add-Manual) | ⏳ AWAITS JOSH AUTH | Per claudex MED2R2; tokens currently leak into n8n execution history via item JSON; production change |
 | Boundary follow-on #1 (emergent-pattern SOP) | ⏳ NOT STARTED | Future plan |
 | Boundary follow-on #2 (runtime drift gate extension) | ⏳ DRAFT | Outline ready for /co-validate |
 | LIA co-sign + §25.7 comms distribution | ⛔ PTO-GATED | Awaits stakeholder action (carried from prior handoffs) |
