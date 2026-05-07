@@ -267,3 +267,96 @@ Wed 2026-05-06 closeout adds the following to this week's "What Was Built" delta
 
 ### Addendum-end note
 This is a non-Friday in-place patch per `/sb-closeout` skill rules (Wed regen would break Friday-rhythm contract that PTO briefings depend on). The Fri 2026-05-08 EOW will fold this addendum into structured Sections 1–12 alongside the rest of the week's work. Until then, this addendum is the authoritative mid-week delta.
+
+---
+
+## Post-EOW Addendum #2: 2026-05-07 Wave 1b cascade + claudex loop + Option 2 fixes
+
+Continuation of 2026-05-06 closeout into 2026-05-07. Substantial post-Wave-1b work landed:
+
+### Wave 1b autonomous completions (2026-05-06 evening → 2026-05-07)
+- **File B amendment landed** (commit `fb598bf`): Layer-2 plan amended with 12 sub-edits per alignment-doc SB-MUST-DO #6; Stage 2 ratification UNBLOCKED. Verification grep counts: archive_enforcement 22×, Archive-Set-Manual 12×, 7 ALTERs 5×, path_archived_skip 4×.
+- **Pinecone-coupling pre-apply trace PASS** (commit `1b90392`): Node 17/18 use pre-copy `fileId` from Meet API + OpenAI embedding of meeting metadata; F-1 HB-2 Path Z design structurally safe; no stub-copy redesign needed. Audit at `active/verification/pinecone-coupling-trace-2026-05-06.md`.
+- **F-7 Registry-MergeRefresh built INACTIVE** (workflow `5BC0wNfRc8E8aypm`, commits `418e5b1` + `61bb67c`): 9 nodes, R3 PASS, validate_workflow 0 errors. Per Q4-grill = Option B: pre-positioned during calm window.
+- **V-6 Cross-Tree ACL Probe built INACTIVE** (workflow `UcNZzzo4hYuVUsEe`, commits `4b25050` + `5d1df62`): 6 nodes, R3 PASS, validate_workflow 0 errors. Awaits Josh fire-auth.
+
+### Claudex loop on consolidated design (Tier 2 T2.1)
+- 3-round adversarial review via /claudex:plan loop (Review ID `20260506-163754-80ca8d`)
+- Round 1 (Senior-engineer persona): 8 findings (2 HIGH + 5 MEDIUM + 1 LOW); all ACCEPTED
+- Round 2 (Security & data-integrity persona): 8 findings (5 HIGH + 3 MEDIUM); all ACCEPTED
+- Round 3 (Ops & SRE persona): no findings file (loop hit max-rounds; accepted as known-incomplete)
+- **16 total findings ACCEPTED**, all documented in `PLAN.md` §Changelog with cascade-impact maps
+
+### Option 2 cascade fixes (post-claudex; 2026-05-07)
+- **CRITICAL TOPOLOGY FIX (HIGH 1 R1)**: archive-enforcement short-circuit MOVED from Node 13 → Node 8. Empirical evidence: Node 10 (`files.copy`) runs upstream of Node 13; placing short-circuit at Node 13 would have left Drive artifacts created before the archive check fired. Fix lives in File B re-amendment + alignment doc HB-2 update + Pinecone trace footnote.
+- **File B re-amended** (commit `4e283ee`): 7 claudex fixes (HIGH 1 R1 Node 8 topology + HIGH 2 R2 archive_action_audit table — 8th ALTER + HIGH 3 R2 BQ uniqueness guards + HIGH 4 R2 quiesce-locked apply procedure + HIGH 5 R2 F-7 optimistic locking + MEDIUM 3 R2 fixture run-id contract + MEDIUM 5 R1 rollback non-NULL guard). Verification grep counts: archive_action_audit 17, run_id 11, quiesce 3, expected_old_drive_folder_id 1, pre-drop guard 4.
+- **Alignment doc updated** (commit `4ae19cd`): HB-2 §Constraint + §Verification updated to Node 8 placement; Round 5 promoted to Tier-3 pre-Stage-2 gate (T3.0 added); V-6 narrowed + RQ-7 added for Ramona-owned inbound shortcut check; Tier 2a section added (T2a.1/T2a.2/T2a.3 — F-7 operationalization before Stage 2); Brief expanded to 7 questions.
+- **Pinecone trace footnote** (commit `864539b`): PASS verdict holds; Node 8 placement is additional correctness gate.
+- **V-6 audit footnote** (commit `1b8ab03`): scope-narrowing documented; inbound shortcuts → RQ-7.
+- **Stage 2 pre-ratification gate script** (`scripts/stage2-pre-ratification-gate.sh`, commit `6c19ef8`): 290 lines; 6 assertion classes — commit-hash + 9 grep counters + runtime WF-11 topology fetch + manual canary + R3/R7 markers. Programmatic enforcement per claudex R1H2 + R2H1.
+- **Dedupe registry guard script** (`scripts/dedupe-registry.sh`, commit `647c072`): 218 lines; SA-JWT mint + 2 BQ duplicate-detection queries; required Stage 2 gate prerequisite per claudex R2H3.
+- **Registry-RecoveryColumns-Add DDL workflow built INACTIVE** (workflow `ENZMrjN7nnRwQ8hQ`, audit at commit `6f47af2`): 4 nodes, R3 PASS, validate_workflow 0 errors. Adds `recovery_source` + `recovery_at` to `client_folder_registry`. R3 caught 1 BLOCKER on HTTP Request `specifyBody: "form-urlencoded"` invalid — corrected per CLAUDE.md HTTP-v4.4 gotcha. Required for F-7 to be operational per claudex MED1R2.
+
+### Trajectory delta (vs prior addendum)
+- **Layer-2 v1 schema**: 7 ALTERs → **8 ALTERs** (added `archive_action_audit` table per claudex R2H2)
+- **Apply window**: 13 min → **~14 min** (added T-1 quiesce + drain + canary per claudex R2H4)
+- **F-1 design**: HB-2 placement empirically corrected from Node 13 → Node 8 (claudex R1H1 caught critical topology bug)
+- **Stage 2 gate**: text checklist → programmatic `scripts/stage2-pre-ratification-gate.sh` + runtime topology assertion
+- **F-7 status**: BUILT INACTIVE → **HARNESS-INCOMPLETE** until Tier 2a operationalization (DDL fire + dry-run)
+- **Open questions for Ramona**: 6 → 7 (added RQ-7 for inbound shortcut check)
+
+### Newly identified work items (delta to Implementation Plan + handoff)
+- New BQ table: `archive_action_audit` (~10 columns; ALTER add to Layer-2 v1 amendment, making 8 ALTERs total)
+- New scripts: `scripts/stage2-pre-ratification-gate.sh`, `scripts/dedupe-registry.sh`
+- New n8n DDL workflow: `Registry-RecoveryColumns-Add` (`ENZMrjN7nnRwQ8hQ`, INACTIVE)
+- Token-leakage refactor pending: V-6, F-7, Round5-BQLookup-Probe, Archive-Set-Manual, Alias-Add-Manual (production change; awaits Josh auth per claudex MED2R2)
+
+### Open items requiring Josh attention (delta)
+- T2a.1 fire `Registry-RecoveryColumns-Add` (~5 sec) — required for F-7 operational
+- T2a.2 F-7 dry-run via UI (~5 min) — gates F-7 OPERATIONAL status
+- Token-leakage refactor of 5 live workflows (~1 hour) — production change, claudex MED2R2
+
+### Total commits 2026-05-06 → 2026-05-07
+22 commits across handoff + EOW + Implementation Plan + SOP Deviations + 2 strategic plans + 4 reports + 5 audit files + 2 scripts + 1 plan-mode artifact. All per-file per CLAUDE.md rule.
+
+---
+
+## Post-EOW Addendum: 2026-05-07 /sb-closeout (week-of May 4–10, mid-week patch)
+
+Thu 2026-05-07 closeout adds the following to this week's "What Was Built" delta. Friday full-regen target: 2026-05-08 EOW (will fold this addendum + Wed addendum into structured sections).
+
+### Production shipping events (delta)
+
+- **Krez Phase 1 manual transcript ingest LIVE** (2026-05-06–07): First non-Meet-originated content in `caio-engagements`. 4 LLM-summarized records (one per Krez transcript file) under `conference_id 53dd312108056fb1`; Pinecone ID format `manual_<file_id>_<content_hash[0:8]>`; metadata includes 7 canonical alias fields (`meeting_cluster_id` / `conferenceId` / `organizerEmail` / `organizer_email` / `participant_emails` / `title` / `meetingDate`); BQ ledger has 5 rows for the conference (1 `embedded` + 4 `promoted` recovery rows). Patricia clicked 4× `Promote: Client` (executions 29088/29089/29091/29093 in WF-11b-Promote at 2026-05-06T20:39Z). [SOP Deviation #7; reports/chris-daigle-our-chief-tingly-hopcroft.md v5]
+- **Krez `client_folder_registry` row INSERTED** (2026-05-06T18:55Z): `domain_key='krezgroup.com'`, `drive_folder_id='1dMLHhlUJkIqWq7fcb0ggiA45ucX00Utc'`, Branch B path (omitted `archive_enforcement` column because Layer-2 v1 not yet shipped). Active rows in `client_folder_registry` now 6 (was 5).
+- **5 fire iterations + 4 root causes surfaced + fixed** (2026-05-06–07): PINECONE_PENDING_HOST var format, OPENAI_API_KEY value was a JWT not sk-key, n8n cloud 60s task-runner timeout (resolved via Promise.all parallelization), BQ schema gap on Layer-2 v1 routing columns (resolved via Branch B + `ignoreUnknownValues:true`). All 4 caught by fail-loud guards before any state corruption. Fire #5 SUCCESS at 22.3s wall-clock.
+- **WF-11b-Promote BQ audit gap RECOVERED via Fix A + Fix E** (2026-05-06T21:43Z): Codex-validated recovery workflow `o20KTx3OFoiZvVx8` inserted 4 missing `promoted` audit rows (with `source_workflow='WF-11b-Promote-Recovery-Krez'` + original Patricia-click timestamps preserved) and enriched all 4 Pinecone records in `caio-engagements` with 7 canonical alias fields via `setMetadata`. 6/6 verification probe assertions PASS. [reports/chris-daigle-our-chief-tingly-hopcroft.md §Fix A + Fix E recovery]
+- **WF-13 substrate query test PASS** (2026-05-06T21:50Z): 4 semantic queries spanning all 4 Krez transcript topics; 4/4 expected top hits matched (scores 0.467–0.642); all 7 alias fields verified intact in production query results.
+- **7 one-shot workflows created + deactivated** (2026-05-06–07): `Krez-Registry-Insert-OneShot` (`DsnG6FppsKJzRRV2`), `Krez-Transcript-Summary-Ingest-OneShot` (`s5EK6KbuTbh0zk5k`), `Krez-PM-Buttons-Threadreply-OneShot` (`v56APPZwa1Rsy6YQ`), `Krez-Recovery-Probe-OneShot` (`OJAYerJCTH7HMt2F`), `Krez-Recovery-Fix-A-and-E-OneShot` (`o20KTx3OFoiZvVx8`), `Krez-WF13-Substrate-QueryTest-OneShot` (`kodrygBxOPxguzuv`), `Krez-Slack-Alert-Cleanup-OneShot` (`QmH1u7FEIvsqJWxs`). All held INACTIVE for forensic.
+- **Slack alert cleanup** (2026-05-06T22:02Z): 4 stale `WF-11b-Promote BQ audit write FAILED` alerts in `#single-brain-ops-alerts` deleted via `chat.delete` (4/4 succeeded, 503ms wall-clock); audit-trail thread-reply note posted at ts `1778104952.259229` under original PM Review (ts `1778098376.601209`) documenting recovery via Fix A + Fix E (Slack UI doesn't show deletions natively, so the note is the only forward-traceable record of the cleanup). The alerts were misleading evidence of an unresolved problem after recovery landed.
+
+### Architecture + design decisions (delta)
+
+- **Architectural pivot v4→v5 (2026-05-07)**: Krez plan pivoted from chunked-content (~248 records, would override Admin Data Handling Guide §2/§9/§49/§204) to summary-embed (4 records, raw transcripts stay in Drive). Both Codex `/co-validate` adversarial review + parallel Claude review converged on the same Best Simplification recommendation. Phase 2 WF-14 deliverable narrowed from "full Admin guide rewrite" to "§9 FAQ Q&A clarification" (small documentation alignment).
+- **Methodology lesson codified — "live-surface receipts not review rounds"** (2026-05-07): All 5 Krez Phase 1 root causes (var format / key shape / n8n timeout / BQ schema / Pinecone metadata mismatch) escaped the R1+R2+R3+R7 review chain because no review round probed against LIVE production state. Future manual-ingest fires (Phase 2 WF-14) require live-surface receipts pre-flight: actual `$vars` read + credential smoke + BQ `tables.get` + BQ `insertAll` to scratch + Pinecone fetch/upsert/delete + Slack button callback + downstream consumer dry-run. Goes into permanent /sb-closeout post-mortem reference.
+- **Forward-proofing decisions deferred for explicit user OK** (2026-05-07): Fix B (WF-11b `BQ: Build Promoted Row` snake_case fallback for manual-ingest sources) + Fix C (WF-BQ-Audit-Insert normalized error return + alert template fix) — both touch shared production infrastructure; pending user authorization before Phase 2 WF-14 ships.
+
+### Compliance + SOP (delta)
+
+- **SOP Deviation #7 drift D-2 ✅ APPLIED in-session** (2026-05-07): `docs/SingleBrain_SOP_Deviations.md` Deviation #7 status block updated + 3 new subsections added (Recovery action, Slack alert cleanup, Methodology lesson — all 4 within the existing Deviation #7 entry; no new Deviation drafted). User confirmed drift patch via /sb-closeout Phase 4 confirmation gate. R7 + Operator-ack subsections preserved unchanged.
+- **Implementation Plan WF-11 line 323 drift D-3 ✅ APPLIED in-session** (2026-05-07; was D-1 carry-forward from 2026-05-06): line 323 updated to reflect 6 registry rows (incl. krezgroup.com Branch B) + Krez Phase 1 manual ingest path LIVE + Pinecone id format codification for Phase 2 WF-14. SoT integrity restored across Handoff / EOW / Implementation Plan / Deviation #7 / MEMORY index.
+- **R7 evaluation COMPLETED** (in plan-mode, before fire): 5 FLAGs returned, no BLOCKs; operator ack'd A1+A2+A4+A5 → cleared fire gate.
+- **Codex `/co-validate` thread `019dff0e-30e3-7d00-bcaf-fe766e4f0772`** (2026-05-06–07): Pressure-tested root cause + fix plan post-Patricia-click failure. Thread switched accounts mid-flight (team-quota cap on original account; resumed on askai@chiefaiofficer.com after 5:27 AM cap reset). **Discovery**: ChatGPT Team plan pools Codex usage across the team/org, not per-user — switching accounts within same Team doesn't unlock fresh quota. Worth flagging as operational reference for future team-quota planning.
+
+### What's LIVE delta (post-2026-05-06-addendum)
+
+- WF-11 + WF-11b-Promote + WF-BQ-Audit-Insert all unchanged in code (Fix B + Fix C deferred); Krez records LIVE in `caio-engagements` namespace; 6 active rows in `client_folder_registry` (was 5); 5 new rows in `conference_ledger` for Krez conference.
+
+### Open items requiring stakeholder attention (delta)
+
+- Josh: **execute per-file commit sequence** (16 commits emitted in /sb-closeout 2026-05-07 Phase 4 Report; ~10 min)
+- Josh: **decide on Fix B + Fix C** (shared-infra forward-proofing for Phase 2 WF-14; ~5 min decision / ~60 min execution if authorized) — touches WF-11b (`90AxnfJckVb1X2Z1`) + WF-BQ-Audit-Insert (`bRGv8KZdBkSccllp`); without it, every future manual-ingest source repeats the Krez recovery cycle
+- Patricia / Ramona: spot-check Krez summaries in `caio-engagements` (informational, ~5 min) — recovery rows show `source_workflow='WF-11b-Promote-Recovery-Krez'` so they know it's a recovered audit row not original promotion
+
+### Addendum-end note
+This is a non-Friday in-place patch per `/sb-closeout` skill rules. The Fri 2026-05-08 EOW will fold both Wed (2026-05-06) and Thu (2026-05-07) addenda into structured Sections 1–12. Until then, this addendum is the authoritative end-of-Thu delta.
