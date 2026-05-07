@@ -107,5 +107,12 @@
     "F-7's Audit Builder pattern (cherry-pick fields rather than spread input) is itself a defense-in-depth pattern — even with token-leaking upstream, the final audit output stayed clean. Worth memorializing as a pattern: 'audit builders explicit-allowlist fields, never spread inJson'.",
     "Round5BQProbe demonstrates the original-design-clean pattern: keep token in a local closure variable inside the Code node that consumes it, never return it. Best for single-node-consumes-token cases. staticData is the right choice when multiple downstream nodes need the token.",
     "validate_node + n8n_validate_workflow remain blind to runtime contract violations on staticData (just as with mode-dependent return-shape per CLAUDE.md note). Synthetic fire would be the runtime gate; INACTIVE harnesses defer that until they're next exercised."
-  ]
+  ],
+  "revert_2026_05_07": {
+    "reason": "Refactor used $workflow.staticData.x = <value> direct assignment which is broken in n8n Code node runtime (object undefined; correct API is $getWorkflowStaticData('global'))",
+    "empirical_evidence": ["V-6 webhook exec 29809 TypeError", "V-6 Manual Trigger UI fire 2026-05-07 IDENTICAL TypeError"],
+    "revert_status": "Applied 2026-05-07; V-6 + F-7 restored to working token-in-item-JSON pattern; token-leakage re-introduced as acknowledged trade-off",
+    "follow_up": "Option C n8n credentials approach (Generic OAuth2) is the proper long-term fix; defer to next session",
+    "revert_audit_ref": "active/verification/staticData-regression-revert-2026-05-07.json"
+  }
 }
