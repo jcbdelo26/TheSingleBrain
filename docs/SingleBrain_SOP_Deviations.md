@@ -494,7 +494,7 @@ Re-examine when:
 
 Layer-2 Intelligence v1 plan ([`reports/here-s-a-thread-that-streamed-wreath.md`](../reports/here-s-a-thread-that-streamed-wreath.md), DRAFT post-/co-validate Round 3) defines a 6-column ALTER batch (5 columns on `conference_ledger` + 1 column on `domain_alias`) scoped to alias attribution + routing context surfacing in the PM Review queue. The plan's apply procedure (T+0 → T+13, 13-min window) and verification cycle (R3 + R7 + 24h soak) explicitly bound the scope to those 2 BQ tables.
 
-The Drive Blueprint × SB alignment doc ([`reports/head-of-operations-is-gleaming-globe.md`](../reports/head-of-operations-is-gleaming-globe.md), shipped 2026-05-06 via 5-layer review chain) makes a downstream architectural decision — F-1 — that bundles a 7th ALTER ADD COLUMN (`archive_enforcement TIMESTAMP NULL` on `client_folder_registry`) plus a Node 13 archived-row short-circuit branch plus a new `Archive-Set-Manual` operator workflow into Layer-2 v1's existing apply window. This expands Layer-2 v1's scope from 2 tables to 3 tables.
+The Drive Blueprint × SB alignment doc ([`reports/head-of-operations-is-gleaming-globe.md`](../reports/head-of-operations-is-gleaming-globe.md), shipped 2026-05-06 via 5-layer review chain) makes a downstream architectural decision — F-1 — that bundles a 7th ALTER ADD COLUMN (`archive_enforcement TIMESTAMP NULL` on `client_folder_registry`) plus a Node 8 pre-copy archived-row short-circuit branch (topology corrected per claudex Round 1 HIGH 1, commit `4e283ee` — placement moved from Node 13 to Node 8 to short-circuit BEFORE the Drive copy fires) plus a new `Archive-Set-Manual` operator workflow into Layer-2 v1's existing apply window. This expands Layer-2 v1's scope from 2 tables to 3 tables.
 
 ### Trigger (alignment-doc grill round Q2-grill, 2026-05-05)
 
@@ -519,10 +519,277 @@ Codex `/co-validate` Round 1 pushed back on this bundling: "Don't bundle archive
 7. **F-7 Registry-MergeRefresh recovery harness** — UPDATE-only (not DELETE+INSERT), pre-positioned during Stage 0b calm window, dual-scope SA-JWT (BQ + Drive), shortcut-normalization defensive check, parameterized-query SQL injection safety. Available as recovery vector if F-1 + Layer-2 apply state needs to be reconciled with new folder IDs post-migration.
 8. **5-layer review chain audit trail** — alignment doc went through Plan agent → 8-round /grill-me → /co-validate Round 1 → verification-loop → code-reviewer → cross-document drift cross-check → /co-validate Round 2 (each layer's findings traceable to specific decision provenance per the plan file's section markers).
 9. **Cross-document drift D-1 explicit tracking** — drift between alignment doc and Layer-2 plan is documented in alignment doc §Cross-Document Drift section + tracked as SB-MUST-DO #6 + tracked as Stage 0b checklist item + tracked as Stage 2 PRE-RATIFICATION GATE. Multiple checkpoints prevent silent slip.
-10. **Reversibility ladder**: if F-1 needs to be backed out post-apply, single-column drop + Node 13 jsCode revert + Archive-Set-Manual workflow deactivation. ~10 min standalone rollback (separate from Layer-2 v1's full rollback).
+10. **Reversibility ladder**: if F-1 needs to be backed out post-apply, single-column drop + Node 8 jsCode revert + Archive-Set-Manual workflow deactivation. ~10 min standalone rollback (separate from Layer-2 v1's full rollback).
 
 ### Audit references
 
 - [`reports/head-of-operations-is-gleaming-globe.md`](../reports/head-of-operations-is-gleaming-globe.md) — full alignment doc with 5-layer review chain history, F-1 spec, HB-2 design, drift D-1 finding
 - [`reports/here-s-a-thread-that-streamed-wreath.md`](../reports/here-s-a-thread-that-streamed-wreath.md) — Layer-2 v1 plan (DRAFT, awaits File B amendment per alignment-doc SB-MUST-DO #6)
 - [`docs/SingleBrain_Handoff_2026_05_06.md`](SingleBrain_Handoff_2026_05_06.md) — closeout state + Wave-based sequencing
+
+---
+
+## Deviation #7 — Krez Manual Transcript Summary Ingest (One-Shot, Out-of-Band) (2026-05-07)
+
+### SOP section being deviated from
+
+Single Brain Admin Data Handling Guide §2 / §9 / §49 / §204 (transcript-content boundary) and the implicit SOP that all conference content enters Single Brain via the WF-11 Calendar→Meet→Drive ingestion path. The standing operational pattern: only Meet-originated recordings + their associated artifacts (transcripts, recordings, smart notes) flow through `conference_ledger` and `caio-pending-review` Pinecone namespace; in-person meetings without a Meet conference record have no canonical ingest path.
+
+**v5 narrowed framing (important — NOT a policy override)**: this Deviation is logged out of caution, NOT as a policy override. The v5 plan pivoted from chunked-transcript-content (v4) to summary-embed (v5); raw transcripts STAY IN DRIVE under existing ACL. What enters Pinecone is an LLM-generated structured summary (~500 tokens covering decisions, action items, participants, key entities, commitments) — derivative metadata of the same class as title/date/attendees. The deviation is logged because: (a) it's the first non-Meet-originated content ingest in Single Brain history, (b) §2/§9 wording is conservative and an R7 classification call is needed to confirm summaries qualify as "metadata" under the existing policy, (c) Phase 2 WF-14 will codify the pattern + ship a §9 FAQ clarification.
+
+### What
+
+One-shot manual ingest of in-person meeting transcript summaries (Krez Group / Chris Daigle CEO content), bypassing WF-11's Calendar→Meet→Drive ingestion path:
+
+1. Krez `client_folder_registry` row pre-inserted (P1.1) so domain-key routing resolves correctly post-fire
+2. LLM-generated structured summaries (~500 tokens each, 4 source files) embedded into `caio-pending-review` Pinecone namespace
+3. Companion `conference_ledger` row inserted with `source_workflow='Krez-Transcript-Ingest-OneShot'`, `processing_status='embedded'`, `match_method=NULL`
+4. Raw transcripts (4 markdown files, 66KB-160KB each) REMAIN in Drive under existing ACL — NOT chunked, NOT embedded, NOT promoted into Pinecone
+5. `raw_content_drive_url` captured in Pinecone metadata so query results link back to the original Drive file (transcript-content access still gated by Drive ACL)
+6. One-shot workflow named with `OneShot` suffix and deactivated post-fire
+
+**Status as of 2026-05-07 (post-fire + post-recovery + post-verification)**: ✅ COMPLETE. R7 evaluation: COMPLETE (4 FLAGs → operator-ack'd A1+A2+A4+A5 + A3 cleared; see "R7 verdict" subsection below). Registry insert: FIRED + LANDED 2026-05-06T18:55Z via workflow `DsnG6FppsKJzRRV2` (Branch B — `archive_enforcement` column omitted pending Layer-2 v1 ratification). Summary-ingest fire: FIRED 5 times via workflow `s5EK6KbuTbh0zk5k`; iterations 1–4 surfaced 4 distinct root causes (PINECONE_PENDING_HOST var format / OPENAI_API_KEY value was a JWT not sk-key / n8n cloud 60s task-runner timeout / BQ Layer-2 v1 schema gap); iteration #5 SUCCESS at 2026-05-06T20:09Z (4 records embedded into `caio-pending-review` + 1 BQ ledger row + Slack PM Review at ts `1778098376.601209`). PM Promote: Patricia/Ramona clicked 4× `Promote: Client` at 2026-05-06T20:39Z (WF-11b-Promote executions 29088/29089/29091/29093). Recovery: WF-11b BQ audit-write failure (root cause: WF-11b reads camelCase metadata field names; Krez summary-ingest wrote snake_case → `conference_id: null` in promoted-row payload → NOT-NULL constraint violation) recovered via Fix A + Fix E at 2026-05-06T21:43Z (workflow `o20KTx3OFoiZvVx8`). Verification probe: 6/6 assertions PASS at 2026-05-06T21:51Z. Slack alert cleanup: 4 stale audit-failure alerts deleted at 2026-05-06T22:02Z (workflow `QmH1u7FEIvsqJWxs`); audit-trail thread reply posted at ts `1778104952.259229`. WF-13 substrate query test: 4/4 expected top hits matched at 2026-05-06T21:50Z (workflow `kodrygBxOPxguzuv`). See "Recovery action (post-fire)" + "Slack alert cleanup" + "Methodology lesson" subsections below for detail.
+
+### Why
+
+- User has explicit business need to query Krez meeting content semantically (not just metadata)
+- In-person meeting has no Meet conference record; WF-11's existing path enums do not cover this case
+- Summary-embed approach preserves the metadata-class boundary (raw content stays in Drive); §2/§9/§49/§204 are not directly contradicted under the v5 reading
+- PM Review gate (`caio-pending-review` namespace + Slack Promote) provides the same content-quality + content-disclosure gate as for Meet-originated content
+- Krez is a legitimate CAIO client (being added to `client_folder_registry` under Phase 1 cutover semantics)
+- Phase 2 (WF-14 formalization) will codify the pattern + ship a §9 FAQ clarification within one sprint
+
+### Who/When
+
+**Who**: User / operator = askai@chiefaiofficer.com (canonical per CLAUDE.md userEmail). Alias `josh@chiefaiofficer.com` may appear in informal references; same human, two email surfaces.
+**When**: 2026-05-07 (planned fire date, post Phase 1 P1.0–P1.4.5 verification + R1+R2+R3+R7+synthetic-test gates passing)
+**Content**: Krez Group / Chris Daigle CEO transcripts (4 files), in-person meeting series
+**Authorization**: User (askai@chiefaiofficer.com) approved logging this Deviation as the v5-narrowed-scope alternative to a §2/§9 amendment, gated on R7 OK ruling. Same operator fires the one-shot workflows.
+
+### Compensating controls
+
+Residual risk surface: (a) classification ambiguity — does "summary" cleanly count as metadata under §2/§9? (b) first non-Meet ingest sets implicit precedent for future manual ingests (Fathom/Otter/Granola/Gemini Notes); (c) operator-driven one-shot lacks the structural idempotency of WF-11's poll-based dedup; (d) recording-consent attestation depends on operator's direct claim, not third-party documentary evidence.
+
+**R7 evaluation prompt (consolidated)** — what R7 must answer before the fire can proceed:
+
+1. **Classification**: Does an LLM-generated structured summary (~500 tokens covering decisions, action items, participants, key entities, commitments) qualify as metadata-class under Admin Data Handling Guide §2 ("never enters AI-queryable system" enumerates "video, audio, transcripts, Gemini Notes" — does this list extend to derivative summaries by intent or only by literal scope?) and §9 (FAQ "only metadata is ever queryable" — does the example list ["title, date, attendees, organizer, client match, sensitivity, department"] include or exclude derivative summaries)?
+2. **Consent attestation sufficiency**: Is the operator's verbatim direct attestation in the plan-execution conversation log ("Recording consent approved" — captured under control #8) sufficient evidence for CalECPA Phase 1 purposes, or is documentary evidence (email confirmation, NDA clause text, calendar invite consent language, recording-disclaimer slide) required?
+3. **Other classification soundness flags**: Any leak risk from the summary-generation prompt (does it instruct LLM to preserve verbatim quotes that would constitute transcript-content leak)? Any controller-scope concerns (CAIO as data controller for Krez summaries; Krez party not directly notified of summary generation/storage)?
+
+R7 returns OK / FLAG / BLOCK on each question. Plan halts on any BLOCK; FLAG triggers Patricia + Ramona pre-fire ack; OK on all three clears the fire gate.
+
+**Surface controls (10):**
+
+1. **Standard PM review gate (no auto-promote)** — content disclosure boundary preserved. Krez records land in `caio-pending-review` and require explicit PM Promote click before reaching `caio-engagements`. Same gate as Meet-originated content.
+
+2. **Pre-fire R1+R2+R3+R7+synthetic-test fire (R7 mandatory, not deferred)** — R7 (`privacy-compliance-checker` agent) must evaluate the summary-as-metadata classification AND verify operator recording-consent attestation presence BEFORE the apply fires. R7 BLOCK halts the fire; R7 OK clears it. R7 evaluation is a hard gate, not advisory.
+
+3. **Three-layer idempotency**: (i) operator discipline / Slack-approval-per-fire (one-shot workflow requires manual activation + manual trigger; deactivated post-fire); (ii) best-effort BQ SELECT-guard against durable storage (query `conference_ledger` for the computed `conference_id` before inserting) (visible only after streaming buffer flush, ≤90 min — the T+90min reconciliation in (iii) closes this gap; control #16's BQ-first write order makes the gap safe-on-retry: a re-fire within the buffer window inserts a duplicate BQ row but the precomputed Pinecone IDs from content-hash mean Pinecone upserts are idempotent overwrites, so duplicate-row cleanup at T+90 reconciliation is the only manual action needed.); (iii) T+90min post-fire reconciliation query confirms exactly one row landed and matches the precomputed `pinecone_record_ids[]`.
+
+4. **`match_method = NULL`** per Layer-2 v1 row-type scoping — manual-ingest rows leave `match_method` NULL because Layer-2 v1's `match_method` enum domain is Meet-flow scoped. `source_workflow='Krez-Transcript-Ingest-OneShot'` is the primary audit discriminator for these rows; future analytics queries filter on `source_workflow LIKE '%-OneShot'` to isolate manual-ingest history.
+
+5. **`processing_status='embedded'`** — canonical existing enum value (no audit-trail-forging). v5 uses existing `'embedded'` semantics; no `manual_ingested` enum addition needed (eliminated as a Phase 2 deliverable per v5 simplification).
+
+6. **Krez `client_folder_registry` row pre-inserted (P1.1)** post Layer-2 v1 T+0 schema migration. If Layer-2 v1 has not yet shipped (the `archive_enforcement` column does not exist on `client_folder_registry`), the registry insert omits that column from its INSERT — default-NULL preserved. The plan refers to this as 'Branch B' (vs Branch A which includes the column). The omitted column is added later via UPDATE when Layer-2 v1 lands. Domain-key routing resolves correctly post-fire either way.
+
+7. **`organizer_email = jhelmer@krezgroup.com`** (Krez attendee, not CEO / not chiefaiofficer.com) — preserves correct domain-key canonicalization semantics. The conference is correctly attributed to the `krezgroup.com` org, not to the CAIO internal domain. Without this discipline, domain-key routing would mis-label the meeting as internal CAIO.
+
+8. **Operator attestation on recording-consent + evidence reference, captured verbatim**:
+   - **Question to operator (verbatim)**: *"Operator attestation: was this meeting recorded with informed consent of all parties? Y/N + evidence reference (email confirmation, NDA clause text, calendar invite consent language, recording-disclaimer slide, etc.)."*
+   - **Operator answer (verbatim)**: *"Recording consent approved"* (operator: askai@chiefaiofficer.com, 2026-05-06 in plan-execution conversation; no separate evidence document referenced)
+   - **R7 must evaluate**: whether the operator's direct attestation in the plan-execution conversation log is sufficient evidence for CalECPA Phase 1 purposes, OR whether a documentary-evidence reference (email/NDA/calendar invite/disclaimer slide) is required before fire. R7 ruling is the gate. R7 cannot independently verify consent — it can only verify attestation presence + flag classification soundness.
+
+9. **Workflow named with `OneShot` suffix and deactivated post-fire** — `Krez-Registry-Insert-OneShot` and `Krez-Transcript-Ingest-OneShot` are both deactivated immediately after their respective fires complete. Naming convention makes future audit grep trivial; deactivation prevents accidental re-fire on schedule trigger.
+
+10. **Empirical Gemini-Notes detection probe run on real Krez file before fire** — confirms no smart-notes / Gemini-generated artifacts are mixed into the manual ingest source files (which would route via a different pattern). Probe result: PASSED 2026-05-06, 0 Gemini-Notes hits across all 4 source files (probe workflow `VAoQIelhOhV8NBd7` still active on production for future re-runs against new manual-ingest sources).
+
+**Process controls (6):**
+
+11. **`/sb-closeout` invoked after fire** to sync sources of truth in one coordinated wave: handoff via `session-handoff`, EOW patch (full regen Friday-only), Implementation Plan drift surface, this Deviation register entry, Admin Data Handling Guide §9 FAQ clarification (the Phase 2 deliverable), and MEMORY index. Per CLAUDE.md "Plan closeout" discipline.
+
+12. **Policy Alignment §P1.4.5 — classification question logged for R7 evaluation, NOT a policy override.** The v5 plan position: summaries are derivative metadata, not raw content; §2/§9/§49/§204 are not directly contradicted. R7 evaluates the classification. If R7 returns OK, no Admin guide rewrite is needed — only the small §9 FAQ Q&A clarification ships in Phase 2. If R7 returns FLAG/BLOCK, plan halts pending stakeholder ack from Patricia + Ramona OR explicit §2/§9 amendment classifying LLM summaries as metadata-class.
+
+13. **Layer-2 v1 T+0 schema migration is Phase 1 prerequisite (C5 sequencing)**. If Layer-2 v1 slips beyond Phase 1 fire window, fire path adapts via `archive_enforcement`-omit branch (Branch B): registry insert omits the column; column populated later via UPDATE when Layer-2 v1 lands. No fire-blocking dependency on Layer-2 v1; only an adapter branch to handle slip.
+
+14. **Phase 2 (Lane C) commitment recorded** — Phase 2 ditches streaming-insert for `conference_ledger` (foundation revision per Codex C4 review); ships §9 FAQ clarification (small documentation alignment, not full Admin guide rewrite); WF-14 generalizes the summary-embed pattern for future manual sources (Fathom/Otter/Granola/Gemini Notes). Target: next sprint, ~1–2 weeks. Phase 2 ratification CLOSES this Deviation.
+
+15. **Pinecone id format locked: `manual_<file_id>_<content_hash[0:8]>`** (Codex P3 fix). Content-hash component prevents silent overwrite if the source Drive file changes — a re-fire with different content produces a different id, surfacing the change instead of clobbering. Phase 2 WF-14 inherits this id format for ALL manual-ingest sources (Fathom/Otter/Granola/Gemini Notes), ensuring cross-source idempotency.
+
+16. **Write order locked: BQ ledger row inserted FIRST with precomputed `pinecone_record_ids[]`, THEN Pinecone upserts** (Codex P2 fix). Inverts orphan-risk direction: Pinecone-failure-after-BQ-insert is recoverable via re-fire (idempotent on `content_hash` per control #15); the alternative (Pinecone first, BQ second) leaves orphan vector records with no audit-trail anchor if BQ insert fails. BQ-first + content-hash-based id makes the operation safely retriable.
+
+### Reversibility
+
+| Surface | Action | Effective time |
+|---|---|---|
+| **Pinecone** | `delete` by id list (4 ids using the `manual_<file_id>_<content_hash[0:8]>` format from control #15) | Immediate (≤30 sec) — no streaming buffer |
+| **BigQuery `conference_ledger`** | `DELETE FROM conference_ledger WHERE conference_id = '53dd312108056fb1'` | DELETE issued immediately; takes effect when streaming buffer flushes (≤90 min worst case, often ≤10 min) |
+| **BQ tombstone-row workaround** (if rollback must be visible immediately within streaming buffer window) | INSERT a tombstone row with `processing_status='rolled_back'` + same `conference_id`; consumer queries dedupe via view filtering on tombstone presence | Immediate, but requires consumer-side awareness; fallback only |
+| **Registry rollback (full plan rollback only, not ingest-only)** | `DELETE FROM client_folder_registry WHERE domain_key='krezgroup.com' AND archive_enforcement IS NULL` | Same streaming-buffer caveat applies if registry insert went via streaming; if registry uses DML INSERT, immediate |
+
+**Effective rollback window**: rollback initiated within ≤5 sec; fully durable within ≤90 min. Operator runbook copy must include the 90-min callout — "rollback initiated" within 5 sec vs "rollback fully durable" within 90 min are different communications.
+
+### Review cadence
+
+- **Pre-fire**: R7 evaluation BEFORE Phase 1 fire (gate)
+- **Post-fire**: Patricia (PM) + Ramona (Head of Ops) review post-Promote, before sprint close
+- **Phase 2 ratification**: R7 again at Phase 2 §9 FAQ clarification ratification — this review CLOSES the Deviation
+- **Re-examine if**: a second non-Meet manual ingest is requested before Phase 2 ships (signals Phase 2 should be fast-tracked, OR a per-ingest deviation should be filed); R7 classification call is contested by Patricia/Ramona post-fire; CalECPA / GDPR / NDA exposure surfaces during Phase 1 operation
+
+### Related artifacts
+
+- **v5 plan**: [`reports/chris-daigle-our-chief-tingly-hopcroft.md`](../reports/chris-daigle-our-chief-tingly-hopcroft.md)
+- **Fire-prep artifact**: [`reports/krez-fire-prep-2026-05-06.md`](../reports/krez-fire-prep-2026-05-06.md)
+- **Registry workflow JSON**: [`reports/krez-registry-insert-workflow-v5.md`](../reports/krez-registry-insert-workflow-v5.md)
+- **Summary-ingest workflow JSON**: [`reports/krez-transcript-summary-ingest-workflow-v5.md`](../reports/krez-transcript-summary-ingest-workflow-v5.md)
+- **Layer-2 v1 plan (cross-doc dependency for `archive_enforcement`)**: [`reports/here-s-a-thread-that-streamed-wreath.md`](../reports/here-s-a-thread-that-streamed-wreath.md)
+- **Admin guide §9 FAQ clarification target**: [`docs/SingleBrain_Admin_Data_Handling_Guide.md`](SingleBrain_Admin_Data_Handling_Guide.md) §9
+- **Probe workflow (still active on production)**: n8n workflow ID `VAoQIelhOhV8NBd7` (Gemini-Notes detection probe, control #10)
+- **SOP precedent shape**: Deviations #5 (Round 5 cutover) + #6 (F-1 bundling)
+
+### Time-bound
+
+Deviation expires when Phase 2 WF-14 ratifies AND the §9 FAQ clarification ships with stakeholder ack from Patricia + Ramona. Target: 2026-05-14 sprint close.
+
+If Phase 2 slips beyond one sprint, this Deviation must be either:
+- **Renewed** — re-justified to Patricia + Ramona with updated time-bound + explicit acknowledgment that the classification question remains open; OR
+- **Revoked** — Krez records purged from Pinecone via the 4-id delete; `conference_ledger` row preserved as audit history with explicit revoked-deviation reference (`processing_status='rolled_back'` tombstone pattern per Reversibility table); operator must coordinate purge with user before query-surface goes dark.
+
+### R7 verdict (2026-05-07)
+
+**R7 agent**: `privacy-compliance-checker` (claude-sonnet-4-6)
+**Invoked**: 2026-05-07
+**Scope**: Phase 1 fire gate — Q1 classification, Q2 CalECPA consent, Q3a–c other flags
+
+| Question | Verdict | Risk | Summary |
+|---|---|---|---|
+| Q1 Classification (`summary_text` as metadata-class) | FLAG | High | §9 enumerated list does not include "summary"; `summary_text` stored as queryable Pinecone metadata field extends §9 scope by implication. FLAG pending Patricia + Ramona ack + Phase 2 §9 FAQ codification. |
+| Q2 Consent attestation sufficiency (CalECPA) | FLAG | High | "Recording consent approved" attestation present; no documentary evidence cited. In-person workshop not covered by WF-12 calendar-disclosure path. FLAG pending ack + post-fire documentary evidence action item. |
+| Q3a Verbatim-quote leak in summary prompt | **OK (post-v5.1 fix)** | — | Original prompt instruction "preserve...quotes verbatim" was ambiguous under liberal LLM interpretation. v5.1 fix (2026-05-07) replaced "and quotes verbatim" with "and key terms" in `SUMMARY_SYSTEM_PROMPT` (workflow JSON spec line 161). FLAG cleared. |
+| Q3b Controller-scope (CAIO as controller; Krez not notified) | FLAG | Medium | No evidence Krez parties received GDPR Art. 13/14 / CCPA §1798.100 notice. Engagement agreement scope unconfirmed. Requires legal review and pre-Phase-2 action. |
+| Q3c Other (NDA exposure; `summary_text` field scope) | FLAG | Low | NDA/engagement-agreement scope unverified for AI processing constraints. `summary_text` field enumeration in §9 FAQ needed at Phase 2. |
+
+**Overall gate verdict**: 4 FLAGS (Q1, Q2, Q3b, Q3c) — no BLOCK. Fire proceeds after Patricia + Ramona explicit ack on A1, A2, A4, A5 (A3 cleared by v5.1 fix). No plan halt.
+
+**Required pre-fire acks (Patricia + Ramona, both required)**:
+- **A1** (Q1 + Q3c): `summary_text` as queryable Pinecone field is approved extension of §9 scope, Phase 2 FAQ to codify by 2026-05-14
+- **A2** (Q2): "Recording consent approved" attestation accepted for Phase 1; documentary evidence to be obtained pre-Phase-2
+- ~~**A3** (Q3a)~~: **CLEARED 2026-05-07** by v5.1 prompt revision (workflow JSON spec line 161)
+- **A4** (Q3b): Krez party non-notification accepted for Phase 1 posture; engagement-scope authority + NDA check assigned pre-Phase-2
+- **A5** (Q3c): NDA exposure check assigned to Ramona as pre-Phase-2 action item
+
+**Items requiring legal counsel review (not resolvable by R7)**:
+1. CalECPA all-party consent sufficiency for in-person workshops without documentary evidence (Cal. Penal Code §632 — applies if any participant in California)
+2. GDPR/CCPA controller-scope authority + DPA requirement for AI processing of client meeting summaries (Art. 28; Art. 13/14 notice posture; CCPA §1798.100)
+3. Whether `summary_text` (now without verbatim-quote instruction per v5.1 fix) constitutes personal data under GDPR Art. 4(1) and whether US Pinecone data residency requires a transfer mechanism (SCCs)
+
+**Phase 2 close-out gate (R7 re-invoked)**:
+R7 re-invoked at Phase 2 §9 FAQ clarification ratification. Phase 2 artifacts must include: (a) explicit `summary_text` field enumeration in §9 FAQ with token-cap context; (b) documentary consent evidence or legal memo on CalECPA sufficiency; (c) NDA/engagement-agreement review result; (d) GDPR Art. 13/14 notice posture confirmed or data-subject notice sent to Krez parties. All 4 remaining FLAGs convert to OK on Phase 2 R7 pass → Deviation #7 closed.
+
+**Files inspected during R7 review**:
+- `reports/krez-r7-prep-2026-05-07.md` (primary invocation context)
+- `docs/SingleBrain_Admin_Data_Handling_Guide.md` §2 (lines 25–38) + §9 (lines 248–275)
+- `docs/SingleBrain_SOP_Deviations.md` Deviation #7 lines 532–655 (this entry)
+- `reports/krez-transcript-summary-ingest-workflow-v5.md` (`SUMMARY_SYSTEM_PROMPT` line 160; Pinecone metadata schema lines 397–409)
+
+### Operator ack on R7 FLAGs (2026-05-07)
+
+**Operator**: askai@chiefaiofficer.com (CAIO-admin authority; canonical operator-of-record per CLAUDE.md `userEmail`)
+**Ack date**: 2026-05-07 in plan-execution conversation
+**Mode**: Operator self-ack per Deviation #5/#6 precedent (formal Patricia + Ramona review deferred to post-fire sprint close per Review cadence above)
+
+| Ack | R7 FLAG addressed | Operator response |
+|---|---|---|
+| **A1** | Q1 + Q3c — `summary_text` as queryable Pinecone field is approved §9 extension | **APPROVED** — accepted as Phase 1 posture; commits to Phase 2 §9 FAQ codification by 2026-05-14 sprint close |
+| **A2** | Q2 — "Recording consent approved" attestation accepted for Phase 1 fire | **APPROVED** — accepted as Phase 1 posture; commits to obtaining documentary consent evidence from Krez parties (jhelmer@, phelmer@) pre-Phase-2 |
+| ~~**A3**~~ | Q3a — verbatim-quote leak in summary prompt | **CLEARED 2026-05-07** by v5.1 prompt revision (workflow JSON spec line 161 — replaced "and quotes verbatim" with "and key terms"); FLAG converted to OK |
+| **A4** | Q3b — Krez party non-notification posture | **APPROVED** — accepted as Phase 1 posture; commits to crafting Krez-party notification + verifying engagement-scope authority + NDA-clause language pre-Phase-2 |
+| **A5** | Q3c — NDA exposure check assigned | **APPROVED + ASSIGNED** — Ramona owns NDA / engagement-agreement review pre-Phase-2; result to be appended to this Deviation entry as additional R7 close-out evidence |
+
+**Operator-self-ack rationale**: Deviation #5 (Round 5 cutover) and Deviation #6 (Layer-2 v1 F-1 bundle) both established the precedent of operator self-ack for time-bound, R7-evaluated SOP deviations with formal Patricia + Ramona post-fire sprint-close review. This Deviation #7 follows that pattern. Patricia + Ramona will receive the full Deviation #7 entry (including this R7 verdict subsection + operator-ack subsection) at post-fire sprint close 2026-05-14 for formal ack-or-amend.
+
+**Items requiring legal counsel review (still open per R7 verdict)**:
+1. CalECPA all-party consent sufficiency for in-person workshops without documentary evidence
+2. GDPR/CCPA controller-scope authority + DPA requirement for AI processing of client meeting summaries
+3. Whether `summary_text` (post-v5.1 fix, no verbatim quotes) constitutes personal data under GDPR Art. 4(1) and whether US Pinecone data residency requires SCCs
+
+These three are independent of the R7 gate; they are pre-Phase-2 follow-on work, not Phase 1 fire-blockers. Operator commits to surfacing them in the post-fire sprint-close review for legal counsel routing decision.
+
+**Phase 1 fire authorization**: CLEARED 2026-05-07. Fire sequence COMPLETE:
+- ✅ registry-insert (2026-05-06T18:55Z)
+- ✅ summary-ingest fire #5 SUCCESS (2026-05-06T20:09Z; iterations #1–#4 surfaced + fixed 4 root causes)
+- ✅ PM Promote 4× by Patricia/Ramona (2026-05-06T20:39Z)
+- ⚠️ WF-11b BQ audit-write failure → ✅ RECOVERED via Fix A + Fix E (2026-05-06T21:43Z)
+- ✅ verification probe 6/6 PASS (2026-05-06T21:51Z) — implicit T+90min reconciliation
+- ✅ WF-13 substrate query test 4/4 PASS (2026-05-06T21:50Z)
+- ✅ Slack alert cleanup 4/4 deleted (2026-05-06T22:02Z)
+- ✅ /sb-closeout 2026-05-07 (handoff + EOW patch + Implementation Plan drift D-3 confirm + this Deviation #7 update + 2 MEMORY entries + per-file commit sequence emitted)
+
+### Recovery action (post-fire)
+
+**Trigger**: 4 alerts in `#single-brain-ops-alerts` at 2026-05-06T20:39Z (one per WF-11b-Promote execution): `WF-11b-Promote BQ audit write FAILED — table=conference_ledger, conference=unknown, recording=manual_<file_id>_<hash>, error=unknown_error`.
+
+**Investigation** (`/systematic-debugging` skill applied):
+- WF-11b execution traces showed all 4 runs succeeded at the Pinecone level (V1 upsert to `caio-engagements` → V4 tombstone → Delete-from-`caio-pending-review` chain) BEFORE failing at the BQ audit-write step
+- Pinecone state post-Promote (verified via probe workflow `OJAYerJCTH7HMt2F`): 4 records LIVE in `caio-engagements` with full metadata + `sb_promoted_at` + `sb_category=client_fulfillment` added by WF-11b's V1 upsert; 0 records in `caio-pending-review` (clean)
+- Root cause traced via filtered execution log of exec `29093` `BQ: Build Promoted Row` output: `conference_id` field resolved to `null` because WF-11b reads `meta.meeting_cluster_id || meta.conferenceId || null`, but Krez Pinecone metadata has `meta.conference_id` (snake_case) which doesn't match either pattern — yielding `null` in the BQ row payload, which then triggered BigQuery's NOT-NULL constraint violation `"Field value of conference_id cannot be empty."` (real error masked by alert template's string-vs-object error handling, surfaced as literal `unknown_error`)
+- Stacked field-name mismatches (same root cause, multiple manifestations): `meta.organizerEmail` / `meta.title` / `meta.meetingDate` / `meta.participant_emails` (WF-11b reads camelCase + Layer-2-v1 names) ≠ `meta.organizer_email` / `meta.meeting_title` / `meta.meeting_date` / `meta.participants` (Krez summary-ingest wrote snake_case names)
+
+**Codex `/co-validate` pressure-test** (thread `019dff0e-30e3-7d00-bcaf-fe766e4f0772`):
+- Confirmed root cause with high confidence
+- Added Fix E (Pinecone metadata enrichment) which I had missed — without it, DSAR filterability + cross-source joins would skip Krez records permanently
+- Recommended pre-flight BQ query for existing `promoted` rows before recovery insert (defensive — protects against duplicate inserts if a server-side success was masked by a client-side timeout)
+- Reframed Fix C from symptom (alert template) to architectural (`WF-BQ-Audit-Insert` should return normalized error object)
+
+**Fix A landed (2026-05-06T21:43Z, workflow `o20KTx3OFoiZvVx8`)**: 4 BQ rows inserted directly into `conference_ledger` with `processing_status='promoted'`, `source_workflow='WF-11b-Promote-Recovery-Krez'` (distinguishes from canonical `WF-11b-Promote` audit rows), `execution_id='recovery-2026-05-07'`, original Patricia-click timestamps preserved on `promoted_at` + `discovered_at` (recovered from Pinecone metadata's `sb_promoted_at` epoch field; first 3 records: `2026-05-06T20:39:37.000Z`, 4th: `2026-05-06T20:39:38.000Z`), `last_updated_at` reflects recovery time. `ignoreUnknownValues: true` on insertAll body as Branch B safety net for the missing Layer-2 v1 columns.
+
+**Fix E landed (2026-05-06T21:43Z, same workflow)**: 4 Pinecone records in `caio-engagements` namespace updated via `chat.update`-equivalent `POST /vectors/update` with `setMetadata` body. 7 canonical alias fields added (verified intact via post-recovery query test): `meeting_cluster_id`, `conferenceId`, `organizerEmail`, `organizer_email`, `participant_emails`, `title`, `meetingDate` (ISO with 'T'). Original metadata fields preserved (Pinecone `setMetadata` is partial-update; doesn't touch existing fields).
+
+**Verification (fresh probe, 6/6 assertions PASS at 2026-05-06T21:51Z)**:
+
+| Assertion | Expected | Actual | Verdict |
+|---|---|---|---|
+| BQ rows for `conference_id 53dd312108056fb1` | 5 (1 embedded + 4 promoted) | 5 (1 embedded + 4 promoted) | ✅ |
+| BQ promoted rows `source_workflow` | `WF-11b-Promote-Recovery-Krez` | All 4 match | ✅ |
+| Pinecone `caio-engagements` hits | 4 / 4 | 4 / 4 | ✅ |
+| Pinecone `caio-engagements` misses | 0 | 0 | ✅ |
+| Pinecone `caio-pending-review` hits | 0 (state holds) | 0 | ✅ |
+| All 7 canonical alias fields per record | ✓ on all 4 | All 4 records: PASS | ✅ |
+
+**Forward-proofing decisions deferred for explicit user OK**:
+- **Fix B**: WF-11b `BQ: Build Promoted Row` jsCode update — extend the metadata-field reads with snake_case fallback (`conference_id: meta.meeting_cluster_id || meta.conferenceId || meta.conference_id || null`, etc.) + add hard pre-insert validation that throws a named error if `conference_id` is null after all fallbacks. Backwards-compat with existing Meet recordings (camelCase). Forward-proofs Phase 2 WF-14 + future manual sources (Fathom/Otter/Granola/Gemini Notes/raw operator notes) so they don't repeat this recovery cycle. Touches shared infra (workflow `90AxnfJckVb1X2Z1`); 5-line code change; needs R3 spec review pass before applying.
+- **Fix C**: `WF-BQ-Audit-Insert` (workflow `bRGv8KZdBkSccllp`) should return a normalized error object (with `table` / `insertId` / `row_keys` / first `insertErrors[].errors[].reason`+`message`) on failure, instead of the current arbitrary string-or-object shape. WF-11b's `BQ: Audit Write Failure Alert` template should also handle the string case (`typeof $json.error === 'string'`). Surfaces real BQ errors to Slack instead of `unknown_error`. Touches shared infra; 2 workflows touched; needs R3 spec review.
+
+### Slack alert cleanup (2026-05-07)
+
+**Trigger**: 4 stale `WF-11b-Promote BQ audit write FAILED` alerts in `#single-brain-ops-alerts` (channel `C0ARQNZ2U5V`) were misleading evidence of an unresolved problem after recovery (Fix A + Fix E) landed. Audit-trail integrity requires either deletion + audit note, or transparent annotation. Chose deletion + thread-reply audit note.
+
+**Action taken (2026-05-06T22:02Z, workflow `QmH1u7FEIvsqJWxs`)**: 4 stale alerts deleted via Slack `chat.delete` API in parallel (single workflow fire, 503ms wall-clock, 4/4 succeeded):
+
+| Alert ts | WF-11b exec | Recording (Pinecone id) |
+|---|---|---|
+| `1778099979.993269` | 29088 | `manual_17OWfwgF5CtQf-q5oHDI9Nns35_yv-WwD_422d4bc2` (Transcript_1) |
+| `1778099979.983709` | 29089 | `manual_1IK6Bb3TjYy6agCug7amKYT75S-iJmtOn_a31da032` (Transcript_2) |
+| `1778099980.062049` | 29091 | `manual_1FfKrKSAKWJTmGxgj4_NDDAcXYSEsjdq4_99ffd5dd` (Transcript_3) |
+| `1778099981.037929` | 29093 | `manual_1DHHjEmQ3B2AgrHIZthrxeKOzaNCPEsS4_81ceca84` (Transcript_4) |
+
+**Audit-trail note** posted as thread reply under the original PM Review (parent ts `1778098376.601209`) at ts `1778104952.259229` with `reply_broadcast: true` so Patricia/Ramona see it without expanding the thread. Note documents the recovery (Fix A + Fix E) + verified state (5 BQ rows / 4 records in caio-engagements / 0 in pending-review / WF-13 substrate query test 4/4 PASS) so the cleanup is forward-traceable (Slack UI doesn't show deletions natively).
+
+**Compensating control rationale**: per Single Brain audit-trail discipline, deleted Slack alerts must be paired with a reachable note in the same channel that explains why. The thread-reply note IS the audit trail; the 4 deleted alerts are gone-but-referenced.
+
+### Methodology lesson — live-surface receipts > review rounds
+
+The 5 distinct root causes that surfaced through Krez Phase 1 fire iterations 1–5 (PINECONE_PENDING_HOST var format / OPENAI_API_KEY shape / n8n cloud 60s timeout / BQ Layer-2 v1 schema gap / WF-11b metadata field-name mismatch) **all escaped the R1+R2+R3+R7 review chain**. R3's `validate_node` + `tools_documentation` checks against the live MCP node-spec library; it does NOT probe whether $vars are populated, whether credentials authenticate, whether the BQ table actually has the expected columns, or whether downstream consumers (WF-11b) read the metadata field names the producer plans to write.
+
+**Codified discipline** for Phase 2 WF-14 (Manual Transcript Ingest formalization) and all future manual-ingest fires: pair every review round with a **live-surface receipt** that probes actual production state. The 7-receipt pre-flight checklist:
+
+1. **Actual `$vars` read** — Code node fires for each $var, asserts non-empty + format (e.g., OpenAI keys start with `sk-`, Pinecone hosts contain `.svc.` and no scheme prefix, Slack tokens start with `xoxb-`). Catches paste-format errors. Would have caught Krez root causes #1 (PINECONE_PENDING_HOST format) + #2 (OPENAI_API_KEY shape).
+2. **Credential smoke** — fires no-op auth probe per credential (e.g., `curl /v1/models` for OpenAI, `auth.test` for Slack, `bigquery.tables.get` for BQ). Catches expired/revoked/wrong-account keys.
+3. **BQ `tables.get`** — retrieves live schema for every table the fire writes to; compares against row payload's keys. Catches schema gaps before insertAll fails. Would have caught Krez root cause #4 (BQ Layer-2 v1 schema gap).
+4. **Scratch `insertAll`** — fires single insert with `skipInvalidRows: true` against scratch row (or guarded target known-safe-to-overwrite). Confirms row payload inserts cleanly. Would have caught root cause #4 a second way.
+5. **Pinecone fetch + upsert + delete roundtrip** — for every namespace the fire touches; confirms namespace exists, API key authenticates, host URL correct.
+6. **Slack button callback dry-run** — if fire posts buttons whose downstream workflows process clicks, simulate one click via `executeWorkflow` against the downstream workflow with dummy payload. Confirms downstream handler doesn't choke.
+7. **Downstream consumer dry-run** — for every workflow that reads state the fire writes, fire its read path against a synthetic record matching the planned payload shape. **Would have caught Krez root cause #5 (WF-11b metadata field-name mismatch)** — feeding a synthetic `manual_<file_id>_<hash>` Pinecone record with snake_case metadata into WF-11b's `BQ: Build Promoted Row` Code node would have produced `conference_id: null` immediately, surfacing the mismatch before any production fire.
+
+Receipts are cheaper than fire iterations: 7 receipts × ~30s each ≈ 3.5 min; one fire iteration through to production state change ≈ 22s on success or 60s on timeout-kill, with state-corruption risk if mid-fire fail. Receipts pay for themselves on every fire that touches multi-surface state.
+
+Captured as auto-memory entry `feedback_live_surface_receipts` (in user's auto-memory project store at `~/.claude/projects/e--The-Single-Brain/memory/`) for permanence across future Claude sessions.
