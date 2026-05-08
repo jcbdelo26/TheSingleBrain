@@ -136,7 +136,7 @@ Read in order:
 | Krez-Recovery-Probe-OneShot | `OJAYerJCTH7HMt2F` | ⚪ INACTIVE | 2026-05-07 | State probe (BQ + Pinecone), used 2× |
 | Krez-Recovery-Fix-A-and-E-OneShot | `o20KTx3OFoiZvVx8` | ⚪ INACTIVE | 2026-05-07 | 4 BQ rows + 4 Pinecone setMetadata applied |
 | Krez-WF13-Substrate-QueryTest-OneShot | `kodrygBxOPxguzuv` | ⚪ INACTIVE | 2026-05-07 | 4-query semantic search test |
-| Krez-Folder-Probe-OneShot (from earlier session) | `VAoQIelhOhV8NBd7` | ✅ ACTIVE | 2026-05-06 | **Still active on production** awaiting deactivate authorization (low priority — webhook-only, idle cost zero); used as Gemini-Notes detection probe |
+| Krez-Folder-Probe-OneShot (from earlier session) | `VAoQIelhOhV8NBd7` | ⚪ INACTIVE | 2026-05-06 (created); 2026-05-08 (deactivated) | Deactivated 2026-05-08 via n8n MCP per Wave 3 cleanup; held for forensic / future Gemini-Notes detection re-runs against new manual-ingest sources |
 
 BQ tables (`high-bee-492616-f4.single_brain_audit`):
 - `conference_ledger` ✅ — **5 new rows for Krez** (1 embedded + 4 promoted; conference_id 53dd312108056fb1) · `pending_classification` ✅ · `query_audit` ✅ · `precopy_claim` ✅ · `slack_notification_dedup` ✅ · `client_folder_registry` ✅ (**6 active rows**: prior 5 baseplane/frazerbilt/gould/deb/outback + new Krez row; **9 columns post-T2a.1**: 7 baseline + `recovery_source STRING NULL` + `recovery_at TIMESTAMP NULL` LIVE per exec `29811` — supporting F-7 idempotent UPDATE recovery semantics; **`archive_enforcement` still NOT YET — Layer-2 v1 unshipped**) · `domain_alias` ✅ (0 rows, operator-managed)
@@ -216,9 +216,9 @@ The Deviation #7 entry's stale status block + 3 missing subsections were patched
 ### Fri 2026-05-08 — Wave 1a strict gates
 
 7. ~~**V-6 cross-tree ACL probe fire** before brief send~~ ✅ FIRED PASS 2026-05-07 (exec `29843`); Stage 0a gate CLEARED
-8. **Brief send to Ramona** (Slack DM, paste from alignment-doc Appendix) — V-6 PASS satisfied; brief Slack-paste-ready post commit `b018056`; awaits Josh send
+8. ~~**Brief send to Ramona**~~ ✅ SENT 2026-05-08 (Josh-confirmed; Slack DM landed; Mon 2026-05-11 huddle unblocked)
 9. **EOW 2026-05-08 (this Friday) full regen** via `/sb-eow` (will fold both Wed 2026-05-06 + Thu 2026-05-07 addenda into structured Sections 1–12; Krez completion becomes a major weekly delta)
-10. **Cleanup: deactivate `Krez-Folder-Probe-OneShot` (`VAoQIelhOhV8NBd7`)** — still active from earlier session, low-priority idle webhook
+10. ~~**Cleanup: deactivate `Krez-Folder-Probe-OneShot`**~~ ✅ DEACTIVATED 2026-05-08 via n8n MCP (active=false confirmed)
 
 ### Mon 2026-05-11 — Wave 2 (Ramona huddle)
 
@@ -242,7 +242,7 @@ The Deviation #7 entry's stale status block + 3 missing subsections were patched
 | User (Josh) | **Per-file commit sequence execution** (Wave 2 buckets per claudex-loop 2026-05-08 plan) | ~15 min | Reconciled with Session B work; commits gated by per-bucket Josh OK per /sb-closeout discipline |
 | User (Josh) | **Decide on Fix B + Fix C** (shared-infra forward-proofing for Phase 2 WF-14) — **PRE-WF14 / PRE-NEXT-MANUAL-SOURCE GATE** | ~5 min decision; ~60 min execution | New this session — touches WF-11b (`90AxnfJckVb1X2Z1`) + WF-BQ-Audit-Insert (`bRGv8KZdBkSccllp`); without it, every future manual-ingest source repeats the Krez recovery cycle. Must land before Phase 2 WF-14 ships AND before any subsequent manual-ingest fire (Fathom/Otter/Granola/Gemini Notes/raw operator notes). |
 | User (Josh) | Round 5 `matched_direct` induced-test fixture (~30 min — physical Google Meet meeting + ≥30 sec recording) | ~30 min | Path B confirmed via `n8n_executions` sweep (induced-test never fired May 4); fixture creation only path forward; gates T7.7-T7.11 chain |
-| User (Josh) | Brief send to Ramona (Slack DM, paste from alignment-doc Appendix) | ~5 min | V-6 PASS satisfied; brief Slack-paste-ready (commit `b018056`); awaits Josh action — unblocks Mon 2026-05-11 huddle |
+| ~~User (Josh)~~ | ~~Brief send to Ramona~~ | ~~~5 min~~ | ✅ SENT 2026-05-08 — Mon 2026-05-11 huddle UNBLOCKED |
 | User (Josh) | LIA co-sign distribution | ~30 min | Carries; PTO-gated |
 | User (Josh) | §25.7 boundary-framing comms distribution | ~30 min | Carries; same Phase C deferred item |
 | User (Josh) | Pinecone half of Art. 17 E2E test | ~10 min | Carries |
@@ -263,7 +263,7 @@ This handoff was originally written 2026-05-07 evening reflecting Session A's st
 | F-7 Registry-MergeRefresh | "⏳ NOT BUILT" | ✅ OPERATIONAL — DRY-RUN VALIDATED 2026-05-07 (commits `d835f35` + `d13a2b3`) |
 | Round 5 `matched_direct` | "⏳ STATUS UNKNOWN" | ⏳ Path B confirmed (induced-test never fired May 4); needs Josh fixture |
 | `client_folder_registry` schema | "9 columns post-T2a.1" → recovery columns LIVE per exec `29811` |
-| Brief send to Ramona | "Wave 1a strict gate" | ✅ Slack-paste-ready (commit `b018056`); awaits Josh send |
+| Brief send to Ramona | "Wave 1a strict gate" | ✅ SENT 2026-05-08 (Josh-confirmed); Mon 2026-05-11 huddle UNBLOCKED |
 
 **Receipt-anchor labeling for Krez claims (per claudex R1M6)**: All Krez production-state claims in this handoff are sourced from Session A's recovery probe `OJAYerJCTH7HMt2F` 2026-05-06T21:51Z (6/6 assertions PASS) + WF-13 substrate query test `kodrygBxOPxguzuv` 2026-05-06T21:50Z (4/4 hits matched). These were not freshly re-verified during Session B's work or the 2026-05-08 reconciliation — the Session A receipts are the empirical anchor.
 
