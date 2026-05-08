@@ -340,12 +340,12 @@ Per locked Q3-grill answer: **blueprint huddle FIRST, Layer-2 v1 ratification SE
 ### Stage 0 — Pre-huddle prep (target: brief sent 2026-05-08 Fri for Mon-of-next-week huddle)
 Split into 0a (must complete BEFORE brief send) and 0b (in-parallel, can complete anytime in window) per code-reviewer I-1 — eliminates the prior sequencing ambiguity.
 
-#### Stage 0a — Strict gates BEFORE brief send (Fri 2026-05-08)
-- [ ] **V-6 fire**: cross-tree ACL probe on parent + 5 client folders. The brief asserts "Phase 1 doesn't touch SB at all" — that claim must be empirically grounded by V-6 PASS, not asserted on faith.
-- [ ] **V-6 ❌ fork** (per verification-loop minor): if any folder returns ❌ (cross-tree ACL/ownership discovered) — pause brief send; redraft TL;DR to remove "Phase 1 doesn't touch SB at all"; add new HB-4 covering the cross-tree linkage with explicit gating; re-run /co-validate before huddle
-- [ ] V-6 PASS confirmed → brief is safe to send
-- [ ] Brief send: Ramona receives (a) this doc full text, (b) Slack-paste-able 1-page brief extracting TL;DR + 3 HBs + 6 RQs + her specific asks (see Appendix)
-- [ ] Patricia invited as observer (PM Review queue surface awareness; not a driver)
+#### Stage 0a — Strict gates BEFORE brief send (Fri 2026-05-08) — ✅ COMPLETE 2026-05-08
+- [x] **V-6 fire**: cross-tree ACL probe on parent + 5 client folders ✅ FIRED PASS exec `29843` 2026-05-07; all 6 folders teams@-owned, zero doctordaigle@ presence — Phase 1 isolation empirically grounded
+- [x] V-6 ❌ fork (per verification-loop minor): N/A — V-6 PASSED, no fork needed
+- [x] V-6 PASS confirmed → brief safe to send ✅
+- [x] Brief send: Ramona received (a) full alignment doc, (b) Slack-paste-able 1-page brief ✅ SENT 2026-05-08
+- [ ] Patricia invited as observer (PM Review queue surface awareness; not a driver) — pending Mon 2026-05-11 huddle invite
 
 #### Stage 0b — In-parallel work (no strict ordering vs 0a or each other)
 - [ ] Josh confirms F-1 bundling into Layer-2 v1 with Patricia (Patricia's ack required for Layer-2 ratification scope expansion); confirms feature-flag-default-OFF design satisfies Patricia's risk threshold
@@ -612,7 +612,7 @@ Sources merged: plan-mode todo list (3 immediate) + §Execution Sequencing Waves
 |---|---|---|---|---|
 | T1.1 | Fire V-6 probe (workflow `UcNZzzo4hYuVUsEe`) | ~30 sec | T1.3 brief send | Josh (n8n UI) |
 | T1.2 | Create Round 5 `matched_direct` induced-test fixture (teams@-organized Meet meeting + ≥30 sec recording + 1 schedule-trigger cycle wait) — **PROMOTED to Tier 3 pre-Stage-2 gate per claudex Round 1 MEDIUM 1; previously Tier 1 parallel.** Tracked as T3.0 in Tier 3 table | ~30 min | Layer-2 v1 apply path full empirical confidence; gates T3.5 ratification | Josh |
-| T1.3 | Brief send to Ramona (Slack DM, paste from §Appendix) | ~5 min | T1.1 PASS + explicit send-auth | Josh OR Claude (with auth) |
+| ~~T1.3~~ | ~~Brief send to Ramona~~ ✅ SENT 2026-05-08 (Josh-confirmed) | — | Mon 2026-05-11 huddle UNBLOCKED | ✅ DONE |
 
 #### Tier 2 — Post-claudex SoT delta sync (2 actions, this session post-exit)
 
