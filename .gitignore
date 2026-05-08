@@ -8,8 +8,10 @@ plan/
 .claude/scheduled_tasks.lock
 .claude/skills/Multi-Chrome Agent Workspace/agent-*.log
 .claude/skills/Multi-Chrome Agent Workspace/chrome-agent-*/
+.claude/settings.local.json
 .claude-code-security-review
 /.claude-code-security-review/
+AGENTS.md
 __pycache__/
 *.pyc
 .venv/
