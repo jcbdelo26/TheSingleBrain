@@ -867,3 +867,175 @@ Ramona's blueprint is the kind of operational maturity that's good for the compa
 If the pre-huddle goes well, the longest gate item is F-1 (`archive_enforcement` flag bundled into Layer-2 v1) which is already on a known apply path. Everything else is hours-to-days, not weeks.
 
 **Status when this doc lands**: Phase 4 of plan-mode workflow complete. Awaiting Josh review + ExitPlanMode approval. Post-approval: this doc gets committed to `reports/`; Ramona huddle scheduled; Open Questions resolved; Layer-2 v1 sequencing decided.
+
+---
+
+## WF-11 Node 14a-IF FALSE Recovery — Victim Recovery Workflow Plan (2026-05-11)
+
+### Context (why this section exists)
+
+Phase B investigation (2026-05-11, ~6h post-Deviation-#8-creation) confirmed H2 — a real production bug at Node 14a-IF FALSE branch caused silent-drop of WF-11 Path Z + unmatched items for ~45 hours (May 7 20:00Z → May 9 17:00Z). The bug was fixed at 2026-05-11T11:31Z via `addConnection Node 14a-IF FALSE → Node 16` (commit `83a40cc`).
+
+**Two confirmed silent-drop victims** identified during Phase B audit need backfill via a one-shot recovery workflow:
+
+| Victim | conferenceId | Recording fileId | Organizer | Drive copy? | Pinecone embed? |
+|---|---|---|---|---|---|
+| Gould \| AI Proficiency Training - Session #1 (2026-05-07) | `ucb-yiuy-cxs` | `1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3` | CAIO Clients group (→ tina@ via §20.4 fallback) | ❌ missed | ❌ missed |
+| Krez: Discovery Meeting Prep (2026-05-07) | `ebs-osqa-qwi` | `16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC` | tina@chiefaiofficer.com | ❌ missed | ❌ missed |
+
+Both are Path Z items (non-teams@ organizer). Per §20.4 + the just-applied fix, the recovery target state is **metadata-only Pinecone embedding to `caio-pending-review` namespace** (NOT a Drive copy — Path Z explicitly skips Drive operations).
+
+### Workflow design
+
+**Workflow name**: `WF11-Recovery-Node14aDeadend-OneShot-2026-05-11`
+**Pattern reference**: Clone Krez Phase 1 `Krez-Recovery-Fix-A-and-E-OneShot` (`o20KTx3OFoiZvVx8`) — same one-shot recovery shape, different inputs
+
+**Triggers**:
+- Manual Trigger (canonical fire path; Josh-fired via n8n UI)
+- Webhook trigger (TEMPORARY for autonomous fire via webhook-conversion; deactivated post-fire per [V-6, Registry-RecoveryColumns-Add, F-7] precedent)
+
+**Node structure** (linear, ~6 nodes):
+
+```
+Webhook (TEMP) ─┐
+                ├─→ Code: Mint tokens (BQ + OpenAI + Slack + Pinecone)
+Manual Trigger ─┘                    │
+                                     ▼
+                       Code: Build victim records (2 hardcoded entries with full metadata)
+                                     │
+                                     ▼
+                       Code: For-each-victim loop {
+                         - HTTP POST → OpenAI /v1/embeddings (text-embedding-3-small)
+                         - Build Pinecone vector record + metadata (mirror Node 17 schema)
+                         - HTTP POST → Pinecone /vectors/upsert (caio-pending-review)
+                         - HTTP POST → BQ insertAll conference_ledger
+                           (source_workflow='WF-11-Recovery-Node14aDeadend-2026-05-11',
+                            processing_status='embedded',
+                            routingMode='metadata-only',
+                            routingReason='path_z_metadata_only_recovery')
+                         - HTTP POST → Slack chat.postMessage (PM Review template)
+                       }
+                                     │
+                                     ▼
+                       Code: Audit builder (per-victim outcomes + counts)
+```
+
+### Embedding text (mirror Node 17 in WF-11)
+
+```
+${title} ${meetingDate} ${attendeeEmails.join(' ')}
+```
+
+For Gould: `"Gould | AI Proficiency Training - Session #1" 2026-05-07 dmetrovich@gouldconstruction.com nikki@gouldconstruction.com cgeiman@gouldconstruction.com tina@chiefaiofficer.com mike@gouldconstruction.com tena@gouldconstruction.com teams@chiefaiofficer.com sherry@chiefaiofficer.com allison@chiefaiofficer.com agonterman@gouldconstruction.com guy@gouldconstruction.com`
+
+For Krez Discovery: `"Krez: Discovery Meeting Prep " 2026-05-07 teams@chiefaiofficer.com`
+
+### Pinecone record schema (mirror Node 17)
+
+```json
+{
+  "id": "<recording_fileId>",  // see open decision below
+  "values": [<embedding>],
+  "metadata": {
+    "source": "google_meet",
+    "title": "<title>",
+    "meetingDate": "2026-05-07",
+    "organizerEmail": "<organizerEmail>",
+    "fileId": "<recording_fileId>",
+    "meeting_cluster_id": "<conferenceId>",
+    "participant_emails": [<attendeeEmails>],
+    "sensitivity": "restricted",  // fail-closed (no sb_category from WF-12)
+    "owning_department": "unknown",
+    "ingested_at": <epoch_seconds>,
+    "sb_promoted_at": 0,
+    "sb_reclassify_pending": true,
+    "sb_classification_source": "immediate_failclosed",
+    "recovery_source": "wf11_node14a_deadend_2026_05_11",
+    "recovery_at": <epoch_seconds>
+  }
+}
+```
+
+Namespace: `caio-pending-review` (matches §20.4 + WF-11 default)
+
+### BQ `conference_ledger` row schema
+
+```sql
+INSERT INTO `high-bee-492616-f4.single_brain_audit.conference_ledger` (
+  conference_id, recording_id, recording_url, source_workflow, execution_id,
+  processing_status, routing_mode, routing_reason,
+  organizer_email, title, meeting_date, attendee_emails_csv,
+  pinecone_namespace, pinecone_record_id,
+  match_method, /* NULL — recovery row */
+  discovered_at, last_updated_at
+) VALUES (
+  '<conferenceId>', '<recording_fileId>',
+  'https://drive.google.com/file/d/<recording_fileId>/view?usp=drive_web',
+  'WF-11-Recovery-Node14aDeadend-2026-05-11',
+  'recovery-<timestamp>',
+  'embedded',
+  'metadata-only',
+  'path_z_metadata_only_recovery',
+  '<organizerEmail>', '<title>', '<meetingDate>', '<attendee_csv>',
+  'caio-pending-review', '<pinecone_record_id>',
+  NULL,
+  CURRENT_TIMESTAMP(), CURRENT_TIMESTAMP()
+)
+```
+
+### Slack PM Review DM (mirror Node 18a/18b template)
+
+Channel: `C0ARQNZ2U5V` (`#single-brain-ops-alerts` per Krez Phase 1 ts log).
+
+Template: Standard PM Review card with explicit "RECOVERY" prefix on the title to distinguish from fresh ingests. Buttons: `Promote: Client` / `Promote: Internal` / `Reject`. Patricia + Ramona click as normal; WF-11b-Promote handles the rest.
+
+### Verification
+
+Per CLAUDE.md "Verification discipline" + Krez Phase 1 verification pattern:
+
+1. Pre-apply: validate workflow JSON via `n8n_validate_workflow` runtime profile
+2. Hold INACTIVE post-build; surface for explicit Josh fire authorization
+3. Fire via webhook-conversion OR Josh UI fire (Manual Trigger)
+4. Post-fire: probe BQ for new rows (`SELECT * FROM conference_ledger WHERE source_workflow='WF-11-Recovery-Node14aDeadend-2026-05-11'`)
+5. Post-fire: probe Pinecone for new records (search `caio-pending-review` namespace by fileId)
+6. Post-fire: confirm Slack DMs landed (chat.history check or visual confirmation)
+7. Patricia + Ramona click `Promote: Client` (or appropriate) on each card → standard WF-11b-Promote flow moves records to `caio-engagements` + updates BQ
+
+### Critical files to be created
+
+- `n8n workflow` — `WF11-Recovery-Node14aDeadend-OneShot-2026-05-11` (created via `n8n_create_workflow`; INACTIVE on creation)
+- `active/verification/wf11-node14a-recovery-build-audit-2026-05-11.json` — build audit
+- `active/verification/wf11-node14a-recovery-fire-audit-2026-05-11.json` — fire audit (post-fire)
+
+### Reused patterns / utilities
+
+- Node 16 (OpenAI Embedding) reference: `WF-11 IVkTrwmXcpuGDu6J` — text-embedding-3-small model + `predefinedCredentialType: openAiApi`
+- Node 17 (Build Pinecone Record) reference: WF-11 — metadata schema + namespace handling + sensitivity fail-closed pattern
+- Node 18 (Pinecone Upsert) reference: WF-11 — Pinecone API authentication + URL format
+- SA-JWT mint pattern: F-7 `5BC0wNfRc8E8aypm` or CalendarList-Probe `86OOjUZZNHQDN4Kk` (both have token-in-item-JSON post-staticData-revert)
+- Krez Phase 1 recovery: `Krez-Recovery-Fix-A-and-E-OneShot` (`o20KTx3OFoiZvVx8`) — exact shape match for one-shot embedding + BQ + Slack recovery
+
+### Locked decisions (per AskUserQuestion 2026-05-11)
+
+1. **Pinecone record_id format**: ✅ **Option A** — `<recording_fileId>` directly (matches WF-11 normal pattern; upsert-safe if naturally re-processed)
+2. **Slack PM Review fire timing**: ✅ **Build INACTIVE now, fire post-huddle** — workflow stays INACTIVE post-build; fire deferred until after Drive Blueprint huddle concludes
+3. **Slack PM Review wording**: Default — title preserved; **footer note** added: `"⚠️ Backfill: this recording was silently dropped by WF-11 Node 14a-IF FALSE dead-end (fixed 2026-05-11). Recovery via WF-11-Recovery-Node14aDeadend-2026-05-11."` for transparency to Patricia + Ramona at click-time
+
+### Sequence after ExitPlanMode approval
+
+1. **Build phase** (this session, ~10 min):
+   - Create workflow via `n8n_create_workflow` with 2 hardcoded victim records + locked-decision options
+   - Validate via `n8n_validate_workflow` runtime profile
+   - Verify workflow is INACTIVE (default for new workflows)
+   - Write `active/verification/wf11-node14a-recovery-build-audit-2026-05-11.json`
+   - Commit (`verify(wf-11): recovery workflow built INACTIVE for 2 silent-drop victims`)
+2. **Fire phase** (post-huddle, separate user OK):
+   - Josh pings "fire recovery" → autonomous fire via webhook-conversion OR Josh UI fire
+   - Post-fire: BQ + Pinecone + Slack verification probes
+   - Patricia + Ramona PM Review clicks → standard WF-11b-Promote flow
+   - Workflow deactivated post-fire (one-shot pattern)
+   - Write fire audit JSON + commit
+
+### Status when this section lands
+
+Plan ready for ExitPlanMode approval. Decisions 1+2+3 locked. Post-approval: build proceeds with workflow staying INACTIVE; fire deferred until Josh signals "fire recovery" post-huddle.
