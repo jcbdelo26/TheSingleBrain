@@ -2,6 +2,21 @@
 
 > **NOTE TO REVIEWER (Codex)**: This is a CONSOLIDATED MANIFEST pointing to multiple strategic + tactical plan documents. Do NOT redraft them. Your job is adversarial review of the bundled design across all artifacts. Read them in the order listed; flag any structural flaw, gap, or contradiction.
 
+## The Matrix (Sentra-aligned canonical organizing axis)
+
+Every Single Brain artifact lives in one cell of a **4×2 grid**:
+
+| | Substrate (role-neutral, ontology-agnostic) | Lens (role-specific, hot-swappable) |
+|---|---|---|
+| **Factual** | client_folder_registry, domain_alias, conference_id, Drive folder IDs, raw-events Pinecone namespace (future M4) | caio-engagements (substrate-pretending — domain enums make it lens), sb_category |
+| **Interaction** | Fathom transcript chunks, conference_id linking, Slack ts | PM Review thread → Promote-click correlation |
+| **Action** | processing_status, exec_ids, action_type enum (post Wave 2.1), no-op rows | PM Review buttons, archive_enforcement intent |
+| **Context graph + reasoning** | state_transitions (post Wave 2.3), lens_decisions (post Wave 2.5), exception_registry (post Wave 2.6) | role-specific traversal patterns (CEO / manager / IC / agent surfaces) |
+
+The matrix is the canonical organizing axis. All Wave-2 substrate decisions land in specific cells. Future contributors place new artifacts in the appropriate cell BEFORE shipping.
+
+**Authoritative source**: `docs/SingleBrain_Substrate_Charter_v0.md` §1 (The Matrix). See `reports/i-ll-be-attaching-you-sequential-meerkat.md` §10.7 + §11.3.3 for the full 13-section Charter.
+
 ## Review focus areas (per user directive)
 
 1. **Bundled F-1 design** — does the F-1 archive_enforcement bundle into Layer-2 v1's apply window hold under all 3 Q3-grill outcomes (auto-skip / SOP-only / dropped)? Is the feature-flag default-OFF design genuinely safe given the Codex Round 1 coupling concern?
