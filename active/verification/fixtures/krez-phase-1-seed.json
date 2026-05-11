@@ -1,0 +1,21 @@
+{
+  "fixture_name": "krez-phase-1-metadata-contract",
+  "fixture_version": "1.0",
+  "fixture_date": "2026-05-08",
+  "regression_class": "contract_mismatch",
+  "source_handoff": "docs/SingleBrain_Handoff_2026_05_07.md line 50",
+  "expected_metadata_camelCase": {
+    "meeting_cluster_id": "STRING (canonical)",
+    "conferenceId": "STRING — primary read path in WF-11b",
+    "organizerEmail": "STRING",
+    "title": "STRING",
+    "meetingDate": "ISO-8601",
+    "participant_emails": "STRING[]",
+    "conference_id": "STRING — alternate; WF-11b falls back if conferenceId NULL after Fix B ships"
+  },
+  "regression_cases": [
+    { "case_name": "all_snake_case", "expected": "Fix B fallback recovers; WF-11b promote succeeds" },
+    { "case_name": "all_camel_case", "expected": "baseline; WF-11b promote succeeds" },
+    { "case_name": "mixed_conflicting", "expected": "fail-loud guard fires; row to exception_registry as contract_mismatch" }
+  ]
+}
