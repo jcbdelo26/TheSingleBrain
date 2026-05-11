@@ -1,0 +1,169 @@
+# Single Brain — Session Handoff (2026-05-12)
+
+**From**: Opus 4.7 [1m] session (2026-05-11 → 2026-05-12 — WF-11 Phase B bug investigation → fix → recovery fire → heterogeneous review chain → 9-step remediation → operator Promote → end-to-end verification)
+**To**: Next Single Brain session
+**Repository**: `e:\The Single Brain`
+**Branch**: `feature/wf-11-meet-recording-sync` (338 commits ahead of `origin/main`; 13 commits landed today; 6 pre-existing untracked items remain — see §What's Uncommitted)
+
+## How to Use This Document
+
+Supersedes [docs/SingleBrain_Handoff_2026_05_07.md](SingleBrain_Handoff_2026_05_07.md) as the current-state reference.
+
+Read in order:
+
+1. **This file** — WF-11 Node 14a-IF FALSE dead-end bug closure, recovery cycle, heterogeneous-reviewer remediation, end-to-end post-Promote verification
+2. [`active/verification/wf11-node14a-recovery-remediation-audit-2026-05-11.json`](../active/verification/wf11-node14a-recovery-remediation-audit-2026-05-11.json) — STEP 7 omnibus audit; full Claude + Codex finding reconciliation; load-bearing artifact for understanding what got fixed and why
+3. [`active/verification/wf11-node14a-recovery-postpromote-verification-2026-05-11.json`](../active/verification/wf11-node14a-recovery-postpromote-verification-2026-05-11.json) — end-to-end production validation after Patricia/Ramona Promote clicks; confirms WF-11b-Commands → WF-11b-Promote chain runs cleanly on corrected payloads
+4. [`docs/SingleBrain_SOP_Deviations.md`](SingleBrain_SOP_Deviations.md) — Deviation #8 §A→§D timeline (matched_direct partial-acceptance → Phase B addendum → recovery → §C4 remediation); read §C4 for the heterogeneous-reviewer lessons
+5. [`reports/head-of-operations-is-gleaming-globe.md`](../reports/head-of-operations-is-gleaming-globe.md) — alignment plan; appended "Post-Fire Heterogeneous Verification Remediation" section documents the 9-step sequence executed end-to-end
+6. [`memory\feedback_red_on_mutation_preflight.md`](C:\Users\ADMIN\.claude\projects\e--The-Single-Brain\memory\feedback_red_on_mutation_preflight.md) — NEW auto-memory entry; canonicalizes the 3-probe gate before corrective writes touching operator-visible state
+
+## One-Line Summary
+
+**The WF-11 Node 14a-IF FALSE dead-end bug (HIGH severity, ~45-hour silent-drop window 2026-05-07T20:00Z → 2026-05-09T17:00Z) is fully closed end-to-end: production fix applied (commit `83a40cc`, single `addConnection` op), 2 silent-drop victims recovered (Gould training + Krez Discovery, fire audit exec `recovery-1778504948421`), 4 MAJOR/CRITICAL post-fire findings surfaced by heterogeneous Subagent Verification + Codex adversarial review + live-SELECT probe chain, all 4 remediated via non-destructive `chat.update` + workflow source patch + parameterized BQ UPDATE (no re-fire, no destructive deletes), and Patricia/Ramona Promote clicks at 2026-05-11T15:43:08Z confirmed both records moved cleanly to `caio-engagements` with `recovery_source` metadata preserved and DSAR participant_emails array contract intact.** 13 commits landed; 10 WF-11 Node 14a audit JSONs form a complete forensic chain from investigation to post-Promote validation. The heterogeneous-reviewer thesis paid off in real time: Codex inverted one Claude finding that would have broken DSAR Art. 17 erasure if auto-executed; Task 3 live SELECT probe surfaced a 4th MAJOR (recording_file_id NULL silent-drop via column-name typo) that all pre-fire and post-fire reviews missed.
+
+## Session Work
+
+### Phase B WF-11 Node 14a-IF FALSE dead-end bug — ✅ FIXED IN PRODUCTION
+
+- **Investigation audit**: [`active/verification/wf11-node14a-deadend-investigation-2026-05-11.json`](../active/verification/wf11-node14a-deadend-investigation-2026-05-11.json) (commit `4cf06b3`)
+- **Verdict**: H2 confirmed — Node 14a-IF FALSE branch had no connection to downstream nodes; Path Z + unmatched items silently dropped during SplitInBatches v3 loop iteration
+- **Evidence**: 45h lastRun stall (2026-05-07T20:00Z → 2026-05-09T17:00Z), `_loopCount: 21→22`, 2 confirmed silent-drop fileIds (Gould training + Krez Discovery) NOT in `processedFiles` Set despite WF-11 firing on schedule
+- **Fix applied**: single MCP op `addConnection Node 14a-IF FALSE → Node 16 (OpenAI Embedding)` (commit `83a40cc`)
+- **Fix audit**: [`active/verification/wf11-node14a-fix-applied-2026-05-11.json`](../active/verification/wf11-node14a-fix-applied-2026-05-11.json) — `validConnections: 57 → 58`, structure verified clean
+
+### Recovery workflow build + fire — ✅ COMPLETE (2/2 victims backfilled)
+
+- **Workflow**: `WF11-Recovery-Node14aDeadend-OneShot-2026-05-11` (n8n id `7FKIpNbe0EF2y1By`)
+- **Build audit**: [`active/verification/wf11-node14a-recovery-build-audit-2026-05-11.json`](../active/verification/wf11-node14a-recovery-build-audit-2026-05-11.json) (commit `d596243`)
+- **Fire audit**: [`active/verification/wf11-node14a-recovery-fire-audit-2026-05-11.json`](../active/verification/wf11-node14a-recovery-fire-audit-2026-05-11.json) (commit `892814f`) — exec `recovery-1778504948421` at 2026-05-11T13:09:13Z, 6.65s wall-clock, `overall_pass: TRUE`, 2/2 victims successful
+- **Production state changes**: +2 Pinecone records in `caio-pending-review`, +2 BQ `conference_ledger` rows under `source_workflow='WF-11-Recovery-Node14aDeadend-2026-05-11'`, +2 Slack PM Review DMs in `#single-brain-ops-alerts` (ts `1778504951.460099` Gould / `1778504953.067569` Krez Discovery)
+- **Workflow state**: INACTIVE post-fire (one-shot pattern)
+
+### Heterogeneous reviewer chain — ✅ 4 MAJOR/CRITICAL findings surfaced
+
+- **Subagent Verification (Claude reviewer)**: 3 MAJOR + 3 MINOR + 1 NIT
+- **Codex adversarial review** (`mcp__validate-plans-and-brainstorm-ideas__codex`, read-only sandbox): 3 CRITICAL + 5 MAJOR + 1 MINOR
+- **Codex inverted Claude R2**: array→CSV "fix" was BACKWARDS; DSAR Art. 17 erasure runbook uses Pinecone `$in` filter + BQ `IN UNNEST(participant_emails)` which BOTH require ARRAY. Auto-executing Claude R2 would have broken GDPR-compliant erasure for these 2 records.
+- **Codex surfaced 3 net-new CRITICALs Claude missed**: (1) Slack button `value` JSON blob vs WF-11b-Commands plain-string read contract, (2) `chat.update` non-destructive primitive vs `chat.delete + re-fire`, (3) mandatory preflight for already-clicked button state (Patricia/Ramona had ~8h opportunity window)
+- **Task 3 read-only probe surfaced 4th MAJOR**: `recording_file_id NULL` in 2 BQ recovery rows because recovery workflow wrote `recording_id` but column is `recording_file_id`; `ignoreUnknownValues:true` silently dropped it. **Missed by all reviewers** — only live SELECT against destination table caught it.
+
+### Remediation cycle (9-step sequence via SDD pattern) — ✅ ALL CLOSED
+
+Subagent-Driven Development pattern: implementer → spec reviewer → code quality reviewer → re-dispatch on findings → final review over entire branch.
+
+| Step | What | Evidence | Commit |
+|---|---|---|---|
+| Preflight P1+P2+P3 | WF-11b-Commands jsCode read + WF-11b-Promote allowlist verification + already-clicked state probe (all GREEN — last NfLSIdqasBabiPWx exec was 3 days pre-fire) | inline session traces + audit JSONs |  — |
+| Task 1 | Slack `chat.update` v1 + v2 on 2 PM Review DMs; corrected action_id (`promote_client_fulfillment` ≠ `promote_client`) + plain-string value (not JSON) + context wording | [chatupdate audit](../active/verification/wf11-node14a-chatupdate-audit-2026-05-11.json) — execs 33218 + 33227 both `ok:true` | `1504ae7` |
+| Task 2 | Recovery workflow source patched (INACTIVE — no re-fire): action_id + value contract + BQ insertErrors end-of-loop guard + invariant comment block | [source patch audit](../active/verification/wf11-node14a-recovery-source-patch-audit-2026-05-11.json) — validate_workflow 0 errors | `50dc40f` |
+| Task 3 | Read-only Pinecone + BQ probes — 3 datastores PASS, 1 anomaly (recording_file_id NULL) surfaced | [readonly probe audit](../active/verification/wf11-node14a-recovery-readonly-probe-audit-2026-05-11.json) — probe workflow `xBGi8kovWq8U4tMG` exec 33264 | `970a33c` |
+| Task 3.5 | BQ parameterized UPDATE backfilled `recording_file_id` in 2 rows (BQ Jobs API, not streaming); recovery workflow source field-name patch (`recording_id` → `recording_file_id`) | [BQ backfill audit](../active/verification/wf11-node14a-recovery-bq-backfill-audit-2026-05-11.json) — workflow `DwsKTUnyzuPqKRH9` exec 33270, both `numDmlAffectedRows=1` | `0e94363` |
+| Task 4 | STEP 7 omnibus audit + Deviation #8 §C4 addendum | [omnibus audit](../active/verification/wf11-node14a-recovery-remediation-audit-2026-05-11.json) (181 lines, valid JSON) + [SOP Deviations §C4 line 936](SingleBrain_SOP_Deviations.md) | `d63e65f` + `143e688` |
+| Task 5 | 7 per-file commits per CLAUDE.md git rules | `git log feature/wf-11-meet-recording-sync` 1504ae7→234ffd2 | (the commits themselves) |
+| Final review | Opus reviewer over entire branch state — all 13 gates passed; 3 minor non-blocking follow-ons | inline conversation result | — |
+
+### End-to-end Promote validation — ✅ PRODUCTION-VALIDATED
+
+- **Patricia/Ramona clicks**: 2026-05-11T15:43:08Z (PKT 21:09); user `jcbdelossantos.va`; both DMs returned `✅ Promoted as client_fulfillment by jcbdelossantos.va | Record: <fileId>`
+- **Post-Promote verification audit**: [`active/verification/wf11-node14a-recovery-postpromote-verification-2026-05-11.json`](../active/verification/wf11-node14a-recovery-postpromote-verification-2026-05-11.json) (commit `8f1c590`, 341 lines)
+- **Probe results**:
+  - WF-11b-Commands execs `33282` + `33283` both success (~5s each)
+  - WF-11b-Promote execs `33284` + `33285` both success (~3.8s each)
+  - BQ EW sub-execs `33286` + `33287` clean (no audit-failure alerts)
+  - Pinecone `caio-pending-review`: both records DELETED post-promote
+  - Pinecone `caio-engagements`: both records present with `sb_category=client_fulfillment`, `sensitivity=internal`, `owning_department=fulfillment`, `sb_reclassify_pending=false`, `sb_classification_source=pm_manual`, `sb_promoted_at=1778514190`
+  - BQ `conference_ledger`: 4 rows total (2 embedded + 2 promoted) for the 2 fileIds; promoted rows under `source_workflow='WF-11b-Promote'`, `pinecone_namespace='caio-engagements'`
+  - `recovery_source='wf11_node14a_deadend_2026_05_11'` PRESERVED through WF-11b-Promote merge (validates Codex Finding #6 metadata-merge claim)
+  - `participant_emails` still ARRAY (DSAR contract preserved through promotion)
+
+### Pattern canonicalization — ✅ MEMORY ENTRY WRITTEN
+
+- **NEW**: `feedback_red_on_mutation_preflight.md` in user auto-memory (3-probe gate: downstream-consumer execs + canonical store + alternate-namespace; ALL THREE RED → proceed, ANY shows completed action → STOP)
+- **MEMORY.md index updated** with pointer line
+- **Pattern observed twice in two weeks**: Krez Phase 1 alert cleanup (2026-05-07) + WF-11 chat.update remediation (today) — promoted from observation to canonical discipline
+
+## Current State Dashboard
+
+| Item | Status | Detail |
+|---|---|---|
+| WF-11 Node 14a-IF FALSE bug | ✅ FIXED in production | commit `83a40cc`; validConnections 57→58; subsequent execs land Path Z+unmatched correctly |
+| 2 silent-drop victims (Gould + Krez Discovery) | ✅ RECOVERED + PROMOTED | both in `caio-engagements`; recovery_source preserved; participant_emails array intact |
+| WF-11b-Commands callback contract | ✅ VERIFIED end-to-end | Patricia/Ramona Promote clicks fired clean; action_id allowlist + value plain-string contract validated |
+| Recovery workflow `7FKIpNbe0EF2y1By` | INACTIVE (future-clone template) | Source patched for future use; not deleted; tagged via invariant comment block in jsCode |
+| Heterogeneous review chain (Claude + Codex) | ✅ codified as discipline | Subagent Verification + Codex adversarial = different bug-class coverage; documented in omnibus audit + Deviation #8 §C4 |
+| `recording_file_id` BQ column hygiene | ✅ backfilled + workflow-source-patched | 2 rows UPDATEd; future clones use correct column name |
+| DSAR Art. 17 erasure contract | ✅ PRESERVED | participant_emails ARRAY intact in both Pinecone namespaces + both BQ row sets |
+| Deviation #8 (matched_direct partial validation) | §A→§B→§C→§C4 complete | matched_direct empirical still pending first organic fire (§C2) |
+| Round 5 `matched_direct` empirical | ⏳ PENDING first organic fire | Path Z fixed; matched_direct branch validated via code review + Codex co-validate; awaits live teams@-organized client meeting with registered-domain attendee |
+| `RED-on-mutation` preflight pattern | ✅ canonicalized in memory | `feedback_red_on_mutation_preflight.md` written + MEMORY.md indexed |
+| Drive Blueprint × SB alignment | ⏳ Stage 1 huddle pending | Brief sent to Ramona 2026-05-08; huddle Mon 2026-05-11 (verify if happened today) |
+| Layer-2 Intelligence v1 | ⏳ Stage 2 ratification pending | File B AMENDED; depends on Stage 1 huddle commitments |
+
+## What's LIVE Right Now
+
+| Workflow / Resource | n8n ID | State | Last modified |
+|---|---|---|---|
+| WF-11 (Meet Recording Sync) — production | `IVkTrwmXcpuGDu6J` | ACTIVE | 2026-05-11T11:57Z (Phase B fix) |
+| WF-11b-Commands (Slack callback) — production | `NfLSIdqasBabiPWx` | ACTIVE | 2026-05-08T02:12Z (unchanged by today's work) |
+| WF-11b-Promote (subworkflow) — production | `90AxnfJckVb1X2Z1` | ACTIVE | 2026-05-08T02:36Z (unchanged) |
+| WF11-Recovery-Node14aDeadend-OneShot (recovery template) | `7FKIpNbe0EF2y1By` | INACTIVE | 2026-05-11T15:29Z (Task 2 + Task 3.5 source patches) |
+| WF11-Recovery-ChatUpdate-OneShot (Task 1 remediation) | `mVi6CthwDvVZWdAf` | INACTIVE | 2026-05-11T14:56Z |
+| WF11-Recovery-ReadOnly-VerificationProbe (Task 3) | `xBGi8kovWq8U4tMG` | INACTIVE | 2026-05-11 (Task 3) |
+| WF11-Recovery-BQBackfill-recordingFileId (Task 3.5) | `DwsKTUnyzuPqKRH9` | INACTIVE | 2026-05-11 (Task 3.5) |
+| F-7 Registry-MergeRefresh (HB-1 recovery harness) | `5BC0wNfRc8E8aypm` | INACTIVE (operational) | 2026-05-08 |
+| V-6 Cross-Tree ACL Probe | `UcNZzzo4hYuVUsEe` | INACTIVE | 2026-05-08 |
+| Pinecone `caio-engagements` namespace | (Pinecone) | ACTIVE | +2 records today (Gould + Krez Discovery) |
+| Pinecone `caio-pending-review` namespace | (Pinecone) | ACTIVE | 0 unresolved recovery records (both promoted out) |
+| BQ `conference_ledger` table | (BigQuery) | ACTIVE | +4 rows today (2 embedded + 2 promoted), recording_file_id populated on all |
+
+## Next Session Should Focus On
+
+### 2026-05-12 (Tue) — non-urgent if huddle/ratification work landed
+
+1. **Confirm Mon 2026-05-11 Ramona huddle outcome** (Stage 1 of [reports/head-of-operations-is-gleaming-globe.md](../reports/head-of-operations-is-gleaming-globe.md)). Did it happen? What commitments did Ramona ack (HB-1, HB-2 Phase-3 timing, HB-3, F-4 Sales SOP)? Did she answer RQ-1 (teams@-tree timeline)? Update Stage 1 sign-off checklist in the alignment plan. Acceptance: §Stage 1 checkboxes either checked with evidence-link OR marked deferred with reason. Touch file: [`reports/head-of-operations-is-gleaming-globe.md`](../reports/head-of-operations-is-gleaming-globe.md) §Stage 1 (line ~870-ish).
+2. **Layer-2 v1 Stage 2 ratification readiness check** if Stage 1 huddle landed Ramona commitments. Pre-ratification gate: File B amendment is already landed (commit `fb598bf` per prior session) — confirm Patricia + Ramona scheduled the ratification meeting. Touch: [`reports/here-s-a-thread-that-streamed-wreath.md`](../reports/here-s-a-thread-that-streamed-wreath.md).
+3. **Watch for first organic `matched_direct` fire** — closes Deviation #8 §C2 closure criterion. Probe via `n8n_executions workflowId=IVkTrwmXcpuGDu6J` and filter for `routingReason: 'matched_direct'`. Acceptance: 1 organic fire (teams@-organized client meeting with registered-domain attendee) with `routingReason='matched_direct'` AND clean downstream Pinecone+BQ+Slack delivery. When found, append to Deviation #8 §C2 closure note + close §C section.
+
+### 2026-05-15 (Fri) — sources-of-truth refresh
+
+4. **EOW closeout via `/sb-closeout`** — patch [`docs/SingleBrain_EOW_2026_05_01.md`](SingleBrain_EOW_2026_05_01.md) with WF-11 Node 14a closure + heterogeneous-review remediation lessons. Acceptance: EOW addendum captures (a) bug closure provenance, (b) 4 MAJOR/CRITICAL findings + remediation, (c) heterogeneous-reviewer thesis evidence, (d) RED-on-mutation pattern canonicalization.
+
+### Background / no-time-pressure
+
+5. **Optional follow-on from Final reviewer M-3**: 5 other silent-drop fields in recovery workflow's bqRow payload (`recording_url`, `routing_mode`, `routing_reason`, `attendee_emails_csv`, `pinecone_record_id`). Decision: delete from bqRow OR add to schema. Cleanup-class, not blocking.
+6. **Optional follow-on from Final reviewer M-2**: recovery workflow section-fields shape (`[Date, Organizer, Conference, Attendees]`) drifted from corrected live DM (`[Meeting, Date, Organizer, Attendees]`). Decision: re-align workflow source OR document the intentional drift in invariant comment. Cleanup-class.
+
+## Open Items Requiring Stakeholder Attention
+
+| # | Item | Owner | Effort | Blocker |
+|---|---|---|---|---|
+| 1 | Stage 1 Drive Blueprint huddle ack of HB-1, HB-2 Phase-3 timing, HB-3, F-4 | Ramona | ~30min huddle + Slack-thread ack post-meeting | If huddle slipped past Mon 2026-05-11, reschedule needed |
+| 2 | Stage 2 Layer-2 v1 ratification | Patricia + Ramona (drivers), Josh observer, PTO invited | ~30min meeting | Stage 1 huddle commitments must land first |
+| 3 | RQ-1 answer: teams@-tree migration timeline | Ramona | answer in Stage 1 huddle | If still pending, alignment doc HB-1/HB-2 timing remains unscoped |
+| 4 | F-4 Sales SOP one-liner distribution to Sales team | Ramona → Sales lead | ~15min comms | Post-Stage 1 ack |
+
+## What's Uncommitted
+
+Pre-existing untracked files NOT touched by this session's remediation scope:
+
+- `.claude-code-security-review` (config dir)
+- `.claude/claudex/` (claudex loop state from yesterday)
+- `.vscode/extensions.json`
+- `PLAN.layer2v1.md` (apparent prior-session draft; verify intent before committing)
+- `docs/Sentra World Model/` (apparent separate workstream)
+- `reports/i-ll-be-attaching-you-sequential-meerkat.md` (apparent prior-session draft)
+
+Recommendation: triage each per its origin context before commit. None block today's remediation closure.
+
+## Session-End State (dense roll-up)
+
+- **Engineering**: WF-11 Node 14a-IF FALSE bug fixed; 2 silent-drop victims recovered + promoted; recovery workflow template patched INACTIVE for future clones; chat.update + parameterized BQ UPDATE remediation closed 4 MAJOR/CRITICAL findings without re-fire or destructive deletes
+- **Compliance**: DSAR Art. 17 erasure contract preserved (participant_emails ARRAY through full promote cycle); had Claude R2 auto-executed (array→CSV), GDPR-compliant erasure would have broken — Codex inversion prevented this
+- **Empirical findings**: Heterogeneous-reviewer thesis validated under load — Claude caught 3 findings, Codex inverted 1 + surfaced 3 net-new CRITICALs, live-SELECT probe caught a 4th MAJOR all reviewers missed; `RED-on-mutation` preflight pattern observed twice in two weeks, canonicalized as memory entry
+- **Sources of truth**: 13 commits today (10 audits + 1 SOP addendum + 2 alignment plan updates); Deviation #8 §A→§C4 complete; alignment plan appended with remediation section; auto-memory MEMORY.md updated with RED-on-mutation pointer
+- **Readiness**: Patricia/Ramona Promote pipeline production-validated end-to-end; matched_direct branch awaits first organic fire to close Deviation #8 §C2; Drive Blueprint Stage 1 huddle outcome pending verification next session
+
+## Next Wake-Up Action
+
+Read `git log --oneline --since="2026-05-11 12:00"` to confirm yesterday's 13-commit remediation cascade, then check Stage 1 Drive Blueprint huddle outcome (was it Monday 2026-05-11?) by reading the Slack `#single-brain-ops-alerts` channel or [reports/head-of-operations-is-gleaming-globe.md](../reports/head-of-operations-is-gleaming-globe.md) §Stage 1 for any ack updates.
