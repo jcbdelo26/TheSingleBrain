@@ -167,3 +167,103 @@ Recommendation: triage each per its origin context before commit. None block tod
 ## Next Wake-Up Action
 
 Read `git log --oneline --since="2026-05-11 12:00"` to confirm yesterday's 13-commit remediation cascade, then check Stage 1 Drive Blueprint huddle outcome (was it Monday 2026-05-11?) by reading the Slack `#single-brain-ops-alerts` channel or [reports/head-of-operations-is-gleaming-globe.md](../reports/head-of-operations-is-gleaming-globe.md) §Stage 1 for any ack updates.
+
+---
+
+## Session Supplement: Sentra Harmonization Wave 1 Closure (2026-05-12 evening, ~01:00–02:00 PKT)
+
+**Supplements** the morning WF-11 Node 14a-IF FALSE work above. Same session date; separate workstream (Thread A = Sentra harmonization vs. Thread B = WF-11 operational fix).
+
+### Wave 1 status: ✅ COMPLETE (6/6 deliverables)
+
+12 commits landed across two parallel-sub-agent batches per `reports/i-ll-be-attaching-you-sequential-meerkat.md` Phase 13 + Phase 14 spec:
+
+**Batch 1** (W1.1 + W1.4, ~10 min wall-clock via 2 general-purpose sub-agents):
+- [af9132e] `docs/SingleBrain_Substrate_Charter_v0.md` — 13 sections, 4,989 words, 385 lines
+- [0a38d1a] `docs/SingleBrain_DecisionActionTracker.md` — schema + 16 initial entries, 2,260 words, 279 lines
+- [6e03951] plan Phase 13 §13.9 CLOSED
+
+**Batch 2** (W1.2 + W1.3 + W1.5 + W1.6, ~3.2 min wall-clock via 4 general-purpose sub-agents in parallel):
+- [a215c34] `docs/SingleBrain_PreFlight_LiveSurface_Gate.md` — 9-receipt gate spec, 603 lines
+- [ca46db5] `active/verification/fixtures/krez-phase-1-seed.json` — Krez seed fixture (valid JSON)
+- [2277b02] `.claude/skills/sb-preflight-receipts/SKILL.md` — runnable gate skill, 16-step procedure
+- [fee464e] `docs/Surface_CEO_v0.md` — CEO surface brief (all-classifications read)
+- [7ed3b16] `docs/Surface_Manager_v0.md` — Manager surface brief (cites 2026-05-11 Promote validation)
+- [1fd1148] `docs/Surface_IC_v0.md` — IC surface brief (channel-scoped)
+- [1543d96] `docs/Surface_Agent_v0.md` — Agent surface brief (internal-only / writes-disallowed)
+- [42a9b11] `PLAN.md` (root) — §The Matrix additive (+15 lines)
+- [f39ac58] `docs/SingleBrain_Implementation_Plan.md` — Matrix cell-tag taxonomy appendix (+20 lines)
+- [72c794a] `CLAUDE.md` — Charter preamble in §Single Brain Operations (+2 lines)
+- [d618885] plan Phase 14 CLOSED — Wave 1 6/6
+
+### Pre-Wave-1 configuration commits (earlier in same evening session)
+
+- [594ad9a] `.gitignore` — suppress `.claude/claudex/` + `.vscode/extensions.json` (Phase 12 §12.2 Action #3)
+- [4777632] `.claude/skills/sb-eow/SKILL.md` — Round 5 matched_direct probe + Scorecard row (Phase 12 §12.1 Action #2)
+- [aa47829] plan Phase 12 action-item configuration
+
+### Earlier-evening Sentra-doc ingestion commits
+
+- [e73bcc8] meerkat plan Phases 1-11 locked (pre-handoff Phase 11 drift alignment)
+- [c2debb5 / bc75e39 / 524ad4b / 80a1369 / 547d4a9 / 9cda94f] — 6 Sentra "Company Brain" essays ingested as committed docx (W1-W6 mapping in Charter §12 References)
+
+### Current State Dashboard — UPDATED (post-Wave-1 supplement)
+
+| Item | Status | Detail |
+|---|---|---|
+| Sentra harmonization plan | ✅ Phase 14 CLOSED | reports/i-ll-be-attaching-you-sequential-meerkat.md (~1,800+ lines, Phases 1-14) |
+| Wave 1 deliverables (6/6) | ✅ ALL LANDED | Charter / Pre-flight gate spec+fixture+skill / Tracker / 4 surface briefs / 3 doc patches |
+| Wave-1.5 chore (Boundary Register Row 11) | ⏸ PENDING post-G-B | Fires post Layer-2 v1 apply Thu 2026-05-14 |
+| Wave 2 (6 milestones W2.1–W2.7) | ⏸ BLOCKED on G-A | G-A criteria all pending (Stage 1 ack + Round 5 matched_direct + Stage 2 ratification) |
+| Pre-flight gate skill `/sb-preflight-receipts` | ✅ DEPLOYED | 9 receipts incl. Receipt #0 Layer-2-v1-soak + #8 RED-on-mutation; registered in skill list |
+| `/sb-eow` Round 5 monitoring | ✅ DEPLOYED | Step 2.10 weekly probe + Scorecard row; first emission Friday 2026-05-15 |
+| Decision-Action Tracker (16 entries) | ✅ DEPLOYED | bi-weekly Mon review enforced via /sb-eow integration; next review 2026-05-18 |
+| Charter v0 as canonical organizing axis | ✅ ADOPTED | Referenced from PLAN.md §The Matrix + Implementation Plan appendix + CLAUDE.md preamble |
+
+(Above supplement; original morning dashboard rows on WF-11 Node 14a fix remain valid.)
+
+### What's LIVE Right Now — supplement to morning section
+
+| Workflow / Resource | n8n ID / Path | State | Last modified |
+|---|---|---|---|
+| `/sb-preflight-receipts` skill | `.claude/skills/sb-preflight-receipts/SKILL.md` | ACTIVE | 2026-05-12 (today, batch 2) |
+| `/sb-eow` skill (Round 5 probe) | `.claude/skills/sb-eow/SKILL.md` | ACTIVE | 2026-05-12 (today, Phase 12) |
+| `docs/SingleBrain_Substrate_Charter_v0.md` | docs/ | ACTIVE | 2026-05-12 (today, W1.1) |
+| `docs/SingleBrain_DecisionActionTracker.md` | docs/ | ACTIVE | 2026-05-12 (today, W1.4) |
+| `docs/SingleBrain_PreFlight_LiveSurface_Gate.md` | docs/ | ACTIVE | 2026-05-12 (today, W1.2) |
+| 4 Surface briefs | `docs/Surface_{CEO,Manager,IC,Agent}_v0.md` | ACTIVE | 2026-05-12 (today, W1.5) |
+
+### Next Session Should Focus On — UPDATED
+
+Supersedes morning §"Next Session Should Focus On" with operational forward motion:
+
+1. **(BLOCKING G-A criterion 1)** Operator pastes Slack ack evidence for Mon 2026-05-11 Stage 1 huddle per Phase 12 §12.3.1 paste-and-commit template. Each ack → 1 commit flipping a §Stage 1 checkbox with inline Slack-permalink + verbatim quote. If huddle slipped, schedule re-huddle.
+2. **(BLOCKING G-A criterion 2)** Watch for first organic `matched_direct` fire in WF-11 (`IVkTrwmXcpuGDu6J`). Next `/sb-eow` Friday 2026-05-15 emits first cumulative count via Step 2.10 probe + Scorecard row. If transition 0→≥1 observed, /sb-eow auto-flags Deviation #8 §C2 closure action + G-A criterion 2 SATISFIED.
+3. **(G-A criterion 3 prep)** Stage 2 ratification meeting Wed 2026-05-13 (requires G-A criterion 1 + 2 satisfied first).
+4. **(G-B)** Layer-2 v1 apply Thu 2026-05-14 (gated on G-A).
+5. **(W1.5.1)** Boundary Register Row 11 added post-G-B (~20 min chore per Phase 11 §11.3.7).
+6. **(G-C → Wave 2 unlock)** Receipt #0 PASS ≥5 business days post-apply (~Wed 2026-05-20). Wave 2 starts W2.1 (action_type ALTER + WF-11 jsCode patch per §10.11 enum).
+
+### Open Items Requiring Stakeholder Attention — UPDATED
+
+Inherits the 4 items from morning section. Adds:
+
+| # | Item | Owner | Effort | Blocker |
+|---|---|---|---|---|
+| 5 | Operator paste-and-commit per §12.3.1 — Stage 1 ack evidence from Mon huddle | Josh | ~10 min when evidence in hand | If no ack evidence exists, decision needed: re-huddle vs explicit Stage 1 slip |
+
+### What's Uncommitted — UPDATED
+
+Working tree clean except pre-existing `.claude-code-security-review` gitlink (Phase 12 §12.5 tracker entry `gitlink-claude-code-security-review-resolve`). All 25 today-commits landed.
+
+### Session-End State — UPDATED dense roll-up
+
+- **Engineering**: Wave 1 documentation workstream complete (6/6 deliverables). Substrate primitives now have programmatic verification machinery (W1.2 gate spec + W1.3 runnable skill), decision provenance (W1.4 tracker bi-weekly-reviewed via /sb-eow), surface-design constraints (W1.5 4 briefs), canonical organizing axis adopted into PLAN.md + Implementation Plan + CLAUDE.md (W1.6).
+- **Compliance**: pre-flight gate Receipt #8 RED-on-mutation 3-probe codifies the Krez 2026-05-07 + WF-11 chat.update 2026-05-11 pattern. Receipt #6 Slack callback contract codifies the WF-11b-Commands action_id allowlist learned from Node 14a remediation (action_id `promote_client_fulfillment` ≠ `promote_client`, value plain-string ≠ JSON blob).
+- **Operational discipline**: `/sb-eow` Friday automation now monitors Round 5 matched_direct (Scorecard row) + bi-weekly Mon tracker review enforcement (deferred-work surfacing).
+- **Architectural posture**: Charter §11 codifies "audit-now, learning-Phase-3+" — explicit boundary against future contributors interpreting current substrate as a learning system.
+- **Readiness**: Wave 2 schema work (state_transitions / lens_decisions / exception_registry + 6 ALTER columns + 2 views + WF-11/WF-11b dual-write) is fully spec'd and pre-flight-gate-protected. Awaits G-A clearance.
+
+### Next Wake-Up Action — UPDATED
+
+Read `git log --oneline --since="2026-05-12 00:00"` to confirm today's 25-commit Sentra harmonization cascade. Then begin Action #1 paste-and-commit per Phase 12 §12.3.1 — operator surfaces Slack ack evidence from Mon 2026-05-11 huddle (or scheduled re-huddle if Mon slipped). G-A criterion 1 is the immediate forward blocker.
