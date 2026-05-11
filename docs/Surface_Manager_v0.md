@@ -55,6 +55,100 @@ Representative questions:
 4. "Show me PM-Review velocity by client_domain for the last 30 days" — `latency_observations` × `conference_ledger` grouped by client_domain, P50/P95 over PM-Review lifecycle.
 5. "Which clients have ≥3 unresolved Reject decisions in the trailing 14 days?" — onboarding-blocker signal.
 
+### Illustrative SQL (post-Wave-2 schema — DRAFT, not implementation)
+
+Manager surface reads PM-Review queue + carve-out registry + PM-velocity metrics. Sensitivity envelope = `internal` + `confidential`; `privileged` reads forbidden.
+
+**Q1 — PM Review queue right now** `[F-Sub]` × `[A-Sub]`:
+
+```sql
+SELECT
+  cl.conference_id,
+  cl.meeting_title,
+  cl.organizer_email,
+  cl.meeting_date,
+  cl.client_domain,
+  TIMESTAMP_DIFF(CURRENT_TIMESTAMP(), cl.pm_dm_landed_at, MINUTE) AS minutes_waiting
+FROM `single_brain_audit.conference_ledger` cl
+WHERE cl.action_type = 'ESCALATE_PM_REVIEW'
+  AND cl.processing_status = 'pm_escalation'
+  AND NOT EXISTS (
+    SELECT 1 FROM `single_brain_audit.lens_decisions` ld
+    WHERE ld.entity_id = cl.conference_id
+      AND ld.decision_type = 'pm_promote'
+      AND ld.is_current = TRUE
+  )
+ORDER BY cl.pm_dm_landed_at ASC;
+```
+
+**Q2 — carve-outs this week** `[A-Sub]` × W2.1 `action_type` enum:
+
+```sql
+SELECT
+  cl.client_domain,
+  cl.action_type,
+  cl.sb_exempt_reason,
+  COUNT(*) AS fires_7d
+FROM `single_brain_audit.conference_ledger` cl
+WHERE cl.action_type IN ('SKIP_EXTERNAL_ORG','SKIP_LEGAL_CARVE_OUT')
+  AND cl.created_at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)
+GROUP BY cl.client_domain, cl.action_type, cl.sb_exempt_reason
+ORDER BY fires_7d DESC;
+```
+
+**Q3 — HUMAN_CORRECTION fires by client_domain** `[A-Sub]` × `[I-Sub]`:
+
+```sql
+SELECT
+  cl.client_domain,
+  COUNT(DISTINCT er.exception_id) AS corrections_7d,
+  STRING_AGG(DISTINCT er.category) AS categories
+FROM `single_brain_audit.exception_registry` er
+JOIN `single_brain_audit.conference_ledger` cl
+  ON er.source_artifact_ref = CONCAT('bq://conference_ledger/', cl.conference_id)
+WHERE er.event_type = 'HUMAN_CORRECTION'
+  AND er.surfaced_at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)
+GROUP BY cl.client_domain
+ORDER BY corrections_7d DESC;
+```
+
+**Q4 — PM-Review velocity by client_domain (30d)** `[A-Sub]` × Charter §1 row 3 × W2.4 latency view:
+
+```sql
+SELECT
+  cl.client_domain,
+  COUNT(*) AS pm_reviews_30d,
+  APPROX_QUANTILES(lo.latency2_seconds, 100)[OFFSET(50)] AS p50_human_aware_seconds,
+  APPROX_QUANTILES(lo.latency2_seconds, 100)[OFFSET(95)] AS p95_human_aware_seconds
+FROM `single_brain_audit.conference_ledger` cl
+JOIN `single_brain_audit.latency_observations` lo
+  ON lo.conference_id = cl.conference_id
+WHERE cl.action_type = 'ESCALATE_PM_REVIEW'
+  AND lo.awareness_path = 'pm_review'
+  AND lo.latency2_seconds IS NOT NULL
+  AND cl.created_at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)
+GROUP BY cl.client_domain
+ORDER BY pm_reviews_30d DESC;
+```
+
+**Q5 — clients with ≥3 unresolved Reject decisions (14d)** `[F-Lens]` × W2.5 `lens_decisions`:
+
+```sql
+SELECT
+  cl.client_domain,
+  COUNT(DISTINCT ld.entity_id) AS reject_count_14d
+FROM `single_brain_audit.lens_decisions` ld
+JOIN `single_brain_audit.conference_ledger` cl
+  ON ld.entity_id = cl.conference_id
+WHERE ld.decision_type = 'pm_promote'
+  AND ld.lens_value = 'reject'
+  AND ld.is_current = TRUE
+  AND ld.decided_at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 14 DAY)
+GROUP BY cl.client_domain
+HAVING reject_count_14d >= 3
+ORDER BY reject_count_14d DESC;
+```
+
 ## Implementation deferral
 
 - **Tracker entry ID**: `y-wave-4-surfaces-implementation`
