@@ -793,3 +793,103 @@ The 5 distinct root causes that surfaced through Krez Phase 1 fire iterations 1�
 Receipts are cheaper than fire iterations: 7 receipts × ~30s each ≈ 3.5 min; one fire iteration through to production state change ≈ 22s on success or 60s on timeout-kill, with state-corruption risk if mid-fire fail. Receipts pay for themselves on every fire that touches multi-surface state.
 
 Captured as auto-memory entry `feedback_live_surface_receipts` (in user's auto-memory project store at `~/.claude/projects/e--The-Single-Brain/memory/`) for permanence across future Claude sessions.
+
+---
+
+## Deviation #8 — Round 5 `matched_direct` Empirical Validation: Accepted Partial (Code-Review + Transitive Path Z) Evidence (2026-05-11)
+
+### SOP section being deviated from
+
+CLAUDE.md "Verification discipline" — `R3's validate_node has a runtime-vs-static gap ... Always run a synthetic-test workflow fire (Step 6/7 of canonical apply procedure) as the runtime gate before declaring apply-ready — it's the only reliable check for mode-dependent surfaces and credential/channel resolution.`
+
+The standing SOP for Round 5 cutover ratification: each routing branch enum (`matched_direct`, `path_z_metadata_only`, `unmatched`, `path_archived_skip`) must have an empirical production fire trace before downstream surfaces ratify the design.
+
+Per claudex Round 1 MEDIUM 1 (alignment doc `head-of-operations-is-gleaming-globe.md`, Tier 3 T3.0), the `matched_direct` enum was promoted from "pattern-reuse precedent" to a **pre-Stage-2-ratification gate** — Patricia + Ramona's Wed 2026-05-13 ratification of Layer-2 v1 plan should run against confirmed empirical evidence that `matched_direct` routes correctly end-to-end (Drive copy + GHL lookup + Pinecone embed + Slack PM Review).
+
+### What
+
+Stage 2 ratification proceeds **without** empirical `matched_direct` fire evidence. The enum is accepted as validated via:
+
+1. **Code-level review** (R3 `validate_node` + `tools_documentation` pass at Round 5 cutover 2026-04-29, plus 5-layer review chain on alignment doc + Layer-2 plan)
+2. **Transitive Path Z evidence** — `path_z_metadata_only` enum empirically validated on 4 real client meetings (Gould 2026-05-07, DEB AI Council 2026-05-07, Krez Discovery 2026-05-07, CAIO Lunch 2026-05-08); Path Z and `matched_direct` share Nodes 1-9 + Node 11a-12b — the only divergence is at `IF: Teams Organized?` → Node 10 (Drive copy) vs Bypass-Copy. Path Z transitively validates ~80% of the routing chain.
+3. **First-organic-fire validation** — the first real teams@-organized client meeting with a registered-domain attendee + recording will serve as production validation. WF-11's `errorWorkflow` → Error Receiver (`2cAM8nV2jR2krrMN`) catches uncaught failures at Node 10 / Node 13 / Node 16 / Node 18; Path D Stage 1a is live.
+
+### Why
+
+Induced-test fixture attempt 2026-05-08:
+- Josh-created Calendar event "Single-Brain Round 5 induced-test fixture 2026-05-08" on teams@'s primary calendar
+- Conference `sbm-brga-wuv` with attendee `test@gouldconstruction.com` (registered domain) + recording made when Josh joined
+- Original event time was 3:00pm-3:15pm PDT (future-relative-to-now); excluded by WF-11's Calendar API `timeMax=now` filter (discovered via diagnostic probe `CalendarList-Probe-OneShot` workflow `86OOjUZZNHQDN4Kk`)
+- Event time-edited to 9:00am-9:15am PDT (past-relative-to-now)
+- Calendar API propagation lag of ~3 hours observed; fixture first appeared in WF-11 exec `30946` Node 3+4 output at 2026-05-08T21:00:47Z
+- **Despite fixture being in Node 4's 4-conference output at exec 31037, Node 10 (Copy to Teams Drive) did NOT fire for the fixture in any exec** — the fixture's iteration did not reach the matched_direct downstream chain (Node 13 / 18 / 18b / 19 all show `executedNodes: 0`)
+- Fixture aged out of WF-11's 48h lookback window on 2026-05-10 ~16:00Z without empirical capture
+
+The anomaly's root cause is **unresolved** at deviation time. Two candidate hypotheses:
+- **(H1)** n8n SplitInBatches v3 per-iteration data overwrite — fixture's iteration completed but exec history view stores only the last iteration (Gould's Path Z data), hiding fixture's `matched_direct` trace
+- **(H2)** Genuine routing bug with multi-conference fires + multi-feeder Node 5 loop (Node 4 + Node 7-FALSE + Node 9 + Node 8c all feed Node 5)
+
+Without empirical evidence, both hypotheses remain plausible. The fixture's distinguishing properties (created today + edited today + recording made before event time + Calendar API propagation lag) don't match normal teams@-organized client meetings — so anomaly probability of production-impact is LOW but non-zero.
+
+Stage 2 ratification (Wed 2026-05-13) cannot wait for organic empirical evidence (could take days/weeks given current meeting cadence — most teams@-organized meetings are Zoom-based or organized by other CAIO users). Delaying ratification to wait for a synthetic fixture re-attempt risks slipping Layer-2 v1 apply (Thu 2026-05-14) beyond the planned window.
+
+### Who/When
+
+**Who**: User / operator = askai@chiefaiofficer.com (canonical per CLAUDE.md userEmail).
+**When**: 2026-05-11 (Mon, blueprint huddle day, ~24 hours pre-Stage-2-ratification target)
+**Authorization**: Operator self-ack per Deviation #5/#6/#7 precedent for time-bound, R-evaluated SOP deviations.
+
+### Compensating controls
+
+1. **31037 anomaly investigation queued** as post-huddle workstream (target same week 2026-05-11/12). `gsd-debugger` subagent dispatched to investigate Node 5 splitInBatches semantics + Node 10 iteration trace. Outputs: root cause + fix recommendation. If H2 confirmed (real bug), fix lands BEFORE Layer-2 v1 apply Thu 2026-05-14.
+
+2. **WF-11 errorWorkflow catches uncaught failures** — Error Receiver (`2cAM8nV2jR2krrMN`) is live (Path D Stage 1a applied 2026-04-30); any Node 10 / Node 13 / Node 16 / Node 18 error during organic matched_direct fire surfaces to `#single-brain-ops-alerts` with workflow + node name.
+
+3. **First-organic-fire watch** — first real teams@-organized client meeting with registered-domain attendee + recording serves as production validation. Track via:
+   - Watch `n8n_executions` for WF-11 fires with runtime > 5 sec (indicates new processing path)
+   - Inspect Node 13 output for `routingReason: 'matched_direct'`
+   - Confirm Drive copy landed in expected client folder
+   - Confirm Pinecone upsert + Slack PM Review DM fired
+
+4. **Path Z transitive coverage** — Nodes 1-9 + Node 11a-12b + Node 14a-IF (the shared substrate between Path Z and matched_direct) are empirically validated by 4 real meetings. Only the matched_direct-specific delta (Node 10 Drive copy + Node 13 client-folder routing) lacks direct evidence.
+
+5. **Tier 7 chain remains BLOCKED** — T7.7 (Phase 2 calendarEventId propagation), T7.8 (Path D Stage 1b WF-11 errorWorkflow), T7.9 (Path D Stage 2 spread), T7.10 (Freshness Dashboard), T7.11 (WF-08 archive+delete) stay gated on matched_direct empirical evidence. Unblock requires either (a) organic fire validates, OR (b) 31037 investigation confirms H1 (n8n display quirk, no bug).
+
+6. **Rollback path preserved** — Round 5 cutover is single-node patch (Node 13 jsCode); rollback via Round5-Schema-Migration (`wIeKDTDJxb6QiAmk`) + pre-apply snapshot at `reports/phase1-round5-pre-apply-snapshot.json`. If matched_direct fires incorrectly in production AND error doesn't surface via errorWorkflow, manual rollback < 5 min.
+
+7. **Stage 2 ratification meeting itself surfaces this deviation** — Patricia + Ramona explicitly receive this Deviation #8 entry at the ratification meeting (Wed 2026-05-13). They retain authority to defer ratification pending Phase B investigation outcome.
+
+### Reversibility
+
+| Surface | Action | Effective time |
+|---|---|---|
+| Stage 2 ratification | Withhold ratification at Wed meeting; defer to following week pending Phase B investigation outcome | Same-meeting |
+| Layer-2 v1 apply | Skip Thu 2026-05-14 apply window; schedule following week | 24h before apply |
+| First organic matched_direct fire | Active monitoring via n8n_executions runtime > 5 sec; if fires incorrectly, errorWorkflow surfaces alert + manual rollback via Node 13 jsCode revert (~5 min) | < 30 min from first fire |
+
+### Review cadence
+
+- **Wed 2026-05-13**: Stage 2 ratification meeting reviews this deviation explicitly; Patricia + Ramona ack or defer
+- **Post-Phase-B investigation** (target this week): close deviation if H1 confirmed (n8n display quirk, no bug); upgrade to genuine deviation if H2 confirmed
+- **First organic matched_direct fire**: production validation moment; if successful, deviation auto-closes
+- **Re-examine if**: a teams@-organized meeting fails to route correctly in production (matched_direct misroutes OR fails silently); errorWorkflow surfaces Node 10 / 13 / 16 / 18 errors with no clear cause; second induced-test fixture attempt also fails to capture empirical evidence
+
+### Related artifacts
+
+- **Alignment doc / T1.2 + T3.0 tracking**: `reports/head-of-operations-is-gleaming-globe.md` (Tier 1 T1.2 row + Tier 3 T3.0 row + SoT sync delta Round 5 enum row)
+- **Round 5 cutover spec**: `reports/phase1-cutover-spec-round5-amendment.md`
+- **Pre-apply rollback snapshot**: `reports/phase1-round5-pre-apply-snapshot.json`
+- **Diagnostic probe (calendarList + multi-calendar event search)**: n8n workflow `86OOjUZZNHQDN4Kk` (INACTIVE post-fire)
+- **Anomaly evidence**: WF-11 exec `30946` (2026-05-08T19:00Z, fixture not in Node 4) + exec `30986` (20:00Z, fixture not in Node 4) + exec `31013` (20:30Z, fixture not in Node 4) + exec `31037` (21:00Z, **fixture IN Node 4 but Node 10/13/18/19 not fired**)
+- **31037 anomaly investigation**: queued as Phase B post-huddle workstream; `gsd-debugger` subagent target
+- **Layer-2 v1 plan (gates by T3.0)**: `reports/here-s-a-thread-that-streamed-wreath.md`
+
+### Time-bound
+
+Deviation expires when ONE of:
+- **(C1)** Phase B investigation confirms H1 (n8n splitInBatches per-iteration display quirk, no bug) → deviation closes
+- **(C2)** First organic teams@-organized client-meeting matched_direct fire succeeds in production → deviation closes
+- **(C3)** Phase B investigation confirms H2 (real bug) + bug is fixed + new induced-test fixture captures matched_direct empirically → deviation closes
+- **(C4)** Operator decides to roll back Round 5 cutover → deviation closes via rollback (Stage 2 + Layer-2 v1 timing reset)
+
+Target: C1 or C2 within 1 week (by 2026-05-18). If none of C1-C4 closes by then, escalate to Patricia + Ramona for renewed deviation OR Stage 2 reversal.
