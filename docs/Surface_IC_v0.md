@@ -55,6 +55,124 @@ Representative questions:
 4. "Which client conversations referenced [topic X] this quarter?" — Pinecone semantic over channel-scoped rows.
 5. "Show me the last 5 commitments I personally made in client calls" — `query_audit` + `state_transitions` joined on actor_email.
 
+### Illustrative SQL (post-Wave-2 schema — DRAFT, not implementation)
+
+IC surface is **channel-scoped** — all SQL must include `WHERE cl.client_domain IN UNNEST(@allowed_client_domains)` (parameterized at session start by the agent-mediated layer per the brief's Sensitivity envelope). Pinecone queries are agent-translated and audited via `query_audit`. Direct BQ console access for ICs is OUT OF SCOPE.
+
+**Q1 — "What did Frazer say about us in the last 30 days?"** `[I-Sub]` × Pinecone:
+
+```sql
+-- IC issues NL query; agent translates to:
+-- Step 1: Pinecone semantic search (caio-engagements namespace) filtered on metadata.client_domain='frazer.com' AND metadata.meeting_date >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)
+-- Step 2: join hits with conference_ledger for citation:
+SELECT
+  cl.conference_id,
+  cl.meeting_title,
+  cl.meeting_date,
+  cl.organizer_email,
+  pc.pinecone_record_id,
+  pc.score AS semantic_relevance
+FROM UNNEST(@pinecone_hits) pc
+JOIN `single_brain_audit.conference_ledger` cl
+  ON cl.conference_id = pc.conference_id
+WHERE cl.client_domain IN UNNEST(@allowed_client_domains)
+  AND cl.client_domain = 'frazer.com'
+ORDER BY cl.meeting_date DESC, pc.score DESC;
+```
+
+**Q2 — commitments to baseplane (2w)** `[A-Sub]` × W2.3 `state_transitions`:
+
+```sql
+SELECT
+  st.transition_id AS commitment_id,
+  st.entity_id AS conference_id,
+  cl.meeting_title,
+  cl.meeting_date,
+  JSON_EXTRACT_SCALAR(st.transition_evidence_json, '$.commitment_text') AS commitment,
+  JSON_EXTRACT_SCALAR(st.transition_evidence_json, '$.deadline') AS commitment_deadline
+FROM `single_brain_audit.state_transitions` st
+JOIN `single_brain_audit.conference_ledger` cl
+  ON cl.conference_id = st.entity_id
+WHERE st.to_state = 'commitment_made'
+  AND st.transitioned_at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 14 DAY)
+  AND cl.client_domain = 'baseplane.ai'
+  AND cl.client_domain IN UNNEST(@allowed_client_domains)
+ORDER BY st.transitioned_at DESC;
+```
+
+**Q3 — discovery↔fulfillment contradiction surface** `[I-Sub]` × `[I-Lens]` × Pinecone:
+
+```sql
+-- Agent computes semantic divergence cross-conference (Pinecone-side).
+-- This BQ join provides the citation set for the divergence result:
+WITH client_pair AS (
+  SELECT
+    cl.conference_id,
+    cl.sb_category,
+    cl.meeting_date,
+    cl.client_domain
+  FROM `single_brain_audit.conference_ledger` cl
+  WHERE cl.client_domain = @target_client_domain
+    AND cl.client_domain IN UNNEST(@allowed_client_domains)
+    AND cl.sb_category IN ('sales_discovery','fulfillment_kickoff')
+    AND cl.created_at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 90 DAY)
+)
+SELECT
+  discovery.conference_id AS discovery_conf,
+  fulfillment.conference_id AS fulfillment_conf,
+  TIMESTAMP_DIFF(fulfillment.meeting_date, discovery.meeting_date, DAY) AS days_between
+FROM client_pair discovery
+JOIN client_pair fulfillment
+  ON fulfillment.sb_category = 'fulfillment_kickoff'
+  AND discovery.sb_category = 'sales_discovery'
+  AND fulfillment.meeting_date > discovery.meeting_date
+ORDER BY days_between ASC;
+-- Agent runs Pinecone similarity on the (discovery_conf, fulfillment_conf) pair vectors,
+-- surfacing divergent statement clusters.
+```
+
+**Q4 — topic search (quarter, channel-scoped)** `[I-Sub]` × Pinecone:
+
+```sql
+-- Agent issues Pinecone query with metadata.client_domain IN @allowed_client_domains
+-- AND metadata.meeting_date >= DATE_TRUNC(CURRENT_DATE(), QUARTER)
+-- Returns: conference_id list ranked by topic-relevance score.
+-- BQ-side citation join:
+SELECT
+  cl.conference_id,
+  cl.meeting_title,
+  cl.meeting_date,
+  cl.sb_category,
+  pc.score
+FROM UNNEST(@pinecone_hits) pc
+JOIN `single_brain_audit.conference_ledger` cl
+  ON cl.conference_id = pc.conference_id
+WHERE cl.client_domain IN UNNEST(@allowed_client_domains)
+  AND cl.meeting_date >= DATE_TRUNC(CURRENT_DATE(), QUARTER)
+ORDER BY pc.score DESC
+LIMIT 10;
+```
+
+**Q5 — my last 5 personal commitments** `[A-Sub]` × `[I-Sub]` × `query_audit`:
+
+```sql
+SELECT
+  st.transition_id AS commitment_id,
+  st.entity_id AS conference_id,
+  cl.meeting_title,
+  cl.meeting_date,
+  JSON_EXTRACT_SCALAR(st.transition_evidence_json, '$.commitment_text') AS commitment,
+  JSON_EXTRACT_SCALAR(st.transition_evidence_json, '$.commitment_speaker_email') AS made_by
+FROM `single_brain_audit.state_transitions` st
+JOIN `single_brain_audit.conference_ledger` cl
+  ON cl.conference_id = st.entity_id
+WHERE st.to_state = 'commitment_made'
+  AND JSON_EXTRACT_SCALAR(st.transition_evidence_json, '$.commitment_speaker_email') = @ic_email
+  AND cl.client_domain IN UNNEST(@allowed_client_domains)
+ORDER BY st.transitioned_at DESC
+LIMIT 5;
+```
+
 ## Implementation deferral
 
 - **Tracker entry ID**: `y-wave-4-surfaces-implementation`
