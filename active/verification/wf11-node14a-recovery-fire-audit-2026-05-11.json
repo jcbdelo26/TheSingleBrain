@@ -1,0 +1,148 @@
+{
+  "audit_type": "WF11-Recovery-Node14aDeadend-OneShot FIRE audit — 2/2 victims recovered",
+  "fired_at": "2026-05-11T13:09:08.421Z",
+  "completed_at": "2026-05-11T13:09:13Z",
+  "wall_clock_seconds": 6.65,
+  "exec_id": "recovery-1778504948421",
+  "fire_method": "Webhook-conversion via n8n_test_workflow MCP (autonomous Claude path, post-Josh-OK 'fire recovery')",
+  "operator_authorization": "Josh 'fire recovery' 2026-05-11 PKT 9:09pm = 13:09Z (post-huddle signal)",
+
+  "workflow_metadata": {
+    "id": "7FKIpNbe0EF2y1By",
+    "name": "WF11-Recovery-Node14aDeadend-OneShot-2026-05-11",
+    "source_workflow_tag": "WF-11-Recovery-Node14aDeadend-2026-05-11",
+    "post_fire_state": "INACTIVE (deactivated immediately post-fire per one-shot pattern)"
+  },
+
+  "verdict": "overall_pass: TRUE (2/2 victims successful, 0 failures)",
+
+  "per_victim_results": [
+    {
+      "victim_index": 0,
+      "meeting": "Gould | AI Proficiency Training - Session #1",
+      "meetingDate": "2026-05-07",
+      "conferenceId": "ucb-yiuy-cxs",
+      "recordingFileId": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+      "steps": {
+        "1_openai_embedding": {
+          "ok": true,
+          "model": "text-embedding-3-small",
+          "dim": 1536,
+          "embed_text_len": 361,
+          "embed_text_sample": "Gould | AI Proficiency Training - Session #1 2026-05-07 dmetrovich@gouldconstruction.com nikki@gouldconstruction.com cgeiman@gouldconstruction.com tina@chiefaiofficer.com mike@gouldconstruction.com tena@gouldconstruction.com teams@chiefaiofficer.com sherry@chiefaiofficer.com allison@chiefaiofficer.com agonterman@gouldconstruction.com guy@gouldconstruction.com"
+        },
+        "2_pinecone_upsert": {
+          "ok": true,
+          "upsertedCount": 1,
+          "namespace": "caio-pending-review",
+          "recordId": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+          "index_host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io"
+        },
+        "3_bq_insertAll": {
+          "ok": true,
+          "insertErrors": null,
+          "table": "high-bee-492616-f4.single_brain_audit.conference_ledger",
+          "row_summary": "conference_id=ucb-yiuy-cxs, source_workflow=WF-11-Recovery-Node14aDeadend-2026-05-11, processing_status=embedded, routing_reason=path_z_metadata_only_recovery"
+        },
+        "4_slack_pm_review": {
+          "ok": true,
+          "ts": "1778504951.460099",
+          "channel": "C0ARQNZ2U5V",
+          "channel_name": "#single-brain-ops-alerts",
+          "error": null,
+          "blocks": "header + section (4 fields) + section (recording link) + context (backfill warning) + actions (3 buttons)"
+        }
+      },
+      "success": true
+    },
+    {
+      "victim_index": 1,
+      "meeting": "Krez: Discovery Meeting Prep",
+      "meetingDate": "2026-05-07",
+      "conferenceId": "ebs-osqa-qwi",
+      "recordingFileId": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+      "steps": {
+        "1_openai_embedding": {
+          "ok": true,
+          "model": "text-embedding-3-small",
+          "dim": 1536,
+          "embed_text_len": 64,
+          "embed_text_sample": "Krez: Discovery Meeting Prep 2026-05-07 teams@chiefaiofficer.com"
+        },
+        "2_pinecone_upsert": {
+          "ok": true,
+          "upsertedCount": 1,
+          "namespace": "caio-pending-review",
+          "recordId": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+          "index_host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io"
+        },
+        "3_bq_insertAll": {
+          "ok": true,
+          "insertErrors": null,
+          "table": "high-bee-492616-f4.single_brain_audit.conference_ledger",
+          "row_summary": "conference_id=ebs-osqa-qwi, source_workflow=WF-11-Recovery-Node14aDeadend-2026-05-11, processing_status=embedded, routing_reason=path_z_metadata_only_recovery"
+        },
+        "4_slack_pm_review": {
+          "ok": true,
+          "ts": "1778504953.067569",
+          "channel": "C0ARQNZ2U5V",
+          "channel_name": "#single-brain-ops-alerts",
+          "error": null,
+          "blocks": "header + section (4 fields) + section (recording link) + context (backfill warning) + actions (3 buttons)"
+        }
+      },
+      "success": true
+    }
+  ],
+
+  "counts": {
+    "victims_total": 2,
+    "victims_success": 2,
+    "victims_failure": 0,
+    "pinecone_records_upserted": 2,
+    "bq_rows_inserted": 2,
+    "slack_dms_sent": 2,
+    "openai_embeddings_generated": 2
+  },
+
+  "post_fire_state": {
+    "pinecone_caio_pending_review": "+2 records (Gould + Krez Discovery) with recovery_source='wf11_node14a_deadend_2026_05_11' + sensitivity=restricted + sb_reclassify_pending=true (fail-closed pending Promote)",
+    "bq_conference_ledger": "+2 rows with source_workflow='WF-11-Recovery-Node14aDeadend-2026-05-11' (queryable: SELECT * FROM conference_ledger WHERE source_workflow LIKE '%Node14aDeadend%')",
+    "slack_C0ARQNZ2U5V": "2 PM Review DMs at ts 1778504951.460099 (Gould) and 1778504953.067569 (Krez Discovery)",
+    "workflow_state": "WF11-Recovery-Node14aDeadend-OneShot-2026-05-11 (7FKIpNbe0EF2y1By) — INACTIVE post-fire (one-shot pattern)",
+    "next_user_action": "Patricia + Ramona click Promote: Client / Promote: Internal / Reject on each PM Review card. Standard WF-11b-Promote (90AxnfJckVb1X2Z1) takes over from there.",
+    "patricia_ramona_notification_pattern": "DMs include backfill footer note explaining context (WF-11 Node 14a-IF FALSE dead-end + fix landed 2026-05-11); no out-of-band heads-up needed because the footer is self-explanatory"
+  },
+
+  "verification_post_fire_recommended": {
+    "bq_check": "SELECT * FROM `high-bee-492616-f4.single_brain_audit.conference_ledger` WHERE source_workflow='WF-11-Recovery-Node14aDeadend-2026-05-11'",
+    "pinecone_check": "Pinecone search records in caio-pending-review namespace by id (1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3, 16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC)",
+    "slack_check": "Visual confirmation in #single-brain-ops-alerts channel; or chat.history call to verify DMs visible to Patricia + Ramona",
+    "post_promote_check": "Once Patricia + Ramona click Promote, verify records move from caio-pending-review → caio-engagements + new BQ rows with source_workflow='WF-11b-Promote' + processing_status='promoted' appear; WF-13 query should now return these recordings"
+  },
+
+  "rollback_path_still_available": {
+    "pinecone_delete": "POST https://single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io/vectors/delete with body {ids: ['1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3', '16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC'], namespace: 'caio-pending-review'}",
+    "bq_delete": "DELETE FROM `high-bee-492616-f4.single_brain_audit.conference_ledger` WHERE source_workflow='WF-11-Recovery-Node14aDeadend-2026-05-11' (streaming buffer caveat ≤90 min)",
+    "slack_delete": "chat.delete each PM Review DM ts; or use Krez-Slack-Alert-Cleanup-OneShot (QmH1u7FEIvsqJWxs) pattern",
+    "rollback_recommended_only_if": "Patricia + Ramona reject the recovery pattern OR Stage 2 ratification rejects the bug-fix path — neither expected based on current state"
+  },
+
+  "deviation_8_implications": {
+    "before_recovery_fire": "2 silent-drop victims unreachable via WF-13 query; Patricia + Ramona unaware of missing recordings",
+    "after_recovery_fire": "Records present in caio-pending-review (1 step away from caio-engagements via Promote); Patricia + Ramona aware via Slack DMs + footer note; full transparency",
+    "still_open": "matched_direct empirical validation — first organic teams@-organized client meeting with registered-domain attendee remains the production gate (Deviation #8 C2 closure criterion)"
+  },
+
+  "audit_chain": {
+    "phase_b_investigation": "active/verification/wf11-node14a-deadend-investigation-2026-05-11.json (commit 4cf06b3)",
+    "fix_applied_audit": "active/verification/wf11-node14a-fix-applied-2026-05-11.json (commit 83a40cc)",
+    "deviation_8_initial": "docs/SingleBrain_SOP_Deviations.md commit 4f8b80c",
+    "deviation_8_phase_b_addendum": "docs/SingleBrain_SOP_Deviations.md commit 212474e",
+    "alignment_doc_phase_a": "reports/head-of-operations-is-gleaming-globe.md commit e5accc3",
+    "alignment_doc_phase_b": "reports/head-of-operations-is-gleaming-globe.md commit cc0bc78",
+    "alignment_doc_recovery_plan": "reports/head-of-operations-is-gleaming-globe.md commit 372556c",
+    "recovery_build_audit": "active/verification/wf11-node14a-recovery-build-audit-2026-05-11.json (commit d596243)",
+    "recovery_fire_audit": "this file"
+  }
+}
