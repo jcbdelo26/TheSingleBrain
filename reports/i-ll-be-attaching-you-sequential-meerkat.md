@@ -1792,3 +1792,194 @@ With Actions #2 and #3 configured + Action #1 fallback ready:
 *Phase 12 configures Phase 11's action items for programmatic / paste-bridge verification. Phase 11 remains the drift-alignment overlay over Phase 10's canonical executable spine.*
 
 End of Phase 12 action-item configuration.
+
+---
+
+## Phase 13: Wave 1 execution — W1.1 + W1.4 in parallel via encapsulated sub-agents (PLAN)
+
+### Context
+
+User-directed execution of two Wave-1 deliverables in parallel via sub-agent encapsulation, both fully spec'd in Phase 10 / 11 / 12:
+
+- **W1.1 — Charter v0** at `docs/SingleBrain_Substrate_Charter_v0.md`. 13 sections per §10.7 (original 12) + §11.3.3 amendment (new §13 "Review discipline"). Most-foundational Wave-1 deliverable — every other artifact references it.
+- **W1.4 — Decision-Action Tracker** at `docs/SingleBrain_DecisionActionTracker.md`. Schema per §10.9 (post-Codex Round 1 fix) + initial 16 rows per §10.16 (15 rows) + §12.5 (1 added: `gitlink-claude-code-security-review-resolve`).
+
+These two have **no inter-dependency** — they can be drafted simultaneously. Parallelism cuts wall-clock ~50%.
+
+### Why sub-agents (encapsulation rationale)
+
+Context-budget protection: each deliverable references different Sentra-doc citations + different Phase-10/11/12 sections. Inlining both contexts into the main thread would burn ~30k tokens; encapsulating each in a sub-agent keeps main-thread context lean for the verification + commit-orchestration that follows.
+
+Each sub-agent:
+- Receives only the spec sections it needs (verbatim quotes)
+- Gets explicit forbidden-actions list (no commits, no touching other deliverables, no modifying the plan file)
+- Returns confirmation + acceptance-check evidence
+
+Main thread (Claude Opus 4.7) verifies + orchestrates commits in series.
+
+### 13.1 — Sub-agent A: Charter v0 author (general-purpose)
+
+**Output file**: `docs/SingleBrain_Substrate_Charter_v0.md`
+
+**Acceptance criteria**:
+1. Exactly 13 numbered sections in the order specified in §10.7 + §11.3.3 (matrix / 4-pillar / interface philosophy / 7-question trust / guardrail substrate / trigger federation / trigger philosophy / precedent ledger framing / lens layer placement audit / substrate scope boundary / learning posture / references / review discipline)
+2. Each section ≤ 1 page (~600 words max)
+3. References SB primitives by exact filename and BQ table/column name (no hand-waving)
+4. Quotes Sentra docs (W1-W6) verbatim where cited; cites passage-line locations from `docs/Sentra World Model/*.docx`
+5. Header block with: file purpose, supersedes-relationship (none — this is v0), authoritative source (plan §10.7 + §11.3.3), date 2026-05-12
+6. Inline references to Phase 10 / 11 amendments where each section is anchored
+7. No new architectural decisions (the Charter codifies what's already locked; doesn't introduce new framing)
+
+**Prompt context the sub-agent receives**:
+- Full Phase 10 §10.7 (the 12-section canonical list) verbatim
+- Full Phase 11 §11.3.3 (the §13 amendment) verbatim
+- Pointer to the 6 committed Sentra-doc commits (c2debb5, bc75e39, 524ad4b, 80a1369, 547d4a9, 9cda94f) with the W-number → essay mapping
+- Pointer to Phase 10 §10.11 (action_type enum), §10.12 (state_transitions), §10.13 (latency semantics), §10.14 (lens_decisions), §10.15 (exception_registry) for cross-references the Charter will make
+- Forbidden actions list
+
+**Tool surface**: Read, Glob, Grep, Write, Bash (for docx extraction if needed via python-docx — but Sentra-doc summaries are already in the plan file so probably unnecessary)
+
+### 13.2 — Sub-agent B: Decision-Action Tracker author (general-purpose)
+
+**Output file**: `docs/SingleBrain_DecisionActionTracker.md`
+
+**Acceptance criteria**:
+1. Header block with: file purpose, ownership convention, review-cadence rule (bi-weekly Mon via `/sb-eow`), schema definition table
+2. Schema table reproducing §10.9 verbatim (11 columns: id, title, originating_plan, deferral_reason, unblock_gate, owner [REQUIRED named], status [ENUM], next_review_date [DATE], escalation_rule [STRING], sentra_anchor [optional], last_review_at [optional])
+3. ≥16 initial rows per §10.16 (15 rows) + §12.5 (1 added):
+   1. fix-b-wf11b-camelcase-fallback
+   2. fix-c-bq-audit-error-normalization
+   3. m4-raw-events-pinecone-namespace
+   4. m6-changelog-mv-slack-callback
+   5. m7-contradiction-detection-job
+   6. m13-emergent-pattern-sop
+   7. m14-runtime-drift-gate
+   8. y-wave-3-lens-migration
+   9. y-wave-4-surfaces-implementation
+   10. drift-detection-runtime
+   11. event-driven-wake-up
+   12. strategic-decision-lineage
+   13. learning-agent-row8
+   14. individual-outward-substrate-expansion
+   15. triggers-registry-unification
+   16. gitlink-claude-code-security-review-resolve (per §12.5)
+4. Every row has all 9 required columns populated; no `TBD` owners (defaults to `josh`)
+5. `next_review_date` set to first Monday after 2026-05-12 → 2026-05-18 for initial rows
+6. `escalation_rule` defaults to `"auto-alert #single-brain-ops-alerts if next_review_date passes without status change"`
+7. Footer notes: enforcement mechanism cross-link to `/sb-eow` skill (the bi-weekly review automation), governance owner (josh)
+8. No new tracker entries beyond the 16 listed (those are operator-decided, not Claude-derived)
+
+**Prompt context the sub-agent receives**:
+- Full Phase 10 §10.9 (schema) verbatim
+- Full Phase 10 §10.16 (15 initial entries) verbatim
+- Full Phase 12 §12.5 (16th entry) verbatim
+- Phase 11 §11.3.6 (which references this tracker for exception_registry naming convention — informational only)
+- Forbidden actions list
+
+**Tool surface**: Read, Glob, Grep, Write
+
+### 13.3 — Parallel dispatch pattern (main thread)
+
+Single message, two `Agent` tool calls (`subagent_type: "general-purpose"`):
+
+```
+parallel:
+  Agent A → drafts Charter v0
+  Agent B → drafts Decision-Action Tracker
+```
+
+Both return ~5-10 minutes later. Main thread (Opus 4.7) then:
+
+1. Reads `docs/SingleBrain_Substrate_Charter_v0.md` end-to-end; verifies 13 sections, each ≤1 page, citations grounded
+2. Reads `docs/SingleBrain_DecisionActionTracker.md` end-to-end; verifies schema header + 16 rows + all 9 required columns populated
+3. Cross-checks Charter §8 ("Precedent ledger framing") + §11 ("Learning posture") for consistency with Tracker entry `learning-agent-row8`
+4. If any acceptance criterion fails: surface to operator with delta; offer revision OR re-dispatch sub-agent
+5. If all pass: surface to operator with per-file commit messages drafted (CLAUDE.md per-file commit discipline = 2 commits, one per file)
+6. Operator approves → main thread commits both files in series
+
+### 13.4 — Forbidden actions (every sub-agent receives this list verbatim)
+
+- **DO NOT** commit anything to git. Main thread orchestrates commits after verification.
+- **DO NOT** modify the plan file (`reports/i-ll-be-attaching-you-sequential-meerkat.md`). It is the source-of-truth and must not be mutated by execution.
+- **DO NOT** touch any other Wave-1 deliverable (W1.2 pre-flight gate spec / W1.3 skill / W1.5 surface briefs / W1.6 doc patches). Each is a separate scope.
+- **DO NOT** introduce new architectural decisions, frameworks, or terminology beyond what's already locked in Phase 10 / 11 / 12 of the plan.
+- **DO NOT** write code beyond pure Markdown + SQL/JSON snippets that are already specified in the plan.
+- **DO NOT** invoke external services (n8n MCP, Slack MCP, BigQuery probes, etc.). All needed substance is in the plan file + 6 committed Sentra docs.
+
+### 13.5 — Verification checklist (main thread runs after sub-agents return)
+
+For Charter v0:
+- [ ] File exists at `docs/SingleBrain_Substrate_Charter_v0.md`
+- [ ] Exactly 13 numbered sections per §10.7 + §11.3.3 order
+- [ ] Each section ≤ 1 page (~600 words)
+- [ ] All Sentra-doc citations reference real passages from committed `docs/Sentra World Model/*.docx` files
+- [ ] Cross-refs to Phase 10 §§10.11-10.15 schemas land on correct schema definitions
+- [ ] Header block names supersedes (v0 = no predecessor) + authoritative-source (plan §10.7 + §11.3.3) + date
+
+For Decision-Action Tracker:
+- [ ] File exists at `docs/SingleBrain_DecisionActionTracker.md`
+- [ ] Schema table matches §10.9 exactly (11 columns, types, REQUIRED flags)
+- [ ] ≥16 rows; no row has `TBD` owner; all `next_review_date` ≤ 2026-05-18 for initial rows
+- [ ] All 16 tracker ids match §10.16 + §12.5 exactly (no spelling drift)
+- [ ] Footer cross-link to `/sb-eow` skill for enforcement
+- [ ] No tracker entries beyond the 16 listed (sub-agent didn't invent new ones)
+
+### 13.6 — What this Phase does NOT do
+
+- Does not commit either file (operator confirmation required first; per CLAUDE.md "only commit when requested")
+- Does not start W1.2 / W1.3 / W1.5 / W1.6 (separate scope, sequential or future parallel batch)
+- Does not modify the plan file beyond Phase 13's own definition
+- Does not invoke claudex / co-validate / heterogeneous-reviewer chain on the two output files (those are deferred to W1.2 pre-flight gate exercise on the first apply-class change)
+
+### 13.7 — Expected execution flow (post-ExitPlanMode)
+
+```
+Day 0 (2026-05-12 ~01:20 PKT, current):
+  main thread → ExitPlanMode (gives execution authority)
+  main thread → spawns Agent A + Agent B in parallel single message
+  ~5-10 min wall-clock → both agents return
+  main thread → reads both output files
+  main thread → runs §13.5 verification checklist
+  if any fail: main thread → surface delta to operator; revision loop
+  if all pass: main thread → surface verification report + propose 2 commits
+  operator → approves commits OR requests edits
+  main thread → executes 2 per-file commits (per CLAUDE.md discipline)
+  Wave 1: 2 of 6 deliverables landed; next batch (W1.2 + W1.3 + W1.5 + W1.6) per-operator-direction
+```
+
+### 13.8 — Acceptance for Phase 13 closure
+
+Phase 13 considered closed when:
+- ✅ Both Charter v0 and Decision-Action Tracker exist at canonical paths
+- ✅ §13.5 verification checklist passes for both files
+- ✅ Two commits land per CLAUDE.md per-file discipline (separate commits for `docs/SingleBrain_Substrate_Charter_v0.md` + `docs/SingleBrain_DecisionActionTracker.md`)
+- ✅ Plan file (this file) gets a §13.9 update noting Phase 13 status flipped to CLOSED with commit SHAs
+
+### 13.9 — Phase 13 closure status
+
+✅ **CLOSED** — Wave 1 W1.1 + W1.4 landed 2026-05-12.
+
+| Deliverable | File | Commit | Lines | Words | Verification |
+|-------------|------|--------|-------|-------|--------------|
+| W1.1 Charter v0 | `docs/SingleBrain_Substrate_Charter_v0.md` | [af9132e](feature/wf-11-meet-recording-sync) | 385 | 4,989 | §13.5 ALL PASS ✅ |
+| W1.4 Decision-Action Tracker | `docs/SingleBrain_DecisionActionTracker.md` | [0a38d1a](feature/wf-11-meet-recording-sync) | 279 | 2,260 | §13.5 ALL PASS ✅ |
+
+**Cross-consistency confirmed**: Charter §11 (Learning posture) prerequisites match Tracker `learning-agent-row8` unblock_gate verbatim (4 items: ≥6mo state_transitions + ≥6mo exception_registry + Surface_Agent_v0 operational + dedicated Phase-3 build window). Charter §11 also references Tracker row 12 (`strategic_decision_lineage`) for the lineage-vs-learning distinction. No drift between Charter framing and Tracker entries.
+
+**Sub-agent deviations accepted (documented in commit messages)**:
+1. Charter §4 trust matrix synthesized from W1 line 17 + plan's gap distribution (Phase-1 Agent A Section D referenced but not fully reproduced in plan source); main thread verified synthesis aligns with §10.7 row 4 intent.
+2. Tracker schema "Required" column rendered as word "Required" instead of ✅ checkmark per CLAUDE.md no-emoji norm. Semantic equivalent.
+
+**Wave 1 progress**: 2 of 6 deliverables landed (W1.1, W1.4). Remaining: W1.2 pre-flight gate spec, W1.3 pre-flight skill, W1.5 4 surface briefs, W1.6 doc patches (PLAN.md + Implementation Plan + CLAUDE.md preamble).
+
+**Wave 1 dependency for next batch**: surface briefs (W1.5) reference Charter §10 (Substrate scope boundary) + §11 (Learning posture) for role-specific framing — those are now landed. Pre-flight gate skill (W1.3) references Tracker entries for "deferred work surfacing" — also landed. W1.2 + W1.3 + W1.5 + W1.6 can fire in next parallel batch.
+
+---
+
+*Phase 13 closed 2026-05-12. Wave 1 progress: 2/6.*
+
+---
+
+*Phase 13 plans the parallel execution of W1.1 (Charter v0) + W1.4 (Decision-Action Tracker) via encapsulated sub-agents. Phase 13 is itself execution-ready post-ExitPlanMode.*
+
+End of Phase 13 execution plan.
