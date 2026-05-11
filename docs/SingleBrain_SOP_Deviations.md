@@ -932,3 +932,31 @@ Both recordings: NOT in `processedFiles`, no Drive copy to Teams folder, no Pine
 **Revised Stage 2 ratification (Wed 2026-05-13) framing**: Patricia + Ramona ratify against (a) Round 5 cutover applied 2026-04-29 with code-review validation, (b) Path Z structural bug discovered + fixed within 6 hours of Phase B initiation, (c) matched_direct branch unvalidated empirically — first-organic-fire is production validation gate, (d) WF-11 errorWorkflow Path D Stage 1a catches uncaught failures, (e) rollback path preserved.
 
 **New time-bound**: Phase B fix verification (next Path Z + unmatched fire confirms loop advances) — target within 48-72 hours (typical organic Path Z cadence). If no Path Z + unmatched fire occurs naturally, synthesize one via repeat fixture pattern.
+
+### §C4 Post-Fire Heterogeneous Verification Remediation (2026-05-11)
+
+**Trigger**: The recovery workflow (`7FKIpNbe0EF2y1By`) fired at 2026-05-11T15:30Z (execs 33163/33165) and initially appeared successful. Post-fire Subagent Verification + Codex adversarial review together surfaced 4 MAJOR/CRITICAL findings that the full pre-fire review chain (R1+R2+R3+R7) had missed entirely. A read-only Task 3 probe against live datastores discovered a 4th finding not caught by either reviewer.
+
+**Findings addressed**:
+
+1. **action_id + value contract mismatch** (Codex CRITICAL / Claude MAJOR — R1/Codex-1/Codex-4): Recovery workflow emitted `action_id: 'promote_client'` (should be `promote_client_fulfillment`) and `value: JSON.stringify({...})` (should be plain `String(fileId)`). WF-11b-Commands parser reads `action.value` as a plain string for Pinecone `record_id` — a JSON blob would have been passed verbatim, silently mis-routing both Promote clicks. Codex sharpened Claude R1: not a silent fall-through but a guaranteed mis-categorization throw in WF-11b-Promote's `Resolve PM Classification` node (VALID_CATEGORIES allowlist rejects `'client'`).
+
+2. **chat.update vs chat.delete primitive** (Codex CRITICAL — Codex-2/Codex-3): Original plan considered chat.delete + re-fire. Codex flagged this as destructive and audit-trail-destroying. Preflight confirmed no post-fire WF-11b-Commands executions (last exec 30614 at 2026-05-08T12:46Z — 3 days prior), so the race window had not materialized. Used `chat.update` (non-destructive) exclusively.
+
+3. **participant_emails array preserved, NOT converted to CSV** (Claude MAJOR R2 — REJECTED via Codex-7): Claude R2 proposed converting the Pinecone `participant_emails` array to a CSV string. Codex inverted this — the DSAR Art. 17 runbook uses Pinecone `$in` filter + BQ `IN UNNEST(participant_emails)`, both of which require an ARRAY. CSV conversion would have silently broken GDPR-compliant erasure. Finding REJECTED; array preserved as-is.
+
+4. **recording_file_id NULL in both BQ rows** (Task 3 read-only probe — Probe-1, NET-NEW MAJOR): Task 3 SELECT against `conference_ledger` revealed both recovery rows had `recording_file_id=NULL` despite the fire reporting success. Root cause: recovery workflow wrote field name `recording_id`; the actual BQ column is `recording_file_id`. BQ's `ignoreUnknownValues:true` silently dropped the field. Impact: WF-13 retrieval queries that JOIN/filter on `recording_file_id` would have missed both rows (silent invisibility). Neither Claude nor Codex caught this in any review round.
+
+**Remediation actions taken**:
+
+- **Task 1** — `chat.update` fired twice (exec 33218 + exec 33227) via workflow `mVi6CthwDvVZWdAf`; both PM Review DMs (ts `1778504951.460099`, `1778504953.067569`) now carry corrected `action_id: 'promote_client_fulfillment'` + plain-string `value: fileId` + extended context note.
+- **Task 2** — Recovery workflow source patched (workflow `7FKIpNbe0EF2y1By`): Patch A (action_id + value), Patch B (end-of-loop BQ insertErrors guard — all-or-nothing semantics per Codex-8/Claude-R3), Patch C (invariant comment block). Workflow remains INACTIVE.
+- **Task 3 / Task 3.5** — Read-only probe (exec 33264) surfaced `recording_file_id NULL`. Parameterized BQ UPDATE backfill (exec 33270) corrected both rows (BQ jobs `job_4hueB7FOaqWeyH5GH2yfCSS2j2zs` + `job_1QPJiquELbwzRi1LIOHo2xvxRzP9`). Recovery workflow source also patched `recording_id → recording_file_id` for future clones.
+- **No Pinecone mutation** — R2 REJECTED; `participant_emails` array preserved; DSAR contract intact.
+- **No re-fire** — Codex-2 + Codex-5 + Codex-6 (destructive; BQ duplicate rows; Pinecone record overwrite).
+
+**Status**: REMEDIATION COMPLETE. All 4 findings addressed across 4 datastores (Slack, n8n workflow source, BQ, Pinecone contract confirmed preserved). Patricia/Ramona Promote clicks on both recovery DMs are now unblocked and will route correctly through WF-11b-Commands → WF-11b-Promote.
+
+**Lesson — pre-fire review chain extension**: R1+R2+R3+R7 collectively missed all 4 findings because none probed (a) downstream-consumer parser contracts (WF-11b-Commands `action_id` + `value` shape), (b) DSAR/GDPR erasure contract surfaces alongside production-fire surfaces, or (c) live destination-table schema via SELECT. Per `feedback_live_surface_receipts.md`, the live-surface receipts pre-flight checklist is now extended to include: **grep downstream parser allowlist for action_id enum** + **live SELECT against destination table columns before declaring BQ write correct**. Heterogeneous reviewer pairing (Claude + Codex) is validated as catching a different bug class than same-family stacked review — Codex inverted 1 Claude finding and surfaced 3 net-new CRITICALs missed by all prior rounds.
+
+**Omnibus audit**: `active/verification/wf11-node14a-recovery-remediation-audit-2026-05-11.json`
