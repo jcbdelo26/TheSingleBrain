@@ -125,6 +125,8 @@ See `.claude/rules/markdown-docs.md` for documentation standards. Key docs:
 
 ## Single Brain Operations
 
+> **Charter pointer (Wave 1, W1.6 patch)**: `docs/SingleBrain_Substrate_Charter_v0.md` is the canonical substrate architecture document. Every Single Brain change should reference its matrix cell (`[F-Sub]` / `[F-Lens]` / `[I-Sub]` / `[I-Lens]` / `[A-Sub]` / `[A-Lens]` / `[CG-Sub]` / `[CG-Lens]`) per `docs/SingleBrain_Implementation_Plan.md` Appendix. The 13-section Charter is the organizing axis; this section is the operational handbook. For deferred decisions and unblock-triggers, see `docs/SingleBrain_DecisionActionTracker.md`. For drift alignment, see `reports/i-ll-be-attaching-you-sequential-meerkat.md` §11 (handoff drift) + §12 (action-item configuration) + §13 (Wave 1 execution).
+
 Active project-specific context for WF-11 / BigQuery audit trail development:
 
 - **Handoff chain**: always read the LATEST `docs/SingleBrain_Handoff_YYYY_MM_DD.md` first (supersedes prior handoffs). Plans live in `reports/` with random-word filenames (e.g., `indexed-spinning-steele.md`).
