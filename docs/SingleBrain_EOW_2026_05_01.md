@@ -360,3 +360,52 @@ Thu 2026-05-07 closeout adds the following to this week's "What Was Built" delta
 
 ### Addendum-end note
 This is a non-Friday in-place patch per `/sb-closeout` skill rules. The Fri 2026-05-08 EOW will fold both Wed (2026-05-06) and Thu (2026-05-07) addenda into structured Sections 1–12. Until then, this addendum is the authoritative end-of-Thu delta.
+
+---
+
+## Post-EOW Addendum: 2026-05-12 /sb-closeout — Sentra Harmonization Wave 1 COMPLETE
+
+**Trigger**: Wave 1 (6/6 deliverables) of Sentra harmonization plan closed per `reports/i-ll-be-attaching-you-sequential-meerkat.md` Phase 14. Closeout invoked end-of-day 2026-05-12.
+
+### What was built/shipped 2026-05-12
+
+**Wave 1 deliverables** (11 commits + 2 plan-tracking commits):
+- W1.1 Charter v0 — 13 sections / 4,989 words ([af9132e])
+- W1.2 Pre-flight gate spec + Krez seed fixture (`docs/SingleBrain_PreFlight_LiveSurface_Gate.md` @ [a215c34]; fixture @ [ca46db5])
+- W1.3 Pre-flight gate runnable skill `sb-preflight-receipts` — 9 receipts incl. #0 Layer-2-v1-soak + #8 RED-on-mutation 3-probe ([2277b02])
+- W1.4 Decision-Action Tracker — schema + 16 entries ([0a38d1a])
+- W1.5 4 surface briefs (CEO/Manager/IC/Agent), differentiated sensitivity envelopes ([fee464e/7ed3b16/1fd1148/1543d96])
+- W1.6 3 doc patches — PLAN.md §The Matrix + Implementation Plan cell-tag taxonomy appendix + CLAUDE.md Charter preamble ([42a9b11/f39ac58/72c794a])
+
+**Pre-Wave-1 configuration work** (Phase 12 Action #2 + #3): `.gitignore` ([594ad9a]); `/sb-eow` Step 2.10 Round 5 probe ([4777632]); plan Phase 12 lock ([aa47829]).
+
+**Earlier-evening Sentra-doc ingestion**: 6 essay commits (`docs/Sentra World Model/`).
+
+### Scorecard delta
+
+| Metric | Prior | Current | Status |
+|--------|-------|---------|--------|
+| Sentra plan phases locked | 0 | 14 (meerkat plan) | ✅ |
+| Wave 1 deliverables landed | 0 | 6/6 | ✅ |
+| Pre-flight gate machinery | none | spec + fixture + skill | ✅ DEPLOYED |
+| Decision-Action Tracker entries | 0 | 16 pending (next review Mon 2026-05-18) | ✅ |
+| Round 5 matched_direct cumulative | 0 | 0 (first /sb-eow probe Friday 2026-05-15) | 🔒 PENDING |
+| G-A criteria satisfied | 0/3 | 0/3 | BLOCKED |
+
+### Operational discipline shifts
+
+- Bi-weekly tracker review automated via `/sb-eow` Mon filter
+- Pre-flight live-surface receipts gate now canonical pre-Apply checkpoint
+- Heterogeneous-reviewer chain (Claude Subagent Verification + Codex adversarial) codified in Charter §13
+
+### Next Week (week-of 2026-05-12 → Friday 2026-05-15 EOW regen)
+
+- Tue 2026-05-13: G-A criterion 1 operator paste-and-commit (Phase 12 §12.3.1)
+- Wed 2026-05-13: Stage 2 ratification meeting (if G-A criteria 1+2 satisfied)
+- Thu 2026-05-14: Layer-2 v1 apply (G-B; gated on Stage 2)
+- Fri 2026-05-15: 24h soak verdict + first /sb-eow Round 5 probe emission + full EOW regen
+- Wed 2026-05-20+: Receipt #0 PASS unlock → Wave 2 W2.1 fires
+
+### Addendum-end note
+
+Non-Friday in-place patch per `/sb-closeout` skill rules. Friday 2026-05-15 EOW will fold this Wave-1-closure addendum into structured Sections 1-12 + emit first Round 5 cumulative count via /sb-eow Step 2.10 probe.
