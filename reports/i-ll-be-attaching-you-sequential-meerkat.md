@@ -1687,3 +1687,108 @@ The handoff added forward state (closed bug, new fixtures, canonicalized pattern
 *Phase 11 supersedes Phase 10 ONLY where explicitly amended (§11.3.1 through §11.3.6). All other Phase 10 content stands. Phase 10 remains the canonical executable spine; Phase 11 is the drift-alignment overlay.*
 
 End of Phase 11 drift alignment.
+
+---
+
+## Phase 12: Action item configuration (2026-05-12, post-handoff Phase 11 follow-up)
+
+Following Phase 11's three immediate action items (Stage 1 huddle verification / Round 5 matched_direct status / untracked items triage), each was configured for programmatic verification so drift doesn't keep accumulating across sessions.
+
+### 12.1 — Action #2 configuration: Round 5 matched_direct alert in /sb-eow (✅ DONE)
+
+Commit [4777632] — [.claude/skills/sb-eow/SKILL.md](.claude/skills/sb-eow/SKILL.md) Step 2.10 + new Scorecard row. Probes WF-11 (`IVkTrwmXcpuGDu6J`) execs weekly for `routingReason: 'matched_direct'`; emits `🎉 First organic fire` callout on 0→≥1 transition; auto-flags Deviation #8 §C2 closure action + Phase 10 G-A criterion 2 SATISFIED. Next `/sb-eow` Friday emits first cumulative count.
+
+### 12.2 — Action #3 configuration: untracked items via .gitignore (✅ DONE)
+
+Commit [594ad9a] — added `.claude/claudex/` + `.vscode/extensions.json` to [.gitignore](.gitignore). `.claude-code-security-review` discovered to be a **gitlink (mode 160000) WITHOUT `.gitmodules` registration** — pre-existing operator artifact; not in scope of today's triage. Set local-only `git config submodule.claude-code-security-review.ignore=untracked` as soft suppression (works only for registered submodules; persists `?` indicator for this informal case).
+
+**Carry-forward decision** for operator: `.claude-code-security-review` needs explicit handling in a future session — either `git rm --cached .claude-code-security-review` (drop the gitlink; .gitignore takes over) OR `git submodule add` formal registration. Surfaced as tracker entry below.
+
+### 12.3 — Action #1 configuration: Slack-bridge fallback (paste-and-commit pattern)
+
+**Why fallback was needed**: Slack MCP connector authenticated successfully at **claude.ai web app** surface, but the tools (Search public messages, Read channel messages, etc.) are NOT injected into this **Claude Code CLI** session's MCP runtime. The two surfaces are sibling environments, not the same environment. ToolSearch for `claude_ai_Slack` returned "No matching deferred tools" after the auth-flow tools dropped post-connection.
+
+**Configuration locked**: operator-pastes-evidence + I-commit-diff. Per-checkbox ack provenance preserved via Slack-permalink + verbatim quote.
+
+#### 12.3.1 — Paste-and-commit template
+
+Operator pastes evidence in this format (one entry per Stage-1 checkbox that has an ack):
+
+```
+HB-1 (parent folder ID preservation):
+- permalink: https://chiefaiofficer.slack.com/archives/C0XXXX/p1715XXXXXX
+- author: ramona@chiefaiofficer.com
+- timestamp: 2026-05-11T<HH:MM>Z
+- quote: "<verbatim Slack message>"
+- acks: HB-1 fully | partial (specify what's not covered) | counterproposal (specify)
+```
+
+Repeat for: HB-2 Phase-3 timing, HB-3 DWD probe, F-4 Sales SOP, Q3 lock-or-update, RQ-1 teams@-tree timeline, RQ-2 through RQ-6.
+
+Items without ack evidence are marked `Stage 1 slipped — re-huddle needed for: <list>` in the alignment plan with date for re-huddle.
+
+#### 12.3.2 — Commit shape (per checkbox)
+
+For each ack received, I produce a separate commit per CLAUDE.md per-file commit discipline:
+
+- **File modified**: `reports/head-of-operations-is-gleaming-globe.md`
+- **Diff**: flip `- [ ]` → `- [x]` on the specific Stage-1 checkbox line, AND append an inline evidence-comment immediately under the checkbox:
+  ```
+  - [x] Ramona acks **HB-1** ...
+        <!-- ack: ramona@ 2026-05-11T<HH:MM>Z — Slack permalink: https://... -->
+        <!-- quote: "..." -->
+  ```
+- **Commit message**: `docs(alignment): Stage 1 ack — HB-1 confirmed by Ramona 2026-05-11`
+- **Per-checkbox provenance**: each commit references one Slack permalink + one checkbox flip; no bundling
+
+For slipped items, a separate commit per slipped checkbox:
+
+- **Diff**: leave `- [ ]` unchecked, append inline `<!-- slipped: re-huddle scheduled YYYY-MM-DD -->`
+- **Commit message**: `docs(alignment): Stage 1 slipped — HB-2 timing needs re-huddle 2026-05-XX`
+
+#### 12.3.3 — Acceptance for Stage 1 closure (Phase 10 G-A criterion 1)
+
+G-A criterion 1 (per Phase 11 §11.3.4) considered SATISFIED when:
+
+- Alignment plan §Stage 1 sign-off has ≥5 of 7 checkboxes flipped to `- [x]` with inline evidence-comments
+- The 2 remaining unchecked are either (a) explicitly acked as deferred via the slipped-commit pattern with re-huddle date, OR (b) operator confirms verbally they're acceptable to defer
+- This file (`reports/i-ll-be-attaching-you-sequential-meerkat.md`) gets a §12.4 update noting G-A criterion 1 status flipped to SATISFIED
+
+Until then, G-A blocks G-B (Layer-2 v1 apply Thu 2026-05-14) per Phase 11 §11.3.4.
+
+### 12.4 — G-A status (live tracker)
+
+| Criterion | Status | Evidence | Last update |
+|-----------|--------|----------|-------------|
+| (1) Stage 1 huddle outcome documented | ⏸ PENDING | awaiting operator paste-and-commit per §12.3 | 2026-05-12 |
+| (2) Round 5 matched_direct empirical fire | ⏸ PENDING | confirmed via WF-11 exec 33320 inspection 2026-05-12; alert configured via /sb-eow §12.1 | 2026-05-12 |
+| (3) Stage 2 ratification meeting clean | ⏸ NOT STARTED | depends on (1) + (2); Wed 2026-05-13 meeting not yet held | 2026-05-12 |
+
+**G-A overall status**: ❌ BLOCKED on (1) and (2). Wave 1 (documentation) UNAFFECTED — proceeds in parallel.
+
+### 12.5 — New tracker entries (per §10.9 schema)
+
+Adding to `docs/SingleBrain_DecisionActionTracker.md` (when W1.4 ships) OR to a Phase-12 standalone tracker section once that work begins:
+
+- **id**: `gitlink-claude-code-security-review-resolve`
+- **title**: Decide on `.claude-code-security-review` gitlink — drop via `git rm --cached` OR formally register as submodule
+- **deferral_reason**: pre-existing gitlink without `.gitmodules` registration; not in scope of Phase 11 §What's Uncommitted triage
+- **unblock_gate**: operator decision (next dev session OR when submodule actually used)
+- **owner**: josh
+- **status**: pending
+- **next_review_date**: 2026-05-26 (bi-weekly Mon)
+- **escalation_rule**: auto-alert #single-brain-ops-alerts if next_review_date passes without status change
+
+### 12.6 — What this Phase enables
+
+With Actions #2 and #3 configured + Action #1 fallback ready:
+
+- ✅ Wave 1 documentation work (W1.1 Charter / W1.2 pre-flight gate / W1.3 skill / W1.4 tracker / W1.5 surface briefs / W1.6 doc patches) can proceed in parallel with operator's Slack ack paste
+- ✅ Friday 2026-05-15 `/sb-eow` will emit first cumulative Round 5 count — if first organic fire happened this week, EOW callout auto-closes Deviation #8 §C2 + flips G-A criterion 2 to SATISFIED
+- ✅ Future handoffs won't keep re-flagging `.claude/claudex/` + `.vscode/extensions.json` as untracked — drift loop closed at gitignore level
+
+---
+
+*Phase 12 configures Phase 11's action items for programmatic / paste-bridge verification. Phase 11 remains the drift-alignment overlay over Phase 10's canonical executable spine.*
+
+End of Phase 12 action-item configuration.
