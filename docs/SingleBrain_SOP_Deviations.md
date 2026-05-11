@@ -893,3 +893,42 @@ Deviation expires when ONE of:
 - **(C4)** Operator decides to roll back Round 5 cutover → deviation closes via rollback (Stage 2 + Layer-2 v1 timing reset)
 
 Target: C1 or C2 within 1 week (by 2026-05-18). If none of C1-C4 closes by then, escalate to Patricia + Ramona for renewed deviation OR Stage 2 reversal.
+
+### Phase B investigation outcome + fix applied (2026-05-11, ~6 hours post-deviation creation)
+
+**Verdict**: H2 confirmed — **REAL BUG**, HIGH severity production impact.
+
+**Root cause**: Node 14a-IF's FALSE branch (main[1]) had no outbound connection. When a Path Z item (Bypass-Copy → copiedFileId=null, skipDriveOps=true) reached Node 12b unmatched, it terminated at Node 14a-IF FALSE. Termination prevented Node 19 (Final LastRun Write) from firing → Node 9's "done" output (wired back to Node 5) was never reached → SplitInBatches never advanced → all remaining conferences in the batch silently dropped.
+
+**Concrete production evidence**:
+- `lastRun` staticData stalled at 2026-05-07T20:00:35Z for **~45 hours** (May 7 → May 9 17:00Z) while WF-11 fires exited "success" but never advanced past Gould (first batch item, group-organized, unmatched, hit dead-end)
+- `_loopCount` advanced only 21 → 22 across many fires in that window
+- Gould recording fileId `1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3` and Krez Discovery fileId `16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC` BOTH not in `processedFiles` → confirmed silent drops, no Drive copy, no Pinecone embed
+- Fixture event eventually processed at exec 31753 (2026-05-09T17:00:47Z) via UNMATCHED-WITH-COPY path (Node 14 + 14a) — NOT matched_direct — because GHL didn't match the placeholder email
+- No alert surface: exec exits "success" status; errorWorkflow doesn't fire; static `validate_node` does not catch missing FALSE-branch outbound
+
+**Implication for Deviation #8 transitive-evidence argument**: The "Path Z empirically validated by 4 real meetings" claim was actually **4 meetings that silently dropped**, not 4 successful Path Z fires. The transitive evidence argument WEAKENED but does not invalidate the structural code-review evidence for matched_direct (which is a separate routing branch unaffected by this bug).
+
+**Fix applied 2026-05-11T11:31Z**: `addConnection Node 14a-IF FALSE (main[1]) → Node 16 (OpenAI Embedding)` via single MCP `n8n_update_partial_workflow` operation. Implements §20.4 design intent (Path Z metadata-only Pinecone embedding). Pre-apply validation passed; post-apply structure verified; next WF-11 fire 33092 ran baseline 1.93s with no regression. Validation `validConnections: 57 → 58` (+1 = new edge).
+
+**Fix audit**: `active/verification/wf11-node14a-fix-applied-2026-05-11.json` (commit `83a40cc`)
+**Phase B investigation report**: `active/verification/wf11-node14a-deadend-investigation-2026-05-11.json` (commit `4cf06b3`)
+**Rollback**: single `removeConnection` MCP operation, ~30 sec; preserves all other state.
+
+**Silent-drop victims identified (confirmed via Phase B)**:
+- Gould | AI Proficiency Training - Session #1 (2026-05-07, conferenceId `ucb-yiuy-cxs`, recording fileId `1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3`)
+- Krez: Discovery Meeting Prep (2026-05-07, conferenceId `ebs-osqa-qwi`, recording fileId `16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC`)
+
+Both recordings: NOT in `processedFiles`, no Drive copy to Teams folder, no Pinecone embedding, no Slack PM Review fired. **Recovery path**: clone Krez Phase 1 `Krez-Recovery-Fix-A-and-E-OneShot` (`o20KTx3OFoiZvVx8`) pattern — download recording via teams@ DWD → OpenAI embed → Pinecone upsert to `caio-pending-review` → BQ ledger row with `source_workflow='WF-11-Recovery-Node14aDeadend-2026-05-11'`, `processing_status='embedded'` → Slack PM Review DM → standard WF-11b-Promote click flow takes over. Recovery is DEFERRED — not blocking Stage 2 ratification; estimated 45-60 min build + 15 min per victim. Patricia + Ramona to be informed at Stage 2 ratification meeting.
+
+**Deviation #8 closure status post-Phase-B**:
+- (C1) H1 confirmed → REFUTED (Phase B confirmed H2 instead)
+- (C2) First organic matched_direct fire — STILL OPEN (fix doesn't validate matched_direct)
+- (C3) H2 fix applied → **PARTIAL** (fix applied + structurally verified; awaits load-bearing verification on next Path Z+unmatched fire AND empirical matched_direct fire for full closure)
+- (C4) Rollback — N/A, not pursued
+
+**Net Deviation #8 status**: REMAINS OPEN. matched_direct still unvalidated. But Path Z foundation is now FIXED, removing the structural bug Stage 2 ratification was implicitly going to inherit.
+
+**Revised Stage 2 ratification (Wed 2026-05-13) framing**: Patricia + Ramona ratify against (a) Round 5 cutover applied 2026-04-29 with code-review validation, (b) Path Z structural bug discovered + fixed within 6 hours of Phase B initiation, (c) matched_direct branch unvalidated empirically — first-organic-fire is production validation gate, (d) WF-11 errorWorkflow Path D Stage 1a catches uncaught failures, (e) rollback path preserved.
+
+**New time-bound**: Phase B fix verification (next Path Z + unmatched fire confirms loop advances) — target within 48-72 hours (typical organic Path Z cadence). If no Path Z + unmatched fire occurs naturally, synthesize one via repeat fixture pattern.
