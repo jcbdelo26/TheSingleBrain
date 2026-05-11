@@ -55,6 +55,115 @@ Representative questions:
 4. "Return `v_engagement_with_lens` rows for client_domain X with applied_lens='manager_pm_review'" — lens-tagged view read; agent never sees the lens-decision logic itself.
 5. "Has `conference_id` X been classified yet?" — boolean state probe for downstream automation.
 
+### Illustrative SQL (post-Wave-2 schema — DRAFT, not implementation)
+
+Agent surface is **deterministic, parameterized, read-only**. NO raw transcript reads. All queries deny-at-source for `confidential`/`privileged` rows via RBAC enforcement layer (Wave-4 prerequisite). Each query MUST return a `staleness_warning` discriminator when underlying `latency_observations.latency1_seconds` > 900 (15 min) for the underlying source rows.
+
+**Q1 — last 10 `matched_direct` rows** `[F-Sub]`:
+
+```sql
+SELECT
+  cl.conference_id,
+  cl.meeting_title,
+  cl.client_domain,
+  cl.match_method,
+  cl.match_confidence,
+  cl.created_at,
+  CASE
+    WHEN lo.latency1_seconds > 900 THEN 'staleness_warning'
+    ELSE NULL
+  END AS staleness_warning
+FROM `single_brain_audit.conference_ledger` cl
+LEFT JOIN `single_brain_audit.latency_observations` lo USING (conference_id)
+WHERE cl.match_method = 'matched_direct'
+  AND cl.sensitivity NOT IN ('confidential','privileged')
+ORDER BY cl.created_at DESC
+LIMIT 10;
+```
+
+**Q2 — `exception_registry` event_type aggregation (90d)** `[A-Sub]`:
+
+```sql
+SELECT
+  er.event_type,
+  er.category,
+  COUNT(*) AS fires_90d,
+  COUNT(DISTINCT er.workflow) AS distinct_workflows,
+  MIN(er.surfaced_at) AS first_seen,
+  MAX(er.surfaced_at) AS last_seen
+FROM `single_brain_audit.exception_registry` er
+WHERE er.surfaced_at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 90 DAY)
+GROUP BY er.event_type, er.category
+ORDER BY fires_90d DESC;
+```
+
+**Q3 — canonical `domain_alias` resolution** `[F-Sub]`:
+
+```sql
+SELECT
+  da_canonical.domain_key AS canonical_domain,
+  ARRAY_AGG(DISTINCT da_aliases.alias_value ORDER BY da_aliases.alias_value) AS aliases,
+  ARRAY_AGG(DISTINCT da_aliases.alias_source ORDER BY da_aliases.alias_source) AS alias_sources
+FROM `single_brain_audit.domain_alias` da_canonical
+LEFT JOIN `single_brain_audit.domain_alias` da_aliases
+  ON da_aliases.domain_key = da_canonical.domain_key
+  AND da_aliases.is_canonical = FALSE
+WHERE da_canonical.is_canonical = TRUE
+  AND (
+    da_canonical.domain_key = @lookup_domain
+    OR LOWER(da_canonical.alias_value) = LOWER(@lookup_domain)
+    OR EXISTS (
+      SELECT 1 FROM `single_brain_audit.domain_alias` da_match
+      WHERE da_match.domain_key = da_canonical.domain_key
+        AND LOWER(da_match.alias_value) = LOWER(@lookup_domain)
+    )
+  )
+GROUP BY da_canonical.domain_key;
+```
+
+**Q4 — lens-tagged engagement read** `[F-Lens]` × Charter §1 row 1:
+
+```sql
+SELECT
+  vel.conference_id,
+  vel.client_domain,
+  vel.action_type,
+  vel.pm_promote_lens_value AS pm_promote_decision,
+  vel.pm_promote_lens_decided_at,
+  vel.sb_category_lens_value AS sb_category_decision,
+  vel.routing_lens_value AS routing_decision
+FROM `single_brain_audit.v_engagement_with_lens` vel
+WHERE vel.client_domain = @target_client_domain
+  AND vel.sensitivity NOT IN ('confidential','privileged')
+  AND vel.pm_promote_lens_value IS NOT NULL  -- lens applied
+ORDER BY vel.pm_promote_lens_decided_at DESC
+LIMIT 50;
+-- Agent receives lens values BUT not the lens-decision rationale (that lives in lens_decisions.evidence_json which agent surface does not query).
+```
+
+**Q5 — boolean classification probe** `[F-Sub]`:
+
+```sql
+SELECT
+  cl.conference_id,
+  cl.processing_status,
+  cl.action_type,
+  COALESCE(ld.is_current, FALSE) AS has_pm_decision,
+  ld.lens_value AS pm_decision_value,
+  CASE
+    WHEN cl.action_type IS NULL THEN 'pending_classification'
+    WHEN ld.is_current = TRUE THEN 'classified_with_decision'
+    WHEN cl.action_type IS NOT NULL THEN 'classified_no_decision'
+  END AS classification_state
+FROM `single_brain_audit.conference_ledger` cl
+LEFT JOIN `single_brain_audit.lens_decisions` ld
+  ON ld.entity_id = cl.conference_id
+  AND ld.decision_type = 'pm_promote'
+  AND ld.is_current = TRUE
+WHERE cl.conference_id = @conference_id
+  AND cl.sensitivity NOT IN ('confidential','privileged');
+```
+
 ## Implementation deferral
 
 - **Tracker entry ID**: `y-wave-4-surfaces-implementation`
