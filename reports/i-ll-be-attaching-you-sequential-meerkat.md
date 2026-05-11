@@ -1980,6 +1980,80 @@ Phase 13 considered closed when:
 
 ---
 
+## Phase 14: Wave 1 batch 2 closure (W1.2 + W1.3 + W1.5 + W1.6) — Wave 1 COMPLETE (6/6)
+
+### 14.1 — Batch 2 dispatch (parallel sub-agents per Phase 13 pattern)
+
+Four `general-purpose` sub-agents fired in single message:
+
+| Agent | Scope | Tool surface | Wall-clock |
+|-------|-------|--------------|------------|
+| Agent C | W1.2 gate spec + Krez fixture | Read/Glob/Grep/Bash/Write | ~3.2 min |
+| Agent D | W1.3 pre-flight skill | Read/Glob/Grep/Bash/Write | ~2.5 min |
+| Agent E | W1.5 four surface briefs | Read/Glob/Grep/Bash/Write | ~1.7 min |
+| Agent F | W1.6 three doc patches | Read/Glob/Grep/Edit | ~1.0 min |
+
+Total wall-clock: ~3.2 min (longest-running agent). Sequential would have been ~8.4 min. Parallelism saved ~5 min.
+
+### 14.2 — Files landed (10 commits)
+
+| Commit | File | Purpose |
+|--------|------|---------|
+| [a215c34] | `docs/SingleBrain_PreFlight_LiveSurface_Gate.md` | W1.2 — 9-receipt gate spec (603 lines) |
+| [ca46db5] | `active/verification/fixtures/krez-phase-1-seed.json` | W1.2 — Krez seed fixture (valid JSON, 21 lines) |
+| [2277b02] | `.claude/skills/sb-preflight-receipts/SKILL.md` | W1.3 — runnable gate skill (322 lines, 16-step procedure) |
+| [fee464e] | `docs/Surface_CEO_v0.md` | W1.5 — CEO surface brief (62 lines, all-classifications read) |
+| [7ed3b16] | `docs/Surface_Manager_v0.md` | W1.5 — Manager surface brief (61 lines, 2026-05-11 Promote validation cited) |
+| [1fd1148] | `docs/Surface_IC_v0.md` | W1.5 — IC surface brief (61 lines, channel-scoped) |
+| [1543d96] | `docs/Surface_Agent_v0.md` | W1.5 — Agent surface brief (61 lines, internal-only / writes-disallowed / G2 motivation cited) |
+| [42a9b11] | `PLAN.md` (root) | W1.6.1 — §The Matrix additive (+15 lines, 0 removals) |
+| [f39ac58] | `docs/SingleBrain_Implementation_Plan.md` | W1.6.2 — Matrix cell-tag taxonomy appendix (+20 lines) |
+| [72c794a] | `CLAUDE.md` | W1.6.3 — Charter preamble in §Single Brain Operations (+2 lines) |
+
+### 14.3 — Verification summary (all PASS)
+
+- **W1.2 gate spec**: 9 receipts numbered #0 through #8 in correct order, each with 6-part section structure (Purpose / Trigger / Check procedure / Verdict states / Output JSON / Failure provenance). §Receipt JSON Schema + §Fixture Library + §Codex Rate-Limit Handling present.
+- **W1.2 Krez fixture**: valid JSON (passes `python -m json.tool`); 7 expected metadata fields + 3 regression cases matching spec verbatim.
+- **W1.3 skill**: frontmatter has all 6 required fields; body has 8 sections; procedure has exactly 16 numbered steps; cross-refs to Charter §5 + plan §11.3.2 + `feedback_red_on_mutation_preflight.md` memory entry present.
+- **W1.5 briefs**: 4 files, each has 7 sections (Role / Current-usable / Future-dependency / Sensitivity envelope / Latency tolerance / Query patterns / Implementation deferral); sensitivity envelopes differentiated correctly (CEO all-classifications, Manager internal+confidential, IC channel-scoped, Agent internal-only); Surface_Manager_v0 cites 2026-05-11 Promote validation; Surface_Agent_v0 frames TOOL-not-delegate per W3 line 84.
+- **W1.6 patches**: all 3 files modified additively (0 removals); existing content intact (Implementation Plan closing footer at line 449, CLAUDE.md §n8n MCP Gotchas, PLAN.md §Round 1 Codex Findings all unchanged); each patch references Charter v0 by exact filename.
+
+### 14.4 — Wave 1 status: ✅ COMPLETE (6/6)
+
+| Deliverable | File(s) | Commit | Status |
+|-------------|---------|--------|--------|
+| W1.1 Charter v0 | `docs/SingleBrain_Substrate_Charter_v0.md` | [af9132e] | ✅ |
+| W1.2 Pre-flight gate spec + Krez fixture | `docs/SingleBrain_PreFlight_LiveSurface_Gate.md` + `active/verification/fixtures/krez-phase-1-seed.json` | [a215c34] + [ca46db5] | ✅ |
+| W1.3 Pre-flight gate skill | `.claude/skills/sb-preflight-receipts/SKILL.md` | [2277b02] | ✅ |
+| W1.4 Decision-Action Tracker | `docs/SingleBrain_DecisionActionTracker.md` | [0a38d1a] | ✅ |
+| W1.5 4 surface briefs | `docs/Surface_{CEO,Manager,IC,Agent}_v0.md` | [fee464e] + [7ed3b16] + [1fd1148] + [1543d96] | ✅ |
+| W1.6 3 doc patches | `PLAN.md` + `docs/SingleBrain_Implementation_Plan.md` + `CLAUDE.md` | [42a9b11] + [f39ac58] + [72c794a] | ✅ |
+
+**Wave-1.5 chore** (W1.5.1 Boundary Register Row 11) — still PENDING; fires post-Layer-2-v1 apply (Thu 2026-05-14).
+
+**Wave 2** — gated on G-A (Stage 1 huddle verification + Round 5 matched_direct + Stage 2 ratification meeting) per Phase 11 §11.3.4. All G-A criteria remain ⏸ PENDING per §12.4 live tracker.
+
+### 14.5 — Next batch (post-Wave-1)
+
+Per plan §10.5 sequencing, next gates:
+- **G-A criterion 1**: operator pastes Slack ack evidence per §12.3.1 paste-and-commit template
+- **G-A criterion 2**: first organic `matched_direct` fire (next `/sb-eow` Friday emits cumulative count per /sb-eow §2.10)
+- **G-A criterion 3**: Stage 2 ratification meeting (Wed 2026-05-13)
+- **G-B**: Layer-2 v1 apply (Thu 2026-05-14)
+- **W1.5.1**: Boundary Register Row 11 (post-G-B)
+- **G-C**: Receipt #0 PASS (≥5 business days post-apply, ~Wed 2026-05-20)
+- **Wave 2**: 7 milestones W2.1 → W2.7 over week of 2026-05-20
+
+### 14.6 — Phase 14 closure status
+
+✅ **CLOSED** 2026-05-12. Wave 1 documentation work complete. Substrate primitives now have programmatic verification machinery (W1.2 + W1.3 gate), decision provenance (W1.4 tracker), surface-design constraints (W1.5 4 briefs), and canonical organizing axis adopted into root PLAN.md + Implementation Plan + CLAUDE.md (W1.6).
+
+---
+
+*Phase 14 closes Wave 1. Wave 2 awaits G-A clearance.*
+
+---
+
 *Phase 13 plans the parallel execution of W1.1 (Charter v0) + W1.4 (Decision-Action Tracker) via encapsulated sub-agents. Phase 13 is itself execution-ready post-ExitPlanMode.*
 
 End of Phase 13 execution plan.
