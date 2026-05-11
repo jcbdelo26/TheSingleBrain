@@ -1,0 +1,181 @@
+{
+  "task": "Task 3.5 — BQ conference_ledger recording_file_id backfill for 2 recovery rows",
+  "date": "2026-05-11",
+  "plan_reference": "reports/head-of-operations-is-gleaming-globe.md",
+  "task3_audit_reference": "active/verification/wf11-node14a-recovery-readonly-probe-audit-2026-05-11.json",
+
+  "root_cause": {
+    "description": "Recovery workflow 7FKIpNbe0EF2y1By (WF11-Recovery-Node14aDeadend-OneShot-2026-05-11) Code: Process All Victims node wrote BQ row field as `recording_id: v.recordingFileId` instead of `recording_file_id: v.recordingFileId`. BQ streaming insertAll with ignoreUnknownValues:true silently dropped the unknown field name. Both recovery rows were inserted with recording_file_id = NULL.",
+    "schema_reference": "docs/SingleBrain_BigQuery_Schema_Step17.md line 90 — column is `recording_file_id STRING`",
+    "impact": "WF-13 retrieval queries that JOIN/filter on recording_file_id would MISS these 2 rows — silent invisibility"
+  },
+
+  "part_a_backfill_workflow": {
+    "workflow_id": "DwsKTUnyzuPqKRH9",
+    "workflow_name": "WF11-Recovery-BQBackfill-recordingFileId-OneShot-2026-05-11",
+    "execution_id": "33270",
+    "execution_status": "success",
+    "execution_started_at": "2026-05-11T15:28:56.628Z",
+    "execution_stopped_at": "2026-05-11T15:29:05.768Z",
+    "execution_duration_ms": 9140,
+    "workflow_active_post_fire": false,
+
+    "preflight_select": {
+      "description": "Confirmed 2 rows with recording_file_id IS NULL and source_workflow = WF-11-Recovery-Node14aDeadend-2026-05-11 before applying updates",
+      "gate_passed": true,
+      "row_count": 2,
+      "duration_ms": 813,
+      "rows": [
+        {
+          "conference_id": "ucb-yiuy-cxs",
+          "recording_file_id": null,
+          "source_workflow": "WF-11-Recovery-Node14aDeadend-2026-05-11",
+          "last_updated_at": "1.778504948421E9"
+        },
+        {
+          "conference_id": "ebs-osqa-qwi",
+          "recording_file_id": null,
+          "source_workflow": "WF-11-Recovery-Node14aDeadend-2026-05-11",
+          "last_updated_at": "1.778504948421E9"
+        }
+      ]
+    },
+
+    "update_1": {
+      "victim": "Gould | AI Proficiency Training - Session #1",
+      "conference_id": "ucb-yiuy-cxs",
+      "recording_file_id_set": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+      "sql": "UPDATE `high-bee-492616-f4.single_brain_audit.conference_ledger` SET recording_file_id = @file_id, last_updated_at = CURRENT_TIMESTAMP() WHERE conference_id = @conf_id AND source_workflow = @src_wf AND recording_file_id IS NULL",
+      "query_parameters": [
+        { "name": "file_id", "type": "STRING", "value": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3" },
+        { "name": "conf_id", "type": "STRING", "value": "ucb-yiuy-cxs" },
+        { "name": "src_wf", "type": "STRING", "value": "WF-11-Recovery-Node14aDeadend-2026-05-11" }
+      ],
+      "bq_job_id": "job_4hueB7FOaqWeyH5GH2yfCSS2j2zs",
+      "rows_affected": 1,
+      "ok": true,
+      "duration_ms": 2721
+    },
+
+    "update_2": {
+      "victim": "Krez: Discovery Meeting Prep",
+      "conference_id": "ebs-osqa-qwi",
+      "recording_file_id_set": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+      "sql": "UPDATE `high-bee-492616-f4.single_brain_audit.conference_ledger` SET recording_file_id = @file_id, last_updated_at = CURRENT_TIMESTAMP() WHERE conference_id = @conf_id AND source_workflow = @src_wf AND recording_file_id IS NULL",
+      "query_parameters": [
+        { "name": "file_id", "type": "STRING", "value": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC" },
+        { "name": "conf_id", "type": "STRING", "value": "ebs-osqa-qwi" },
+        { "name": "src_wf", "type": "STRING", "value": "WF-11-Recovery-Node14aDeadend-2026-05-11" }
+      ],
+      "bq_job_id": "job_1QPJiquELbwzRi1LIOHo2xvxRzP9",
+      "rows_affected": 1,
+      "ok": true,
+      "duration_ms": 3082
+    },
+
+    "post_update_validation": {
+      "description": "SELECT confirmed both rows now have recording_file_id populated and last_updated_at refreshed",
+      "ok": true,
+      "row_count": 2,
+      "duration_ms": 616,
+      "rows": [
+        {
+          "conference_id": "ucb-yiuy-cxs",
+          "recording_file_id": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+          "source_workflow": "WF-11-Recovery-Node14aDeadend-2026-05-11",
+          "last_updated_at": "1.778513339859385E9"
+        },
+        {
+          "conference_id": "ebs-osqa-qwi",
+          "recording_file_id": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+          "source_workflow": "WF-11-Recovery-Node14aDeadend-2026-05-11",
+          "last_updated_at": "1.778513342653087E9"
+        }
+      ],
+      "file_id_values_correct": true,
+      "last_updated_at_refreshed": true
+    },
+
+    "overall_pass": true
+  },
+
+  "part_b_workflow_source_patch": {
+    "workflow_id": "7FKIpNbe0EF2y1By",
+    "workflow_name": "WF11-Recovery-Node14aDeadend-OneShot-2026-05-11",
+    "node_patched": "Code: Process All Victims",
+    "workflow_active_post_patch": false,
+    "patch_applied_at": "2026-05-11T15:29:21.299Z",
+
+    "diff": [
+      {
+        "type": "field_rename",
+        "location": "Step 3: BQ insertAll conference_ledger — bqRow object",
+        "old": "recording_id: v.recordingFileId,",
+        "new": "recording_file_id: v.recordingFileId,",
+        "rationale": "Field name must match conference_ledger schema exactly; BQ ignoreUnknownValues:true silently drops unknown fields"
+      },
+      {
+        "type": "comment_block_addition",
+        "location": "Top of jsCode — invariant block (above WF-11b-Commands contract)",
+        "added": [
+          "// =====================================================================",
+          "// INVARIANT: BQ row payload field names MUST match `conference_ledger` schema exactly;",
+          "//   `ignoreUnknownValues:true` will silently drop typos — see Task 3.5 backfill",
+          "//   2026-05-11 for the recording_id vs recording_file_id miss.",
+          "// ====================================================================="
+        ]
+      }
+    ],
+
+    "validate_workflow_result": {
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 6,
+      "warnings": "All cosmetic (outdated typeVersion, use $helpers not helpers, no error handling) — same class as pre-patch warnings. No new issues introduced.",
+      "workflow_still_inactive": true
+    },
+
+    "column_name_audit": {
+      "description": "Full scan of bqRow object fields vs conference_ledger schema post-patch",
+      "fields_in_bqRow": [
+        "conference_id",
+        "recording_file_id",
+        "recording_url",
+        "source_workflow",
+        "execution_id",
+        "processing_status",
+        "routing_mode",
+        "routing_reason",
+        "organizer_email",
+        "title",
+        "meeting_date",
+        "attendee_emails_csv",
+        "pinecone_namespace",
+        "pinecone_record_id",
+        "match_method",
+        "discovered_at",
+        "last_updated_at"
+      ],
+      "note": "recording_url, routing_mode, routing_reason, attendee_emails_csv, pinecone_record_id are non-schema fields — these were already present pre-patch and were silently dropped by ignoreUnknownValues:true. They do not correspond to NOT NULL columns so no data integrity issue. The critical fix is recording_file_id which IS a schema column used in JOINs."
+    }
+  },
+
+  "acceptance_criteria_check": {
+    "part_a": {
+      "2_rows_recording_file_id_populated": true,
+      "both_rows_last_updated_at_fresh": true,
+      "no_other_rows_touched": true,
+      "update_workflow_deactivated_post_fire": true
+    },
+    "part_b": {
+      "recovery_workflow_jsCode_has_recording_file_id": true,
+      "comment_block_extended": true,
+      "validate_workflow_0_errors": true,
+      "workflow_still_inactive": true
+    },
+    "part_c": {
+      "audit_json_exists": true,
+      "audit_path": "active/verification/wf11-node14a-recovery-bq-backfill-audit-2026-05-11.json"
+    }
+  }
+}
