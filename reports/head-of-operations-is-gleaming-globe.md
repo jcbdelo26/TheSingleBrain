@@ -1039,3 +1039,205 @@ Per CLAUDE.md "Verification discipline" + Krez Phase 1 verification pattern:
 ### Status when this section lands
 
 Plan ready for ExitPlanMode approval. Decisions 1+2+3 locked. Post-approval: build proceeds with workflow staying INACTIVE; fire deferred until Josh signals "fire recovery" post-huddle.
+
+---
+
+## WF-11 Recovery Workflow — Post-Fire Heterogeneous Verification Remediation (2026-05-11)
+
+### Context
+
+Recovery workflow `WF11-Recovery-Node14aDeadend-OneShot-2026-05-11` (`7FKIpNbe0EF2y1By`) FIRED successfully at 2026-05-11T13:09:13Z (audit `wf11-node14a-recovery-fire-audit-2026-05-11.json`) — 2/2 victims (Gould training + Krez Discovery) backfilled to Pinecone `caio-pending-review` + BQ `conference_ledger` + Slack PM Review DMs landed. Workflow deactivated post-fire per one-shot pattern.
+
+User then invoked the `/Subagent Verification` skill. A fresh-context Claude reviewer agent (general-purpose, sonnet, no implementation-side bias) audited the Phase B fix + recovery workflow chain and returned 3 MAJOR + 3 MINOR + 1 NIT.
+
+User then requested a **second adversarial pass via Codex** (different model family, validate-plans MCP, read-only sandbox) to surface what the Claude reviewer's same-family blind spots missed. Codex returned **3 CRITICAL** + 5 MAJOR findings that materially change the remediation plan — including one finding where the Claude reviewer's R2 was **backwards** and would have broken GDPR-compliant DSAR if auto-executed.
+
+### Findings reconciliation (Claude reviewer vs Codex)
+
+| Finding | Claude reviewer | Codex verdict | Truth |
+|---|---|---|---|
+| Slack `action_id: 'promote_client'` mismatch | R1 MAJOR — falls through silently | CRITICAL (Finding #4) — does NOT fall through; parser does `actionId.startsWith('promote_')` → `category = actionId.replace('promote_', '')` → category becomes `'client'` (not `'client_fulfillment'`) → routes to a category that may not be in WF-11b allowlist → likely promote-blocked OR mis-categorized | ✅ Codex is right. Patch action_id to exact `promote_client_fulfillment`. |
+| Slack button `value` payload | NOT FLAGGED | CRITICAL (Finding #1) — recovery sends JSON blob `{action, fileId, conferenceId, namespace}` as `value`; WF-11b-Commands reads `const recordId = action.value` as plain string, no `JSON.parse`. So even with action_id fixed, the JSON blob is used as Pinecone record_id and lookup fails. | ✅ Codex caught a CRITICAL the Claude reviewer missed entirely. Patch `value: String(fileId)` per [reports/indexed-spinning-steele.md:1619](indexed-spinning-steele.md#L1619). |
+| Pinecone `participant_emails` as array vs CSV | R2 MAJOR — wants CSV string | MAJOR Finding #7 — Claude reviewer is BACKWARDS. Production schema uses ARRAY. DSAR Art. 17 runbook uses `participant_emails: {'$in': [...]}` Pinecone filter and `IN UNNEST(participant_emails)` BQ query — both require array. Converting to CSV would BREAK GDPR-compliant erasure for these 2 records. | ✅ Codex is right. Verified via [active/verification/art_17_erasure_test_runbook.md:132](../active/verification/art_17_erasure_test_runbook.md#L132). Recovery workflow's array shape is CORRECT. R2 fix is REJECTED. |
+| BQ `insertErrors` not thrown | R3 MAJOR — silent-failure latent | MAJOR Finding #8 — guard inside per-victim try/catch may still be swallowed; partial-state risk (victim 1 done, victim 2 throws mid-loop) | ✅ Both correct. Refine fix: collect per-victim outcomes, hard-fail at end-of-loop with all-or-nothing semantics. |
+| chat.delete-then-re-fire sequencing | Step 1 → Step 3 | CRITICAL Finding #2 — `chat.update` exists as non-destructive alternative; if re-fire fails mid-sequence, no PM Review surface exists for either record | ✅ Codex is right. Switch to `chat.update` primary path; fall back to "post new + verify + delete old" if update fails. Plus Codex Finding #6 — re-firing the workflow upserts to same Pinecone record_id; Pinecone upsert REPLACES entire record (not merge), so if Patricia/Ramona already clicked something or any state moved post-fire, re-fire is destructive. |
+| Patricia/Ramona may have already clicked | NOT FLAGGED | CRITICAL Finding #3 — `promote_internal` and `reject` were already valid keys per [indexed-spinning-steele.md:1625-1632](indexed-spinning-steele.md#L1625); if either was clicked between fire (13:09Z) and verification, re-firing destroys completed state | ✅ Codex caught a CRITICAL the Claude reviewer missed. Mandatory preflight: query WF-11b-Commands/WF-11b-Promote executions since 2026-05-11T13:09Z + check BQ for `promoted`/`rejected` rows + check Pinecone `caio-engagements` for either record_id BEFORE any mutation. |
+| BQ ledger duplication on re-fire | NOT FLAGGED | MAJOR Finding #5 — `conference_ledger` is append-only by design; re-fire creates 2nd row per victim with new `execution_id`; BQ `insertId` dedupe is best-effort | ✅ Codex caught a MAJOR. Either skip re-fire entirely (preferred — Slack-only repair via `chat.update`) OR add pre-insert SELECT guard keyed on `(source_workflow, recording_id)`. |
+| `sb_promoted_at: 0` correctness | Implicit (not flagged) | MINOR Finding #9 — `0` is the correct unpromoted sentinel per design | ✅ Keep as-is. |
+
+### Revised understanding
+
+**The Claude reviewer surfaced the right symptom but the wrong cure.** Three of seven Claude findings need correction:
+- R1's "silent fall-through" framing was wrong (actual: mis-categorized promote) — Codex sharpened
+- R2's "array → CSV" fix was actively harmful (would break DSAR) — Codex inverted
+- The destructive `chat.delete + re-fire` sequence was the wrong primary path — Codex replaced with `chat.update`
+
+**The Codex pass also surfaced 2 net-new CRITICAL findings**:
+- Button `value` JSON blob vs plain-string contract violation
+- Already-clicked-button preflight (Patricia/Ramona had ~8 hours of opportunity between fire and verification)
+
+### MINOR + NIT findings (deferred unless trivial)
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| C-MIN-1 | 🟡 MINOR (Claude R4) | Node 14a-IF naming says "Has copiedFileId?" but routes via inverted logic | **Defer** — naming change ripples through 21+ doc surfaces |
+| C-MIN-2 | 🟡 MINOR (Claude R5) | Krez Discovery embed text is low-quality (64 chars, single internal attendee) | **Accept** — record exists for retrieval-by-fileId; Krez Phase 1 manual ingest covers semantic surface |
+| C-MIN-3 | 🟡 MINOR (Claude R6) | Slack mrkdwn injection vulnerability in organizer email | **Accept-with-note** — safe given internal organizers; add invariant comment |
+| C-MIN-4 | 🟡 MINOR (Claude R7) | Redundant JSON round-trip on button value | **Superseded by Codex Finding #1** — value will become plain `String(fileId)`, no JSON at all |
+| X-MIN-1 | 🟡 MINOR (Codex #9) | `sb_promoted_at: 0` is the correct unpromoted sentinel | **Accept** — keep as-is |
+
+### Revised remediation sequence (gated on user OK — production mutations)
+
+The original "delete-then-re-fire" sequence is **REJECTED** per Codex Findings #2 + #3 + #5 + #6. New primary path is **`chat.update` with mandatory preflight + Pinecone partial setMetadata if needed**, avoiding any destructive re-fire unless preflight surfaces an unrecoverable state.
+
+```
+[User OK to proceed]
+     │
+     ▼
+[PREFLIGHT (mandatory, halt on RED)]
+     │  P1. Live-fetch WF-11b-Commands jsCode (n8n_get_workflow NfLSIdqasBabiPWx)
+     │      Confirm exact dispatch behavior:
+     │       - actionId === 'reject' → category=null
+     │       - actionId.startsWith('promote_') → category = actionId.replace('promote_','')
+     │       - else → throw 'Unknown action_id'
+     │      Confirm value contract: const recordId = action.value (plain string, no JSON.parse)
+     │
+     │  P2. Live-fetch WF-11b-Promote jsCode (n8n_get_workflow 90AxnfJckVb1X2Z1)
+     │      Confirm category allowlist (client_fulfillment, internal, etc.) — does 'client' pass or block?
+     │
+     │  P3. Check already-clicked state:
+     │      - n8n_executions on NfLSIdqasBabiPWx since 2026-05-11T13:09Z — any execs reference
+     │        recording_id 1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3 or 16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC?
+     │      - BQ: SELECT * FROM conference_ledger WHERE recording_id IN (...)
+     │        AND source_workflow LIKE 'WF-11b-%' AND processing_status IN ('promoted','rejected')
+     │      - Pinecone fetch by id in caio-engagements namespace for both recordingFileIds
+     │
+     │  Decision tree:
+     │   - All 3 probes RED (no clicks, no promote, no engagement) → proceed to chat.update path
+     │   - ANY probe shows promoted/rejected → STOP, this record is done; skip remediation for it
+     │   - Probes show "click but no promote" (parser threw) → chat.update path, but log the failed
+     │     attempt in the remediation audit
+     │  ~10 min
+     ▼
+[STEP 1: chat.update (preferred non-destructive path)]
+     │  For each pending record (Gould ts=1778504951.460099, Krez Discovery ts=1778504953.067569):
+     │    POST to slack.com/api/chat.update with:
+     │     - channel: C0ARQNZ2U5V
+     │     - ts: <original>
+     │     - blocks: [header + section + section + context + actions]
+     │       where actions buttons have:
+     │         - action_id: 'promote_client_fulfillment' (corrected per WF-11b parser convention)
+     │         - action_id: 'promote_internal'
+     │         - action_id: 'reject'
+     │         - value: String(recordingFileId)  ← plain string, NOT JSON blob
+     │     - Footer note: append "(updated 2026-05-11 post-Subagent+Codex verification)"
+     │       so reader knows the buttons are fresh, original DM ts preserved for audit
+     │
+     │  If chat.update succeeds → SKIP Step 2 entirely (no re-fire needed)
+     │  If chat.update fails (e.g., Slack message edit window exceeded, perm changes) →
+     │   Fall back to Step 2-alt: post new corrected DM first → verify → delete old DM
+     │  ~5 min
+     ▼
+[STEP 2: ONLY IF chat.update failed — controlled replacement]
+     │  Step 2a: chat.postMessage corrected DM (new ts)
+     │  Step 2b: Verify new DM action_ids via chat.history inspection
+     │  Step 2c: chat.delete old DM (ts=1778504951.460099 / 1778504953.067569)
+     │   — only after Step 2b confirmed success — never delete before replacement verified
+     │  ~10 min (only if reached)
+     ▼
+[STEP 3: Pinecone metadata sanity check]
+     │  fetch both record_ids in caio-pending-review
+     │  Confirm:
+     │   - participant_emails is ARRAY (per DSAR contract) ← R2 finding REJECTED, no setMetadata
+     │   - sensitivity = 'restricted'
+     │   - sb_reclassify_pending = true
+     │   - sb_promoted_at = 0
+     │   - recovery_source = 'wf11_node14a_deadend_2026_05_11'
+     │  No mutation; this is a read-only confirmation that current state is downstream-correct
+     │  ~3 min
+     ▼
+[STEP 4: BQ state confirmation (no mutation)]
+     │  SELECT recording_id, processing_status, source_workflow, discovered_at
+     │  FROM conference_ledger
+     │  WHERE recording_id IN (<both fileIds>)
+     │  ORDER BY discovered_at
+     │  Confirm: 2 rows, source_workflow='WF-11-Recovery-Node14aDeadend-2026-05-11',
+     │   processing_status='embedded', no duplicate rows
+     │  ~2 min
+     ▼
+[STEP 5: Patch recovery workflow source for future clones]
+     │  Update workflow 7FKIpNbe0EF2y1By Code: Process All Victims jsCode:
+     │   - action_id values: 'promote_client_fulfillment' | 'promote_internal' | 'reject' (3 strings)
+     │   - value payload: String(v.recordingFileId)  (NOT JSON)
+     │   - Move BQ insertErrors throw guard to END-OF-LOOP (per Codex Finding #8):
+     │     Collect per-victim outcomes, hard-throw only after loop completes if any failures
+     │   - Add a comment block: "WF-11b-Commands contract — see indexed-spinning-steele.md:1611-1635
+     │     for value+action_id shape; do not change without re-validating against parser"
+     │  Single atomic n8n_update_partial_workflow call
+     │  Workflow remains INACTIVE post-patch (no fire) — patch is for future clones, not re-fire
+     │  ~15 min
+     ▼
+[STEP 6: Validate patched workflow]
+     │  n8n_validate_workflow runtime profile
+     │  Confirm 0 errors, expected warnings only (validateNode against schema)
+     │  ~2 min
+     ▼
+[STEP 7: Write remediation audit]
+     │  active/verification/wf11-node14a-recovery-remediation-audit-2026-05-11.json
+     │  Sections:
+     │   - preflight_probe_results: WF-11b-Commands snapshot ts + dispatch behavior + click-state evidence
+     │   - claude_reviewer_findings: 3 MAJOR + 3 MINOR + 1 NIT verbatim
+     │   - codex_reviewer_findings: 3 CRITICAL + 5 MAJOR + 1 MINOR verbatim
+     │   - reconciliation: which Claude findings were sharpened/inverted/accepted by Codex
+     │   - actions_taken: chat.update payloads, before/after Slack block JSON, workflow patch diff
+     │   - actions_not_taken: re-fire (avoided per Codex), participant_emails CSV conversion (avoided), chat.delete (preferred chat.update)
+     │   - downstream_verification: Pinecone fetch results, BQ select results
+     │   - lessons: heterogeneous-reviewer thesis validated (Codex caught what Claude missed)
+     │  ~15 min
+     ▼
+[STEP 8: Update Deviation #8 with remediation addendum]
+     │  docs/SingleBrain_SOP_Deviations.md
+     │  Add §C4 Remediation Notes:
+     │   - Subagent Verification surfaced 3 MAJOR; Codex re-verification surfaced 3 CRITICAL + corrected 1 Claude finding (R2 was backwards)
+     │   - Repair via chat.update (not chat.delete + re-fire) per Codex Finding #2
+     │   - Lessons-learned: pre-fire R1+R2+R3+R7 chain did not include downstream-consumer probe;
+     │     mitigation hook for next clone per feedback_live_surface_receipts.md pattern
+     │  ~10 min
+     ▼
+[STEP 9: Per-file commits per CLAUDE.md git rules]
+     │  Sequence: workflow patch audit → remediation audit → Deviation #8 addendum → plan-file update
+     │  ~5 min
+```
+
+**Total estimated wall-clock**: ~50-70 min (10 preflight + 5 chat.update + 5 verifications + 15 workflow patch + 15 audit + 10 Deviation + 5 commits + buffer for fallback path if chat.update fails).
+
+### Critical files to modify
+
+| File | What changes |
+|---|---|
+| Slack messages (ts `1778504951.460099` + `1778504953.067569`) | `chat.update`: corrected action_id + plain-string value + freshness footer note |
+| n8n workflow `7FKIpNbe0EF2y1By` Code: Process All Victims jsCode | Patch action_ids (3 strings) + value payload (plain string) + insertErrors end-of-loop guard + invariant comment block. Workflow remains INACTIVE — patch is for future clones, no re-fire. |
+| `active/verification/wf11-node14a-recovery-remediation-audit-2026-05-11.json` | NEW: full Claude+Codex finding reconciliation + preflight probe evidence + chat.update payloads + downstream verification results |
+| `docs/SingleBrain_SOP_Deviations.md` | Deviation #8 §C4 Remediation Notes addendum |
+| `reports/head-of-operations-is-gleaming-globe.md` (this file) | Final status update + T-tier closure note |
+
+### Verification (end-to-end after remediation)
+
+1. **Preflight RED-on-mutation**: if any record was already promoted/rejected, that record's row in remediation audit shows "skip" with link to the WF-11b-Commands exec body that handled the click
+2. **Slack state (post chat.update)**: `chat.history` on `#single-brain-ops-alerts` shows 2 messages at original ts values, now with `action_id` strings = `['promote_client_fulfillment','promote_internal','reject']` and `value` strings = recordingFileIds
+3. **Pinecone state (unchanged from fire)**: `fetch` on both record IDs in `caio-pending-review` confirms `participant_emails` is array (DSAR contract preserved), other metadata fields per build-audit schema
+4. **BQ state (unchanged from fire)**: 2 rows under source_workflow='WF-11-Recovery-Node14aDeadend-2026-05-11', no duplicates
+5. **Patched workflow validation**: `n8n_validate_workflow` runtime profile returns 0 errors on the updated jsCode
+6. **End-to-end gate (deferred until Patricia/Ramona action)**: clicks on corrected buttons fire WF-11b-Commands → category='client_fulfillment' parsed correctly → WF-11b-Promote moves record to `caio-engagements` → new BQ row with `source_workflow='WF-11b-Promote'` + `processing_status='promoted'` → WF-13 query returns the recording
+
+### Lesson-learned hook (for future plan iterations)
+
+Three lessons from this verification chain:
+
+1. **Same-family reviewers share blind spots.** The Claude reviewer's R2 finding was confidently wrong (array → CSV) because it pattern-matched on production WF-11 Node 17 surface read without tracing through to DSAR's Article 17 erasure requirement. A second Claude reviewer would likely have hit the same blind spot. Codex (different model family, different training corpus, different probing instinct) inverted the finding by tracing to the GDPR-runbook surface.
+2. **Repair primitives matter.** Defaulting to "delete + re-do" instead of "edit in place" (`chat.delete` vs `chat.update`) is a Claude-side tendency that introduces destructive risk; Codex's instinct to prefer non-destructive primitives is the cheaper-safer path.
+3. **Pre-fire review must probe downstream consumers, not just self-surface.** R1+R2+R3+R7 chain audited the recovery workflow against ITS spec — none ran against WF-11b-Commands' parser as a downstream consumer. Same pattern as `feedback_live_surface_receipts.md` (Krez Phase 1: 5 root causes, 0 caught by review). **Mitigation for next clone**: pre-fire checklist must include "grep downstream consumer parser for expected dispatch keys + value payload shape" alongside existing live-surface gates.
+
+### Status when this section lands
+
+Plan ready for ExitPlanMode approval. Remediation steps NOT executed — production mutations (`chat.update` on operator-visible DMs + workflow source patch) gated on explicit Josh authorization. The 9-step sequence above runs as a single coordinated wave; total ~50-70 min including preflight, audit, Deviation addendum, and commits.
