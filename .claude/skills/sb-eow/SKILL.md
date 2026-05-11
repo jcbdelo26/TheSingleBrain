@@ -44,6 +44,24 @@ Read these in order. Later sources never override earlier ones on conflicts (sur
 8. **n8n health**: `mcp__n8n-direct__n8n_health_check` → n8n instance health (version, db reachable).
 9. **Weekly execution volumetrics**: for each of WF-01 / WF-04 / WF-05 / WF-11 / WF-12 (skip inactive), call `mcp__n8n-direct__n8n_executions` filtered to `startedAfter=weekStart, startedBefore=weekEnding+1d`. Report total run count + error count per workflow in the Scorecard.
 
+10. **Round 5 `matched_direct` empirical fire probe** (gates Deviation #8 §C2 closure + Phase 10 G-A criterion 2 per `reports/i-ll-be-attaching-you-sequential-meerkat.md`):
+    - **Read prior EOW count baseline**: from previous EOW's Scorecard row "Round 5 matched_direct organic fires (cumulative)" — record `priorCount` (default 0 if no prior EOW or row not present).
+    - **Probe WF-11 execs this week** for matched_direct firings:
+      ```
+      call mcp__n8n-direct__n8n_executions action=list workflowId=IVkTrwmXcpuGDu6J status=success
+      filtered to startedAt within [weekStart, weekEnding+1d], limit=100, paginate via cursor if hasMore
+      ```
+      For each exec, fetch `mcp__n8n-direct__n8n_executions action=get id=<execId> mode=filtered nodeNames=["BQ: Build ghl_matched Row","Node 13 - Routing","Node 13"]` — search the node output JSON for `"routingReason": "matched_direct"` or `"matchMethod": "matched_direct"`. Count rows where present.
+      - Performance guard: cap at 50 execs per weekly probe; if more, sample uniformly and extrapolate count with explicit note.
+      - Fallback (n8n probe slow / unavailable): probe BQ instead via a dedicated `Round5-BQLookup-Probe` workflow (n8n id per registry; check `mcp__n8n-direct__n8n_list_workflows`) firing SQL `SELECT COUNT(*) FROM single_brain_audit.conference_ledger WHERE routing_decision = 'matched_direct' AND created_at BETWEEN @weekStart AND @weekEnding`. If neither n8n nor BQ probe available, mark "PROBE_UNAVAILABLE" with note.
+    - **Determine transition state**: `thisWeekCount` = matches found this week. `newCumulative` = priorCount + thisWeekCount. If `priorCount == 0 AND thisWeekCount >= 1` → **FIRST ORGANIC FIRE OBSERVED THIS WEEK** (special callout).
+    - **Auto-close on first organic fire**: if transition observed, the EOW MUST:
+      (a) emit a §"🎉 Round 5 matched_direct empirical fire — first organic" callout in §5 (What Was Built) with: exec ID, timestamp, conference_id, organizer email, attendee domain that matched, recovery_source if any
+      (b) flag in §11 (Next Week) that `docs/SingleBrain_SOP_Deviations.md` Deviation #8 §C2 closure note should be appended (manual operator action — EOW doesn't write the SOP file)
+      (c) flag in §11 that Phase 10 G-A criterion 2 in `reports/i-ll-be-attaching-you-sequential-meerkat.md` §11.3.4 is now SATISFIED — Stage 2 ratification gate advances
+      (d) post a one-line note in the EOW header: `**ALERT**: Round 5 matched_direct first organic fire observed this week — exec {id}. Update SOP Deviations + alignment plan.`
+    - **Report in Scorecard**: row "Round 5 matched_direct organic fires (cumulative)" — Actual = `newCumulative`, Status = `🔒 PENDING` if 0 / `✅ OBSERVED` if ≥1 / `🎉 FIRST FIRE` if transitioned this week. Target = "≥1 (organic)".
+
 ### Step 3: Check for source-of-truth conflicts
 
 Compare handoff narrative claims against live n8n state. Surface conflicts in a dedicated `### Source-of-truth conflicts` section BEFORE the main content — do not silently resolve. Examples:
@@ -85,9 +103,12 @@ Table carried forward from previous EOW. Update Actual + Status columns; Targets
 | Phase C milestone progress | Apr 27 GO | {N/M items landed} | ✅/⚠️/❌ |
 | Review rounds completed this week | N/A | {count} | informational |
 | Active incidents | 0 | {count} | ✅/⚠️ |
+| Round 5 matched_direct organic fires (cumulative) | ≥1 (organic) | {newCumulative from Step 2.10} | 🔒 PENDING / ✅ OBSERVED / 🎉 FIRST FIRE |
 ```
 
 Adapt rows based on the previous EOW — do not invent new metrics without basis. Fill from Step 2 volumetrics + Task Board + handoff.
+
+**Round 5 row is REQUIRED** until Deviation #8 §C2 closes (cumulative ≥1 organic fire). Per Phase 10 §10.6 G-A criterion 2 + Phase 11 §11.3.4 in `reports/i-ll-be-attaching-you-sequential-meerkat.md`. Row may be retired after closure.
 
 #### 4. Platform Status Dashboard
 
