@@ -447,3 +447,23 @@ This AI-assisted development approach mitigates the developer experience risk. T
 ---
 
 *ChiefAIOfficer.com -- Single Brain Implementation Plan -- April 2026 -- Confidential*
+
+---
+
+## Appendix: Matrix cell-tag taxonomy (per Sentra harmonization Wave 1)
+
+Per `docs/SingleBrain_Substrate_Charter_v0.md` §1 + §2, every task / workflow / table in this Implementation Plan can be tagged with its (layer × type) cell. Future Implementation Plan amendments should include cell tags inline.
+
+**Cell tags**:
+- `[F-Sub]` — Factual + Substrate (e.g., conference_ledger row creation, client_folder_registry entries)
+- `[F-Lens]` — Factual + Lens (e.g., sb_category classification, sensitivity tagging)
+- `[I-Sub]` — Interaction + Substrate (e.g., transcript chunk upsert to Pinecone, Slack ts capture)
+- `[I-Lens]` — Interaction + Lens (e.g., PM Review thread correlation, manager-specific signal interpretation)
+- `[A-Sub]` — Action + Substrate (e.g., processing_status writes, exec_ids, action_type enum population)
+- `[A-Lens]` — Action + Lens (e.g., PM Review button clicks, archive_enforcement intent)
+- `[CG-Sub]` — Context-graph + Substrate (e.g., state_transitions writes, exception_registry inserts, lens_decisions inserts)
+- `[CG-Lens]` — Context-graph + Lens (e.g., surface-specific graph traversal — CEO portfolio view, IC channel-scoped view)
+
+**Usage convention**: when amending this Implementation Plan, tag new tasks at the section-header level (e.g., `## WF-XX Calendar Watcher [A-Sub + I-Sub]` indicates the workflow's primary cells). Multi-cell tasks list all applicable tags.
+
+**Authoritative source**: `docs/SingleBrain_Substrate_Charter_v0.md` §1 (The Matrix) + §2 (4-Pillar Mapping). See `reports/i-ll-be-attaching-you-sequential-meerkat.md` §11.3.3 (Charter section count) + §11.3.5 (Implementation Plan amendment direction).
