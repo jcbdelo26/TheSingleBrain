@@ -610,8 +610,8 @@ Sources merged: plan-mode todo list (3 immediate) + §Execution Sequencing Waves
 
 | ID | Item | Time | Gates | Owner |
 |---|---|---|---|---|
-| T1.1 | Fire V-6 probe (workflow `UcNZzzo4hYuVUsEe`) | ~30 sec | T1.3 brief send | Josh (n8n UI) |
-| T1.2 | Create Round 5 `matched_direct` induced-test fixture (teams@-organized Meet meeting + ≥30 sec recording + 1 schedule-trigger cycle wait) — **PROMOTED to Tier 3 pre-Stage-2 gate per claudex Round 1 MEDIUM 1; previously Tier 1 parallel.** Tracked as T3.0 in Tier 3 table | ~30 min | Layer-2 v1 apply path full empirical confidence; gates T3.5 ratification | Josh |
+| ~~T1.1~~ | ~~Fire V-6 probe~~ ✅ FIRED PASS exec `29843` 2026-05-07 | — | All 6 SB folders teams@-owned; Phase 1 isolation grounded | ✅ DONE |
+| T1.2 | Round 5 `matched_direct` induced-test fixture — **ACCEPTED PARTIAL evidence per SOP Deviation #8 (2026-05-11)**. Induced-test fixture 2026-05-08 reached Calendar API (exec `31037`) but did NOT route through Node 10 (anomaly: H1 = n8n splitInBatches display quirk OR H2 = real bug). Fixture aged out of 48h lookback 2026-05-10. **Empirical evidence accepted via code review + transitive Path Z (4 real meetings validated)**. First-organic-fire serves as production validation. Phase B investigation queued post-huddle. | ~15 min Phase A done | Phase B investigation (post-huddle) | ⚠️ PARTIAL — see Deviation #8 |
 | ~~T1.3~~ | ~~Brief send to Ramona~~ ✅ SENT 2026-05-08 (Josh-confirmed) | — | Mon 2026-05-11 huddle UNBLOCKED | ✅ DONE |
 
 #### Tier 2 — Post-claudex SoT delta sync (2 actions, this session post-exit)
@@ -635,7 +635,7 @@ Added per claudex Round 1 MEDIUM 1 R2 — F-7 is built-but-not-operational becau
 
 | ID | Item | Time | Gates | Owner |
 |---|---|---|---|---|
-| T3.0 | Round 5 `matched_direct` empirical evidence captured (induced-test fired by Josh, exec body shows `routingReason: 'matched_direct'`) — **gates T3.5 ratification per claudex R1 MEDIUM 1**; promoted from former T1.2 | ~30 min | None | Josh |
+| T3.0 | Round 5 `matched_direct` empirical evidence — **ACCEPTED PARTIAL per SOP Deviation #8 (2026-05-11)**. Fixture attempt 2026-05-08 entered Calendar API exec `31037` but Node 10 / 13 / 18 / 19 never fired; fixture aged out 2026-05-10. Evidence accepted via code review + transitive Path Z (4 real meetings: Gould, DEB, Krez Discovery, CAIO Lunch) covering ~80% of routing chain. Phase B 31037-anomaly investigation queued (target same week). Stage 2 ratification (T3.5) proceeds with explicit deviation acknowledgment; Patricia + Ramona retain authority to defer at ratification meeting. | Phase A 15 min done; Phase B 75-90 min queued | None (deviation accepted) | ⚠️ PARTIAL — see Deviation #8 + Phase B investigation |
 | T3.1 | Stage 1 — Blueprint huddle (Mon 2026-05-11) | 30 min | T1.3 brief sent | Josh + Ramona + Patricia observer |
 | T3.2 | Ramona ack of HB-1 + HB-2 Phase-3 timing + HB-3 + F-4 (in writing post-huddle) | included in T3.1 | T3.1 | Ramona |
 | T3.3 | Ramona answers RQ-1 (Phase 1 → teams@-tree timeline) — gates Wave 8 timing | included in T3.1 | T3.1 | Ramona |
@@ -716,7 +716,7 @@ Wave 0's handoff was written before Wave 1b completed. Several Current State Das
 | Pinecone-coupling trace | ⏳ NOT FIRED | ✅ PASS | Update row to "PASS — F-1 design safe" |
 | F-7 Registry-MergeRefresh build | ⏳ NOT BUILT | ✅ INACTIVE (`5BC0wNfRc8E8aypm`) | Update row to "BUILT INACTIVE; ready for HB-1 recovery scenarios" |
 | File B amendment per SB-MUST-DO #6 | ⏳ NOT STARTED | ✅ LANDED (commit `fb598bf`) | Update row to "LANDED — Stage 2 ratification UNBLOCKED" |
-| Round 5 enum validation: `matched_direct` | ⏳ STATUS UNKNOWN | ⏳ Path B (induced-test never fired) | Update row to "Path B confirmed via n8n_executions check; needs Josh-created test fixture (~30 min)" |
+| Round 5 enum validation: `matched_direct` | ⏳ STATUS UNKNOWN | ⚠️ **ACCEPTED PARTIAL per Deviation #8 (2026-05-11)** — code-review + transitive Path Z evidence (4 real meetings); first-organic-fire = production validation | Investigation timeline: (a) fixture 2026-05-08 hit Calendar API timeMax=now filter (3pm→9am PDT edit fixed); (b) Calendar API propagation lag ~3h; (c) fixture appeared in WF-11 exec `31037` Node 4 (21:00:47Z); (d) **Node 10/13/18/19 did NOT fire for fixture** — anomaly H1 (n8n splitInBatches display quirk) or H2 (real bug); (e) fixture aged out 2026-05-10. Phase B investigation queued post-huddle. |
 
 EOW 2026-05-01 closeout addendum also needs extension with Wave 1b completions (5 new bullets). MEMORY entry forward-looking and remains accurate.
 
