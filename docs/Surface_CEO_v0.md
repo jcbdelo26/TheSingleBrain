@@ -56,6 +56,96 @@ Representative questions:
 4. "Show me strategic-decision-lineage rows from Drive Blueprint Stage 2 ratification → downstream artifacts" — `strategic_decision_lineage` filter on decision_id with downstream-artifact join.
 5. "Top 3 unresolved exception_registry FAILURE_FIRE rows this week, ranked by client revenue exposure."
 
+### Illustrative SQL (post-Wave-2 schema — DRAFT, not implementation)
+
+These translations target the **post-W2.6 schema**: `state_transitions` (W2.3), `lens_decisions` + `v_engagement_with_lens` (W2.5), `exception_registry` (W2.6), `latency_observations` (W2.4). All read-only; CEO surface has zero write paths.
+
+**Q1 — churn-risk this week** `[F-Sub]` × `[A-Sub]` × `[I-Sub]`:
+
+```sql
+SELECT
+  cl.client_domain,
+  COUNT(DISTINCT er.exception_id) AS human_correction_fires,
+  AVG(cl.sentiment_score) AS avg_sentiment_7d
+FROM `single_brain_audit.conference_ledger` cl
+LEFT JOIN `single_brain_audit.exception_registry` er
+  ON er.source_artifact_ref = CONCAT('bq://conference_ledger/', cl.conference_id)
+  AND er.event_type = 'HUMAN_CORRECTION'
+  AND er.surfaced_at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)
+WHERE cl.created_at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)
+GROUP BY cl.client_domain
+HAVING human_correction_fires > 0 OR avg_sentiment_7d < -0.3
+ORDER BY human_correction_fires DESC, avg_sentiment_7d ASC
+LIMIT 10;
+```
+
+**Q2 — decisions that failed to become action** `[A-Sub]` × `[CG-Sub]`:
+
+```sql
+SELECT
+  st.transition_id AS decision_id,
+  st.entity_id AS conference_id,
+  st.to_state AS decision_state,
+  st.transitioned_at AS decided_at,
+  TIMESTAMP_DIFF(CURRENT_TIMESTAMP(), st.transitioned_at, HOUR) AS hours_since_decision
+FROM `single_brain_audit.state_transitions` st
+LEFT JOIN `single_brain_audit.state_transitions` child
+  ON child.parent_transition_id = st.transition_id
+  AND child.to_state LIKE 'action_%'
+WHERE st.to_state = 'decision_recorded'
+  AND st.transitioned_at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)
+  AND child.transition_id IS NULL
+ORDER BY hours_since_decision DESC;
+```
+
+**Q3 — drift across operations layer** `[A-Sub]` × `[I-Sub]` × Charter §5 Guardrail substrate:
+
+```sql
+WITH er_counts AS (
+  SELECT event_type, COUNT(*) AS fires_7d
+  FROM `single_brain_audit.exception_registry`
+  WHERE surfaced_at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)
+  GROUP BY event_type
+),
+latency_p95 AS (
+  SELECT
+    awareness_path,
+    APPROX_QUANTILES(latency1_seconds, 100)[OFFSET(95)] AS p95_seconds
+  FROM `single_brain_audit.latency_observations`
+  WHERE signal_first_seen_at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)
+    AND latency1_seconds IS NOT NULL
+  GROUP BY awareness_path
+)
+SELECT 'exception_fires' AS category, event_type AS metric, fires_7d AS value FROM er_counts
+UNION ALL
+SELECT 'latency_p95_seconds', awareness_path, p95_seconds FROM latency_p95;
+```
+
+**Q4 — strategic-decision-lineage** (tracker entry `strategic-decision-lineage`, deferred to post-W2.6):
+
+> SQL deferred until `strategic_decision_lineage` table exists (currently a tracker entry, unblock-trigger = "≥3 strategic decisions traced manually + operator-felt need"). Schema sketch in meerkat plan §Delta 10 (Phase 7-bis). When materialized, query joins `strategic_decision_lineage` × `state_transitions` × `conference_ledger` on `linked_artifacts_json` array.
+
+**Q5 — Top 3 unresolved FAILURE_FIRE rows ranked by exposure** `[A-Sub]`:
+
+```sql
+SELECT
+  er.exception_id,
+  er.workflow,
+  er.category,
+  er.narrative,
+  er.surfaced_at,
+  cl.client_domain,
+  cl.contract_value_annual_usd  -- field exists post-Wave-3-CRM-integration; NULL pre-Wave-3
+FROM `single_brain_audit.exception_registry` er
+LEFT JOIN `single_brain_audit.conference_ledger` cl
+  ON er.source_artifact_ref = CONCAT('bq://conference_ledger/', cl.conference_id)
+WHERE er.event_type = 'FAILURE_FIRE'
+  AND er.resolved_at IS NULL
+  AND er.surfaced_at > TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)
+ORDER BY COALESCE(cl.contract_value_annual_usd, 0) DESC, er.surfaced_at ASC
+LIMIT 3;
+```
+
 ## Implementation deferral
 
 - **Tracker entry ID**: `y-wave-4-surfaces-implementation`
