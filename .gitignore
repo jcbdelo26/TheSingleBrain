@@ -11,6 +11,8 @@ plan/
 .claude/settings.local.json
 .claude-code-security-review
 /.claude-code-security-review/
+.claude/claudex/
+.vscode/extensions.json
 AGENTS.md
 __pycache__/
 *.pyc
