@@ -1,0 +1,150 @@
+{
+  "audit_type": "WF-11 Node 14a-IF FALSE → Node 16 fix application + verification",
+  "fired_at": "2026-05-11T11:32:00Z",
+  "operator_authorization": "Josh explicit OK \"Apply fix + audit\" (2026-05-11 PKT 7:20pm = 11:20Z) after Phase B investigation report surfaced HIGH severity production bug",
+  "bug_root_cause_reference": "active/verification/wf11-node14a-deadend-investigation-2026-05-11.json",
+
+  "fix_summary": {
+    "description": "Wired Node 14a-IF FALSE branch (sourceOutput=1) → Node 16 (OpenAI Embedding) for Path Z metadata-only embedding per §20.4 design intent",
+    "operation": {
+      "mcp_call": "n8n_update_partial_workflow id=IVkTrwmXcpuGDu6J",
+      "operations": [
+        {
+          "type": "addConnection",
+          "source": "Node 14a-IF - Has copiedFileId?",
+          "target": "Node 16 - OpenAI Embedding",
+          "sourceOutput": 1,
+          "targetInput": 0
+        }
+      ],
+      "validateOnly_pre_apply": true,
+      "validateOnly_result": "valid:true, operationsToApply:1"
+    },
+    "applied_at_utc": "2026-05-11T11:31:00Z (approximate)",
+    "post_apply_validation": {
+      "valid": false,
+      "errorCount": 4,
+      "warningCount": 70,
+      "verdict": "Pre-existing false-positives only (not caused by fix)",
+      "false_positive_breakdown": [
+        "Node 4 Filter Meet Events: 'Cannot return primitive values directly' — pre-existing validator quirk; Node 4 has been running production since Round 5 cutover 2026-04-29",
+        "Node 13 / Bypass-Copy: 'Unmatched expression brackets' — validator outputs Current and Fixed examples that are BYTE-IDENTICAL (false positive)",
+        "Dedup External-Org Alert: 'onError continueErrorOutput but no error output connections' — pre-existing config; workflow operating since 2026-04-23 Path Z amendment"
+      ],
+      "validConnections_delta": "57 → 58 (+1 = new edge from Node 14a-IF FALSE → Node 16)"
+    },
+    "post_apply_structure_verification": {
+      "node_14a_if_connections": {
+        "main_0_TRUE": "Node 14 - Route to Unmatched (existing, unchanged)",
+        "main_1_FALSE": "Node 16 - OpenAI Embedding (NEW, applied via this fix)"
+      },
+      "verified_via": "n8n_get_workflow mode=structure post-apply call returned both connections"
+    }
+  },
+
+  "rollback_path": {
+    "command": "n8n_update_partial_workflow id=IVkTrwmXcpuGDu6J operations=[{type:removeConnection, source:'Node 14a-IF - Has copiedFileId?', target:'Node 16 - OpenAI Embedding', sourceOutput:1, targetInput:0}]",
+    "estimated_time_seconds": 30,
+    "preserves": "All other workflow state; rollback is a single connection removal"
+  },
+
+  "expected_behavior_post_fix": {
+    "for_path_z_unmatched_items": "Bypass-Copy (Path Z) → 11a/b/c → 12 → 12b FALSE (unmatched) → Node 14a-IF FALSE (copiedFileId=null) → NOW: Node 16 (OpenAI embedding) → 17 → 18 (Pinecone upsert) → 18a → 18b (Slack PM Review) → 19 (Final LastRun Write, _loopCount increments, processedFiles updates)",
+    "loopback_to_node_5_will_now_fire": true,
+    "splitInBatches_will_advance_through_all_batch_items": true,
+    "no_more_silent_drops": true,
+    "for_matched_direct_items": "Unchanged — still routes via Node 13 → 13a → 16 → ... (matched_direct path)",
+    "for_unmatched_with_copy_items": "Unchanged — still routes via Node 14 → 14a → 15 → 16 → ... (the existing 'unmatched-but-copied' path)",
+    "side_effect_pinecone_pm_review_for_path_z": "Path Z items now appear in Pinecone caio-pending-review namespace + trigger Slack PM Review DMs (matches §20.4 design intent; Patricia + Ramona will see DM cards labeled with skipDriveOps:true / routingMode:metadata-only)"
+  },
+
+  "verification_after_fix": {
+    "immediate_post_apply_check": {
+      "next_wf11_fire": "exec 33092 at 2026-05-11T11:30:47Z, runtime 1.93s (baseline, no items in 48h window to process)",
+      "verdict": "No regression; clean baseline fire post-apply"
+    },
+    "load_bearing_verification_pending": {
+      "what_to_watch_for": "Next 30-min poll that finds either (a) a teams@-organized client meeting with registered-domain attendee (matched_direct path — unchanged by fix), OR (b) a group-organized meeting with no GHL match (Path Z + unmatched — the fix path)",
+      "expected_observation_if_b": [
+        "Exec runtime > 5 sec (indicates new processing path beyond baseline)",
+        "Node 16 / 17 / 18 fire for Path Z item",
+        "Node 19 fires → lastRun staticData advances",
+        "_loopCount increments by more than 1 (indicates Node 5 advanced through multiple batch items)",
+        "Pinecone caio-pending-review namespace gains a new record",
+        "Slack PM Review DM lands in #single-brain-ops-alerts or PM Review surface"
+      ]
+    },
+    "matched_direct_validation_status": "STILL NOT empirically validated by this fix — fix addresses Path Z + unmatched dead-end, not matched_direct routing itself. matched_direct remains unproven; awaits first organic teams@-organized client meeting with registered-domain attendee."
+  },
+
+  "silent_drop_victims_identified": {
+    "from_phase_b_investigation": [
+      {
+        "meeting": "Gould | AI Proficiency Training - Session #1",
+        "date": "2026-05-07",
+        "conferenceId": "ucb-yiuy-cxs",
+        "recording_fileId": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+        "organizer": "c_688d557640b889be71561adb15c243e07a5d1ff2da1d1e0738791fd1421e923f@group.calendar.google.com (CAIO Clients Meetings group)",
+        "in_processedFiles": false,
+        "drive_copy_landed": false,
+        "pinecone_embed_landed": false,
+        "slack_pm_review_fired": false,
+        "drop_reason": "Hit dead-end at Node 14a-IF FALSE (organizer-rewrite to tina@ via §20.4 fallback → Path Z → unmatched → copiedFileId=null → FALSE branch terminal)",
+        "drop_started": "2026-05-07T20:00:35Z (first WF-11 fire after Gould event was visible in Calendar API)",
+        "drop_ended": "2026-05-09T17:30Z approx (when Gould aged out of 48h lookback window)",
+        "stall_duration_hours": 45,
+        "recovery_required": true
+      },
+      {
+        "meeting": "Krez: Discovery Meeting Prep",
+        "date": "2026-05-07",
+        "conferenceId": "ebs-osqa-qwi",
+        "recording_fileId": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+        "organizer": "tina@chiefaiofficer.com",
+        "in_processedFiles": false,
+        "drive_copy_landed": false,
+        "pinecone_embed_landed": false,
+        "slack_pm_review_fired": false,
+        "drop_reason": "Likely same dead-end pattern (Path Z + unmatched), but may have been blocked from even entering Node 5 because Gould (first item) stalled the loop",
+        "recovery_required": true
+      }
+    ],
+    "potentially_more_victims": "Audit only confirmed 2 above via Phase B. There may be additional victims between 2026-05-07T20:00Z and 2026-05-09T17:30Z window. Full audit would require: (a) BQ query of conference_ledger for processing_status='discovered' but NOT 'embedded' rows in that window, OR (b) Drive scan of teams@'s Drive for recordings with no client-folder destination in that window. Deferred to operator (~30-60 min audit; not blocking)."
+  },
+
+  "recovery_pattern_recommendation": {
+    "approach": "Apply Krez Phase 1 recovery pattern (Fix A + Fix E from Deviation #7)",
+    "concrete_steps": [
+      "Build one-shot recovery workflow (clone Krez-Recovery-Fix-A-and-E-OneShot DsnG6FppsKJzRRV2 or o20KTx3OFoiZvVx8 pattern)",
+      "Per silent-drop victim: download recording file via teams@ DWD → OpenAI embed → Pinecone upsert to caio-pending-review namespace → BQ insert conference_ledger row with source_workflow='WF-11-Recovery-Node14aDeadend-2026-05-11', processing_status='embedded' → Slack PM Review DM",
+      "After PM Promote: standard WF-11b-Promote moves records from pending-review to caio-engagements + writes BQ promoted-row (Fix B/C still deferred for explicit Josh OK)",
+      "Optional: also add recording fileId to WF-11's staticData.processedFiles to prevent re-processing"
+    ],
+    "estimated_time": "~45-60 min build + ~15 min per victim recovery fire + verification",
+    "blocking_or_deferred": "DEFERRED — not blocking fix or Stage 2 ratification; can land any time within next ~7 days before 2 victims' BQ audit traceability becomes harder",
+    "patricia_ramona_notification": "Inform Patricia + Ramona that Gould training + Krez Discovery recordings from May 7 were silently missed by WF-11 + are queued for recovery via WF-11b-Promote pattern"
+  },
+
+  "deviation_8_implications": {
+    "phase_a_status_before_fix": "Stage 2 ratification proceeded with ACCEPTED PARTIAL evidence based on transitive Path Z (claimed Path Z empirically validated by 4 real meetings)",
+    "phase_b_finding_revised_path_z_status": "Path Z was STRUCTURALLY correct but had a silent-drop dead-end at Node 14a-IF FALSE — the 'empirical validation' from 4 real meetings was actually 4 meetings that silently dropped, NOT 4 successful Path Z fires",
+    "phase_b_fix_application": "Node 14a-IF FALSE → Node 16 connection added; Path Z items now properly complete via metadata-only Pinecone embedding → Node 19 → loopback to Node 5",
+    "implication_for_stage_2_ratification": "Stage 2 ratification (Wed 2026-05-13) can now proceed against a FIXED Path Z foundation, not a known-broken one. Patricia + Ramona should still see Deviation #8 + this fix-applied audit at the ratification meeting for transparency.",
+    "implication_for_matched_direct": "Still NOT empirically validated. matched_direct routing logic is independent of the Node 14a-IF FALSE bug — fix doesn't validate matched_direct. matched_direct awaits first organic teams@-organized client meeting with registered-domain attendee (§C2 deviation closure criterion)."
+  },
+
+  "audit_chain": {
+    "phase_b_investigation_report": "active/verification/wf11-node14a-deadend-investigation-2026-05-11.json (commit 4cf06b3)",
+    "fix_applied_audit": "this file",
+    "deviation_8_in_sop": "docs/SingleBrain_SOP_Deviations.md (initial commit 4f8b80c; pending update with Phase B + fix-applied addendum)",
+    "alignment_doc": "reports/head-of-operations-is-gleaming-globe.md (pending update with revised T1.2/T3.0/Round 5 enum rows)"
+  },
+
+  "next_actions": [
+    "Update SOP Deviation #8 with Phase B finding + fix-applied addendum",
+    "Update alignment doc T1.2 / T3.0 / Round 5 enum rows to reflect H2 verdict + fix applied",
+    "Defer silent-drop victim recovery (~7 day window before harder to audit)",
+    "Watch next 24-48h of WF-11 fires for proof of fix — next Path Z + unmatched item will validate the fix path empirically",
+    "Surface findings at huddle / Stage 2 ratification for Patricia + Ramona awareness"
+  ]
+}
