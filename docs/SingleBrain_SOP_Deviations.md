@@ -960,3 +960,48 @@ Both recordings: NOT in `processedFiles`, no Drive copy to Teams folder, no Pine
 **Lesson — pre-fire review chain extension**: R1+R2+R3+R7 collectively missed all 4 findings because none probed (a) downstream-consumer parser contracts (WF-11b-Commands `action_id` + `value` shape), (b) DSAR/GDPR erasure contract surfaces alongside production-fire surfaces, or (c) live destination-table schema via SELECT. Per `feedback_live_surface_receipts.md`, the live-surface receipts pre-flight checklist is now extended to include: **grep downstream parser allowlist for action_id enum** + **live SELECT against destination table columns before declaring BQ write correct**. Heterogeneous reviewer pairing (Claude + Codex) is validated as catching a different bug class than same-family stacked review — Codex inverted 1 Claude finding and surfaced 3 net-new CRITICALs missed by all prior rounds.
 
 **Omnibus audit**: `active/verification/wf11-node14a-recovery-remediation-audit-2026-05-11.json`
+
+---
+
+### §C5 Path Z Dedupe Gap — Latent Bug Exposed by 2026-05-11 Fix, Resolved 2026-05-12
+
+**Trigger**: Operator observed 14+ duplicate "New Meeting Recording" PM Review DMs to `#single-brain-ops-alerts` over a ~7-hour window for the same Meet recording ("CAIO Client Fulfillment | Team Mastermind 2026-05-11"), exact 30-min cadence matching WF-11 Schedule Trigger. One duplicate already actioned (Promote: Internal by patricia at 2026-05-12T03:54:35Z, WF-11b-Commands exec 33820 → WF-11b-Promote sub-exec 33821 → status=promoted), yet cron kept firing identical DMs after promote.
+
+**Root cause** (confirmed via audit-chain inspection + Phase 0.5 live mode probe):
+
+The 2026-05-11 fix (commit `83a40cc`) closed the Node 14a-IF FALSE dead-end silent-drop bug by adding edge `Node 14a-IF FALSE → Node 16`. The fix was structurally correct. But it exposed a **latent architectural gap**: the only two `Mark Processed` write nodes in WF-11 are Node 13a (matched path) and Node 14a (unmatched-with-copy path). Path Z (metadata-only items: `copiedFileId=null`, `skipDriveOps=true`) now reaches the embedding + Slack pipeline but **never traverses any Mark Processed write**. Node 19 (Final LastRun Write) only updates `lastRun` + `_loopCount`, NOT `staticData.processedFiles`.
+
+**Audit-trail correction**: The 2026-05-11 fix audit at [active/verification/wf11-node14a-fix-applied-2026-05-11.json:52](../active/verification/wf11-node14a-fix-applied-2026-05-11.json) incorrectly stated "Node 19 (Final LastRun Write, _loopCount increments, processedFiles updates)" — the `processedFiles updates` claim is empirically false per direct jsCode inspection. Only Node 13a + Node 14a push to `staticData.processedFiles`. This §C5 addendum corrects that error.
+
+Result: every 30-min cron tick, Node 6 read `staticData.processedFiles`, didn't find the ricocheting fileId, let it pass, and the full pipeline fired again. 1:1 ratio of cron ticks to duplicate DMs over 7+ hours is the smoking gun (Node 19 IS firing; processedFiles isn't being written on Path Z).
+
+**Fix applied 2026-05-12T14:02Z (single atomic 4-op n8n MCP call)**:
+
+- `addNode` Node 14b - Mark Processed (metadata-only), type `n8n-nodes-base.code`, typeVersion 2, position [4035, 380], mode `runOnceForEachItem` (default inherited, matches Node 13a + Node 14a per Phase 0.5 probe).
+- `removeConnection` Node 14a-IF FALSE → Node 16.
+- `addConnection` Node 14a-IF FALSE → Node 14b.
+- `addConnection` Node 14b → Node 16.
+
+Node 14b jsCode mirrors Node 13a's canonical pattern with two hardening additions: (a) `typeof fileId !== 'string' || fileId.length === 0` check that **throws** to errorWorkflow `2cAM8nV2jR2krrMN` on missing/empty fileId (replaces silent pass-through that would recreate the ricochet bug), (b) `if (!includes(fileId))` idempotency guard preventing duplicate dedupe entries during bug-window replay.
+
+**Process — heterogeneous v2 review chain** (claudex-equivalent via parallel sub-agents):
+
+- R1 (Claude `feature-dev:code-reviewer`): LGTM — all 8 code-mechanics checklist items pass.
+- R2 (Codex `codex-rescue`): LGTM after dismissing 2 false positives — (1) JS syntax errors were copy-paste artifact in review prompt (Codex itself caveated); (2) return-shape mode mismatch was empirically refuted by Phase 0.5 probe (Node 13a + Node 14a both run `runOnceForEachItem` with `return [$input.item];` array shape successfully in production for months).
+- R7 (`privacy-compliance-checker`): PROCEED WITH MODIFICATIONS — chat.update edit-history retains attendee PII; DSAR Art. 17 requires subsequent chat.delete on those ts values; tracker entry + footer text required for Phase 6 sweep.
+
+The heterogeneous-review thesis (Claude + Codex parallel) caught 3 CRITICAL + 4 HIGH findings between them; ~50% were single-reviewer (Codex caught null-fileId silent pass-through that Claude missed; Claude caught Probe 1 single-action-id gap that Codex missed). Same pattern as 2026-05-11 §C4 where Codex inversion prevented GDPR compliance break.
+
+**Verification — end-to-end empirical**:
+
+- Phase 4.5 post-apply runtime gate via natural 14:30Z cron tick (exec 34227, 6.347s): Node 14b fired on real ricocheting fileId `1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl`, Path Z item shape exactly correct (`copiedFileId=null`, `skipDriveOps=true`, `routingMode='metadata-only'`, valid fileId — throw NOT triggered), final DM posted at ts `1778596210.550369` (the 15th and LAST duplicate).
+- Acceptance criterion (a) DEFINITIVE PROOF via 15:00Z cron tick (exec 34263, 2.843s, -55% runtime): only Node 6 executed; Node 14a-IF, Node 14b, Node 18b all DID NOT FIRE; the ricocheting fileId was excluded by Node 6's processedFiles filter (written by Node 14b at 14:30Z); zero new duplicate DMs.
+
+**Side note — pre-existing condition**: Sensitivity=restricted + Department=unknown classifier degradation is unrelated to this fix; it traces to WF-12 (Calendar Event Watcher) inactivity since 2026-04-16. Documented as out-of-scope follow-on.
+
+**Phase 6 chat.update cleanup of 14 historical duplicates DEFERRED** per v2 plan §6.4.1 fallback pattern. Spam source plugged; backlog is secondary. Three operator options available (UI-manual, n8n one-shot workflow, OAuth Slack MCP next session). R7 mods (tracker entry + footer text + retention-policy check) staged.
+
+**Status**: PRIMARY BUG CLOSED — Path Z dedupe gap fixed; production no longer spamming. SECONDARY cleanup of 14 historical DMs deferred for operator decision.
+
+**Plan**: `reports/glistening-snacking-finch.md` (v2 — heterogeneous-review revised).
+**Audit**: `active/verification/wf11-pathz-dedupe-fix-2026-05-12.json` + pre-apply snapshot at `wf11-pathz-dedupe-fix-2026-05-12-PRE-SNAPSHOT.json`.
