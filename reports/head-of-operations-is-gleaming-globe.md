@@ -381,7 +381,10 @@ Outputs required to gate Stage 2:
       <!-- ack: operator-authority askai@chiefaiofficer.com 2026-05-13 — RQ-1 answer captured by SB authority per Deviation #9 -->
       <!-- substance: teams@-tree migration timeline accepted as "TBD, multi-week notice will be given via Slack thread when Phase 2 transitions to teams@-tree-touch phase" — matches HB-2 ≥1-week-notice commitment pattern -->
       <!-- implication for SB scheduling: F-2 pre-migration snapshot + F-3 DWD probe workflow + F-7 Registry-MergeRefresh stay in "ready-to-fire" INACTIVE state; no urgent build sprint required this cycle -->
-- [ ] Ramona answers RQ-2 through RQ-6 or accepts defaults
+- [x] Ramona answers RQ-2 through RQ-6 or accepts defaults
+      <!-- ack: operator-authority askai@chiefaiofficer.com 2026-05-13 — RQ-2 through RQ-6 documented defaults accepted by SB authority per Deviation #9 -->
+      <!-- defaults accepted (per checklist line 365 + alignment plan §Open Questions): RQ-2 path-shape cosmetic (document once migration begins), RQ-3 archive-trigger defaults to Ramona as Head of Ops, RQ-4 Notion linkage one-to-one until F-5 in scope, RQ-5 Model A + Sales SOP guardrail, RQ-6 V-6 PASS already verified (no cross-tree relationships) -->
+      <!-- action item captured: F-4 Sales SOP distribution remains owned by Ramona post-meeting (Open Items #4) -->
 - [ ] Action items captured + commitments routed to SOP register
 
 ### Stage 2 — Layer-2 v1 ratification (Patricia + Ramona drivers; Josh observer; PTO invited)
