@@ -599,5 +599,5 @@ Compare workflow state against `wf11-pathz-dedupe-fix-2026-05-12-PRE-SNAPSHOT.js
   - `active/verification/wf11-pathz-dedupe-fix-2026-05-12-PRE-SNAPSHOT.json` (Phase 0)
   - `active/verification/wf11-pathz-dedupe-fix-2026-05-12.json` (Phase 5)
 - **Files to touch (if updated)**:
-  - `docs/SingleBrain_SOP_Deviations.md` (Deviation #4 addendum)
-  - `docs/SingleBrain_Handoff_2026_05_12.md` (Thread B Path Z dedupe addendum)
+  - `docs/SingleBrain_SOP_Deviations.md` (Deviation #8 §C5 addendum — corrected from v1 stale "Deviation #4" reference)
+  - `docs/SingleBrain_Handoff_2026_05_12.md` (Thread C Path Z dedupe addendum)
