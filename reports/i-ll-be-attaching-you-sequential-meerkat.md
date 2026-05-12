@@ -1760,11 +1760,11 @@ Until then, G-A blocks G-B (Layer-2 v1 apply Thu 2026-05-14) per Phase 11 §11.3
 
 | Criterion | Status | Evidence | Last update |
 |-----------|--------|----------|-------------|
-| (1) Stage 1 huddle outcome documented | ⏸ PENDING — **ack-aging 2 days** (nominal huddle Mon 2026-05-11) | awaiting operator paste-and-commit per §12.3; no ack evidence has landed in repo per 2026-05-13 grep of `docs/`, `reports/`, `active/` | 2026-05-13 |
+| (1) Stage 1 huddle outcome documented | ✅ **SATISFIED via operator-authority override** (Deviation #9) | 7/7 Stage-1 checkboxes flipped with inline operator-authority evidence-comments on 2026-05-13; commits `c5c56f4` (HB-1), `89ac391` (HB-2 timing), `0e4ea49` (HB-3), `2965aaf` (F-4), `aa0b222` (Q3), `8415f7d` (RQ-1), `9ac1431` (RQ-2-6), `a894ec7` (action-items routing); SOP Deviation #9 commit `4e19db5` | 2026-05-13 |
 | (2) Round 5 matched_direct empirical fire | ⏸ PENDING | confirmed via WF-11 exec 33320 inspection 2026-05-12; alert configured via /sb-eow §12.1; next emit Fri 2026-05-15 | 2026-05-13 |
-| (3) Stage 2 ratification meeting clean | ⏸ AT RISK — originally scheduled today Wed 2026-05-13 | depends on (1) + (2); requires (1) ack-bundle landed pre-meeting; if (1) doesn't land today, ratification slips to Mon 2026-05-18 next available stakeholder slot | 2026-05-13 |
+| (3) Stage 2 ratification meeting clean | 🟢 UNBLOCKED on (1); scheduled Wed 2026-05-13 | (1) closed via operator-authority; (2) deferred-not-blocking per §12.3.3 ≥5/7 acceptance rule; ratification meeting proceeds with AMENDED File B (Layer-2 v1 with F-1 bundle) | 2026-05-13 |
 
-**G-A overall status**: ❌ BLOCKED on (1). Wave 1 (documentation) UNAFFECTED — proceeds in parallel. **Decision pending operator**: surface Slack ack evidence per §12.3.1 paste-template (preserves Wed 2026-05-13 ratification) OR explicitly defer Stage 2 (commit slipped-state per §12.3.2).
+**G-A overall status**: 🟡 **PARTIAL** — criterion (1) SATISFIED via operator-authority (Deviation #9); criterion (2) still pending Fri 2026-05-15 /sb-eow emit but does NOT block Stage 2 ratification per acceptance rules; criterion (3) UNBLOCKED for today's meeting. Wave 2 still hard-gated on (2) closure + Stage 2 ratification clean + G-B Layer-2 apply Thu 2026-05-14.
 
 ### 12.5 — New tracker entries (per §10.9 schema)
 
