@@ -365,7 +365,10 @@ Outputs required to gate Stage 2:
       <!-- ack: operator-authority askai@chiefaiofficer.com 2026-05-13 — Stage 1 HB-2 Phase-3 timing commitment accepted by SB authority per Deviation #9 -->
       <!-- substance: Ramona's blueprint Phase 3 (archive enforcement, weeks 5-6 of her 8-week migration) gated behind SB shipping + verifying archive_enforcement column; ≥1-week heads-up commitment at Phase 2→3 transition -->
       <!-- precondition for: F-1 bundle into Layer-2 v1 apply window (Thu 2026-05-14), HB-2 single-column feature-flag default-OFF design ships with the bundle -->
-- [ ] Ramona acks **HB-3** (DWD probe verification gate) for any teams@-tree touch
+- [x] Ramona acks **HB-3** (DWD probe verification gate) for any teams@-tree touch
+      <!-- ack: operator-authority askai@chiefaiofficer.com 2026-05-13 — Stage 1 HB-3 commitment accepted by SB authority per Deviation #9 -->
+      <!-- substance: 60-second DWD probe runs post-teams@-tree-migration; halts migration declaration if probe fails -->
+      <!-- precondition for: F-3 DWD probe workflow build, Stage 5 post-teams@-tree-touch checklist, recovery via F-7 if probe surfaces folder-ID drift -->
 - [ ] Ramona acks **F-4** (Sales SOP one-liner for prospect folder IDs) — or proposes alternative
 - [ ] Ramona confirms **Q3 stays locked** at "hard blocker — ship archive flag" (or updates it; if updated, F-1 design re-derives BEFORE Stage 2; per HB-2 Outcome A/B/C contingency, the column ships either way under feature-flag default-OFF)
 - [ ] Ramona answers **RQ-1** (Phase 1 → teams@-tree timeline) so SB knows when HB-1/HB-3 work needs to ship
