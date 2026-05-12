@@ -1760,11 +1760,11 @@ Until then, G-A blocks G-B (Layer-2 v1 apply Thu 2026-05-14) per Phase 11 §11.3
 
 | Criterion | Status | Evidence | Last update |
 |-----------|--------|----------|-------------|
-| (1) Stage 1 huddle outcome documented | ⏸ PENDING | awaiting operator paste-and-commit per §12.3 | 2026-05-12 |
-| (2) Round 5 matched_direct empirical fire | ⏸ PENDING | confirmed via WF-11 exec 33320 inspection 2026-05-12; alert configured via /sb-eow §12.1 | 2026-05-12 |
-| (3) Stage 2 ratification meeting clean | ⏸ NOT STARTED | depends on (1) + (2); Wed 2026-05-13 meeting not yet held | 2026-05-12 |
+| (1) Stage 1 huddle outcome documented | ⏸ PENDING — **ack-aging 2 days** (nominal huddle Mon 2026-05-11) | awaiting operator paste-and-commit per §12.3; no ack evidence has landed in repo per 2026-05-13 grep of `docs/`, `reports/`, `active/` | 2026-05-13 |
+| (2) Round 5 matched_direct empirical fire | ⏸ PENDING | confirmed via WF-11 exec 33320 inspection 2026-05-12; alert configured via /sb-eow §12.1; next emit Fri 2026-05-15 | 2026-05-13 |
+| (3) Stage 2 ratification meeting clean | ⏸ AT RISK — originally scheduled today Wed 2026-05-13 | depends on (1) + (2); requires (1) ack-bundle landed pre-meeting; if (1) doesn't land today, ratification slips to Mon 2026-05-18 next available stakeholder slot | 2026-05-13 |
 
-**G-A overall status**: ❌ BLOCKED on (1) and (2). Wave 1 (documentation) UNAFFECTED — proceeds in parallel.
+**G-A overall status**: ❌ BLOCKED on (1). Wave 1 (documentation) UNAFFECTED — proceeds in parallel. **Decision pending operator**: surface Slack ack evidence per §12.3.1 paste-template (preserves Wed 2026-05-13 ratification) OR explicitly defer Stage 2 (commit slipped-state per §12.3.2).
 
 ### 12.5 — New tracker entries (per §10.9 schema)
 
