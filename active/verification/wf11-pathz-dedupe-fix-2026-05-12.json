@@ -130,6 +130,21 @@
       "node_18b_slack_PM_review_fired": false,
       "slack_dm_count_this_tick": 0,
       "definitive_proof_summary": "Empirically confirmed: WF-11 Path Z duplicate-DM ricochet bug is FIXED. The 14:30Z post-apply tick wrote the fileId to processedFiles via new Node 14b. The 15:00Z tick saw the fileId in processedFiles, filtered it out at Node 6, and skipped the entire Path Z chain. No duplicate DM was posted. Runtime dropped 55% confirming the heavy chain didn't execute. End-to-end fix verified on real production data."
+    },
+    "extended_observation_15_30Z_tick": {
+      "verdict": "STABLE across multiple cycles",
+      "test_exec_id": "34284",
+      "fired_at_utc": "2026-05-12T15:30:06.039Z",
+      "duration_seconds": 2.617,
+      "executedNodes_count": 1,
+      "executedNodes_list": ["Node 6 - Get Recordings"],
+      "node_6_output_summary": "Same as 15:00Z exec 34263 — only the Frazer AI Council meeting visible (no_video_attachments). Ricocheting fileId 1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl excluded by processedFiles filter.",
+      "node_14a_IF_fired": false,
+      "node_14b_fired": false,
+      "node_18b_slack_PM_review_fired": false,
+      "two_consecutive_dedupe_ticks_summary": "Exec 34263 (2.843s) + exec 34284 (2.617s) — both ~55-58% shorter than pre-fix baseline (6.347s). Identical dedupe pattern. Fix is stable across cycles, not a one-shot coincidence.",
+      "transitive_probe_2_evidence": "Since Node 18b did not fire on 15:00Z or 15:30Z, Node 16 (Embedding) did not fire either, so no new Pinecone embedding was generated for this fileId post-14:30Z tick. Transitive PASS for Probe 2 (no new caio-pending-review record).",
+      "transitive_probe_3_evidence": "Since Node 18b did not fire on 15:00Z or 15:30Z, the parallel BQ:Build embedded → BQ:Insert embedded chain also did not fire for this fileId. Transitive PASS for Probe 3 (no new conference_ledger row)."
     }
   },
 
