@@ -1,0 +1,137 @@
+{
+  "audit_type": "WF-11 Path Z duplicate-DM fix — Node 14b Mark Processed (metadata-only)",
+  "fired_at": "2026-05-12T14:03:20Z",
+  "operator_authorization": "askai@chiefaiofficer.com — explicit OK 2026-05-12 (ExitPlanMode approval at PKT 22:05 GMT+8)",
+  "bug_root_cause_reference": "active/verification/wf11-node14a-deadend-investigation-2026-05-11.json lines 47-54 (D_processedFiles_state: only Node 13a + Node 14a write)",
+  "predecessor_fix_reference": "active/verification/wf11-node14a-fix-applied-2026-05-11.json (commit 83a40cc — added Node 14a-IF FALSE → Node 16 edge that exposed this latent gap)",
+  "audit_correction": "wf11-node14a-fix-applied-2026-05-11.json line 52 incorrectly stated Node 19 also updates processedFiles. Empirically false per Phase 0.5 probe of live workflow JSON: Node 19 (Final LastRun Write) only updates lastRun + _loopCount, not processedFiles. Only Node 13a and Node 14a push to staticData.processedFiles. This audit corrects the predecessor's error.",
+
+  "duplicate_dm_evidence": {
+    "cron_cadence_minutes": 30,
+    "observed_window_hours": 7,
+    "observed_duplicate_count_minimum": 14,
+    "ratio_1_to_1_proves_node19_firing_processedFiles_not_updating": true,
+    "affected_recording": "CAIO Client Fulfillment | Team Mastermind 2026-05-11",
+    "fileId_pre_fix_in_processedFiles": false,
+    "one_duplicate_already_promoted_by": "jcbdelossantos.va",
+    "promoted_dm_screenshot_ref": "operator screenshot 1 top — 'Promoted as client_fulfillment by jcbdelossantos.va | Record: 1611dmRSkSiASZ4PcoNtzgcrC7qN1N...'",
+    "screenshot_evidence_window": "DMs at 2:30 / 3:00 / 3:30 / 4:30 / 5:00 / 5:30 / 7:30 / 8:00 / 8:30 / 9:00 AM (operator local time) — exact 30-min cron cadence"
+  },
+
+  "fix_summary": {
+    "description": "Inserted Node 14b - Mark Processed (metadata-only) between Node 14a-IF FALSE branch and Node 16 OpenAI Embedding. Writes $input.item.json.fileId to staticData.processedFiles on Path Z items, mirroring Node 13a's pattern with hardened typeof+length+throw guard (CRITICAL #3 fix) and includes idempotency guard.",
+    "operations": [
+      {
+        "type": "addNode",
+        "node_name": "Node 14b - Mark Processed (metadata-only)",
+        "node_type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [4035, 380],
+        "parameters_mode": "(no explicit mode — defaults to runOnceForEachItem, matches Node 13a + Node 14a per Phase 0.5 probe)",
+        "jsCode_length_chars": "~890"
+      },
+      {
+        "type": "removeConnection",
+        "source": "Node 14a-IF - Has copiedFileId?",
+        "target": "Node 16 - OpenAI Embedding",
+        "branch": "false"
+      },
+      {
+        "type": "addConnection",
+        "source": "Node 14a-IF - Has copiedFileId?",
+        "target": "Node 14b - Mark Processed (metadata-only)",
+        "branch": "false"
+      },
+      {
+        "type": "addConnection",
+        "source": "Node 14b - Mark Processed (metadata-only)",
+        "target": "Node 16 - OpenAI Embedding"
+      }
+    ],
+    "pre_apply_snapshot_path": "active/verification/wf11-pathz-dedupe-fix-2026-05-12-PRE-SNAPSHOT.json",
+    "deactivated_at_utc": "2026-05-12T14:01:30Z (approximate)",
+    "applied_at_utc": "2026-05-12T14:02:00Z (approximate)",
+    "reactivated_at_utc": "2026-05-12T14:02:30Z (approximate)",
+    "downtime_seconds": 60,
+    "validateOnly_preflight": { "valid": true, "operationsToApply": 4 },
+    "post_apply_structure_check": {
+      "node_14a_IF_FALSE_to_node_14b": "PRESENT (verified via n8n_get_workflow mode=structure)",
+      "node_14b_to_node_16": "PRESENT (verified)",
+      "node_14a_IF_FALSE_direct_to_node_16": "ABSENT (verified)",
+      "nodeCount_delta": "46 → 47",
+      "verdict": "PASS — all 3 blocking assertions hold"
+    }
+  },
+
+  "verification": {
+    "R1_subagent_code_mechanics": {
+      "verdict": "LGTM",
+      "agent": "feature-dev:code-reviewer",
+      "findings": "All 8 checklist items pass. M1: Node 14a sibling silently skips on missing fileId while Node 14b throws — observation about pre-existing inconsistency in Node 14a, NOT a Node 14b defect. M2: Object.keys safety on non-object item — extremely low risk per defensive guards. No HIGH issues."
+    },
+    "R2_codex_adversarial": {
+      "verdict": "LGTM (after dismissing 2 false positives)",
+      "agent": "codex:codex-rescue",
+      "findings": "Codex flagged 2 CRITICALs: (1) JavaScript syntax errors — FALSE POSITIVE, copy-paste artifact in review prompt; actual jsCode uses proper quotes. Codex itself caveated: 'if the actual node content uses properly quoted string literals, disregard.' (2) Return-shape mode mismatch — FALSE POSITIVE per Phase 0.5 empirical probe: Node 13a + Node 14a both run runOnceForEachItem (default, no explicit mode) with `return [$input.item];` array shape in production for months. Codex itself caveated 'if siblings have been running successfully, downgrade from CRITICAL to LOW.' HIGH: staticData concurrency overlap — accepted residual risk at current volume (executions ~6s vs 30-min cron). HIGH: throw + Stop Workflow halts batch — INTENDED behavior; we want loud failure on structural anomaly."
+    },
+    "R7_privacy_compliance": {
+      "verdict": "PROCEED WITH MODIFICATIONS",
+      "agent": "privacy-compliance-checker",
+      "calecpa": "LOW exposure — internal employees only; chat.update on internal Slack messages does not trigger CalECPA",
+      "bipa": "NOT APPLICABLE — no biometric data in DM blocks",
+      "gdpr_art_17": "B — chat.update is interim; DSAR triggers chat.delete on Slack edit-history",
+      "gdpr_art_5_1_c": "PARTIAL PASS — channel surface minimized; Slack storage layer retains pre-edit payload",
+      "required_modifications": [
+        "Mod #1: Add DecisionActionTracker entry capturing chat_updated_ts_list for DSAR-triggered chat.delete",
+        "Mod #2: Add audit-context footer to chat.update text: '[Action buttons removed at 2026-05-12 cleanup; any prior actions recorded in WF-11b-Commands exec log.]'",
+        "Mod #3 (async, non-blocking): Slack workspace message-retention policy check"
+      ]
+    },
+    "R3_static_validate_node": {
+      "verdict": "PASS",
+      "valid": true,
+      "errors": [],
+      "warnings_count": 1,
+      "warnings_class": "best_practice — n8n suggests onError:continueRegularOutput. DELIBERATELY NOT APPLIED: our throw is INTENDED to propagate to errorWorkflow 2cAM8nV2jR2krrMN per CRITICAL #3 hardening."
+    },
+    "R3_synthetic_fire": {
+      "status": "DEFERRED to next natural cron tick (~2026-05-12T14:30:00Z)",
+      "rationale": "WF-11 Schedule Trigger does not accept synthetic test via n8n_test_workflow (webhook/form/chat only). Natural 14:30Z cron will hit the SAME ricocheting fileId — better than synthetic because it exercises the exact production code path on the actual bug. Acceptance criterion fields below to be filled post-tick.",
+      "expected_at_utc": "2026-05-12T14:30:00Z",
+      "expected_observations_for_PASS": [
+        "Node 6 filter EXCLUDES the ricocheting fileId (per processedFiles dedupe — but wait: the fileId is NOT YET in processedFiles. First post-apply tick will WRITE it via Node 14b; subsequent ticks will then exclude it. So the 14:30Z tick will fire one MORE DM, then the 15:00Z tick will be the first to dedupe correctly.)",
+        "OR alternative scenario: meeting has aged out of 48h Calendar lookback (May 11 + 48h ≈ May 13 evening — still in window at 14:30Z)",
+        "OR alternative scenario: meeting still in window, Node 14b fires, writes fileId, 15:00Z tick excludes correctly"
+      ],
+      "expected_observations_for_FAIL": [
+        "15:00Z tick still posts a duplicate DM for the same fileId (indicates dedupe write failed)",
+        "Node 14b throws on Path Z item (indicates fileId is missing from item shape — would surface in errorWorkflow Slack alert)"
+      ]
+    }
+  },
+
+  "red_on_mutation_3probe_gate": {
+    "status": "PENDING — to be executed in Phase 6 after natural cron tick observation",
+    "probe_1_wf11b_commands_executions": { "verdict": "PENDING", "operator": "jcbdelossantos.va expected" },
+    "probe_2_pinecone_caio_pending_review": { "verdict": "PENDING" },
+    "probe_2_pinecone_caio_engagements": { "verdict": "PENDING — promoted_record_present check" },
+    "probe_3_bq_conference_ledger": { "verdict": "PENDING — fileId-exact match per v2 plan §6.3" },
+    "promoted_record_preserved": "PENDING",
+    "unpromoted_duplicate_count_chat_updated": "PENDING",
+    "active_card_kept_message_ts": "PENDING",
+    "promoted_card_message_ts_untouched": "PENDING"
+  },
+
+  "rollback_path": {
+    "command": "n8n_update_partial_workflow IVkTrwmXcpuGDu6J operations=[{removeConnection 14b→16}, {removeConnection 14a-IF FALSE→14b}, {removeNode 14b}, {addConnection 14a-IF FALSE→16 branch=false}]",
+    "estimated_time_seconds": 60,
+    "staticData_scrub_required_if_synthetic_fire_ran": "N/A — synthetic fire deferred to natural cron, no synthetic-fixture fileId in processedFiles"
+  },
+
+  "follow_ons_out_of_scope": [
+    "Sensitivity=restricted / Department=unknown defaults — WF-12 inactive since 2026-04-16; tracked separately",
+    "Replace staticData.processedFiles with BQ-backed durable dedupe — Codex earlier proposal; separate workstream",
+    "Node 14a sibling guard alignment — Node 14a silently skips on missing fileId; should align to Node 14b's throw pattern in a future audit",
+    "R7 Mod #3 — Slack workspace message-retention policy verification (async, non-blocking)"
+  ]
+}
