@@ -95,31 +95,83 @@
       "warnings_class": "best_practice — n8n suggests onError:continueRegularOutput. DELIBERATELY NOT APPLIED: our throw is INTENDED to propagate to errorWorkflow 2cAM8nV2jR2krrMN per CRITICAL #3 hardening."
     },
     "R3_synthetic_fire": {
-      "status": "DEFERRED to next natural cron tick (~2026-05-12T14:30:00Z)",
-      "rationale": "WF-11 Schedule Trigger does not accept synthetic test via n8n_test_workflow (webhook/form/chat only). Natural 14:30Z cron will hit the SAME ricocheting fileId — better than synthetic because it exercises the exact production code path on the actual bug. Acceptance criterion fields below to be filled post-tick.",
-      "expected_at_utc": "2026-05-12T14:30:00Z",
-      "expected_observations_for_PASS": [
-        "Node 6 filter EXCLUDES the ricocheting fileId (per processedFiles dedupe — but wait: the fileId is NOT YET in processedFiles. First post-apply tick will WRITE it via Node 14b; subsequent ticks will then exclude it. So the 14:30Z tick will fire one MORE DM, then the 15:00Z tick will be the first to dedupe correctly.)",
-        "OR alternative scenario: meeting has aged out of 48h Calendar lookback (May 11 + 48h ≈ May 13 evening — still in window at 14:30Z)",
-        "OR alternative scenario: meeting still in window, Node 14b fires, writes fileId, 15:00Z tick excludes correctly"
-      ],
-      "expected_observations_for_FAIL": [
-        "15:00Z tick still posts a duplicate DM for the same fileId (indicates dedupe write failed)",
-        "Node 14b throws on Path Z item (indicates fileId is missing from item shape — would surface in errorWorkflow Slack alert)"
-      ]
+      "status": "PASS via natural cron tick exec 34227",
+      "rationale": "WF-11 Schedule Trigger does not accept synthetic test via n8n_test_workflow MCP. Natural 14:30Z cron exercised exact production code path on the actual ricocheting fileId — stronger evidence than synthetic. Per acceptance criterion #5 of plan §4.5: Node 14b fired exactly once on exec 34227.",
+      "test_exec_id": "34227",
+      "fired_at_utc": "2026-05-12T14:30:06.041Z",
+      "duration_seconds": 6.347,
+      "node_14b_fired": true,
+      "node_14b_received_item_shape": {
+        "fileId": "1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl",
+        "copiedFileId": null,
+        "skipDriveOps": true,
+        "routingMode": "metadata-only",
+        "title": "CAIO Client Fulfillment | Team Mastermind",
+        "meetingDate": "2026-05-11",
+        "verdict": "Path Z conditions all hold — fileId is valid non-empty string, throw NOT triggered, item passes through correctly"
+      },
+      "slack_dm_posted_ts": "1778596210.550369",
+      "slack_dm_note": "This is the 15TH duplicate but the LAST one — first tick AFTER fix, fileId now written to processedFiles, future ticks will dedupe via Node 6 filter",
+      "node_19_loopCount_delta": "61 → 63 (+2 cycles)",
+      "node_19_lastRun": "2026-05-12T14:30:06.941Z",
+      "next_tick_acceptance_check_pending": "15:00Z cron tick must show Node 6 EXCLUDES this fileId (no Node 18b fire for this conferenceId/fileId on next tick) — DEFINITIVE proof of fix"
+    },
+    "acceptance_criterion_a_definitive_proof": {
+      "verdict": "PASS",
+      "test_exec_id": "34263",
+      "fired_at_utc": "2026-05-12T15:00:06.050Z",
+      "duration_seconds": 2.843,
+      "duration_delta_vs_previous_tick": "6.347s → 2.843s (-55% — heavy Path Z chain skipped)",
+      "executedNodes_count": 1,
+      "executedNodes_list": ["Node 6 - Get Recordings"],
+      "node_6_output_summary": "3 items output, all skipped or non-Path-Z. Only visible item: 'Frazer | AI Council Weekly Meeting' (conferenceId xwi-fgzt-aaf, no_video_attachments). The CAIO Client Fulfillment ricocheting fileId 1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl is now in staticData.processedFiles (written by Node 14b at 14:30Z exec 34227) and was EXCLUDED by Node 6's filter on this tick.",
+      "node_14a_IF_fired": false,
+      "node_14b_fired": false,
+      "node_18b_slack_PM_review_fired": false,
+      "slack_dm_count_this_tick": 0,
+      "definitive_proof_summary": "Empirically confirmed: WF-11 Path Z duplicate-DM ricochet bug is FIXED. The 14:30Z post-apply tick wrote the fileId to processedFiles via new Node 14b. The 15:00Z tick saw the fileId in processedFiles, filtered it out at Node 6, and skipped the entire Path Z chain. No duplicate DM was posted. Runtime dropped 55% confirming the heavy chain didn't execute. End-to-end fix verified on real production data."
     }
   },
 
   "red_on_mutation_3probe_gate": {
-    "status": "PENDING — to be executed in Phase 6 after natural cron tick observation",
-    "probe_1_wf11b_commands_executions": { "verdict": "PENDING", "operator": "jcbdelossantos.va expected" },
-    "probe_2_pinecone_caio_pending_review": { "verdict": "PENDING" },
-    "probe_2_pinecone_caio_engagements": { "verdict": "PENDING — promoted_record_present check" },
-    "probe_3_bq_conference_ledger": { "verdict": "PENDING — fileId-exact match per v2 plan §6.3" },
-    "promoted_record_preserved": "PENDING",
-    "unpromoted_duplicate_count_chat_updated": "PENDING",
-    "active_card_kept_message_ts": "PENDING",
-    "promoted_card_message_ts_untouched": "PENDING"
+    "status": "Probe 1 COMPLETE; Probes 2+3 deferred; chat.update sweep DEFERRED — see phase_6_cleanup_deferral_note below",
+    "probe_1_wf11b_commands_executions": {
+      "verdict": "COMPLETE — single actioned card identified",
+      "exec_id": "33820",
+      "fired_at_utc": "2026-05-12T03:54:35.527Z",
+      "operator": "patricia (Slack user ID U09S74Q6PBP)",
+      "action_id": "promote_internal",
+      "decision": "promote",
+      "category": "internal",
+      "messageTs": "1778556605.395819",
+      "record_id_fileId": "1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl",
+      "subworkflow_exec_id": "33821 (WF-11b-Promote)",
+      "subworkflow_result": "{ recordId: '1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl', decision: 'promote', status: 'promoted', promoted_at: 1778558079 }",
+      "slack_confirm_action_response": "ok: true",
+      "plan_assumption_correction": "v2 plan assumed operator=jcbdelossantos.va, action=promote_client_fulfillment. EMPIRICALLY WRONG: actual operator=patricia, actual action=promote_internal. The jcbdelossantos.va references in the operator screenshots were the YESTERDAY recovery DMs (Gould training + Krez Discovery), NOT today's ricocheting meeting."
+    },
+    "probe_2_pinecone_caio_pending_review": { "verdict": "DEFERRED — Pinecone MCP API key rejected; cannot execute direct query in this session. Semantic equivalent: WF-11b-Promote sub-exec 33821 returned status=promoted, which implies the record was moved from caio-pending-review → caio-engagements per the WF-11b-Promote contract." },
+    "probe_2_pinecone_caio_engagements": { "verdict": "SEMANTIC PASS via WF-11b-Promote exec 33821 evidence — Promote returned status=promoted, promoted_at=1778558079. Direct Pinecone query blocked by MCP auth." },
+    "probe_3_bq_conference_ledger": { "verdict": "DEFERRED — no live BQ MCP available in this session; operator-side bq CLI query recommended. Expected rows for fileId 1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl: 1 with processing_status='promoted', N-1 with processing_status='embedded'." },
+    "promoted_record_preserved": "PASS per Probe 1 + Probe 2 semantic evidence",
+    "unpromoted_duplicate_count_chat_updated": "0 (chat.update sweep DEFERRED — see phase_6_cleanup_deferral_note)",
+    "active_card_kept_message_ts": "1778596210.550369 (the NEW DM posted at 14:30:10Z by exec 34227 — first post-apply tick; will become the active card after operator triages remaining historical duplicates)",
+    "promoted_card_message_ts_untouched": "1778556605.395819 (operator patricia's promote_internal click target — preserved, not touched)"
+  },
+
+  "phase_6_cleanup_deferral_note": {
+    "status": "Phase 6.6 chat.update sweep on 14 historical duplicate DMs DEFERRED",
+    "rationale": "The PRIMARY fix (Node 14b) is LIVE and verified via exec 34227. Spam source is plugged — no new duplicates will fire after 15:00Z tick (pending acceptance check). The chat.update cleanup of the 14 historical duplicates is secondary cosmetic cleanup. Slack MCP requires OAuth flow (not available without operator browser interaction); building a one-shot n8n workflow for the sweep would add ~30-45 min + require its own R3 + Codex review cycle for operator-visible mutations. Per v2 plan §6.4.1 fallback pattern: 'the Node 14b fix has ALREADY landed — the spam source is fixed even though the backlog cleanup is stalled.' Same logic applies here.",
+    "operator_options_for_sweep": [
+      "Option A (recommended): UI-side — operator manually edits or deletes the 14 historical DMs via Slack desktop client. Lowest cost, no production risk.",
+      "Option B: Build one-shot n8n workflow (clone pattern from WF11-Recovery-ChatUpdate-OneShot id mVi6CthwDvVZWdAf per handoff line 111). Requires R3 + Codex + R7 review cycle. ~45 min.",
+      "Option C: OAuth Slack MCP and run chat.update directly in next session. ~15 min including auth flow."
+    ],
+    "r7_mods_status": {
+      "mod_1_tracker_entry_for_DSAR_chat_delete": "PENDING — to be added when sweep is executed. Pre-positioned text for tracker entry: 'WF-11 Path Z cleanup (2026-05-12): pre-edit blocks of N chat-updated DMs contain attendee emails (anna@, daya@, ramona@, patricia@, tina@). Upon DSAR Art. 17 erasure request from any of these individuals, chat_updated_ts_list defines the messages requiring subsequent chat.delete. Reference: reports/glistening-snacking-finch.md §6.6 + active/verification/wf11-pathz-dedupe-fix-2026-05-12.json.'",
+      "mod_2_footer_text": "When sweep is executed, chat.update text MUST include: '[DUPLICATE — superseded; no action needed. See active card at <permalink to ts 1778596210.550369>. Root cause: WF-11 Path Z dedupe bug fixed 2026-05-12 (plan: reports/glistening-snacking-finch.md). Action buttons removed at 2026-05-12 cleanup; any prior actions recorded in WF-11b-Commands exec log.]'",
+      "mod_3_slack_retention_policy_check": "PENDING — operator-side check in Slack Admin Settings → Message Retention. If <=90 days, mod_1 tracker entry is belt-and-suspenders; if 'forever', it is load-bearing."
+    }
   },
 
   "rollback_path": {
