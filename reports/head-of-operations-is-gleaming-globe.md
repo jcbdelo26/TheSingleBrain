@@ -385,7 +385,10 @@ Outputs required to gate Stage 2:
       <!-- ack: operator-authority askai@chiefaiofficer.com 2026-05-13 — RQ-2 through RQ-6 documented defaults accepted by SB authority per Deviation #9 -->
       <!-- defaults accepted (per checklist line 365 + alignment plan §Open Questions): RQ-2 path-shape cosmetic (document once migration begins), RQ-3 archive-trigger defaults to Ramona as Head of Ops, RQ-4 Notion linkage one-to-one until F-5 in scope, RQ-5 Model A + Sales SOP guardrail, RQ-6 V-6 PASS already verified (no cross-tree relationships) -->
       <!-- action item captured: F-4 Sales SOP distribution remains owned by Ramona post-meeting (Open Items #4) -->
-- [ ] Action items captured + commitments routed to SOP register
+- [x] Action items captured + commitments routed to SOP register
+      <!-- ack: operator-authority askai@chiefaiofficer.com 2026-05-13 — Stage 1 closure routed to SOP register per Deviation #9 -->
+      <!-- routing: Deviation #9 (Stage 1 ack closure via operator-authority override) registered in docs/SingleBrain_SOP_Deviations.md; cross-referenced from all 7 ack commits via inline evidence-comments -->
+      <!-- remaining action items: F-4 Sales SOP distribution owned by Ramona post-meeting (Open Items #4); Stage 2 ratification scheduled Wed 2026-05-13 with AMENDED File B (Layer-2 v1 with F-1 bundle) -->
 
 ### Stage 2 — Layer-2 v1 ratification (Patricia + Ramona drivers; Josh observer; PTO invited)
 Per Q7-grill 7b-Standard. Gated on Stage 1 outputs landing.
