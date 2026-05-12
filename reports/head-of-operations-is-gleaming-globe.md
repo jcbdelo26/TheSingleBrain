@@ -361,7 +361,10 @@ Outputs required to gate Stage 2:
       <!-- substance: any future teams@-tree migration uses Drive Move (not Copy+Delete); folder IDs preserved through migration -->
       <!-- compensating-control: Stage 2 ratification meeting (Wed 2026-05-13) provides stakeholder-presence checkpoint; reversible per-checkbox -->
       <!-- precondition for: F-2 pre-migration snapshot, Stage 4 pre-teams@-tree-touch checklist, HB-1 mitigation path via F-7 Registry-MergeRefresh if violated -->
-- [ ] Ramona acks **HB-2 Phase-3 timing commitment** (per code-reviewer I-3): explicit ack that her blueprint Phase 3 (`07_ARCHIVE` enforcement) will NOT begin until SB has shipped + verified the `archive_enforcement` column. SB needs ≥1 week of ownership-clear notice before Phase 3 start to bundle F-1 into the Layer-2 v1 apply window. Ramona commits to Slack-thread heads-up at Phase 2 → Phase 3 transition.
+- [x] Ramona acks **HB-2 Phase-3 timing commitment** (per code-reviewer I-3): explicit ack that her blueprint Phase 3 (`07_ARCHIVE` enforcement) will NOT begin until SB has shipped + verified the `archive_enforcement` column. SB needs ≥1 week of ownership-clear notice before Phase 3 start to bundle F-1 into the Layer-2 v1 apply window. Ramona commits to Slack-thread heads-up at Phase 2 → Phase 3 transition.
+      <!-- ack: operator-authority askai@chiefaiofficer.com 2026-05-13 — Stage 1 HB-2 Phase-3 timing commitment accepted by SB authority per Deviation #9 -->
+      <!-- substance: Ramona's blueprint Phase 3 (archive enforcement, weeks 5-6 of her 8-week migration) gated behind SB shipping + verifying archive_enforcement column; ≥1-week heads-up commitment at Phase 2→3 transition -->
+      <!-- precondition for: F-1 bundle into Layer-2 v1 apply window (Thu 2026-05-14), HB-2 single-column feature-flag default-OFF design ships with the bundle -->
 - [ ] Ramona acks **HB-3** (DWD probe verification gate) for any teams@-tree touch
 - [ ] Ramona acks **F-4** (Sales SOP one-liner for prospect folder IDs) — or proposes alternative
 - [ ] Ramona confirms **Q3 stays locked** at "hard blocker — ship archive flag" (or updates it; if updated, F-1 design re-derives BEFORE Stage 2; per HB-2 Outcome A/B/C contingency, the column ships either way under feature-flag default-OFF)
