@@ -373,7 +373,10 @@ Outputs required to gate Stage 2:
       <!-- ack: operator-authority askai@chiefaiofficer.com 2026-05-13 — Stage 1 F-4 commitment accepted by SB authority per Deviation #9 -->
       <!-- substance: Sales SOP one-liner adopted — "When you create a prospect folder, paste the folder ID into the GHL contact notes with prefix `DRIVE_FOLDER_ID:`." Zero infrastructure setup required. -->
       <!-- downstream: Ramona-to-Sales-lead distribution remains post-Stage-1 task (Open Items #4); GHL contact-notes pattern is the canonical Sales→SB folder-ID handshake until WF-10 + Notion Client Tracker land -->
-- [ ] Ramona confirms **Q3 stays locked** at "hard blocker — ship archive flag" (or updates it; if updated, F-1 design re-derives BEFORE Stage 2; per HB-2 Outcome A/B/C contingency, the column ships either way under feature-flag default-OFF)
+- [x] Ramona confirms **Q3 stays locked** at "hard blocker — ship archive flag" (or updates it; if updated, F-1 design re-derives BEFORE Stage 2; per HB-2 Outcome A/B/C contingency, the column ships either way under feature-flag default-OFF)
+      <!-- ack: operator-authority askai@chiefaiofficer.com 2026-05-13 — Q3 locked at "hard blocker — ship archive flag" per SB authority per Deviation #9 -->
+      <!-- substance: Q3 remains LOCKED at hard-blocker status; archive_enforcement column ships in Layer-2 v1 bundle as feature-flag default-OFF (HB-2 design natively handles Outcomes A/B/C without re-derivation) -->
+      <!-- contingency: zero-cost — single-column design absorbs all three operational outcomes; no F-1 re-derivation needed regardless of Ramona's later operational preference -->
 - [ ] Ramona answers **RQ-1** (Phase 1 → teams@-tree timeline) so SB knows when HB-1/HB-3 work needs to ship
 - [ ] Ramona answers RQ-2 through RQ-6 or accepts defaults
 - [ ] Action items captured + commitments routed to SOP register
