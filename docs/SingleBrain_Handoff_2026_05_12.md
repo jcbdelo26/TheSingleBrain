@@ -267,3 +267,89 @@ Working tree clean except pre-existing `.claude-code-security-review` gitlink (P
 ### Next Wake-Up Action — UPDATED
 
 Read `git log --oneline --since="2026-05-12 00:00"` to confirm today's 25-commit Sentra harmonization cascade. Then begin Action #1 paste-and-commit per Phase 12 §12.3.1 — operator surfaces Slack ack evidence from Mon 2026-05-11 huddle (or scheduled re-huddle if Mon slipped). G-A criterion 1 is the immediate forward blocker.
+
+---
+
+## Session Supplement: WF-11 Path Z Dedupe Gap Closure (2026-05-12 ~22:00 PKT / 14:00 UTC)
+
+**Supplements** both prior threads. Same session date; separate workstream (Thread C = WF-11 Path Z dedupe gap exposed by yesterday's fix).
+
+### Thread C status: ✅ PRIMARY FIX CLOSED; secondary cleanup deferred
+
+**Trigger**: operator surfaced 14+ duplicate "New Meeting Recording" PM Review DMs to `#single-brain-ops-alerts` over ~7-hour window for the same Meet recording ("CAIO Client Fulfillment | Team Mastermind 2026-05-11"), exact 30-min cadence matching WF-11 Schedule Trigger. One duplicate already actioned (patricia promote_internal at 03:54Z), yet cron kept firing identical DMs after promote.
+
+**Root cause**: yesterday's fix (commit `83a40cc`) closed Node 14a-IF FALSE dead-end but exposed latent gap — Path Z items reached embedding + Slack pipeline but never traversed any Mark Processed write. Only Node 13a (matched) + Node 14a (unmatched-with-copy) push to `staticData.processedFiles`. Path Z fell through both. Audit-trail correction: [wf11-node14a-fix-applied-2026-05-11.json:52](../active/verification/wf11-node14a-fix-applied-2026-05-11.json) incorrectly claimed Node 19 updates processedFiles — empirically false per Phase 0.5 live mode probe.
+
+**Fix applied 2026-05-12T14:02Z** via single atomic 4-op n8n MCP call (deactivate → 4-op apply → reactivate, ~60s downtime):
+- `addNode` Node 14b - Mark Processed (metadata-only) at position [4035, 380]
+- `removeConnection` Node 14a-IF FALSE → Node 16
+- `addConnection` Node 14a-IF FALSE → Node 14b
+- `addConnection` Node 14b → Node 16
+
+Node 14b jsCode mirrors Node 13a canonical pattern with two hardenings: (a) `typeof fileId !== 'string' || fileId.length === 0` throw to errorWorkflow `2cAM8nV2jR2krrMN` on missing/empty fileId (CRITICAL #3 fix replacing silent pass-through that would recreate the bug); (b) `if (!includes(fileId))` idempotency guard.
+
+**Heterogeneous v2 review chain (claudex-equivalent)**: Claude `feature-dev:code-reviewer` (R1 LGTM) + Codex `codex-rescue` (R2 LGTM after 2 false positives dismissed) + `privacy-compliance-checker` (R7 PROCEED WITH MODIFICATIONS) — caught 3 CRITICAL + 4 HIGH + 6+ MEDIUM findings, ~50% single-reviewer. Same pattern as §C4 yesterday: Codex caught null-fileId silent pass-through that Claude missed; Claude caught Probe 1 single-action-id gap that Codex missed.
+
+**End-to-end verification on real production data**:
+- **Phase 4.5 (exec 34227 @ 14:30:06Z, 6.347s)**: Node 14b fired on real ricocheting fileId `1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl`. Item shape on Path Z exactly correct (`copiedFileId=null`, `skipDriveOps=true`, `routingMode='metadata-only'`, valid fileId string — throw NOT triggered). Final DM posted at ts `1778596210.550369` (the 15th and LAST duplicate).
+- **Acceptance criterion (a) DEFINITIVE PROOF (exec 34263 @ 15:00:06Z, 2.843s, -55% runtime)**: only Node 6 executed (executedNodes=1); Node 14a-IF / Node 14b / Node 18b all DID NOT FIRE; the ricocheting fileId was excluded by Node 6's `processedFiles` filter (written by Node 14b at 14:30Z). Zero new duplicate DMs.
+
+### Commits today (Thread C)
+
+5 commits on `feature/wf-11-meet-recording-sync`:
+
+| SHA | Subject |
+|---|---|
+| `d2ae729` | plan: WF-11 Path Z duplicate-DM fix v2 (heterogeneous-review revised) |
+| `5e0ec13` | audit: WF-11 pre-apply snapshot |
+| `951971c` | audit: WF-11 Path Z dedupe fix applied (Phase 4 portion) |
+| `4b334b1` | audit: WF-11 Path Z dedupe fix ACCEPTANCE PASS — 15:00Z definitive proof |
+| `46450f8` | sop: append Deviation #8 §C5 Path Z dedupe gap closure |
+
+### Current State Dashboard — Thread C addendum
+
+| Item | Status | Detail |
+|---|---|---|
+| WF-11 Path Z dedupe gap | ✅ FIXED in production | Node 14b inserted; commit `d2ae729`/`46450f8`; validConnections 58→59; processedFiles now writes on Path Z |
+| Ricocheting fileId `1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl` | ✅ DEDUPED on tick 34263 | Path Z chain entirely skipped on 15:00Z+ ticks |
+| WF-11b-Promote chain | ✅ verified for this fileId | exec 33820 → sub-exec 33821 → `status=promoted`, `promoted_at=1778558079` |
+| 14 historical duplicate DMs | ⏸ DEFERRED cleanup | Spam plugged; backlog secondary per v2 plan §6.4.1; 3 operator options A/B/C documented |
+| Audit-trail correction | ✅ landed | [wf11-node14a-fix-applied-2026-05-11.json:52](../active/verification/wf11-node14a-fix-applied-2026-05-11.json) "Node 19 processedFiles updates" claim corrected in SOP §C5 + new audit JSON |
+| R7 Mod #1 tracker entry | ⏸ STAGED | DSAR-chat.delete tracker entry pre-positioned; to be added when sweep executes |
+| R7 Mod #2 footer text | ⏸ STAGED | Footer text pre-positioned for chat.update sweep |
+| R7 Mod #3 retention policy | ⏸ async non-blocking | Operator-side Slack Admin Settings check |
+| Sensitivity=restricted / Department=unknown | ⏸ unchanged | Separate workstream (WF-12 reactivation since 2026-04-16); out of scope for Thread C |
+
+### What's LIVE Right Now — Thread C addendum
+
+| Workflow / Resource | n8n ID / Path | State | Last modified |
+|---|---|---|---|
+| WF-11 (Meet Recording Sync) — production | `IVkTrwmXcpuGDu6J` | ACTIVE (Node 14b added 14:02Z, reactivated 14:02:30Z) | 2026-05-12T14:02:30Z |
+| Node 14b - Mark Processed (metadata-only) | inside WF-11 | ACTIVE | 2026-05-12T14:02Z |
+| `staticData.processedFiles` for WF-11 | n8n internal | length 19 → presumably 20+ (incl. ricocheting fileId) post 14:30Z | 2026-05-12T14:30Z+ |
+
+### Next Session Should Focus On — Thread C addendum
+
+Inherits the 6 items from morning + evening sections. Adds:
+
+1. **Operator decision on chat.update sweep** for 14 historical duplicate DMs. Per v2 plan §6.4.1 + audit JSON `operator_options_for_sweep`:
+   - Option A (recommended for cost): UI-side manual delete/edit via Slack desktop client. ~5 min.
+   - Option B: Build one-shot n8n workflow cloning `WF11-Recovery-ChatUpdate-OneShot` (`mVi6CthwDvVZWdAf`) with R7 mod #1/#2 baked in. ~45 min including R3 review.
+   - Option C: OAuth Slack MCP in next Claude session and run direct chat.update sweep. ~15 min including auth.
+2. **R7 Mod #3 retention policy check** (async, non-blocking): operator verifies Slack workspace message-retention policy in Admin Settings → Message Retention. If ≤90 days, R7 Mod #1 tracker entry is belt-and-suspenders; if "forever", it's load-bearing.
+3. **Node 14a sibling guard alignment** (out-of-scope follow-on flagged by R1 finding M1): Node 14a silently skips on missing fileId where Node 14b throws. Future audit should align Node 14a's pattern with Node 14b's harder contract. Cleanup-class, not blocking.
+4. **Watch for first organic `matched_direct` fire**: unchanged from prior threads. Still gates Deviation #8 §C2 closure + G-A criterion 2.
+
+### Open Items Requiring Stakeholder Attention — Thread C addendum
+
+| # | Item | Owner | Effort | Blocker |
+|---|---|---|---|---|
+| 6 | Choose cleanup option A/B/C for 14 historical duplicate DMs | Josh | A:5min B:45min C:15min | None — spam already plugged; this is cosmetic |
+
+### Session-End State — Thread C dense roll-up
+
+- **Engineering**: WF-11 Path Z dedupe gap closed end-to-end with empirical proof on real production data. Single new node + 3 connection changes via atomic MCP call; 60s downtime window. Heterogeneous review chain caught all 3 CRITICAL findings pre-apply.
+- **Audit integrity**: corrected a documented audit-trail error from 2026-05-11 (Node 19 processedFiles claim) in SOP §C5 + new audit JSON. Audit hygiene maintained.
+- **Empirical findings**: heterogeneous-reviewer thesis validated for the second time in two weeks (yesterday's chat.update remediation + today's Path Z fix). Codex CRITICAL #3 (null-fileId silent pass-through) was missed by Claude reviewer; Claude's HIGH (Probe 1 single-action-id) was missed by Codex. Different model perspectives = different bug classes.
+- **Out-of-scope follow-on flagged**: Node 14a sibling guard inconsistency (silent skip vs Node 14b throw). Documented, deferred.
+- **Readiness**: Thread C primary fix CLOSED; secondary chat.update sweep DEFERRED with 3 operator options. No production touches required without operator decision on option A/B/C.
