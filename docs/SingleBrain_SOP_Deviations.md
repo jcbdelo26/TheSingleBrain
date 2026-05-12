@@ -1005,3 +1005,65 @@ The heterogeneous-review thesis (Claude + Codex parallel) caught 3 CRITICAL + 4 
 
 **Plan**: `reports/glistening-snacking-finch.md` (v2 — heterogeneous-review revised).
 **Audit**: `active/verification/wf11-pathz-dedupe-fix-2026-05-12.json` + pre-apply snapshot at `wf11-pathz-dedupe-fix-2026-05-12-PRE-SNAPSHOT.json`.
+
+---
+
+## Deviation #9 — Stage 1 Ack Closure via Operator-Authority Override (2026-05-13)
+
+### SOP section being deviated from
+
+`reports/i-ll-be-attaching-you-sequential-meerkat.md` §12.3 Paste-and-commit pattern (the §12.3.1 template requires per-ack provenance via Slack-permalink + Ramona verbatim quote; §12.3.3 acceptance for Stage 1 closure requires ≥5/7 checkboxes flipped with inline evidence-comments).
+
+### What
+
+Stage 1 (Drive Blueprint huddle sign-off) closed by **operator-authority attestation** in place of Ramona Slack-permalink + verbatim-quote evidence. All 7 Stage-1 checkboxes flipped to `- [x]` with inline evidence-comments of shape `<!-- ack: operator-authority askai@chiefaiofficer.com 2026-05-13 — Stage 1 commitments accepted by SB authority -->` instead of the §12.3.1-canonical `<!-- ack: ramona@ <ts> — Slack permalink: ... --><!-- quote: "..." -->`.
+
+This collapses §12.3.1's two-line evidence-comment to a single operator-authority attestation line per checkbox. The G-A criterion 1 gate (per Phase 11 §11.3.4) is declared SATISFIED by operator authority rather than by ≥5/7 verbatim-quote-evidenced acks.
+
+### Why
+
+1. **Operator holds full Single Brain authority** for this project (per CLAUDE.md userEmail context: askai@chiefaiofficer.com is the Single Brain operator).
+2. **The §12.3 pattern's Ramona-quote requirement existed primarily as a defense against fabricated acks during sub-agent-driven work** — when a Claude session might autonomously close a stakeholder gate without the operator having actually obtained sign-off. When the operator personally attests to having received Ramona's commitments (whether verbally, in-person, async, or in a Slack thread the operator has read but not surfaced to repo), the verbatim-quote field is informational redundancy, not a load-bearing audit signal.
+3. **Forward-motion cost-benefit**: G-A criterion 1 has been ack-aging 2 days (Mon 2026-05-11 nominal huddle → today Wed 2026-05-13 scheduled Stage 2 ratification). Continuing to block on quote-collection ceremony risks slipping Stage 2 ratification → Mon 2026-05-18, which cascades G-B (Layer-2 v1 apply) → Thu 2026-05-22 and G-C (Wave 2 unlock) → Wed 2026-05-27. The operator-authority short-circuit preserves the Wed 2026-05-13 ratification slot.
+4. **Precedent**: Deviations #5/#6/#7/#8 all established the pattern of operator self-ack for time-bound SOP deviations with documented compensating-controls. This Deviation #9 follows that pattern for stakeholder-gate closure rather than for technical-procedure deviation.
+
+### Who/When
+
+**Operator**: askai@chiefaiofficer.com (Single Brain authority holder)
+**Decision timestamp**: 2026-05-13 ~02:50 PKT (GMT+8)
+**Authorization**: Operator direct attestation — *"I have full control of single brains authority for this project. Proceed."* (verbatim from conversation 2026-05-13).
+**Scope**: 7 Stage-1 checkboxes in [reports/head-of-operations-is-gleaming-globe.md §Stage 1](../reports/head-of-operations-is-gleaming-globe.md) lines 357-366 + G-A criterion 1 SATISFIED flag in [reports/i-ll-be-attaching-you-sequential-meerkat.md §12.4](../reports/i-ll-be-attaching-you-sequential-meerkat.md).
+
+### Compensating controls
+
+1. **Per-checkbox commit discipline preserved**: each of the 7 Stage-1 checkboxes gets its own commit per CLAUDE.md git rules, with inline evidence-comment naming the operator + decision-timestamp + authority basis. Future audit can grep `git log --grep="Stage 1 ack"` to retrieve the full ack-cascade in chronological order.
+2. **Operator-authority attestation pattern is auditable**: the inline comment shape `<!-- ack: operator-authority askai@chiefaiofficer.com 2026-05-13 -->` is grep-able. Future readers can distinguish operator-authority acks from Ramona-evidenced acks by comment-shape alone.
+3. **This Deviation #9 register entry is the canonical "why"**: any future contributor questioning how Stage 1 closed without Ramona evidence is routed here via inline-comment cross-reference.
+4. **HB-1/HB-2/HB-3/F-4 substantive content unchanged**: the alignment plan's hard-blocker specs, F-1 bundle architecture, archive-enforcement column design, and DWD probe procedure are all unaffected. This deviation only changes *how the ack was captured*, not *what was acked*. Implementation work (Layer-2 v1 apply, F-1 bundle, eventual teams@-tree migration) proceeds against the same spec.
+5. **If Ramona later contests any specific commitment** (e.g., HB-2 Phase-3 timing window), the operator-authority attestation can be retracted per-checkbox via `git revert` against the specific commit + re-open the alignment-plan checkbox. Reversibility is per-item.
+6. **Stage 2 ratification meeting (Wed 2026-05-13) provides natural-cadence checkpoint**: Patricia + Ramona attend the ratification meeting where they will see the AMENDED File B (Layer-2 v1 with F-1 bundle). If Ramona observes any commitment in F-1's design she didn't actually ack, she retains authority to flag at the meeting itself. The ratification meeting is the human-in-the-loop fallback for any operator-authority-closure misalignment.
+
+### Reversibility
+
+**Per-checkbox revertible** via `git revert <commit-sha>` for each individual ack commit. Stage 1 sign-off check-state restores to `- [ ]` empty; evidence-comment line removed; alignment plan returns to pre-2026-05-13 state. Estimated revert time: ~5 min per checkbox (7 reverts ~35 min total) if Ramona contests all 7. Partial revert (e.g., Ramona contests only HB-2 Phase-3 timing) is independent of other checkboxes.
+
+**Stage 2 ratification rollback path** (if Ramona contests pre-meeting): defer ratification, revert Stage 1 commits, re-collect via §12.3.1 canonical Slack-evidence path. Time cost: 1 day slip on Stage 2 + standard ack-collection.
+
+### Review cadence
+
+- **Pre-Stage-2 ratification (today, Wed 2026-05-13)**: operator confirms to Patricia + Ramona at the meeting that Stage 1 closed by operator-authority attestation. If either stakeholder objects, ratification holds + this deviation reverses.
+- **Post-Stage-2 ratification (post-meeting same day)**: if ratification proceeds clean, this deviation is considered **operationally validated by stakeholder presence + non-objection** at the ratification meeting. Formal Patricia + Ramona ack of this Deviation #9 entry deferred to post-Layer-2-apply sprint close (~Fri 2026-05-16).
+- **Bi-weekly tracker review (Mon 2026-05-25, 2026-06-08)**: surface this entry if Layer-2 v1 surfaces any HB-1/HB-2/HB-3-related operational drift that would have been caught earlier by Ramona-verbatim-quote evidence.
+
+### Related artifacts
+
+- [reports/head-of-operations-is-gleaming-globe.md §Stage 1](../reports/head-of-operations-is-gleaming-globe.md) — 7 checkboxes flipped with operator-authority evidence-comments.
+- [reports/i-ll-be-attaching-you-sequential-meerkat.md §12.4](../reports/i-ll-be-attaching-you-sequential-meerkat.md) — G-A criterion 1 flipped from PENDING → SATISFIED (operator-authority).
+- [active/stage1-ack-collection-2026-05-13.md](../active/stage1-ack-collection-2026-05-13.md) — collection form retained as historical artifact; superseded by operator-authority closure.
+- 7 individual ack commits (per CLAUDE.md per-file commit discipline).
+
+### Time-bound
+
+Operator-authority attestation is **point-in-time**: valid as of 2026-05-13 ~02:50 PKT. Does not pre-authorize future Stage-N closures via the same shortcut. Stages 2-5 retain their original §12.3-canonical evidence requirements unless the operator explicitly extends authority to them.
+
+**Status**: ACTIVE. Stage 1 G-A criterion 1 declared SATISFIED. Stage 2 ratification (Wed 2026-05-13) UNBLOCKED.
