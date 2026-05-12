@@ -174,18 +174,25 @@
     "promoted_card_message_ts_untouched": "1778556605.395819 (operator patricia's promote_internal click target — preserved, not touched)"
   },
 
-  "phase_6_cleanup_deferral_note": {
-    "status": "Phase 6.6 chat.update sweep on 14 historical duplicate DMs DEFERRED",
-    "rationale": "The PRIMARY fix (Node 14b) is LIVE and verified via exec 34227. Spam source is plugged — no new duplicates will fire after 15:00Z tick (pending acceptance check). The chat.update cleanup of the 14 historical duplicates is secondary cosmetic cleanup. Slack MCP requires OAuth flow (not available without operator browser interaction); building a one-shot n8n workflow for the sweep would add ~30-45 min + require its own R3 + Codex review cycle for operator-visible mutations. Per v2 plan §6.4.1 fallback pattern: 'the Node 14b fix has ALREADY landed — the spam source is fixed even though the backlog cleanup is stalled.' Same logic applies here.",
-    "operator_options_for_sweep": [
-      "Option A (recommended): UI-side — operator manually edits or deletes the 14 historical DMs via Slack desktop client. Lowest cost, no production risk.",
-      "Option B: Build one-shot n8n workflow (clone pattern from WF11-Recovery-ChatUpdate-OneShot id mVi6CthwDvVZWdAf per handoff line 111). Requires R3 + Codex + R7 review cycle. ~45 min.",
-      "Option C: OAuth Slack MCP and run chat.update directly in next session. ~15 min including auth flow."
+  "phase_6_cleanup_status": {
+    "status": "COMPLETE",
+    "completed_at_utc": "2026-05-13 (operator-side manual UI cleanup, Path 1 executed)",
+    "approach_taken": "Path 1 — operator manually deleted via Slack desktop UI all visible 'CAIO Client Fulfillment | Team Mastermind' ricochet DMs. Cleaner than chat.update because Slack `chat.delete` removes from all channel members' view + search index + conversations.history API (preserves only in admin audit log).",
+    "total_ricochets_in_scope": 41,
+    "scope_breakdown": "First ricochet: exec 33411 @ 2026-05-11T18:30Z (Slack ts 1778524206.965419). Last pre-fix ricochet: exec 34200 @ 2026-05-12T14:00Z. Plus exec 34227 @ 14:30Z post-fix 15th DM. Total 41 ricochet DMs + 1 promoted card. Operator deleted all visible ricochets including the post-fix 15th marker.",
+    "preserved_cards_verified_via_screenshot": [
+      "May 8th 4:00 AM PKT — Record 1TUqkFs8nh8qq8HMtOOOM4MJWcWF6bLLX (patricia) — unrelated past promote",
+      "May 11th 9:09 PM PKT — Record 1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3 (jcbdelossantos.va) — Gould recovery from §C4",
+      "May 11th 9:09 PM PKT — Record 16T1dmk5kSiA3z4PpcONtzgcifC9qN1rC (jcbdelossantos.va) — Krez Discovery recovery from §C4",
+      "May 12th 11:30 AM PKT — Record 1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl (patricia) — THIS BUG's actual promote record",
+      "May 8th — Single-Brain Round 5 induced-test fixture (separate workstream)"
     ],
+    "audit_chain_visual_verification": "Operator screenshot post-cleanup confirmed the May 12th 11:30 AM card shows '✅ Promoted as internal by patricia | Record: 1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl (edited)' — this validates the WF-11b-Commands Slack: Confirm Action node edits the original DM after a successful promote. Three independent sources now confirm the promote: (1) n8n exec 33820 + 33821, (2) WF-11b-Promote return status=promoted, (3) Slack edit-text visible to channel members.",
+    "deletion_propagation_verified": "Slack chat.delete is workspace-global: removed from all channel members (anna, daya, ramona, patricia, tina) on all clients (desktop, web, mobile) + search index + conversations.history API. Workspace audit log retains content (admin-only access) — relevant for DSAR Art. 17 handling.",
     "r7_mods_status": {
-      "mod_1_tracker_entry_for_DSAR_chat_delete": "PENDING — to be added when sweep is executed. Pre-positioned text for tracker entry: 'WF-11 Path Z cleanup (2026-05-12): pre-edit blocks of N chat-updated DMs contain attendee emails (anna@, daya@, ramona@, patricia@, tina@). Upon DSAR Art. 17 erasure request from any of these individuals, chat_updated_ts_list defines the messages requiring subsequent chat.delete. Reference: reports/glistening-snacking-finch.md §6.6 + active/verification/wf11-pathz-dedupe-fix-2026-05-12.json.'",
-      "mod_2_footer_text": "When sweep is executed, chat.update text MUST include: '[DUPLICATE — superseded; no action needed. See active card at <permalink to ts 1778596210.550369>. Root cause: WF-11 Path Z dedupe bug fixed 2026-05-12 (plan: reports/glistening-snacking-finch.md). Action buttons removed at 2026-05-12 cleanup; any prior actions recorded in WF-11b-Commands exec log.]'",
-      "mod_3_slack_retention_policy_check": "PENDING — operator-side check in Slack Admin Settings → Message Retention. If <=90 days, mod_1 tracker entry is belt-and-suspenders; if 'forever', it is load-bearing."
+      "mod_1_tracker_entry_for_DSAR_chat_delete": "DEFERRED — operator chose Path 1 (chat.delete instead of chat.update). DSAR considerations REDUCED: deleted messages are removed from member view + search index + history API. Workspace audit log retains content (admin-only); if any of the 5 attendees files a DSAR Art. 17 erasure request, operator must contact Slack support to purge audit log entries (Business+ tier requirement). Tracker entry no longer load-bearing for normal channel cleanup but still relevant for full erasure compliance.",
+      "mod_2_footer_text": "N/A — chat.update path not taken. chat.delete leaves no footer; messages are removed entirely from member view.",
+      "mod_3_slack_retention_policy_check": "STILL PENDING (async, non-blocking) — operator-side check in Slack Admin Settings → Message Retention. Determines workspace audit log retention window for DSAR purposes."
     }
   },
 
