@@ -313,7 +313,7 @@ Node 14b jsCode mirrors Node 13a canonical pattern with two hardenings: (a) `typ
 | WF-11 Path Z dedupe gap | ✅ FIXED in production | Node 14b inserted; commit `d2ae729`/`46450f8`; validConnections 58→59; processedFiles now writes on Path Z |
 | Ricocheting fileId `1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl` | ✅ DEDUPED on tick 34263 | Path Z chain entirely skipped on 15:00Z+ ticks |
 | WF-11b-Promote chain | ✅ verified for this fileId | exec 33820 → sub-exec 33821 → `status=promoted`, `promoted_at=1778558079` |
-| 14 historical duplicate DMs | ⏸ DEFERRED cleanup | Spam plugged; backlog secondary per v2 plan §6.4.1; 3 operator options A/B/C documented |
+| 14+ historical duplicate DMs | ✅ CLEANUP COMPLETE (2026-05-13 operator Path 1) | ~41 ricochet DMs deleted via Slack desktop UI chat.delete; 4 promote/recovery cards preserved; visual verification confirmed via post-cleanup screenshot |
 | Audit-trail correction | ✅ landed | [wf11-node14a-fix-applied-2026-05-11.json:52](../active/verification/wf11-node14a-fix-applied-2026-05-11.json) "Node 19 processedFiles updates" claim corrected in SOP §C5 + new audit JSON |
 | R7 Mod #1 tracker entry | ⏸ STAGED | DSAR-chat.delete tracker entry pre-positioned; to be added when sweep executes |
 | R7 Mod #2 footer text | ⏸ STAGED | Footer text pre-positioned for chat.update sweep |
@@ -344,7 +344,8 @@ Inherits the 6 items from morning + evening sections. Adds:
 
 | # | Item | Owner | Effort | Blocker |
 |---|---|---|---|---|
-| 6 | Choose cleanup option A/B/C for 14 historical duplicate DMs | Josh | A:5min B:45min C:15min | None — spam already plugged; this is cosmetic |
+| 6 | ~~Choose cleanup option A/B/C for 14 historical duplicate DMs~~ ✅ DONE (Path 1) | Josh | (~5 min) | RESOLVED |
+| 7 | DSAR audit-log purge follow-on (Tracker entry #17 `wf11-pathz-dsar-slack-audit-log-purge`) — only triggered if any of 5 attendees files Art. 17 erasure | Josh | ~15 min (Slack support ticket) | Conditional on DSAR filing |
 
 ### Session-End State — Thread C dense roll-up
 
