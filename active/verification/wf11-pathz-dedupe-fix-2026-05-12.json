@@ -112,7 +112,7 @@
       },
       "slack_dm_posted_ts": "1778596210.550369",
       "slack_dm_note": "This is the 15TH duplicate but the LAST one — first tick AFTER fix, fileId now written to processedFiles, future ticks will dedupe via Node 6 filter",
-      "node_19_loopCount_delta": "61 → 63 (+2 cycles)",
+      "node_19_loopCount_delta": "61 → 63 (+2 cycles — SplitInBatches processed two batch items in exec 34227: (a) the ricocheting fileId 1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl produced the 15th and LAST duplicate DM via Path Z + Node 14b write; (b) a second batch item from the 48h Calendar window also advanced the loop but did NOT produce a DM. NOT a Node 14b double-fire. Confirmed via exec 34227 Node 14b output: itemsOutput=1, fired exactly once.)",
       "node_19_lastRun": "2026-05-12T14:30:06.941Z",
       "next_tick_acceptance_check_pending": "15:00Z cron tick must show Node 6 EXCLUDES this fileId (no Node 18b fire for this conferenceId/fileId on next tick) — DEFINITIVE proof of fix"
     },
