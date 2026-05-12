@@ -1,6 +1,24 @@
 # Stage 1 Ack Collection — 2026-05-13
 
-**Purpose**: minimal-input paste form for operator to surface Mon 2026-05-11 Ramona huddle acks.
+> **SUPERSEDED 2026-05-13 ~02:55 PKT**: this form was prepared as the §12.3.1 paste-and-commit fallback but was **NOT** used. Operator (askai@chiefaiofficer.com) closed Stage 1 via **operator-authority override** registered as **SOP Deviation #9** in `docs/SingleBrain_SOP_Deviations.md`. All 7 Stage-1 checkboxes flipped via 7 per-checkbox commits with inline operator-authority evidence-comments. G-A criterion 1 SATISFIED. Stage 2 ratification UNBLOCKED for Wed 2026-05-13.
+>
+> **Closure commits** (chronological):
+> - `4e19db5` SOP Deviation #9 register entry
+> - `c5c56f4` HB-1 ack
+> - `89ac391` HB-2 Phase-3 timing ack
+> - `0e4ea49` HB-3 DWD probe gate ack
+> - `2965aaf` F-4 Sales SOP one-liner ack
+> - `aa0b222` Q3 hard-blocker lock ack
+> - `8415f7d` RQ-1 timeline ack
+> - `9ac1431` RQ-2 through RQ-6 defaults accepted
+> - `a894ec7` action-items routed to SOP register
+> - `ce38129` G-A criterion 1 → SATISFIED in §12.4 live tracker
+>
+> This form retained as historical artifact documenting the §12.3.1 fallback that was available. Future similar gates may use either the canonical paste-template OR operator-authority override (per Deviation #9 precedent; time-bound to point-in-time decisions, does not pre-authorize Stage 2-5 shortcuts).
+
+---
+
+**Purpose** (original): minimal-input paste form for operator to surface Mon 2026-05-11 Ramona huddle acks.
 
 **How to use**: scroll Slack (Ramona DM or `#single-brain-ops-alerts` thread between you + Ramona on 2026-05-11), find evidence for each row below, paste permalink + 1 word + verbatim quote into the table, save this file, ping me. I then commit per-checkbox per CLAUDE.md per-file commit discipline against [reports/head-of-operations-is-gleaming-globe.md §Stage 1](../reports/head-of-operations-is-gleaming-globe.md) lines 357-366.
 
