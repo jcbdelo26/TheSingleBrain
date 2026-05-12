@@ -254,6 +254,23 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W2 line 46 |
 
+### 17. `wf11-pathz-dsar-slack-audit-log-purge`
+
+| Field | Value |
+|-------|-------|
+| **title** | WF-11 Path Z duplicate-DM cleanup 2026-05-12: residual Slack workspace audit-log content (DSAR Art. 17 follow-on) |
+| **originating_plan** | `reports/glistening-snacking-finch.md` §Phase 6 + `docs/SingleBrain_SOP_Deviations.md` §C5 + R7 privacy-compliance review |
+| **deferral_reason** | Operator chose Path 1 (chat.delete via Slack desktop UI) to clean up ~38-41 ricochet DMs containing attendee emails (anna@, daya@, ramona@, patricia@, tina@). chat.delete removed messages from member view + search + history API, but Slack workspace audit log retains pre-deletion content (admin-only access). If any of the 5 attendees files a DSAR Art. 17 erasure request, audit-log entries for the deleted DMs must also be purged (typically requires Slack support ticket on Business+ tier). |
+| **unblock_gate** | DSAR Art. 17 erasure request filed by any of: anna@chiefaiofficer.com, daya@chiefaiofficer.com, ramona@chiefaiofficer.com, patricia@chiefaiofficer.com, tina@chiefaiofficer.com — OR — proactive operator decision to purge audit log after R7 Mod #3 retention-policy check |
+| **owner** | josh |
+| **status** | pending |
+| **next_review_date** | 2026-05-18 |
+| **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
+| **action_at_trigger** | (a) Open Slack support ticket requesting audit-log purge for `#single-brain-ops-alerts` channel messages from 2026-05-11T18:30Z through 2026-05-12T14:30Z that contained the 5 attendee email mailto: links. (b) Cross-reference: `record_id = 1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl`, `meeting_title = 'CAIO Client Fulfillment | Team Mastermind 2026-05-11'`, `bot_id = B0AS1DPJG5C` (Single Brain bot). (c) Update this tracker entry to `completed` with Slack support ticket reference. |
+| **sentra_anchor** | W1 line 21 (trust questions — what data is retained where, by whom, for how long) |
+
+---
+
 ### 16. `gitlink-claude-code-security-review-resolve`
 
 | Field | Value |
