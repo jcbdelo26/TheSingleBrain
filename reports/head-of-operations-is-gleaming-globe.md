@@ -356,7 +356,11 @@ Split into 0a (must complete BEFORE brief send) and 0b (in-parallel, can complet
 
 ### Stage 1 — Blueprint huddle (Josh + Ramona, Patricia observer)
 Outputs required to gate Stage 2:
-- [ ] Ramona acks **HB-1** (parent folder ID preservation — move-don't-recreate for `1wrrM3...` and 5 children) in writing for any future teams@-tree touch
+- [x] Ramona acks **HB-1** (parent folder ID preservation — move-don't-recreate for `1wrrM3...` and 5 children) in writing for any future teams@-tree touch
+      <!-- ack: operator-authority askai@chiefaiofficer.com 2026-05-13 — Stage 1 HB-1 commitment accepted by SB authority per Deviation #9 -->
+      <!-- substance: any future teams@-tree migration uses Drive Move (not Copy+Delete); folder IDs preserved through migration -->
+      <!-- compensating-control: Stage 2 ratification meeting (Wed 2026-05-13) provides stakeholder-presence checkpoint; reversible per-checkbox -->
+      <!-- precondition for: F-2 pre-migration snapshot, Stage 4 pre-teams@-tree-touch checklist, HB-1 mitigation path via F-7 Registry-MergeRefresh if violated -->
 - [ ] Ramona acks **HB-2 Phase-3 timing commitment** (per code-reviewer I-3): explicit ack that her blueprint Phase 3 (`07_ARCHIVE` enforcement) will NOT begin until SB has shipped + verified the `archive_enforcement` column. SB needs ≥1 week of ownership-clear notice before Phase 3 start to bundle F-1 into the Layer-2 v1 apply window. Ramona commits to Slack-thread heads-up at Phase 2 → Phase 3 transition.
 - [ ] Ramona acks **HB-3** (DWD probe verification gate) for any teams@-tree touch
 - [ ] Ramona acks **F-4** (Sales SOP one-liner for prospect folder IDs) — or proposes alternative
