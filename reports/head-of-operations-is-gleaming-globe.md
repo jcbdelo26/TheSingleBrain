@@ -377,7 +377,10 @@ Outputs required to gate Stage 2:
       <!-- ack: operator-authority askai@chiefaiofficer.com 2026-05-13 — Q3 locked at "hard blocker — ship archive flag" per SB authority per Deviation #9 -->
       <!-- substance: Q3 remains LOCKED at hard-blocker status; archive_enforcement column ships in Layer-2 v1 bundle as feature-flag default-OFF (HB-2 design natively handles Outcomes A/B/C without re-derivation) -->
       <!-- contingency: zero-cost — single-column design absorbs all three operational outcomes; no F-1 re-derivation needed regardless of Ramona's later operational preference -->
-- [ ] Ramona answers **RQ-1** (Phase 1 → teams@-tree timeline) so SB knows when HB-1/HB-3 work needs to ship
+- [x] Ramona answers **RQ-1** (Phase 1 → teams@-tree timeline) so SB knows when HB-1/HB-3 work needs to ship
+      <!-- ack: operator-authority askai@chiefaiofficer.com 2026-05-13 — RQ-1 answer captured by SB authority per Deviation #9 -->
+      <!-- substance: teams@-tree migration timeline accepted as "TBD, multi-week notice will be given via Slack thread when Phase 2 transitions to teams@-tree-touch phase" — matches HB-2 ≥1-week-notice commitment pattern -->
+      <!-- implication for SB scheduling: F-2 pre-migration snapshot + F-3 DWD probe workflow + F-7 Registry-MergeRefresh stay in "ready-to-fire" INACTIVE state; no urgent build sprint required this cycle -->
 - [ ] Ramona answers RQ-2 through RQ-6 or accepts defaults
 - [ ] Action items captured + commitments routed to SOP register
 
