@@ -1,0 +1,90 @@
+{
+  "snapshot_type": "WF-11 pre-apply snapshot before Path Z dedupe fix (Node 14b insertion)",
+  "captured_at_utc": "2026-05-12T13:55:08Z",
+  "source_artifact": "tool-results/mcp-n8n-direct-n8n_get_workflow-1778593887726.txt",
+  "workflow_id": "IVkTrwmXcpuGDu6J",
+  "workflow_name": "WF-11: Meet Recording Sync",
+  "active": true,
+  "current_validConnections_baseline": 58,
+  "node_count": 46,
+  "connection_count": 58,
+  "nodes_of_interest": {
+    "Node 13a - Mark Processed (matched)": {
+      "exists": true,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters.mode": "<not set \u2014 defaults to runOnceForEachItem>",
+      "parameters.jsCode_excerpt_first_15_lines": "const staticData = $getWorkflowStaticData('global');\nif (!staticData.processedFiles) staticData.processedFiles = [];\nstaticData.processedFiles.push($input.item.json.fileId);\nif (staticData.processedFiles.length > 1000) {\n  staticData.processedFiles = staticData.processedFiles.slice(-1000);\n}\nreturn [$input.item];",
+      "parameters.jsCode_full_length_chars": 314,
+      "return_shape_observed": "return [$input.item];",
+      "position": [
+        3980,
+        160
+      ]
+    },
+    "Node 14a - Mark Processed (unmatched)": {
+      "exists": true,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters.mode": "<not set \u2014 defaults to runOnceForEachItem>",
+      "parameters.jsCode_excerpt_first_15_lines": "// Node 14 (HTTP Request) replaced the item with the Drive PATCH response.\n// Recover the original fileId via item pairing from Node 12b.\nconst original = $('Node 12b - Matched?').item.json;\nconst fileId = original.fileId;\n\nif (fileId) {\n  const staticData = $getWorkflowStaticData('global');\n  if (!staticData.processedFiles) staticData.processedFiles = [];\n  staticData.processedFiles.push(fileId);\n  if (staticData.processedFiles.length > 1000) {\n    staticData.processedFiles = staticData.processedFiles.slice(-1000);\n  }\n}\nreturn [$input.item];",
+      "parameters.jsCode_full_length_chars": 549,
+      "return_shape_observed": "return [$input.item];",
+      "position": [
+        3980,
+        400
+      ]
+    },
+    "Node 14a-IF - Has copiedFileId?": {
+      "exists": true,
+      "type": "n8n-nodes-base.if",
+      "outgoing_connections": "main[0] -> Node 14 (Route to Unmatched); main[1] -> Node 16 (OpenAI Embedding)",
+      "position": [
+        3650,
+        340
+      ]
+    },
+    "Node 16 - OpenAI Embedding": {
+      "exists": true,
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        4420,
+        280
+      ]
+    }
+  },
+  "node_14b_computed_position": [
+    4035,
+    380
+  ],
+  "static_data": {
+    "processedFiles_length": 19,
+    "processedFiles_first_5": [
+      "1f2l3iwNwYNuCFdEHw44yzaLzeLsaSjsH",
+      "1waRgS-KWZuKLMWP2wOq9gFSp7FiioxFz",
+      "11OHMMEGsA1WN2vxvRkafK5t310dkV6zq",
+      "1Le-75XxJkJQW8yKKC39HUsDnOZ7AE2TT",
+      "1K5wWq0s-0FAFEZCgkydy_6EfR9KtheAo"
+    ],
+    "processedFiles_last_5": [
+      "11-CFL0s6ZsuR_sbSxQkSJAlZAuEYO6VD",
+      "1MPQjIy9LO0kKXESu9HwqiU15rU0rXW3t",
+      "1tHD17triUGIsg1-OLh8bF4Rk9QcSQhpG",
+      "1TUqkFs8nh8qq8HMt0O0M4MJWcWF6bLLX",
+      "1YCpQ5yCaImabigiD20z9zKoJfh1Y2YAy"
+    ],
+    "ricocheting_fileId_present": "<unknown \u2014 to be determined from BQ conference_ledger query at Phase 6.3>",
+    "lastRun": "2026-05-12T13:30:02.814Z",
+    "_loopCount": 61,
+    "recoveredFiles_length_if_present": null
+  },
+  "mode_probe_verdict": {
+    "node_13a_mode": "<not set \u2014 defaults to runOnceForEachItem>",
+    "node_14a_mode": "<not set \u2014 defaults to runOnceForEachItem>",
+    "modes_match": true,
+    "canonical_mode_for_node_14b": "<not set \u2014 defaults to runOnceForEachItem>",
+    "canonical_return_shape_for_node_14b": "return [$input.item];",
+    "pass": true,
+    "fail_reason_if_any": null
+  }
+}
