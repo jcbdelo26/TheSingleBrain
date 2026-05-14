@@ -32,7 +32,7 @@ This week closed out two major workstreams: Sentra Harmonization Wave 1 (6/6 del
 | WF-11 uptime (% polls green) | ≥95% | 100% (all 100 sampled execs in window zero errors; execs 34284–36233) | ✅ |
 | G-A criterion 1 (Stage 1 huddle ack) | SATISFIED | ✅ SATISFIED 2026-05-13 via Deviation #9 operator-authority (7/7 ack commits) | ✅ |
 | G-A criterion 2 (Round 5 `matched_direct` organic fires, cumulative) | ≥1 (organic) | 0 — 3 long-duration execs probed (34418/34528/35454), all `ghl_matched` not `matched_direct` | 🔒 PENDING |
-| G-A criterion 3 (Stage 2 ratification) | Wed 2026-05-13 | ⏸ SLIPPED — meeting did NOT occur; reschedule default Mon 2026-05-18 | ⚠️ SLIPPED |
+| G-A criterion 3 (Stage 2 ratification) | Wed 2026-05-13 | ✅ SATISFIED via Deviation #10 operator-authority 2026-05-15 (post-EOW-emission; commits `248b00b` + `956e7b6`) | ✅ |
 | G-B (Layer-2 v1 apply on `conference_ledger`) | Post-G-A-3 | ⛔ EMPIRICALLY NOT_APPLIED (0/5 Layer-2 columns present per probe 2026-05-14T10:52Z) | ⛔ BLOCKED |
 | Wave 1 deliverables (6/6) | 2026-05-12 | ✅ 6/6 COMPLETE: W1.1 Charter v0 + W1.2 pre-flight spec+fixture + W1.3 skill + W1.4 Tracker + W1.5 surface briefs + W1.6 doc patches | ✅ |
 | SOP deviations register | Current | Deviation #8 §C5 (Path Z cleanup) + Deviation #9 (Stage 1 ack operator-authority) logged this week; total 9 deviations on record | ✅ |
@@ -179,9 +179,9 @@ This week closed out two major workstreams: Sentra Harmonization Wave 1 (6/6 del
 |---|---|---|
 | Sentra Wave 1 (6/6 deliverables) | 2026-05-12 | ✅ DELIVERED on schedule |
 | G-A criterion 1 (Stage 1 ack) | 2026-05-13 | ✅ SATISFIED via Deviation #9 |
-| G-A criterion 3 (Stage 2 ratification) | 2026-05-13 | ⚠️ SLIPPED → rescheduled Mon 2026-05-18 |
+| G-A criterion 3 (Stage 2 ratification) | 2026-05-13 | ✅ SATISFIED via Deviation #10 operator-authority 2026-05-15 (post-EOW addendum) |
 | G-A criterion 2 (`matched_direct` organic fire) | Stochastic / induced-test available | 🔒 PENDING — 0 cumulative; induced-test ~30 min if authorized |
-| G-B Layer-2 v1 apply | Post-G-A-3 | ⛔ BLOCKED — earliest Tue 2026-05-19 if Stage 2 ratification lands Mon |
+| G-B Layer-2 v1 apply | Post-G-A-2 (now sole blocker) | ⛔ BLOCKED on G-A criterion 2 only — earliest fire Fri 2026-05-15 PM after induced-test PASS |
 | G-C 120h soak | Post-G-B | ⛔ BLOCKED — earliest ends Fri 2026-05-22 if G-B fires Tue |
 | Wave 2 W2.1 apply | Post-G-C | ⛔ BLOCKED — earliest Wed 2026-05-20 per §10.6 |
 | C3/C4/C5 architecture candidates | Ready to ship | ⏸ NO GATES — ship any session |
