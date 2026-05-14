@@ -392,7 +392,11 @@ Outputs required to gate Stage 2:
 
 ### Stage 2 — Layer-2 v1 ratification (Patricia + Ramona drivers; Josh observer; PTO invited)
 Per Q7-grill 7b-Standard. Gated on Stage 1 outputs landing.
-- [ ] **PRE-RATIFICATION GATE (per /co-validate Round 2)**: Confirm File B (Layer-2 plan) has been amended per SB-MUST-DO #6 BEFORE Patricia/Ramona ratify. Ratification must run against the AMENDED File B (7 ALTERs, F-1 bundled, archive synthetic-test fixture documented), not the stale 6-ALTER version. If amendment hasn't landed: HOLD ratification; route to SB lead to complete File B amendment first.
+- [x] **PRE-RATIFICATION GATE (per /co-validate Round 2)**: Confirm File B (Layer-2 plan) has been amended per SB-MUST-DO #6 BEFORE Patricia/Ramona ratify. Ratification must run against the AMENDED File B (~~7 ALTERs~~ **8 ALTERs post-claudex Round 1+2**, F-1 bundled, archive synthetic-test fixture documented), not the stale 6-ALTER version. If amendment hasn't landed: HOLD ratification; route to SB lead to complete File B amendment first.
+      <!-- empirical: File B amendment landed via commit fb598bf on 2026-05-06 (SB-MUST-DO #6 12-point amendment, 50 insertions +12 deletions in reports/here-s-a-thread-that-streamed-wreath.md); second amendment via claudex Round 1+2 on 2026-05-07 expanded scope from 7 ALTERs to 8 ALTERs (added archive_action_audit table + Node 8 topology fix + BQ uniqueness guards + quiesce-locked apply + F-7 optimistic locking + fixture run-id lifecycle + rollback non-NULL guard) -->
+      <!-- verification: `git show fb598bf --stat` confirms amendment commit; `grep "8 ALTERs\|archive_enforcement" reports/here-s-a-thread-that-streamed-wreath.md` confirms F-1 absorption + 8-ALTER sizing -->
+      <!-- closure basis: empirical commit-DAG evidence (stronger than Deviation #9 operator-authority basis); no operator-authority override needed for this checkbox -->
+      <!-- note on 7→8 ALTER drift: alignment plan wording understated the post-claudex amendment scope; Patricia/Ramona ratifying "F-1 bundled + 8 ALTERs" still includes "F-1 bundled + 7 ALTERs" as a strict subset, so no ratification-scope concern -->
 - [ ] R3 + R7 review re-run on AMENDED File B (not on the pre-amendment version); acceptance status confirmed
 - [ ] Patricia acks alias-add SOP (existing Layer-2 v1 scope)
 - [ ] Patricia acks F-1 archive-deregister SOP (new from Q2-grill bundle decision)
