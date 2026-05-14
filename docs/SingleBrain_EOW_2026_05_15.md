@@ -1,0 +1,204 @@
+# Single Brain — Estimate of Work (Week Ending 2026-05-15)
+
+**Week**: Sentra Harmonization Wave 1 delivery + Wave 2 pre-work + jazzy-dolphin Drive feasibility (post-Phase-C; weeks of May 8–15)
+**Generated**: 2026-05-15T01:25Z
+**Source handoffs**: `SingleBrain_Handoff_2026_05_12.md`, `SingleBrain_Handoff_2026_05_14.md`, `SingleBrain_Handoff_2026_05_14_evening.md`, `SingleBrain_Handoff_2026_05_14_late_evening_architecture.md`, `SingleBrain_Handoff_2026_05_14_overnight_jazzy_dolphin_simplified.md`
+
+---
+
+### Source-of-truth conflicts
+
+**WF-11 node count**: Handoff 2026-05-14 overnight states 47 nodes. Live `n8n_list_workflows` confirms `nodeCount: 47` for `IVkTrwmXcpuGDu6J`. ✅ Consistent.
+
+**WF-05 state**: Handoff states "14-node skeleton, zero fires per EOW 2026-04-25 — needs live re-check via Probe 6." Live `n8n_list_workflows` confirms `active: true`, `nodeCount: 14`, `updatedAt: 2026-04-10`. Zero modification this week consistent with handoff. ⚠️ The "zero fires" claim is 20 days stale — Probe 6 (live execution check) has NOT been run this session. EOW cannot confirm current WF-05 fire state; live probe deferred to operator.
+
+**G-B Layer-2 v1 status**: Handoff states EMPIRICALLY NOT_APPLIED (probe 2026-05-14T10:52:42Z via workflow `xqBFGZMxfBkvh4M9`). Confirmed in git commit `dac40fd`. No counter-evidence from this session. ✅ Consistent.
+
+**`matched_direct` cumulative**: Prior EOW addendum (2026-05-12) states "first /sb-eow probe Friday 2026-05-15" with count 0. Live probe this session: 0. ✅ Consistent — no fire this week.
+
+---
+
+## 2. Executive Summary
+
+This week closed out two major workstreams: Sentra Harmonization Wave 1 (6/6 deliverables: Charter v0, pre-flight gate spec+skill, Decision-Action Tracker, 4 surface briefs, 3 doc patches), and WF-11 Path Z dedupe fix (Node 14b, Phase 4/5/6 complete via Deviation #8 §C5 + Thread C closeout). The week also produced the Drive→Pinecone feasibility plan (jazzy-dolphin engagement, 7 review passes, Karpathy-compressed to 31 KB) and Stage 1 acknowledgment closure via operator-authority override (Deviation #9, G-A criterion 1 SATISFIED). Next week's priority is Stage 2 ratification reschedule (Mon 2026-05-18, G-A criterion 3 SLIPPED), followed by G-B Layer-2 v1 apply decision (gated on G-A) and the C3/C5/C4 architecture candidates (no gates, ready to ship).
+
+---
+
+## 3. Scorecard
+
+| Metric | Target | Actual | Status |
+|---|---|---|---|
+| Coverage (canonical %) | ≥90% | 92.6% (no change; baseline from Apr 25) | ✅ |
+| WF-11 uptime (% polls green) | ≥95% | 100% (all 100 sampled execs in window zero errors; execs 34284–36233) | ✅ |
+| G-A criterion 1 (Stage 1 huddle ack) | SATISFIED | ✅ SATISFIED 2026-05-13 via Deviation #9 operator-authority (7/7 ack commits) | ✅ |
+| G-A criterion 2 (Round 5 `matched_direct` organic fires, cumulative) | ≥1 (organic) | 0 — 3 long-duration execs probed (34418/34528/35454), all `ghl_matched` not `matched_direct` | 🔒 PENDING |
+| G-A criterion 3 (Stage 2 ratification) | Wed 2026-05-13 | ⏸ SLIPPED — meeting did NOT occur; reschedule default Mon 2026-05-18 | ⚠️ SLIPPED |
+| G-B (Layer-2 v1 apply on `conference_ledger`) | Post-G-A-3 | ⛔ EMPIRICALLY NOT_APPLIED (0/5 Layer-2 columns present per probe 2026-05-14T10:52Z) | ⛔ BLOCKED |
+| Wave 1 deliverables (6/6) | 2026-05-12 | ✅ 6/6 COMPLETE: W1.1 Charter v0 + W1.2 pre-flight spec+fixture + W1.3 skill + W1.4 Tracker + W1.5 surface briefs + W1.6 doc patches | ✅ |
+| SOP deviations register | Current | Deviation #8 §C5 (Path Z cleanup) + Deviation #9 (Stage 1 ack operator-authority) logged this week; total 9 deviations on record | ✅ |
+| WF-11 Path Z dedupe fix | Stable | ✅ LIVE+STABLE 2026-05-12 (Thread C closeout commit `64ae3b2`; 2 consecutive clean ticks verified) | ✅ |
+| Active incidents | 0 | 0 | ✅ |
+| Jazzy-dolphin Drive→Pinecone feasibility | Plan complete | ✅ Lean main plan (22 KB) + lessons appendix (11 KB) committed `21238b7`/`5394eaa`; C5 gate deferred via Tracker Entry 18 | ✅ |
+
+---
+
+## 4. Platform Status Dashboard
+
+| Platform | Status | Note |
+|---|---|---|
+| WF-01 GHL Ingestion (`EZ9e4ZuLncqTLTu5`) | ✅ ACTIVE | 9 nodes; last exec `36237` 2026-05-14T17:00Z; consistent ~30min polling cadence |
+| WF-02 Fathom Ingestion (`1wiNkDF4oqGdta1T`) | ⚠️ INACTIVE | 17 nodes; DNS/webhook state unchanged; not modified this week |
+| WF-04 Slack Ingestion (`RaWkhRwhtTZMbXVq`) | ✅ ACTIVE | 11 nodes; last exec `36235` 2026-05-14T17:00Z; sub-500ms fast-exit pattern; last modified 2026-05-07 |
+| WF-05 Google Drive Ingestion (`o9FijbLbVX6XhlOI`) | ✅ ACTIVE (skeleton) | 14 nodes; active but zero confirmed fires (EOW 2026-04-25 baseline — 20 days stale; live Probe 6 not yet run) |
+| WF-05a Drive Watch Renewal (`GRix7k2qj14flbYq`) | ✅ ACTIVE | 5 nodes; last modified 2026-05-07 |
+| WF-07 Google Calendar Ingestion (`gCsC7kluZeTg9bcL`) | ✅ ACTIVE | 13 nodes; not modified this week |
+| WF-08 Health Monitor (`WduPGVEaqJrPr9ee`) | ⚪ DEACTIVATED | 8 nodes; deactivated 2026-04-30T18:24:52Z (Path D Stage 1a); archive pending Freshness Dashboard |
+| WF-11 Meet Recording Sync (`IVkTrwmXcpuGDu6J`) | ✅ ACTIVE | 47 nodes; Path Z dedupe stable; 100% green across 100+ execs this week; last modified 2026-05-12 |
+| WF-11b-Promote (`90AxnfJckVb1X2Z1`) | ✅ ACTIVE | 18 nodes; last modified 2026-05-08 |
+| WF-11b-Commands (`NfLSIdqasBabiPWx`) | ✅ ACTIVE | 8 nodes; last modified 2026-05-08 |
+| WF-12 Calendar Event Watcher (`DSp9WdWAKhxAL3gM`) | ✅ ACTIVE | 19 nodes; last exec `36248` 2026-05-14T17:24Z; 3-min polling cadence confirmed |
+| WF-BQ-Audit-Insert (`bRGv8KZdBkSccllp`) | ✅ ACTIVE | 4 nodes; not modified this week |
+| Error Receiver / Path D Stage 1a (`2cAM8nV2jR2krrMN`) | ✅ ACTIVE | 3 nodes; 24h soak passed clean 2026-05-01; no false-positive fires since |
+| `conference_ledger` BQ table | ✅ LIVE — 20 cols | Phase-1 baseline + `recording_file_id`; Layer-2 v1 (5 cols) empirically NOT applied |
+| Pinecone `caio-engagements` | ✅ LIVE | Last writes: Krez Phase 1 ingest 2026-05-07 + Patricia/Ramona Promote 2026-05-11 |
+| n8n instance | ✅ OK | v2.47.1 at `chiefaiofficer.app.n8n.cloud`; v2.53.0 available (non-urgent update) |
+
+---
+
+## 5. What Was Built and Improved This Week
+
+### Production shipping events
+
+- **WF-11 Path Z dedupe fix APPLIED** (2026-05-12): Node 14b `loopCount` guard preventing duplicate Slack DMs on re-discovered recordings. Phase 4 apply + Phase 5 acceptance tick (exec `34227`, 2 consecutive clean ticks) + Phase 6 cleanup (`chat.delete` on stale DMs, exec `aa19e54`) + Thread C closeout (commit `64ae3b2`). Deviation #8 §C5 registered. [Handoff 2026-05-12]
+- **WF-11 Node 14a-IF FALSE dead-end bug FIXED** (2026-05-11): Node 14a was routing FALSE branch to a dead-end instead of continuing to Node 16. Recovery workflow `7FKIpNbe0EF2y1By` built + fired; 2 silent-drop victims recovered. BQ backfill for `recording_file_id` applied via workflow `DwsKTUnyzuPqKRH9`. Post-promote E2E verification PASS (exec `50dc40f`). [Handoff 2026-05-12; Deviation #8 §C4]
+- **WF-11 empirical recordings this week**: 3 recordings processed — "Gould | AI Council" (exec `35454`, 2026-05-13T20:30Z, organizer `tina@chiefaiofficer.com`, `ghl_matched`) and "Krez Group Discovery Workshop" × 2 (execs `34418`/`34528`, 2026-05-12T18:30Z + 21:00Z, organizer `ramona@chiefaiofficer.com`, `ghl_matched`). All routed to `caio-pending-review` namespace correctly. No `matched_direct` fires.
+
+### Architecture + design decisions
+
+- **Sentra Harmonization Wave 1 COMPLETE** (2026-05-12, 6/6 deliverables): W1.1 Substrate Charter v0 (`af9132e`, 13 sections, 4,989 words); W1.2 pre-flight gate spec + Krez seed fixture (`a215c34`/`ca46db5`); W1.3 `sb-preflight-receipts` skill — 9 receipts incl. RED-on-mutation 3-probe (`2277b02`); W1.4 Decision-Action Tracker — 16 entries (`0a38d1a`); W1.5 4 surface briefs CEO/Manager/IC/Agent (`fee464e`/`7ed3b16`/`1fd1148`/`1543d96`); W1.6 3 doc patches PLAN.md + ImplPlan + CLAUDE.md (`42a9b11`/`f39ac58`/`72c794a`). [Handoff 2026-05-12; `reports/i-ll-be-attaching-you-sequential-meerkat.md` Phase 14]
+- **Wave 2 W2.1 jsCode draft shipped** (2026-05-14): `reports/wave-2-w2-1-jscode-draft.md` — `action_type` enum emission (9 values) for `conference_ledger` rows. Gated on G-C (120h soak post-G-B). [Handoff 2026-05-14 morning, commit `172aaa2`]
+- **4 surface briefs with illustrative post-Wave-2 SQL appended** (2026-05-14): CEO/Manager/IC/Agent v0 briefs each received SQL using deterministic IDs + RBAC patterns. [commits `19d48e1`/`f839fcf`/`31766ef`/`12cc5aa`]
+- **jazzy-dolphin Drive→Pinecone feasibility plan** (2026-05-14 overnight): 7 review passes (3 claudex adversarial + 1 Codex co-validate + 2 handoff alignment + 1 subagent verification loop + 1 Karpathy audit). Compressed 138 KB → 31 KB (main `21238b7` + lessons `5394eaa`). Key finding: Client Fulfillment Shared Drive (`0AP5Cm7984RIpUk9PVA`) OUTSIDE Charter §10.2 scope. C5 gate deferred via Tracker Entry 18 (`89199d4`). [reports/verify-and-provide-clarity-jazzy-dolphin.md + lessons.md]
+- **G-B Layer-2 v1 empirical verification** (2026-05-14): Probe workflow `xqBFGZMxfBkvh4M9` confirmed 0/5 columns present in `conference_ledger` as of 2026-05-14T10:52:42Z. G-B status locked as EMPIRICALLY NOT_APPLIED. [commits `dac40fd`/`80fb019`]
+- **5 deepening architecture candidates named** (late-evening 2026-05-14): C1+C2 (`BuildConferenceLedgerRow` module extraction, G-A+G-B gated); C3 (`reports/INDEX.md` Rosetta, no gates); C4 (receipts-INDEX script, no gates); C5 (`docs/CONTEXT.md` vocabulary redirect, no gates). [Handoff commit `fea2fd4`]
+
+### Compliance + operational work
+
+- **G-A criterion 1 SATISFIED** (2026-05-13): Stage 1 acknowledgment closed via operator-authority override. 7 ack commits (`9ac1431`→`c5c56f4`→`89ac391`→`0e4ea49`→`2965aaf`→`c371a0f`→`a894ec7`). Deviation #9 registered (`4e19db5`). Stage 1 collection form marked SUPERSEDED (`5bd4eb0`).
+- **G-A criterion 3 SLIPPED** (2026-05-13): Stage 2 ratification meeting did NOT occur Wed 2026-05-13 per schedule. Tracked in commit `58701a6`. Default reschedule slot Mon 2026-05-18.
+- **Tracker Entry 18 registered** (2026-05-15): `client-fulfillment-drive-ingest-deferred` — C5 Charter §10.2 amendment deferred; next review 2026-05-26 via `/sb-eow` enforcement. [commit `89199d4`]
+- **Deviation #8 §C5 + Thread C closeout** (2026-05-12): Path Z Phase 6 cleanup complete; Slack audit-log purge tracked under Deviation entry 17 (`wf11-pathz-dsar-slack-audit-log-purge`). [commits `46450f8`/`0292b70`/`64ae3b2`]
+
+### Verification + testing
+
+- **WF-11 Path Z dedupe: 2 consecutive acceptance ticks** (2026-05-12): execs across two 30-min windows both showed correct `loopCount` guard behavior. [commit `264c7bf`]
+- **WF-11 Node 14a dead-end omnibus audit** (2026-05-11): 4 MAJOR/CRITICAL findings closed (commit `d63e65f`). Recovery workflow fired: 2 victims recovered, `overall_pass: true` (commit `892814f`).
+- **Claudex adversarial loop — jazzy-dolphin** (2026-05-14): 3 rounds (senior-engineer / security / ops-SRE), 26 findings all accepted; 1 Codex co-validate (7 findings); 1 subagent verification loop (14 findings, 10 fixed, 4 deferred). [commit `74bcd7c`]
+- **Round 5 `matched_direct` live probe (Step 2.10)** (2026-05-15T01:25Z): sampled 3 long-duration execs (`34418`/`34528`/`35454`); all routed `ghl_matched`. Cumulative = 0. 🔒 PENDING.
+- **Stage 2 pre-ratification gate script** (`scripts/stage2-pre-ratification-gate.sh`): 290 lines, 6 assertion classes. Committed `6c19ef8`. Programmatic enforcement ready for when G-A criterion 3 clears.
+
+---
+
+## 6. Evaluations & Tests
+
+| Test | Date | Result | Notes |
+|---|---|---|---|
+| WF-11 Path Z dedupe acceptance tick × 2 | 2026-05-12 | ✅ PASS | 2 consecutive 30-min windows clean; exec `34227` loopCount guard verified |
+| WF-11 Node 14a dead-end omnibus audit (R3 step 7) | 2026-05-11 | ✅ 4/4 CLOSED | commits `d63e65f`, `0e94363`, `50dc40f`, `970a33c` |
+| WF-11 Node 14a recovery workflow fire | 2026-05-11 exec `892814f` | ✅ PASS | 2/2 victims recovered; `overall_pass: true` |
+| WF-11 post-promote E2E verification | 2026-05-11 | ✅ PASS | commit `8f1c590`; 3 datastores verified |
+| Stage 1 ack pre-ratification gate | 2026-05-13 commit `c371a0f` | ✅ CONFIRMED | empirical commit evidence confirms Stage 1 pre-ratification gate satisfied |
+| G-B Layer-2 v1 column probe (workflow `xqBFGZMxfBkvh4M9`) | 2026-05-14T10:52:42Z | ✅ EMPIRICAL | 0/5 columns present; NOT_APPLIED confirmed |
+| jazzy-dolphin subagent verification loop | 2026-05-14 | FIXED (10/14) | 14 findings; 10 fixed, 4 deferred, 2 declined; commit `74bcd7c` |
+| Round 5 `matched_direct` live probe (Step 2.10) | 2026-05-15T01:25Z | 🔒 PENDING | 3 long-duration execs probed; all `ghl_matched`; cumulative = 0 |
+
+---
+
+## 7. Action Items
+
+1. ✅ WF-11 Node 14a-IF FALSE dead-end fix APPLIED — 2026-05-11
+2. ✅ WF-11 Node 14a recovery workflow built + fired (2 victims recovered) — 2026-05-11
+3. ✅ WF-11 Path Z dedupe fix APPLIED (Node 14b) — 2026-05-12
+4. ✅ WF-11 Path Z Phase 6 cleanup + Deviation #8 §C5 — 2026-05-12
+5. ✅ Sentra Wave 1 6/6 deliverables shipped — 2026-05-12
+6. ✅ Wave 2 W2.1 jsCode draft committed — 2026-05-14
+7. ✅ 4 surface briefs post-Wave-2 SQL appended — 2026-05-14
+8. ✅ G-A criterion 1 SATISFIED via Deviation #9 — 2026-05-13
+9. ✅ G-B Layer-2 v1 empirical probe — NOT_APPLIED confirmed — 2026-05-14
+10. ✅ jazzy-dolphin Drive→Pinecone feasibility plan + lessons appendix committed — 2026-05-15
+11. ✅ Tracker Entry 18 `client-fulfillment-drive-ingest-deferred` registered — 2026-05-15
+12. ✅ 6-file closeout commit sequence executed — 2026-05-15
+13. ⏳ **Stage 2 ratification reschedule** (G-A criterion 3 SLIPPED) — Mon 2026-05-18; owner: Josh; 60 min meeting
+14. ⏳ **G-B Layer-2 v1 apply** — gated on G-A criteria 2+3; earliest ~Tue 2026-05-20 if G-A clears Mon; owner: Claude + Josh authorize
+15. ⏳ **Round 5 `matched_direct` empirical fire** (G-A criterion 2) — traffic-dependent; no teams@-organized recorded meeting has surfaced this week; induced-test available (~30 min, Josh auth required)
+16. ⏳ **C3 `reports/INDEX.md`** — no gates; ~60-90 min; ready to ship any session
+17. ⏳ **C5 `docs/CONTEXT.md` redirect** — no gates; ~30 min; ready to ship any session
+18. ⏳ **C4 receipts-INDEX script + TSV** — no gates; ~90 min; ready to ship any session
+19. ⏳ **C1+C2 `BuildConferenceLedgerRow` extraction** — gated on G-A criteria 2+3 + G-B; earliest Mon 2026-05-19
+20. ⏳ **Wave 2 W2.1 apply** — gated on G-C (120h soak post-G-B); earliest Wed 2026-05-20 per §10.6
+21. ⏳ WF-05 Probe 6 fire (live exec check, ~5 min) — closes stale "zero fires" EOW 2026-04-25 claim
+22. ⏳ `.claude-code-security-review` gitlink decision (Tracker Entry 16) — owner: Josh; 10 min
+23. ⏳ Fix B (WF-11b snake_case fallback) + Fix C (WF-BQ-Audit-Insert normalization) — pending Josh authorization; production-touching; ~60 min execution
+
+---
+
+## 8. Key Risk
+
+**G-A criterion 2 (`matched_direct` organic fire) — traffic-dependent with no forcing function**: 3 sampled long-duration execs this week all routed `ghl_matched` (client-organized meetings via Ramona and Tina). The `matched_direct` path fires only when `teams@chiefaiofficer.com` organizes a recorded meeting with a client whose `domain_key` is in `client_folder_registry`. CAIO's current traffic pattern is predominantly client-organized recurring meetings. If no teams@-organized recorded client meeting surfaces before G-A criterion 3 (Stage 2 ratification, Mon 2026-05-18), G-A clearance remains blocked — which cascades to G-B delay, G-C delay, and Wave 2 W2.1 apply slipping past Wed 2026-05-20. Mitigation: the induced-test procedure (designed 2026-05-01 EOW, never executed) can manufacture the needed fire in ~30 min with Josh's authorization. Risk owner: Josh (authorization to fire induced test). Deferral consequence: Wave 2 W2.1 slips by one week per criterion-2 miss.
+
+---
+
+## 9. Current Trajectory + Next Week
+
+### 9a. Current Trajectory
+
+- **Phase progress**: Wave 1 ✅ COMPLETE. Wave 2 in pre-work (W2.1 draft committed; apply gated on G-A+G-B+G-C chain). Jazzy-dolphin Drive feasibility specced + deferred (Tracker Entry 18).
+- **Multi-week arrow**: `May 8–12 Sentra Wave 1 + WF-11 Path Z` → `May 13–15 G-A criteria + jazzy-dolphin feasibility` → `May 18 Stage 2 ratification (G-A criterion 3)` → `May 19–22 G-B Layer-2 v1 apply + 120h soak` → `May 20+ Wave 2 W2.1 apply (if G-C clears)` → `May 26+ C1+C2 BuildConferenceLedgerRow`
+- **Course-correction vs prior EOW addendum (2026-05-12)**: addendum projected "Tue 2026-05-13: G-A criterion 1 ✅; Wed 2026-05-13: Stage 2 ratification ⚠️ SLIPPED; Thu 2026-05-14: Layer-2 v1 apply ⛔ NOT_APPLIED; Fri 2026-05-15: first Round 5 probe ✅ (fired, 0 fires found)." G-A criterion 1 delivered on schedule. Stage 2 ratification slipped 5 days. Layer-2 v1 apply blocked by G-A criterion 3 slip — single-day slip cascades to 5+ day delay on downstream gating chain.
+
+### 9b. Next Week (May 18–22)
+
+| Day | Action | Owner | Est |
+|---|---|---|---|
+| **Mon 2026-05-18** | Stage 2 ratification meeting (G-A criterion 3 — reschedule of slipped Wed 2026-05-13) | Josh + Ramona + Patricia | 60 min |
+| Mon 2026-05-18 | If ratification clears: trigger `matched_direct` induced-test to fire G-A criterion 2 (if still pending) | Claude + Josh auth | 30 min |
+| Mon 2026-05-18 | Ship C3 `reports/INDEX.md` Rosetta navigator (no gates) | Claude | 60-90 min |
+| Tue 2026-05-19 | G-B Layer-2 v1 apply (if G-A criteria 2+3 both satisfied) | Claude + Josh auth | ~14 min apply window |
+| Tue 2026-05-19 | Receipt #0 Layer-2-v1-soak gate starts (120h clock) | Claude (monitor) | passive |
+| Tue 2026-05-19 | Ship C5 `docs/CONTEXT.md` redirect + C4 receipts-INDEX (no gates) | Claude | 120 min total |
+| Wed 2026-05-20 | Wave 2 W2.1 apply — earliest fire if G-C soak started Tue (per §10.6) | Claude + Josh auth | ~30 min |
+| Wed 2026-05-20 | C1+C2 `BuildConferenceLedgerRow` 2-receipt apply (if G-A+G-B clear) | Claude + Josh auth | ~45 min |
+| Thu 2026-05-22 | G-B 120h soak verdict (if apply fired Tue) | Claude | 5 min check |
+| Fri 2026-05-23 | `/sb-eow` for week ending 2026-05-22 | Claude | 30 min |
+
+---
+
+## 10. Timeline Check
+
+| Milestone | Target Date | Status |
+|---|---|---|
+| Sentra Wave 1 (6/6 deliverables) | 2026-05-12 | ✅ DELIVERED on schedule |
+| G-A criterion 1 (Stage 1 ack) | 2026-05-13 | ✅ SATISFIED via Deviation #9 |
+| G-A criterion 3 (Stage 2 ratification) | 2026-05-13 | ⚠️ SLIPPED → rescheduled Mon 2026-05-18 |
+| G-A criterion 2 (`matched_direct` organic fire) | Stochastic / induced-test available | 🔒 PENDING — 0 cumulative; induced-test ~30 min if authorized |
+| G-B Layer-2 v1 apply | Post-G-A-3 | ⛔ BLOCKED — earliest Tue 2026-05-19 if Stage 2 ratification lands Mon |
+| G-C 120h soak | Post-G-B | ⛔ BLOCKED — earliest ends Fri 2026-05-22 if G-B fires Tue |
+| Wave 2 W2.1 apply | Post-G-C | ⛔ BLOCKED — earliest Wed 2026-05-20 per §10.6 |
+| C3/C4/C5 architecture candidates | Ready to ship | ⏸ NO GATES — ship any session |
+| Jazzy-dolphin Drive feasibility | Complete (deferred) | ✅ Plan committed; Tracker Entry 18 registered; next review 2026-05-26 |
+| Drive ingest (Client Fulfillment) | Deferred | ⏸ DEFERRED — Tracker Entry 18; unblock on business-need or G-A+G-B clearance |
+
+---
+
+## 11. Plain-English Bottom Line
+
+This week Single Brain completed its governance and documentation foundation (Wave 1) — a formal substrate architecture Charter, a pre-flight checklist system, a decision-tracking register, and capability briefs for four stakeholder roles. WF-11 also got two important fixes: a bug that was silently dropping some recordings was found and patched, and a duplicate-notification issue was resolved. The system is actively processing meetings — three recordings routed correctly this week to the PM Review queue. The main open item for next week is rescheduling the Stage 2 ratification meeting (originally planned for last Wednesday) which is the gate for the next round of schema improvements.
+
+---
+
+## 12. Footer
+
+---
+**Next EOW**: 2026-05-22
+**Generated by**: /sb-eow skill | 2026-05-15T01:25Z | v1
+**Primary sources**: `SingleBrain_Handoff_2026_05_12.md`, `SingleBrain_Handoff_2026_05_14.md`, `SingleBrain_Handoff_2026_05_14_evening.md`, `SingleBrain_Handoff_2026_05_14_late_evening_architecture.md`, `SingleBrain_Handoff_2026_05_14_overnight_jazzy_dolphin_simplified.md`, `docs/SingleBrain_EOW_2026_05_01.md` (scorecard carry-forward), live n8n exec probes (execs 34284–36248), `docs/SingleBrain_DecisionActionTracker.md`
