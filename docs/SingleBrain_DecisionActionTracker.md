@@ -42,7 +42,7 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 
 ---
 
-## Active entries (16)
+## Active entries (17)
 
 ### 1. `fix-b-wf11b-camelcase-fallback`
 
@@ -284,6 +284,22 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **next_review_date** | 2026-05-18 |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | (none — operational/repo-hygiene concern, not Sentra-anchored) |
+
+---
+
+### 18. `client-fulfillment-drive-ingest-deferred`
+
+| Field | Value |
+|-------|-------|
+| **title** | Decide whether to ingest Client Fulfillment Shared Drive (`0AP5Cm7984RIpUk9PVA`) into Pinecone — and if so, amend Charter §10.2 to name it as a scope-included Drive |
+| **originating_plan** | `reports/verify-and-provide-clarity-jazzy-dolphin.md` (Part 2 + gate C5) + lessons appendix `reports/verify-and-provide-clarity-jazzy-dolphin-lessons.md` (insight §6) |
+| **deferral_reason** | Charter §10.2 names only `Single Brain — Raw` + `Single Brain — Promoted` as ingestion-scope Drives. Per §10.3, scope expansion requires Charter amendment, not silent extension. Operator has not yet named a business need for Drive ingest that warrants amendment overhead during the active G-A/G-B/G-C gating chain. |
+| **unblock_gate** | EITHER (a) operator-validated business need surfaces (specific client engagement requires Drive-content semantic search), OR (b) G-A criteria 2+3 clear AND Stage 2 ratification lands AND operator picks up the engagement explicitly |
+| **owner** | josh |
+| **status** | pending |
+| **next_review_date** | 2026-05-26 |
+| **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
+| **sentra_anchor** | W4 line 7 (memory emerges through transitions — Drive is the team-doc tier, would extend SB's team-level substrate beyond the two currently-named Drives) |
 
 ---
 
