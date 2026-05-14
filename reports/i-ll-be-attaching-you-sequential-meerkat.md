@@ -1761,10 +1761,12 @@ Until then, G-A blocks G-B (Layer-2 v1 apply Thu 2026-05-14) per Phase 11 §11.3
 | Criterion | Status | Evidence | Last update |
 |-----------|--------|----------|-------------|
 | (1) Stage 1 huddle outcome documented | ✅ **SATISFIED via operator-authority override** (Deviation #9) | 7/7 Stage-1 checkboxes flipped with inline operator-authority evidence-comments on 2026-05-13; commits `c5c56f4` (HB-1), `89ac391` (HB-2 timing), `0e4ea49` (HB-3), `2965aaf` (F-4), `aa0b222` (Q3), `8415f7d` (RQ-1), `9ac1431` (RQ-2-6), `a894ec7` (action-items routing); SOP Deviation #9 commit `4e19db5` | 2026-05-13 |
-| (2) Round 5 matched_direct empirical fire | ⏸ PENDING | confirmed via WF-11 exec 33320 inspection 2026-05-12; alert configured via /sb-eow §12.1; next emit Fri 2026-05-15 | 2026-05-13 |
-| (3) Stage 2 ratification meeting clean | 🟢 UNBLOCKED on (1); scheduled Wed 2026-05-13 | (1) closed via operator-authority; (2) deferred-not-blocking per §12.3.3 ≥5/7 acceptance rule; ratification meeting proceeds with AMENDED File B (Layer-2 v1 with F-1 bundle) | 2026-05-13 |
+| (2) Round 5 matched_direct empirical fire | ⏸ PENDING | confirmed via WF-11 exec 33320 inspection 2026-05-12; alert configured via /sb-eow §12.1; next emit Fri 2026-05-15 (tomorrow) | 2026-05-14 |
+| (3) Stage 2 ratification meeting clean | ⏸ **SLIPPED from Wed 2026-05-13** — no ratification-meeting artifacts in repo as of 2026-05-14 15:03 PKT (30+ hours post-scheduled-meeting; zero new commits, zero Patricia/PTO ack artifacts, zero R3+R7 re-run audits) | PRE-RATIFICATION GATE empirically satisfied via commit `c371a0f` (cites `fb598bf` + 2026-05-07 claudex Round 1+2 amendments → File B = 8 ALTERs post-amendment). Meeting itself did NOT happen on schedule. | 2026-05-14 |
 
-**G-A overall status**: 🟡 **PARTIAL** — criterion (1) SATISFIED via operator-authority (Deviation #9); criterion (2) still pending Fri 2026-05-15 /sb-eow emit but does NOT block Stage 2 ratification per acceptance rules; criterion (3) UNBLOCKED for today's meeting. Wave 2 still hard-gated on (2) closure + Stage 2 ratification clean + G-B Layer-2 apply Thu 2026-05-14.
+**G-A overall status**: 🟡 **PARTIAL** — criterion (1) ✅ SATISFIED; criterion (2) on-track for Fri 2026-05-15 /sb-eow auto-emit (does NOT block (3) per §12.3.3 acceptance rule); criterion (3) ⏸ **SLIPPED** — meeting needs reschedule. Wave 2 hard-gated on (2) closure + Stage 2 ratification clean + G-B Layer-2 apply (now slipping from Thu 2026-05-14 → next available slot post-ratification).
+
+**Next stakeholder slot**: per handoff §Next Session Should Focus On item 5 + alignment plan §Fallback line 398, reschedule to Mon 2026-05-18 (or earlier per stakeholder availability). G-B Layer-2 v1 apply target slips from Thu 2026-05-14 → Thu 2026-05-21 if Mon 2026-05-18 ratification holds.
 
 ### 12.5 — New tracker entries (per §10.9 schema)
 
