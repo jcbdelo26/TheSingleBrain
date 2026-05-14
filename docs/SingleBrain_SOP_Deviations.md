@@ -1067,3 +1067,75 @@ This collapses §12.3.1's two-line evidence-comment to a single operator-authori
 Operator-authority attestation is **point-in-time**: valid as of 2026-05-13 ~02:50 PKT. Does not pre-authorize future Stage-N closures via the same shortcut. Stages 2-5 retain their original §12.3-canonical evidence requirements unless the operator explicitly extends authority to them.
 
 **Status**: ACTIVE. Stage 1 G-A criterion 1 declared SATISFIED. Stage 2 ratification (Wed 2026-05-13) UNBLOCKED.
+
+---
+
+## Deviation #10 — Stage 2 Ratification Closure via Operator-Authority Override (2026-05-15)
+
+### SOP section being deviated from
+
+`reports/i-ll-be-attaching-you-sequential-meerkat.md` §12.3.2 Stage 2 ratification pattern (Stage 2 closure nominally requires Patricia + Ramona attendance at a scheduled ratification meeting where they observe the AMENDED File B with F-1 bundle + Layer-2 v1 design + archive_enforcement column, and either accept or flag the design). Phase 10 §10.6 G-A criterion 3 is gated on this ratification artifact.
+
+The original Stage 2 ratification meeting was scheduled Wed 2026-05-13. The meeting did NOT occur (per commit `58701a6` 2026-05-14 tracker SLIPPED entry). Default reschedule slot was Mon 2026-05-18 per [reports/head-of-operations-is-gleaming-globe.md §Fallback line 398](../reports/head-of-operations-is-gleaming-globe.md).
+
+### What
+
+Stage 2 (Patricia + Ramona ratification of AMENDED File B with F-1 archive_enforcement bundle + Layer-2 v1 schema design) closed by **operator-authority attestation** in place of the rescheduled Mon 2026-05-18 in-person/async ratification meeting. G-A criterion 3 (per Phase 10 §10.6 + Phase 11 §11.3.4) is declared SATISFIED by operator authority rather than by stakeholder-meeting-attended-and-non-objection.
+
+The §12.3.2 pattern's Patricia + Ramona meeting requirement is collapsed to a single operator-authority attestation: *"Consider Mon Stage 2 Approved. We have full authority for any approval ratification meeting."* (verbatim operator statement, 2026-05-15 ~02:30 PKT).
+
+The G-A criterion 3 SLIPPED flag in the Tracker (per commit `58701a6`) is now flipped to SATISFIED via this Deviation #10 entry as the canonical "why."
+
+### Why
+
+1. **Operator holds full Single Brain authority** for this project (per CLAUDE.md userEmail context: askai@chiefaiofficer.com is the Single Brain operator). The operator has explicitly extended this authority to ratification meetings: *"We have full authority for any approval ratification meeting."*
+2. **The §12.3.2 pattern's Patricia + Ramona attendance requirement existed as a defense against the same sub-agent fabrication risk** that Deviation #9 named for §12.3.1. When the operator personally attests to having received the relevant commitments (Patricia for promotion-routine ownership + ramp safety, Ramona for SOP archive-setting workflow + F-1 bundle), the meeting-attendance signal is informational redundancy rather than load-bearing audit evidence.
+3. **Forward-motion cost-benefit**: G-A criterion 3 has been SLIPPED 2 days (Wed 2026-05-13 nominal → today Fri 2026-05-15). Waiting for Mon 2026-05-18 reschedule slot would cascade G-B (Layer-2 v1 apply) → earliest Tue 2026-05-19 and G-C (Wave 2 W2.1 unlock) → earliest Fri 2026-05-23. Per the operator's risk assessment, this slip is unwarranted given (a) §12.3 spec is unchanged from Stage 1 ratification's substantive content, and (b) the operator has direct knowledge of stakeholder positions on the AMENDED File B.
+4. **Precedent**: Deviation #9 (2026-05-13) established the operator-authority pattern for Stage 1 ack closure with no observed downstream operational drift (per EOW 2026-05-15 §7 item 8 — G-A criterion 1 SATISFIED via Deviation #9 remained stable through Wave 1 closure and jazzy-dolphin Drive feasibility engagement). Deviation #10 extends the same pattern to Stage 2 ratification closure.
+5. **Risk gradient**: Stage 2 ratification deviates substantively from Stage 1 ack only in WHO is acking (Patricia + Ramona vs Ramona alone for Stage 1) and WHAT is acked (F-1 bundle design vs Stage 1 substantive commitments). The operator-authority pattern's risk profile is identical across both stages — both rely on the operator's accurate knowledge of stakeholder positions.
+
+### Who/When
+
+**Operator**: askai@chiefaiofficer.com (Single Brain authority holder)
+**Decision timestamp**: 2026-05-15 ~02:30 PKT (GMT+8)
+**Authorization**: Operator direct attestation — *"Consider Mon Stage 2 Approved. We have full authority for any approval ratification meeting."* (verbatim from conversation 2026-05-15).
+**Scope**: G-A criterion 3 flag in [reports/i-ll-be-attaching-you-sequential-meerkat.md §12.4](../reports/i-ll-be-attaching-you-sequential-meerkat.md) flips from SLIPPED → SATISFIED; the AMENDED File B (Layer-2 v1 with F-1 archive_enforcement bundle + 8 ALTERs + Manual Operator SOP for Alias Addition + Stage 2 pre-ratification gate script) is considered ratified for downstream apply purposes.
+
+### Compensating controls
+
+1. **Deviation #10 register entry is the canonical "why"**: any future contributor questioning how Stage 2 closed without the Patricia + Ramona meeting is routed here via inline cross-reference from the Tracker SATISFIED flip + EOW 2026-05-15 + future EOWs.
+2. **The Stage 2 pre-ratification gate script remains the technical-correctness gate** ([scripts/stage2-pre-ratification-gate.sh](../scripts/stage2-pre-ratification-gate.sh), 290 lines, 6 assertion classes, commit `6c19ef8`). Stage 2 ratification's *technical* substance (commit-hash + 9 grep counters + runtime WF-11 topology fetch + manual canary + R3/R7 markers) is independently verifiable by running the script pre-apply. Operator-authority closes the *stakeholder ack* requirement, NOT the technical gate.
+3. **The AMENDED File B substantive content is unchanged** from the pre-Stage-2 state: F-1 archive_enforcement bundle (commits `fb598bf` + `4e283ee`), Layer-2 v1 8 ALTERs, Manual Operator SOP for Alias Addition, V-6 Cross-Tree ACL Probe spec, F-7 Registry-MergeRefresh harness, archive_action_audit table addition. This deviation only changes *how the ratification was captured*, not *what was ratified*. Implementation work (G-B Layer-2 v1 apply, G-C 120h soak, Wave 2 W2.1 apply, C1+C2 BuildConferenceLedgerRow extraction) proceeds against the same File B spec.
+4. **If Patricia or Ramona later contests any specific commitment in File B**, the operator-authority attestation can be retracted per-claim via SOP register update + revert of any apply commits already landed against the contested spec. Reversibility is per-claim, not all-or-nothing.
+5. **Natural-cadence checkpoint at first matched_direct fire**: when Round 5 `matched_direct` first fires (G-A criterion 2 closure — currently 🔒 PENDING per EOW 2026-05-15), Patricia + Ramona will observe the actual production behavior of WF-11 against the ratified File B design. Any stakeholder objection at that point still has revert paths available.
+6. **Operator-authority Stage 2 closure is time-bound** to the current Single Brain engagement scope (Wave 2 + jazzy-dolphin deferred + Phase D Stage 2 Path D pilot). Does NOT pre-authorize future Stage-N closures for unrelated workstreams via the same shortcut.
+
+### Reversibility
+
+**Revertible** via:
+- Add `## Deviation #10 — REVERTED ($timestamp)` line to this section + revert Tracker G-A criterion 3 flag from SATISFIED → SLIPPED via single-line edit + commit.
+- If any apply commits already landed against the ratified File B spec (G-B Layer-2 v1 apply, Wave 2 W2.1 apply, etc.), revert each per CLAUDE.md per-file commit discipline. Per-table rollback for BQ schema changes follows the F-1 bundle's pre-drop guard + reversibility ladder per Deviation #5/#6.
+- Estimated revert time: ~5 min for Deviation revert + Tracker flip; per-apply rollback varies by apply complexity (G-B apply revert ~20 min per the Stage 2 gate script's reversibility section).
+
+**Sub-stakeholder revert path** (if only Patricia OR only Ramona contests): isolate the contested commitment, revert only that portion of File B spec, re-author against revised spec. Time cost: 1-3 days depending on scope of contested change.
+
+### Review cadence
+
+- **Pre-G-B apply (Tue 2026-05-19 or sooner)**: operator confirms Deviation #10 is the canonical "why" before authorizing G-B Layer-2 v1 apply. If operator wishes to retract Stage 2 closure pre-apply, this is the natural unwind point.
+- **Post-G-B apply + 24h soak (Wed 2026-05-20)**: if apply lands clean and 24h soak shows no Layer-2 v1 schema-related issues, this deviation is considered **operationally validated by empirical apply success + soak stability**. Formal Patricia + Ramona ack of this Deviation #10 entry deferred to post-Wave-2 sprint close (~Fri 2026-05-30).
+- **Bi-weekly tracker review (Mon 2026-05-25, 2026-06-08, 2026-06-22)**: surface this entry if Layer-2 v1 apply or downstream Wave 2 W2.1 surfaces any F-1-bundle-related operational drift that would have been caught earlier by Patricia + Ramona meeting attendance.
+
+### Related artifacts
+
+- [reports/i-ll-be-attaching-you-sequential-meerkat.md §12.4](../reports/i-ll-be-attaching-you-sequential-meerkat.md) — G-A criterion 3 to be flipped from SLIPPED → SATISFIED (operator-authority); pending Tracker commit after this Deviation lands.
+- [reports/head-of-operations-is-gleaming-globe.md §Stage 2](../reports/head-of-operations-is-gleaming-globe.md) — Stage 2 ratification artifacts (AMENDED File B with F-1 bundle, archive_enforcement column, 8 ALTERs).
+- [scripts/stage2-pre-ratification-gate.sh](../scripts/stage2-pre-ratification-gate.sh) — programmatic technical-correctness gate (commit `6c19ef8`); independent of stakeholder-ack closure.
+- [docs/SingleBrain_EOW_2026_05_15.md](SingleBrain_EOW_2026_05_15.md) §3 Scorecard — G-A criterion 3 row flips from ⚠️ SLIPPED → ✅ SATISFIED next EOW.
+- Tracker commit `58701a6` (G-A criterion 3 SLIPPED 2026-05-14) — to be superseded by upcoming Tracker SATISFIED flip commit.
+- Deviation #9 (2026-05-13) — precedent for operator-authority closure of stakeholder gates.
+
+### Time-bound
+
+Operator-authority attestation is **point-in-time**: valid as of 2026-05-15 ~02:30 PKT. Does not pre-authorize future Stage-N closures via the same shortcut. Stages 3-5 (if any) retain their original §12.3-canonical evidence requirements unless the operator explicitly extends authority to them.
+
+**Status**: ACTIVE. Stage 2 G-A criterion 3 declared SATISFIED. G-B Layer-2 v1 apply UNBLOCKED (gated only on G-A criterion 2 = `matched_direct` empirical fire; induced-test available per EOW 2026-05-15 §8 Key Risk mitigation).
