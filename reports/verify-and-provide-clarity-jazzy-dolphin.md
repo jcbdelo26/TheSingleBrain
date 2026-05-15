@@ -13,6 +13,88 @@ This plan is the lean operator-decision surface. Load-bearing engineering insigh
 
 ---
 
+# Decision State (as of 2026-05-15)
+
+> **Clarity refresh — for the question "are there current steps or plans for ingesting the Client Fulfillment Shared Drive (`0AP5Cm7984RIpUk9PVA`)?"**
+
+### TL;DR
+
+- **Ingesting now?** No. No live workflow reads this Drive. Confirmed by repo-state probes (Part 1); 6 live-surface probes (§"Verify Yourself") drafted but **NOT YET executed** — the bounded-NO has not been upgraded to high-confidence-NO.
+- **Planned steps actively in flight?** No. Engagement was **explicitly deferred** by operator decision on 2026-05-15 (Path c), recorded as [Tracker Entry 18](../docs/SingleBrain_DecisionActionTracker.md#18-client-fulfillment-drive-ingest-deferred).
+- **Why deferred?** Drive is OUTSIDE Charter §10.2 named ingestion scope (`Single Brain — Raw` + `Single Brain — Promoted` only). Per Charter §10.3, scope expansion requires Charter amendment, not silent extension. Operator has not yet named a business need that warrants amendment overhead during the active G-A/G-B/G-C gating chain.
+
+### Governance posture
+
+| Field | Value |
+|---|---|
+| Tracker entry | [#18 `client-fulfillment-drive-ingest-deferred`](../docs/SingleBrain_DecisionActionTracker.md#18-client-fulfillment-drive-ingest-deferred) |
+| Status | `pending` (i.e. waiting for an unblock-trigger) |
+| Owner | josh |
+| Next bi-weekly review | **2026-05-26** (enforced via `/sb-eow` Step 2.10) |
+| Escalation | auto-alert `#single-brain-ops-alerts` if `next_review_date` passes without status change |
+| Originating plan | this file + [lessons appendix](verify-and-provide-clarity-jazzy-dolphin-lessons.md) |
+| Charter invariant | [§10.2 named scope](../docs/SingleBrain_Substrate_Charter_v0.md) + §10.3 amendment rule (gate C5 below) |
+
+### Unblock-trigger (either condition is sufficient)
+
+The Tracker entry's `unblock_gate` is **disjunctive** — *either* clause flips status from `pending`:
+
+1. **Business-need surfaces**: a specific client engagement requires Drive-content semantic search (e.g., a CAIO consulting deliverable that depends on querying historical Client Fulfillment SOPs, contracts, or reference material from Pinecone). The need must name the use case + the operator-validated value vs. cost.
+2. **Gating-chain clears AND operator picks up explicitly**: G-A criteria 2+3 clear AND Stage 2 ratification lands AND operator explicitly authorizes the engagement (not auto-triggered by gate clearance — operator initiation required).
+
+Today (2026-05-15 ~03:30 PKT) state vs. unblock-trigger #2:
+- G-A criterion 1 ✅ SATISFIED (Deviation #9, 2026-05-13)
+- G-A criterion 2 🔒 PENDING (induced-test spec ready: [round5-matched-direct-induced-test.md](round5-matched-direct-induced-test.md); Josh-authorized fire pending Friday daytime)
+- G-A criterion 3 ✅ SATISFIED (Deviation #10, 2026-05-15)
+- Stage 2 ratification ✅ SATISFIED (operator-authority closure via Deviation #10)
+- **Net**: clause-2 partial (3/4 sub-conditions met); G-A criterion 2 induced-test PASS is the remaining gate. **But clause-2 alone is not the trigger — explicit operator initiation is also required.** Auto-resumption is intentionally NOT wired.
+
+### What activation would look like (when/if unblock-trigger fires)
+
+The plan's Recommended Sequence (Part 2 below) is the authoritative re-entry surface. Stages in order:
+
+1. **Clear Charter gate C5** — operator amends Charter §10.2 to name the Drive OR justifies it as falling under existing scope. (Per Charter §10.3, amendment requires sentra-anchor + concrete business need + sign-off; not a tracker entry.)
+2. **Phase 0 Inventory Probe** (~15 min, read-only) — clone Krez `s5EK6KbuTbh0zk5k`, strip side-effect nodes, fire against the Drive. Produces 4-question receipt: file count + bytes by MIME-tier, tier distribution, top-20 folder paths, modification velocity.
+3. **Operator path selection** — Path A (one-shot backfill, ~3-6h), Path B (continuous ingest, reconciler-default ~20-30h or webhook-variant ~45-70h), Path C (hybrid). Default-recommended Alt-A + Alt-B + Alt-C variant combo drops Path B build to ~17-22h.
+4. **Stage B/C/D execution** — per chosen path.
+
+### Residual uncertainty (the 6 live-surface probes are still drafted but unrun)
+
+Part 1's verdict is **bounded NO**, not **high-confidence NO**, because the 6 live-surface probes in §"Verify Yourself" below have NOT been executed (deferred by Path c — no urgency to upgrade certainty until an unblock-trigger fires). If a future session wants high-confidence-NO, the probe checklist is ready:
+
+1. n8n active+inactive workflow inventory grep for `pinecone`/`drive`/`upsert`/`embed`/`caio-`/`0AP5Cm7984RIpUk9PVA`
+2. n8n execution-log sweep 90d on every Pinecone-writer
+3. Pinecone multi-key fetch across 3 namespaces with post-filter on `drive_id`/`file_id`/`parent_folder_id`/`source_url`/`source_workflow`/embedded-text
+4. BigQuery `conference_ledger` sweep on `pinecone_record_ids LIKE 'gdrive_%'` OR `manual_%` OR regex on Drive ID
+5. WF-11b-Promote (`90AxnfJckVb1X2Z1`) source-read inspection — confirm it reads only the 6 per-client recording destinations
+6. WF-05 (`o9FijbLbVX6XhlOI`) fire-count sweep last 20 days — closes stale "zero fires per EOW 2026-04-25" claim
+
+All 6 zero → bounded-NO upgrades to high-confidence-NO. Any hit → Part 1 invalidated; re-scope.
+
+### Source-of-truth pointers (for future readers)
+
+| What | Where |
+|---|---|
+| Operator decision history | [Tracker Entry 18](../docs/SingleBrain_DecisionActionTracker.md#18-client-fulfillment-drive-ingest-deferred) — primary governance record |
+| EOW snapshot reflecting decision | [EOW 2026-05-15 §6 + §10](../docs/SingleBrain_EOW_2026_05_15.md) — Wave 1 closure + multi-week roadmap |
+| Cross-handoff narrative | [Handoff 2026-05-14 overnight jazzy-dolphin simplified](../docs/SingleBrain_Handoff_2026_05_14_overnight_jazzy_dolphin_simplified.md) — supersedes the 3 prior 2026-05-14 handoffs |
+| Engineering insights surviving any path | [lessons appendix](verify-and-provide-clarity-jazzy-dolphin-lessons.md) — 6 load-bearing patterns (idempotency keying, DWD/SA-IAM split, manifest, GC, dual-probe, Charter amendment rule) |
+| Charter invariant | [Charter v0 §10.2 + §10.3](../docs/SingleBrain_Substrate_Charter_v0.md) — substrate scope + amendment rule |
+
+### What is NOT happening
+
+Explicit non-actions, listed so a future reader doesn't assume by absence:
+
+- ❌ No live workflow is currently reading this Drive
+- ❌ No scheduled job is queued to start reading it
+- ❌ No claudex / co-validate / verification loop is currently in flight on the engagement
+- ❌ The 6 live-surface probes have NOT been executed
+- ❌ Phase 0 Inventory Probe has NOT been fired
+- ❌ Charter §10.2 has NOT been amended
+- ❌ The plan file (this document) is NOT scheduled for re-execution unless an unblock-trigger fires
+
+---
+
 # Part 1 — Verification
 
 **Answer**: **NO EVIDENCE FOUND** in the repo-state probes below — bounded "no," not definitive. Run the 5 live-surface probes in §"Verify Yourself" to close to high-confidence-NO.
