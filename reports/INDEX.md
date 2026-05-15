@@ -1,0 +1,113 @@
+# reports/ — Index
+
+Random-word-named plans + specs + audits live here. This index is the **rosetta** — slug → purpose, type, status, supersession. Without it every cold-start session burns 20–50k tokens orienting in `reports/`.
+
+Maintained by [`/sb-closeout`](../.claude/skills/sb-closeout/SKILL.md) — drift surfaced when a `reports/*.md` exists without an INDEX row, or when an INDEX row points to a non-existent file. See [docs/SingleBrain_Handoff_2026_05_14_late_evening_architecture.md §3.1](../docs/SingleBrain_Handoff_2026_05_14_late_evening_architecture.md) for the originating design (C3 candidate).
+
+## Enums
+
+- **type**: `plan` (executable work) · `spec` (machine-readable artifact, payload, or workflow JSON) · `audit` (review-round output, often `-agent-*` suffix) · `handoff-source` (cross-doc bridge artifact) · `feasibility` (path-evaluation pre-spec) · `post-mortem` (failure analysis) · `external-doc` (Claude Code / tooling reference, not Single Brain workstream)
+- **status**: `pre-stage` (drafted, not yet reviewed) · `active` (in-review or in-execution loop) · `in-flight` (mid-claudex / co-validate / verification loop) · `shipped` (apply landed; production stable) · `superseded` (replaced; preserved for audit) · `abandoned` (decided-against; preserved for context) · `frozen` (historical record, no further work expected)
+
+## Index
+
+| slug | type | workstream | status | one-line purpose | superseded_by |
+|------|------|------------|--------|------------------|---------------|
+| i-ll-be-attaching-you-sequential-meerkat | plan | Sentra Harmonization Wave 1+2 | active | Canonical executable plan; §10 Wave 1/2 deliverables; §12.4 G-A live tracker | — |
+| verify-and-provide-clarity-jazzy-dolphin | feasibility | Drive Ingestion (Client Fulfillment) | active | Client Fulfillment Shared Drive → Pinecone feasibility (3 paths); deferred per Tracker #18 / Charter §10.2 gate | — |
+| verify-and-provide-clarity-jazzy-dolphin-lessons | spec | Drive Ingestion (Client Fulfillment) | active | 6 load-bearing engineering insights surviving any path choice (idempotency, DWD/SA-IAM split, manifest, GC, dual-probe, Charter rule) | — |
+| head-of-operations-is-gleaming-globe | handoff-source | Drive Blueprint Alignment | active | Ramona Drive-organization blueprint × Single Brain alignment assessment; Layer-2 v1 spec + pre-ratification gate | — |
+| memoized-herding-fern | plan | Drive Blueprint Alignment | active | Drive ownership & ingestion alignment under Ramona as Head of Operations | — |
+| wave-2-w2-1-jscode-draft | spec | Sentra Wave 2 W2.1 | pre-stage | `action_type` enum jsCode draft; 9-value enum; W2.1a/b/c split; apply gated on G-A clearance | — |
+| round5-matched-direct-induced-test | spec | WF-11 Round 5 routing | active | Round 5 `matched_direct` induced-test procedure to close G-A criterion 2; Josh-authorized fire pending Friday daytime | — |
+| phase1-cutover-spec-round5-amendment | spec | WF-11 Round 5 routing | active | Round 5 amendment (domain-key canonicalization); customFields.client_id falsification + pivot | — |
+| phase1-cutover-spec | spec | WF-11 Phase 1 cutover | shipped | Phase 1 Cutover Payload Spec — WF-11 folder-structure routing (Path Y') — applied 2026-04-30 | — |
+| p1-node14-shortcircuit-spec | spec | WF-11 Phase 1 cutover | shipped | P1 — Node 14 IF-short-circuit payload spec; applied 2026-04-28 | — |
+| p2-bq-ddl-spec | spec | BigQuery audit-trail Phase 2 | shipped | P2 — BigQuery DDL & VALID_TABLES spec; applied 2026-04-29 via SA-JWT one-shot (exec 22714) | — |
+| phase-2-atomic-prespec | spec | BigQuery audit-trail Phase 2 | pre-stage | Phase 2 atomic-change pre-spec (post-monitoring sign-off gate) | — |
+| phase1-y-resolved-payload.STALE | spec | WF-11 Track 2 | superseded | Phase 1 Y-resolved payload — explicitly marked STALE 2026-04-29 evening | steady-metadata-carousel (Path Z) |
+| steady-metadata-carousel | plan | WF-11 Track 2 | shipped | WF-11 Track 2 Path Z atomic apply (metadata-only routing for non-teams@ meetings) | — |
+| glistening-snacking-finch | spec | WF-11 Path Z dedupe | shipped | Path Z duplicate-notification fix (commit 64ae3b2 + 24bf7ac) | — |
+| clean-ownership-handoff-piano | plan | WF-11 Track 2 Y-alt | superseded | Y-alt atomic apply (transferOwnership) — never shipped; explicitly marked SUPERSEDED in header | steady-metadata-carousel (Path Z) |
+| track2-atomic-apply-spec | spec | WF-11 Track 2 Y-strict | superseded | Y-strict path — never shipped; killed by V0-d probe | steady-metadata-carousel (Path Z) |
+| quiet-ownership-lantern | plan | WF-11 Track 2 probe | frozen | V0-Test-Kit workflow one-shot probe for Path Y-alt / Y-strict selection — informed Path Z decision | — |
+| provide-clarity-what-s-the-splendid-journal | plan | WF-11 Track 2 Path Y | frozen | Track 2 fix — Node 13 403, Path Y committed; multi-section repository of Track 5 governance + LIA + EOW content | — |
+| provide-clarity-what-s-the-splendid-journal-agent-a37c51341ffa9d044 | audit | WF-11 Track 2 Path Y | frozen | Co-validate review — Track 2 Path X vs Path Y decision | — |
+| precious-tickling-thimble | plan | WF-11 base | shipped | Google Meet Recording Sync — n8n automation plan (original WF-11 build) | — |
+| shimmying-churning-quasar | plan | WF-11 activation | shipped | WF-11 ACTIVATED (2026-04-15) — final activation plan | — |
+| shimmying-churning-quasar-agent-a00f1cef19acc3a35 | audit | WF-11 activation | frozen | Code review: Wave 1 Step 19 session + branch merge | — |
+| scalable-herding-treehouse | plan | Business Plus upgrade | shipped | Business Plus ingestion simplification + WF-12/WF-11 refactor (2026-04-13 architecture pivot) | — |
+| scalable-herding-treehouse-agent-acde90a31fe5b3d1d | audit | Business Plus upgrade | frozen | Task 13.1 plan: fix production `googleApi` credential | — |
+| indexed-spinning-steele | plan | BigQuery audit-trail Phase 1 | frozen | Wave 2 Items 6+7: wire BigQuery into WF-11 — Phase 1 COMPLETE; plan FROZEN as historical record | — |
+| r3-pre-apply-checklist | spec | Path Z WF-11 ship | shipped | R3 pre-apply checklist for Path Z WF-11 ship | — |
+| gate-1-prep-verification | audit | Path D errorWorkflow Stage 1a | shipped | Gate 1 pre-verification report for §31 Path D errorWorkflow-based Error Receiver | — |
+| provide-clarity-and-explain-gleaming-bachman | plan | Path D errorWorkflow Stage 1a | shipped | Path D Stage 1a — permanent fix for WF-01 GHL false-critical alert; applied 2026-04-30 18:19–18:25 UTC | — |
+| prancy-moseying-summit | plan | WF-12 Calendar watcher | pre-stage | WF-12 Google Calendar Event Watcher — consolidated plan; blocked by same DWD runtime failure as WF-11 (early) | — |
+| krez-fire-prep-2026-05-06 | spec | Krez Phase 1 ingest | shipped | Krez Group ingest fire-prep artifact (operator inputs + computed values for 2026-05-06 fire) | — |
+| krez-r7-prep-2026-05-07 | spec | Krez Phase 1 ingest | shipped | R7 privacy-compliance-checker pre-fire prep brief | — |
+| krez-registry-insert-workflow-v5 | spec | Krez Phase 1 ingest | shipped | Krez-Registry-Insert-OneShot workflow JSON draft v5 | — |
+| krez-transcript-summary-ingest-workflow-v5 | spec | Krez Phase 1 ingest | shipped | Krez-Transcript-Summary-Ingest-OneShot workflow JSON draft v5 (Path A template) | — |
+| chris-daigle-our-chief-tingly-hopcroft | plan | Krez Phase 1 ingest | shipped | Krez Group in-person meeting transcript ingest plan (v5 pivot from chunked → summary-embed) | — |
+| ingest-the-transcript-from-fuzzy-boot | plan | Krez Phase 1 ingest | shipped | Single Brain 2026-04-29 session closeout (ingest-the-transcript-from-fuzzy-boot session) | — |
+| registry-bootstrap-outline | spec | Registry bootstrap | superseded | Registry bootstrap script outline — explicitly marked SUPERSEDED 2026-04-29 evening | write-a-skill-that-reflective-puddle |
+| write-a-skill-that-reflective-puddle | plan | Registry bootstrap | shipped | Pivot bootstrap to n8n one-shot (reuse OAuth2 + SA-JWT); multi-addendum log of Apr 29 → May 1 evolution | — |
+| write-a-skill-that-reflective-puddle-agent-a9994038cc23ba10a | audit | Registry bootstrap | frozen | R3 live-API verification for registry_bootstrap.py | — |
+| help-me-brainstorm-how-partitioned-rocket | plan | Folder Structure | active | Folder structure for call recordings — brainstorm + spec; APPROVED post-/simplify cleanup 2026-04-27 | — |
+| here-s-a-thread-that-streamed-wreath | plan | Layer-2 + Layer-4 v1 | pre-stage | Surface factual-memory attribution at human decision points; post co-validate Round 3 + code-reviewer topology audit | — |
+| metadata-only-consumption-ux | spec | Retrieval UX | pre-stage | Metadata-only consumption UX design spec; build scope post-Phase-C | — |
+| boundary-followon-2-runtime-drift-gate-extension | spec | World Model Boundary | pre-stage | Boundary follow-on #2 — runtime drift gate extension (DRAFT outline) | — |
+| single-brain-world-model-boundary-assessment | post-mortem | World Model Boundary | shipped | Single Brain × World Models calibration memo (2026-04-28 boundary assessment) | — |
+| single-brain-world-model-boundary-register | spec | World Model Boundary | shipped | Single Brain × World Models boundary register (10-row register) | — |
+| _transcript_summary_block_world_model | post-mortem | World Model Boundary | shipped | Transcript summary — "Block Laid Off Half Its Company for AI" (boundary-assessment input) | — |
+| cosmic-questing-sedgewick | plan | Single Brain Week 1-2 | frozen | Single Brain system week 1-2 implementation via subagent-driven development (archive includes video-to-action + PRD analysis) | — |
+| sop-deviation-draft-c2m6-filter-drop | spec | SOP Deviation | shipped | SOP deviation draft — drop C2-M6 only-with-historical-activity filter | — |
+| smooth-riding-thunder | plan | Slack permissions | shipped | Get Slack app install permissions from Workspace Owner | — |
+| silly-crunching-melody | plan | CEO EOW report | shipped | CEO end-of-week report — Single Brain (original /sb-eow scaffolding) | — |
+| create-a-md-file-sprightly-manatee | plan | CEO context doc | shipped | Create CEO context document for Single Brain | — |
+| provide-clarity-pm-asked-vast-flurry | plan | PM clarification | shipped | PM asked about teams@ Drive call-artifact routing | — |
+| provide-clarity-head-of-logical-mochi | plan | PM clarification | shipped | Ramona "Part 5 Tagging CTA" reply | — |
+| provide-clarity-help-me-steady-squid | plan | Admin clarification | shipped | Admin data-handling guide for ChiefAiOfficer | — |
+| tranquil-chasing-marshmallow | plan | PM clarification | active | Reply plan — Patricia's clarifications on Call Storage & Access Control Overview (Round 2 follow-up included) | — |
+| provide-a-handoff-document-wondrous-papert | handoff-source | /sb-eow tooling | shipped | Session handoff — `/sb-eow` live-volumetrics regen (2026-04-27) | — |
+| handoff-for-fresh-claude-session-2026-04-30 | handoff-source | Path D Stage 1a | shipped | Cross-session handoff — Single Brain / Path D Stage 1a | — |
+| install-this-skills-and-stateless-cerf | plan | Skill installation | shipped | Install skills + plugins on global `.claude` | — |
+| claude-skills-for-larger-mono-repos | external-doc | Claude Code reference | shipped | Understanding Claude Skills discovery in large monorepos | — |
+| claude-agent-sdk-vs-cli-system-prompts | external-doc | Claude Code reference | shipped | Claude Agent SDK vs Claude CLI: system prompts + output consistency | — |
+| claude-in-chrome-v-chrome-devtools-mcp | external-doc | Claude Code reference | shipped | Comprehensive browser automation MCP comparison report | — |
+| claude-usage-and-rate-limits | external-doc | Claude Code reference | shipped | Claude Code: usage, rate limits & extra usage | — |
+| claude-agent-memory | external-doc | Claude Code reference | shipped | Claude Code: agent memory frontmatter | — |
+| claude-global-vs-project-settings | external-doc | Claude Code reference | shipped | Claude Code: global vs project-level features | — |
+| claude-agent-command-skill | external-doc | Claude Code reference | shipped | Agents vs commands vs skills — when to use what | — |
+| claude-advanced-tool-use | external-doc | Claude Code reference | shipped | Claude advanced tool-use patterns | — |
+| greedy-knitting-lynx | external-doc | Tooling assessment | shipped | Assessment: `thedotmack/claude-mem` vs. Single Brain development workspace | — |
+| llm-day-to-day-degradation | external-doc | LLM behavior | shipped | LLM day-to-day degradation: myth vs reality | — |
+| troubleshoot-my-gpt-5-5-codex-majestic-allen | external-doc | Codex troubleshooting | shipped | Troubleshoot: gpt-5.5 in Codex (Antigravity extension) | — |
+
+## Drift detection
+
+`/sb-closeout` runs this check on Phase 2 (Sync):
+
+```
+ls reports/*.md | <slugs>
+INDEX.md row count            → 69 rows (current; matches `ls reports/*.md` minus INDEX itself)
+Orphans (file ∉ INDEX)        → 0
+Stale rows (INDEX row ∉ file) → 0
+```
+
+If either drift count is non-zero, the closeout's Phase 4 (Report) surfaces the diff as a confirmation block.
+
+## Conventions
+
+- **Random-word filenames** (e.g., `jazzy-dolphin`, `sequential-meerkat`) are collision-free for operators and memorable across sessions. Don't rename — update this index instead.
+- **`-agent-*` suffix** (e.g., `shimmying-churning-quasar-agent-a00f1cef19acc3a35`) indicates a subagent-spawn artifact, structurally an `audit` round-output. Always classified `type: audit`.
+- **`.STALE` filename infix** (e.g., `phase1-y-resolved-payload.STALE.md`) is an explicit superseded-marker; preserved for audit trail. Always classified `status: superseded`.
+- **`provide-clarity-*` prefix** is the canonical pattern for stakeholder-reply plans (PMs, ops, admin). Always classified `type: plan` unless the body is purely audit content.
+- **`krez-*` prefix** identifies Krez Phase 1 ingest workstream artifacts (2026-05-06–07 fire).
+
+## Maintenance
+
+When authoring a new `reports/*.md`:
+
+1. Add a row to this index in the same commit (or the next `/sb-closeout` invocation will surface it as an orphan).
+2. Pick the closest matching enum value. If none fit, add a new enum and document it under "Enums" above.
+3. For supersession, never delete the old row — set its `superseded_by` cell and keep the `status: superseded` row in place for audit-trail readability.
