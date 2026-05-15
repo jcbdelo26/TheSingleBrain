@@ -78,6 +78,13 @@ For each SoT file, perform the listed action. Surface what was done; do NOT auto
    - Run `git status reports/` and list every uncommitted plan file.
    - Do NOT commit. Phase 4 surfaces a per-file commit-message sequence the user runs.
 
+7. **`reports/INDEX.md` drift** — orphan + stale-row detection
+   - Compare the disk file list (`ls reports/*.md`, excluding `INDEX.md` itself) against the slugs listed in `reports/INDEX.md` (extract from column 1 of the markdown table rows).
+   - **Orphan**: a `reports/*.md` file exists with no matching INDEX row. Surface as: `Orphan: {slug} — needs INDEX row classifying as {type} / {workstream} / {status} / <one-line purpose>`. Propose a draft row; ask the user to confirm before appending to INDEX.
+   - **Stale**: an INDEX row points to a slug that doesn't exist on disk (file renamed, deleted, or moved). Surface as: `Stale row: {slug} — INDEX references {slug}.md but file missing; suggest removing row or updating supersession`. Ask before mutating.
+   - If both counts zero: state explicitly "reports/INDEX.md is in sync (N rows = N files)." Silence is not the same as a clean scan.
+   - Never auto-edit `INDEX.md` — same rule as Implementation Plan + SOP Deviations.
+
 ### Phase 3 — Assess (next-best-action algorithm)
 
 Apply each signal in priority order. Stop at the first signal that fires; that signal's action becomes the RECOMMENDED NEXT.
@@ -146,6 +153,7 @@ SOP deviations to confirm (if any):
 | `SOP_Deviations.md` | Deviation signal in plan diff | Draft entry, propose append | **YES — never auto-append** |
 | `MEMORY.md` + memory file | Plan absent from memory OR stale | Add new entry / update in place | No (auto-memory consistent) |
 | `reports/*.md` working-tree | Always | Surface `git status`, output commit sequence | **N/A — never auto-commit** |
+| `reports/INDEX.md` | Orphan OR stale row detected vs. disk | Surface drift block; propose row add/remove/update | **YES — never auto-edit** |
 
 ## Common Mistakes
 
