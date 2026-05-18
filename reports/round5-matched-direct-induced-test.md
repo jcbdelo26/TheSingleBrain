@@ -82,20 +82,31 @@ mcp__n8n-direct__n8n_executions(
   action: get,
   id: <exec_id>,
   mode: filtered,
-  nodeNames: ['Node 13 - Routing', 'Node 13', 'BQ: Build matched_direct Row']
+  nodeNames: ['Node 13 - Route to Client Folder', 'BQ: Build ghl_matched Row'],
+  itemsLimit: 2
 )
 ```
 
-**PASS condition**: `Node 13 - Routing` output contains `"routingReason": "matched_direct"` AND `BQ: Build matched_direct Row` node executed (per ghl_matched analog observed in exec `35454`'s `BQ: Build ghl_matched Row`).
+**Decision table** (operator parses in <30s):
 
-**Alternative PASS**: if Node 13 produces a different routing decision (e.g., `ghl_matched` instead of `matched_direct`), inspect the registry lookup output to understand why the chosen domain failed to match. Common failure modes:
-- Domain normalization mismatch (e.g., registry has `KrezGroup.com` but participant email is `@krezgroup.com` lowercase — `domain_key` should be normalized)
-- Active flag false in registry row
-- Alias-table indirection landing the lookup in a different branch
+| Node 13 `routingReason` value | BQ `processing_status` | Verdict |
+|---|---|---|
+| `matched_direct` | `ghl_matched` | ✅ **PASS** — close G-A criterion 2 |
+| `matched_via_alias` | `ghl_matched` | ❌ NOT PASS (wrong route — registry resolved via `domain_alias` indirection; chosen test domain not in primary registry; pick a primary-registry domain for re-fire) |
+| `path_z_metadata_only` | `ghl_matched` | ❌ NOT PASS (organizer wasn't `teams@chiefaiofficer.com` — verify Calendar event organizer field) |
+| `unmatched_registry_miss` | `ghl_matched` | ❌ NOT PASS (chosen domain not in `client_folder_registry` — re-run pre-fire R1 receipt) |
+| `unmatched_only_generic_or_host_emails` | `ghl_matched` | ❌ NOT PASS (test participant's domain matched the generic-domain blocklist — pick a non-generic registered domain) |
+| `unmatched_bq_token_mint_error` | `ghl_matched` | ❌ NOT PASS (SA-JWT mint failed inside Node 13 — investigate credential `n8n-google-meet-and-gemini@...` health before re-fire) |
+| `unmatched_bq_query_error` | `ghl_matched` | ❌ NOT PASS (BQ query against `client_folder_registry` or `domain_alias` errored — inspect Node 13 `_bqError` field for HTTP status / SQL error) |
+
+**Note**: `BQ: Build ghl_matched Row` is a shared row builder for all matched routing reasons. `processing_status` will always read `ghl_matched` for any test fire where Node 13 resolves matched-with-recording. It is NOT a discriminator — Node 13's `routingReason` is the sole authoritative differentiator.
+
+**Empirical reference**: exec `35454` (2026-05-13T20:30Z, organizer `tina@chiefaiofficer.com`) is the canonical Path-Z analog. Node 13 emitted `routingReason: "path_z_metadata_only"` and `BQ: Build ghl_matched Row` wrote `processing_status: "ghl_matched"` — confirming the row-builder doesn't disambiguate routing reason.
 
 ### Step 5: Post-fire artifact handling (~5 min)
 
 If PASS:
+- (Sanity check) Re-run the Step 4 decision table against the captured exec output; confirm verdict cell = ✅ PASS before proceeding with §12.4 flip — protects against ambiguous-text-mis-reading at the operator stage
 - Update §12.4 G-A criterion 2 status row from 🔒 PENDING → ✅ SATISFIED with exec ID + meeting timestamp + organizer + matched domain (`reports/i-ll-be-attaching-you-sequential-meerkat.md`)
 - Tracker commit: `tracker: G-A criterion 2 SATISFIED via induced-test 2026-05-15 — exec <id> matched_direct organic fire`
 - The recording artifact in Drive should be MARKED for cleanup: append `[DELETE-CANDIDATE 2026-05-15]` to the recording filename via Drive UI (manual ~30 sec)
@@ -125,7 +136,7 @@ R1 = code-mechanics review. Run before authorizing fire.
 R3 = pre-apply live-MCP-schema-vs-spec gate (per CLAUDE.md). Run before authorizing fire.
 
 - [ ] `mcp__n8n-direct__n8n_executions(action: get, ...)` parameter shape valid per MCP schema (verified via `tools_documentation`)
-- [ ] Node names `'Node 13 - Routing'`, `'Node 13'`, `'BQ: Build matched_direct Row'` exist in WF-11 (`IVkTrwmXcpuGDu6J`) — verify via `mcp__n8n-direct__n8n_get_workflow` if any name is uncertain
+- [ ] Node names `'Node 13 - Route to Client Folder'` and `'BQ: Build ghl_matched Row'` exist in WF-11 (`IVkTrwmXcpuGDu6J`) — verify via `mcp__n8n-direct__n8n_get_workflow` mode=structure if any name is uncertain. R3 pre-flight on 2026-05-19 empirically confirmed these are the canonical names; the prior stale list (`'Node 13 - Routing'`, `'Node 13'`, `'BQ: Build matched_direct Row'`) does not match production
 - [ ] `matched_direct` is the canonical lowercase enum literal (verified against Round 5 spec) — typos (`Matched_Direct`, `MATCHED_DIRECT`) would silently fail the PASS condition check
 - [ ] Drive recording auto-cleanup is feasible via filename `[DELETE-CANDIDATE 2026-05-15]` grep, OR if not, Drive UI manual deletion is on Josh's TODO list
 
@@ -155,7 +166,7 @@ No CalECPA/BIPA/GDPR surface change vs normal recording processing. R7 not requi
 The induced-test is considered COMPLETE when ALL of:
 
 1. ✅ Step 4 verification confirms `"routingReason": "matched_direct"` in Node 13 output
-2. ✅ BQ `conference_ledger` row written with `routing_reason` / `processing_status` reflecting `matched_direct` enum
+2. ✅ BQ `conference_ledger` row written with `processing_status: "ghl_matched"` (the shared matched-row builder writes this for all matched routing reasons; the `matched_direct` discriminator lives in the corresponding WF-11 execution's Node 13 output, NOT on the BQ row — cross-reference via `execution_id` field on the row)
 3. ✅ §12.4 G-A criterion 2 row flipped to SATISFIED with evidence link
 4. ✅ Tracker commit landed
 5. ✅ Test recording cleaned up in Drive (renamed + deleted)
