@@ -138,3 +138,28 @@ Active project-specific context for WF-11 / BigQuery audit trail development:
 - **Phase splitting**: when verification reveals one feature needs existing-node edits but others don't, split scope. Ship the additive-only phase first; defer the invasive phase to a separate plan after the first proves stable.
 - **Phase 1 live artifacts**: see latest `docs/SingleBrain_Handoff_YYYY_MM_DD.md` for current node counts, workflow IDs, and schema state (these mutate on every modification — handoff is the authoritative source, not CLAUDE.md).
 - **Phase 2 deferred**: `pending_classification` writes need `calendarEventId` propagation through Nodes 4/6/8/12 (4 existing-node edits). Separate plan.
+
+### Vocabulary
+
+Project-specific terms with single canonical definitions. Future term-adds land here, not scattered through CLAUDE.md.
+
+**Pre-build Gate** — A 3-question discipline that ANY proposed new artifact (skill / command / workflow / substrate table / Pinecone namespace / `reports/` plan slug / new mode-Interface on an existing skill) must pass before being scoped or built. The gate is the canonical source read at runtime by `/sb-closeout` Phase 3 Priority-0. Synthesized from `reports/concept-pack-dataeng-silver-platter.md` (concept #3, source `[00:38:46]-[00:39:52]`).
+
+**The 3 questions** (verbatim — `sb-closeout` reads this block at runtime; do not paraphrase):
+
+1. **Is this question worth answering more than once?** (Will the artifact be re-invoked / re-read / re-queried, or is it a one-shot deliverable?)
+2. **Does the answer change as the business changes?** (Substrate-level concern that benefits from durable shape, or lens-level / season-of-the-year concern that should remain ad-hoc?)
+3. **Will more than one person or agent want to ask it on a recurring basis?** (Is there ≥1 future caller other than the operator-of-the-moment?)
+
+**Trigger** (per Fork 2 of grilling `reports/concept-map-dataeng-silver-platter.md`): Priority-0 fires when a Phase-3 candidate's summary line contains any verb in {`create`, `add new`, `build`, `implement`, `introduce`, `scaffold`, `ship`, `register`} OR when the candidate would create a new named primitive (skill / workflow / table / namespace / `reports/` slug / new mode-Interface on an existing skill) regardless of verb. Verbs {`fix`, `patch`, `update`, `rename`, `extend` *without new Interface*, `promote`, `verify`} pass through to Priorities 1–6.
+
+**Outcome rules**:
+- **All three YES** → pass through to existing Priorities 1–6 ranking. Build is architecturally justified.
+- **Any NO** → defer. Write a row to `docs/SingleBrain_DecisionActionTracker.md` with `unblock_trigger` ∈ {`2nd_asker`, `business_change`, `manual_revisit_date`} and a `notes` field capturing the NO reason. `sb-closeout` Phase 3 grep's the Tracker on every future run for slug / conceptual-cluster matches; if a future candidate resembles a deferred one, surface as "is this the 2nd asker? Re-apply the 3 questions."
+- **Any NO with load-bearing reasoning** (future explorers need to know *why*, not just *that* it was deferred) → ALSO write an ADR at `docs/adr/NNNN-pre-build-gate-rejection-<topic>.md`. Tracker row's `unblock_trigger` becomes `"see ADR-NNNN"`. Self-evident or ephemeral reasons stay Tracker-only.
+
+**Pre-build Gate vs other disciplines** (do not conflate):
+- *Karpathy principles* (above, "Coding Behavior") gate code-implementation level: "Do I write this function?"
+- *Substrate-vs-Lens* (Charter §1) gates placement: "Where does this primitive live, substrate or lens?"
+- *Pre-build Gate* gates existence: "Should this artifact be built at all?"
+The three are orthogonal — applying all three at the right moments is the discipline.
