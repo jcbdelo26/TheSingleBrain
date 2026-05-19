@@ -99,7 +99,7 @@ Read in this order:
 | Bundle Specification v0 authoring | ⏳ PENDING operator Decision Box | PLAN.md uncommitted; Josh has 4 decisions to make per Decision Box at top |
 | `.claude-code-security-review` gitlink | ⏳ Tracker Entry 16 | ~10 min operator decision; deferred |
 | Tracker Entry 18 (jazzy-dolphin) | 📅 Next review 2026-05-26 | bi-weekly via /sb-eow Step 2.10 |
-| Registry probe (`HCzIDsDc6gW9Q2AK`) | ⏳ Operator must re-fire | Last exec 2026-04-30T14:52Z (19 days stale); needed before induced-test |
+| Registry probe (`HCzIDsDc6gW9Q2AK`) | ✅ Re-fired 2026-05-19T19:01Z exec `43985` (Claude-fired via `n8n_test_workflow`, operator-authorized via /sb-closeout Phase 4 stakeholder-gate close); all 3 steps PASS (SA-JWT mint 72ms / domain_alias 0 rows expected / client_folder_registry returns Gould folder `146eRyf7ixMwmwkKlwfmHJgpsQjUqkwP8` `folderIdMatchesExpected:true`); prior exec `40271` 2026-05-18T20:42Z from operator-runbook Stage 0 work | **STAKEHOLDER GATE CLOSED** — induced-test prereq satisfied; BQ→SA-JWT→registry path empirically healthy |
 | WF-11 Path Z dedupe | ✅ STABLE | Commits 64ae3b2 + 24bf7ac shipped 2026-05-12 |
 | Hermes Phase-1 graduation | ⛔ BLOCKED on 2 pre-graduation gates | (a) fail-closed client_slug preflight; (b) dedicated SA/DWD revocable from WF-11/WF-02 |
 | Uncommitted prior-session state | ⚠️ 7 items | Bundle Spec workstream files; see Section 8 |
