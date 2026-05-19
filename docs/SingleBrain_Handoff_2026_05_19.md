@@ -71,6 +71,17 @@ Read in this order:
 - This explains why MEMORY entry `Sentra Harmonization Wave 1 Complete` (2026-05-12) and subsequent EOW emissions both flag G-A criterion 2 as PENDING — no probe could have caught a fire even if one occurred. **No false negatives are known to have occurred** (no organic matched_direct fire is suspected this window per EOW 2026-05-15 §8 Key Risk), but the structural integrity is now restored
 - **Evidence**: sb-eow git blame shows `4777632` introduced the broken probe; R3 pre-flight 2026-05-19 caught it; fff1a27 fixed it
 
+### ✅ COMPLETE — Concept-Synthesis Chain shipped + Pre-build Gate live (post-emission 2026-05-19 PM)
+
+- **Chain built and operator-fireable** — 4 composable user-scope skills (`/concept-ingest`, `/concept-distill`, `/concept-map`, plus the orchestrator `/synthesize-into-codebase`) at `C:\Users\ADMIN\.claude\skills\` + `C:\Users\ADMIN\.claude\commands\`; D2+D3-guard discipline (orchestrator auto-surfaces, stage skills are `disable-model-invocation: true`); S2 per-project config with graceful fallback.
+- **Design plan + addendum committed-on-disk** — `reports/create-a-skill-chain-kind-horizon.md` (v2 post-co-validate; 14 findings applied, 2 overridden, 1 partial) + `reports/create-a-skill-chain-kind-horizon-addendum-user-scope.md` (S2/D2+D3/M2 overlay). INDEX rows present.
+- **Chain dogfooded against `dataeng.txt`** — full 5-stage pass produced `reports/concept-pack-dataeng-silver-platter.md` (v1→v2 re-distill narrowed 12→4 concepts, 5→2 lenses) + sidecar evidence + `reports/concept-map-dataeng-silver-platter.md` (11 hypotheses from 2 parallel lens-agents).
+- **`/improve-codebase-architecture` Stage 5 verification**: 11 hypotheses → **3 CONFIRM** (grill-pair separation, conference_ledger Depth scattered, Pinecone caio-engagements absent), **5 REFUTE** (co-cluster, concept-pipeline pass-throughs, issue-tracker cluster, client_folder_registry separate Dictionary, standalone DataDictionary.md), **3 REFRAME** (claude-mem cluster narrowing, Pre-build Gate at orthogonal Seam, sb-closeout Priority-0 extension).
+- **Candidate 4 (Pre-build Gate) shipped via 5-fork grilling loop**: Seam C + drift-mitigation / T4 verb-list + T2 named-primitive fallback / D2 slug-grep re-evaluation / C3 CLAUDE.md `## Vocabulary` subsection / A2 Tracker default + ADR promotion for load-bearing rejections.
+- **Substrate touched**: (1) `CLAUDE.md` § Single Brain Operations § Vocabulary § Pre-build Gate — canonical 3 questions + outcome rules + orthogonality-to-other-disciplines; (2) `.claude/skills/sb-closeout/SKILL.md` Phase 3 — new Priority-0 row + opening-line update (reads CLAUDE.md questions at runtime); (3) `docs/adr/` — new directory with `README.md` (ADR shape) + `0001-pre-build-gate-design.md` (5-fork decision tree preserved with 4 re-trigger conditions).
+- **First gate self-test deferred to this very `/sb-closeout` Phase 3** — see RECOMMENDED NEXT below; the gate fires against its own next-action recommendations.
+- **Evidence**: untracked files staged for per-file commits per CLAUDE.md discipline. No commit yet — Phase 4 emits sequence.
+
 ---
 
 ## Current State Dashboard
