@@ -1139,3 +1139,119 @@ The G-A criterion 3 SLIPPED flag in the Tracker (per commit `58701a6`) is now fl
 Operator-authority attestation is **point-in-time**: valid as of 2026-05-15 ~02:30 PKT. Does not pre-authorize future Stage-N closures via the same shortcut. Stages 3-5 (if any) retain their original §12.3-canonical evidence requirements unless the operator explicitly extends authority to them.
 
 **Status**: ACTIVE. Stage 2 G-A criterion 3 declared SATISFIED. G-B Layer-2 v1 apply UNBLOCKED (gated only on G-A criterion 2 = `matched_direct` empirical fire; induced-test available per EOW 2026-05-15 §8 Key Risk mitigation).
+
+---
+
+## Deviation #11 — v5 Architectural Pivot Reversal: Substrate Owns Verbatim, Drive Becomes Ephemeral (2026-05-24)
+
+### SOP section being deviated from
+
+The 2026-05-07 v5 architectural pivot, canonical in `reports/krez-transcript-summary-ingest-workflow-v5.md` and reflected in Charter v0 §3.1 (line 24 + line 48 pre-amendment) + §10.2 (pre-§10.2.1 addition). The v5 pivot's load-bearing assumption was:
+
+> Drive is a durable archive of verbatim transcripts. The substrate ingests only summary chunks (~500 tokens) into Pinecone; verbatim text lives in Drive under ACL and is fetched on demand via SA-JWT for citation anchoring.
+
+That assumption rests on Drive holding verbatim transcripts indefinitely. The Admin Data Handling Guide (`docs/SingleBrain_Admin_Data_Handling_Guide.md:202`) names the actual enforcement: Drive folders containing meeting recordings + transcripts are deleted **180 days after each meeting**, per-meeting rolling TTL.
+
+### Prior recommendation
+
+Keep verbatim in Drive. Summary-only ingest into Pinecone `caio-engagements`. Hermes citation anchoring fetches Drive bytes via SA-JWT on demand. No BQ verbatim store, no Pinecone verbatim namespace, no `participant_consent_map` field-level capture in substrate.
+
+### Current state (post-spec-merge target — apply pending)
+
+Per the converged plan `reports/we-want-to-plan-modular-lollipop.md` (SHA `5a09548`, converged 2026-05-24 after 12 Codex passes + 5-Lens execution-tree review):
+
+- **BQ `caio-engagements.conference_transcripts`** becomes the canonical, queryable, indefinite-retention verbatim store (partitioned + clustered per Unit U8a; ALL columns owned including content_hash, participant_consent_map, source_drive_id, deleted_at tombstone)
+- **Pinecone `caio-engagements-transcripts`** becomes a semantic-search cache (1536-dim text-embedding-3-small, retrievable `metadata.text`, re-indexable from BQ per Unit U15 DR runbook)
+- **Drive** demotes to ephemeral upstream; Drive-backed citation IDs migrate to substrate-anchored chunk_ids via Hermes citation-identity resolver (Unit U10)
+- **K2 authorization fact** moves to dedicated substrate primitive `client_scope_assignments` (Unit U16); `conference_transcripts.client_slug` remains as bridge column with documented removal criteria
+- **Privacy compliance** extends R7 from P1–P8 to P1–P13 (Unit U5): participant_consent_map, DSAR tombstone, retention parity, vw_conference_ledger_hermes filter integrity, analyzer-read audit
+- **Counsel sign-off** becomes a deferred-set release gate (Unit U17 HYBRID operating mode: US-classified work proceeds; non-US/unknown defers pending counsel state-machine outcome)
+
+Spec-merge timeline: 4-PR tier merge runbook per `docs/SingleBrain_TierMerge_Runbook_2026_05_24.md` (PR-1 Governance — this commit; PR-2 Substrate Contracts; PR-3 Consumer & Compliance Specs; PR-4 Memos & Index). Apply-units fire in a separate plan after spec merge + counsel deferred-release gate.
+
+### Override decision
+
+**Who**: Josh (PTO, josh@chiefaiofficer.com)
+**When**: 2026-05-23 (plan originated) → 2026-05-24 (convergence + commit at SHA `5a09548` + tier-merge runbook adopted post-/co-validate)
+**Rationale**: The v5 assumption is empirically false. Drive's per-meeting 180-day TTL causes silent per-meeting failure of every consumer that depends on Drive-resident verbatim. The failure mode is gradual (not a cliff-edge migration deadline) and was the precipitating empirical concern. Reasoning chain documented in [ADR-0002 substrate-owns-verbatim-drive-ephemeral](adr/0002-substrate-owns-verbatim-drive-ephemeral.md).
+
+### Compensating controls (6) — runtime/release mechanisms that reduce residual risk
+
+**Codex /claudex:review 2026-05-24 MEDIUM finding correction**: an earlier draft listed 10 items as "compensating controls." Honest accounting separates control-mechanisms (which gate or modify behavior at runtime/release) from supporting evidence/state (which contextualizes the decision but does not itself reduce risk). The 6 items below are actual controls.
+
+1. **R7 P9–P13 extension** (Unit U5) enforces consent-map presence + DSAR tombstone + retention parity + `vw_conference_ledger_hermes` filter integrity + analyzer-read audit at every consumer surface. No verbatim read without R7 satisfaction. **Why it's a control**: gates every verbatim retrieval at the application tier.
+2. **K2 metadata-filter contract** (Unit U8b `pinecone_k2_client` helper + Unit U11b contract-test fixtures + Unit U18 CI workflow): every Pinecone call must include `metadata.client_slug` filter; bypass = security incident logged to `pinecone_query_audit` with `bypass_attempt=true`. CI gate fails the PR if either implementation drifts from the contract. **Why it's a control**: gates every Pinecone read at the helper-module tier + drift-detection at PR-merge tier. Per ADR-0002's defense-in-depth analysis, this is necessary-but-not-sufficient for Pinecone confidentiality; apply plan must select α/β/γ path for the metadata.text gap.
+3. **Counsel deferred-release gate** (Unit U17): indefinite-capable retention + EU-attendee exposure does NOT release for non-US-classified conferences until counsel issues a state-A or state-C/D/E sign-off. US-classified conferences proceed under affirmative-US classification algorithm; non-US defers in quarantine with `error_class=counsel_review_pending`. **Why it's a control**: gates lawful-basis release at the deferred-set tier.
+4. **DSAR rails**: soft-delete tombstone (`conference_transcripts.deleted_at`) + content-hash legal hold + 30-day DSAR completion SLO. Tombstoning a parent_utterance_id tombstones all child chunks simultaneously (R7 P11 utterance-scope retention parity). **Why it's a control**: gates DSAR fulfillment at the substrate-row tier with measurable SLO.
+5. **U15 DR runbook dry-run gate**: re-embed-from-BQ procedure executed against sandbox namespace BEFORE any production apply unit fires. RTO 4–6 hours full rebuild; cost ~$4.75 per full rebuild. **Why it's a control**: gates production apply unit dispatch on dry-run pass receipt at `active/verification/u15-dr-dryrun-receipt-<date>.json`.
+6. **Affirmative-US classification** (Unit U17): operator-curated `client_folder_registry.us_confirmed_domains` whitelist + per-conference operator override (`residency_override_status` on `client_scope_assignments` per Unit U16). EU-domain backfill blocked pending counsel decision. **Why it's a control**: gates per-conference release into US/deferred classification at the substrate-assignment tier.
+
+### Supporting evidence + state (4) — decision context, NOT compensating controls
+
+These items contextualize the decision and document the design's reasoning chain. They do NOT reduce residual risk at runtime; they describe state or rationale.
+
+- **ADR-0002 architecturally documents the reversal** — Context, Decision, Reasoning, Consequences, and Re-trigger conditions are enumerated so future operators have the explicit reasoning chain. (Documentation; not a runtime gate.)
+- **Charter §10.2.1 declares `summary_chunk` + `verbatim_chunk` substrate primitives** — substrate-tier amendment with Wave 3 collision strategy + bridge-column decommission gate (per ADR Consequences §3). (Substrate amendment; not a runtime gate.)
+- **Pinecone Builder tier lock** (Unit U14): $20/mo flat with 6 documented upgrade triggers. (Tier choice with documented escalation criteria; not a runtime gate.)
+- **G-B Layer-2 v1 unblock complete** (2026-05-24, 8/8 PASS): U8a-apply + U16-apply external blocker satisfied. Receipts: `active/verification/g-b-layer-2-v1-apply-result-2026-05-24.json` + `active/verification/preflight-receipts-G-B-Layer-2-v1-Apply-2026-05-24.json`. (Satisfied prerequisite, not a runtime gate; cited here as evidence that the upstream gate is no longer blocking.)
+
+### Reversal path
+
+If counsel withholds sign-off (Unit U17 counsel-state machine State B — pure reject), or if empirical operation surfaces a load-bearing flaw in the two-tier model (e.g., BQ storage cost overshoot >10× projection, Pinecone Builder tier insufficient for actual load), the plan reverts to v5.
+
+**Codex /claudex:review 2026-05-24 HIGH finding correction**: an earlier draft of the reversal path went directly from "stop new ingest" to "soft-delete BQ rows" without operational quiescence. That created race conditions: in-flight WF-11 / Unit U9 backfill / Unit U15 re-embed jobs could land streaming inserts AFTER tombstone fire, re-creating the data the reversal was supposed to remove. Reader-side reinsert was also possible (a Hermes query mid-flight could observe + cache a tombstoned chunk). The corrected reversal path inserts a quiescence sequence before any mutation.
+
+**Phase 1 — Freeze (no destructive operations yet)**
+
+1. **Operator authorization receipt**: operator signs `active/verification/reversal-authorization-<date>.json` with counsel-state-B PDF reference (or, for operational-flaw reversal, the empirical-flaw-evidence pointer). Reversal cannot start without this receipt.
+2. **Read-deny mode**: Unit U10 Hermes citation contract flipped to `degraded_mode=reversal_pending`; new `conference_transcripts` reads return `[citation unavailable: reversal_in_progress]`. Existing read connections drain (allow in-flight HTTP responses to complete; do not accept new query plan starts).
+3. **Writer lock**: Unit U8b `pinecone_k2_client` helper module's write-path (`upsert`) flips to refuse-all-writes (`writer_lock=reversal_pending`). WF-11 X1–X7 amendment nodes deactivated via `n8n_update_partial_workflow` patch setting all 7 nodes' `disabled=true`; Unit U9 backfill workflow set `active=false`; Unit U15 DR re-embed cron disabled.
+
+**Phase 2 — Drain (verify quiescence before destructive operations)**
+
+4. **In-flight execution drain**: poll `mcp__n8n-direct__n8n_executions` for any execution with `status=running` against WF-11, Unit U9 backfill, or Unit U15 re-embed workflow IDs. Wait until count = 0 for 5 consecutive minutes. n8n's `$getWorkflowStaticData('global')` persists only on workflow SUCCESS — any execution failing mid-drain may have partial state; capture exec_id list for forensic review but do NOT proceed until count = 0.
+5. **Streaming buffer settle**: BigQuery streaming insert buffers settle within ~90 seconds. Wait 120 seconds after Phase 2 step 4 confirms count = 0 before any DML on `conference_transcripts`.
+6. **Reconciliation checkpoint**: snapshot the current row count + content_hash distribution to `active/verification/reversal-pre-mutation-snapshot-<date>.json`. This is the audit baseline; any post-reversal claim that "X rows existed at time T" resolves against this snapshot.
+
+**Phase 3 — Mutation (DML + workflow restoration)**
+
+7. **Soft-delete BQ rows**: set `conference_transcripts.deleted_at = CURRENT_TIMESTAMP()` for all rows where `deleted_at IS NULL`; preserve content_hash for legal hold. Use a transactional MERGE (not streaming) to guarantee atomicity within BQ's MERGE semantics. Do NOT physically purge until 30-day DSAR SLO window closes for any pending DSAR requests.
+8. **Purge Pinecone namespace**: delete `caio-engagements-transcripts` records via Pinecone `delete` API (idempotent; namespace itself may be kept for re-embed if reversal is temporary). Receipt: confirm `describe_index_stats` returns `vector_count=0` for the namespace.
+9. **Restore v5 forward-ingest**: re-enable WF-11 Node 14 → Node 16 (LLM summary chunk path); confirm Unit U18's degraded-mode contract still applies to Hermes (BQ-read-only mode automatically becomes the fallback if Pinecone is sparse). Hermes citation anchoring falls back to Drive-via-SA-JWT for any meeting whose Drive Doc has not yet TTL'd; citations for meetings whose Drive Doc has TTL'd during the substrate-owned-verbatim window render as `[citation unavailable: drive_ttl_fired_during_reversal_window]`.
+
+**Phase 4 — Document + Release**
+
+10. **Flip SOP Deviation #11 status**: `ACTIVE` → `REJECTED_BY_COUNSEL` or `REVERTED_OPERATIONAL` with explicit dated rationale + reference to authorization receipt + pre-mutation snapshot + Pinecone purge receipt.
+11. **Amend Charter §10.2.1**: mark `verbatim_chunk` as in-scope-but-currently-inactive; cross-reference the reversal receipt.
+12. **Release writer/reader locks**: only after all 10 prior steps confirm complete — `pinecone_k2_client` writer lock released; Hermes read-deny mode lifted (now serves v5 summary path).
+
+**Operational quiescence safety properties** (load-bearing — surfaced post-/claudex:review):
+- **No mid-flight race**: Phase 2 step 4 guarantees no executing WF-11/U9/U15 job is mid-write when soft-delete fires.
+- **Streaming buffer respect**: Phase 2 step 5 respects BQ's 60-90s streaming-insert settle window.
+- **Reader-side cache invalidation**: Phase 1 step 2 prevents Hermes from observing+caching a chunk that's about to be tombstoned.
+- **Audit baseline**: Phase 2 step 6 makes post-reversal "what existed" questions answerable against a frozen snapshot.
+
+Reversal is operationally one-way for already-deleted Drive Docs — meetings whose Drive Doc has TTL'd during the substrate-owned-verbatim window are permanently lost on revert. This is the irreversibility cost of the v5 → substrate-owns-verbatim → v5 cycle; it is documented as a known limitation, not a defect of the reversal path.
+
+**Pre-apply state note**: at PR-1 spec-merge timing (this commit), Pinecone `caio-engagements-transcripts` namespace + BQ `conference_transcripts` table do NOT yet exist (apply units are post-spec-merge). Phases 1–2 are no-ops in that timing (no workflows to drain, no writers to lock); Phase 3 has nothing to soft-delete or purge. The reversal-path semantics become operationally meaningful only post-U8a-apply + U14-apply. The Phase 1–4 sequence is documented here as the design contract that the apply-plan reversal runbook (per `reports/we-want-to-plan-modular-lollipop.md` § Apply-Plan Contract item 6 "Reversal-path inheritance") MUST inherit and implement; the apply plan author writes the concrete `apply-reversal-runbook.md` referencing this contract.
+
+### Review cadence
+
+- **Pre-apply gate**: counsel deferred-release gate per Unit U17 state machine. Status flips from `PENDING_COUNSEL_DEFERRED_SET_RELEASE` → `COUNSEL_APPROVED_WITH_CONDITIONS` (state A/C/D/E) or → `COUNSEL_REJECTED` (state B) on counsel return.
+- **Post-apply operational**: monthly review of `pinecone_query_audit` event_type distribution (DSAR fires, P0-preempt events per ADR-0003 DPP discipline, K2 bypass attempts, residency_override sets). Anomaly thresholds per Unit U18.
+- **Charter-level re-trigger**: per ADR-0002 § "What re-triggers this decision" — Drive TTL change, BQ-native vector primitive maturity, counsel reject, retention-cost overshoot, second consumer agent ships.
+- **6-month structural review**: 2026-11-24, re-examine indefinite retention vs scheduled-deletion + per-record legal-hold pattern in light of actual storage cost + DSAR fire frequency + cumulative audit log of verbatim consumer queries.
+
+### Cross-references
+
+- **Plan**: `reports/we-want-to-plan-modular-lollipop.md` (SHA `5a09548`)
+- **ADR**: [docs/adr/0002-substrate-owns-verbatim-drive-ephemeral.md](adr/0002-substrate-owns-verbatim-drive-ephemeral.md)
+- **Charter amendment**: `docs/SingleBrain_Substrate_Charter_v0.md` §3.1 (terminology correction lines 24 + 48) + §10.2.1 (verbatim_chunk substrate primitive declaration)
+- **Tier-merge runbook**: `docs/SingleBrain_TierMerge_Runbook_2026_05_24.md` (4-PR shape post-/co-validate)
+- **Counsel package**: `reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md`
+- **G-B unblock receipts**: `active/verification/g-b-layer-2-v1-apply-result-2026-05-24.json` (8/8 PASS) + `active/verification/preflight-receipts-G-B-Layer-2-v1-Apply-2026-05-24.json`
+- **U14 key rotation procedure**: `reports/u14-pinecone-key-rotation-procedure-2026-05-24.md`
+- **CONTEXT.md** (root-level glossary): canonicalizes `summary_chunk` vs `verbatim_chunk` terminology repo-wide
+- **CLAUDE.md L101**: BQ ALTER ADD COLUMN DEFAULT NULL gotcha (empirically confirmed during G-B Layer-2 v1 apply 2026-05-24; documented to prevent recurrence in apply units)
+
+**Status**: PENDING_SPEC_MERGE. PR-1 Governance bundle (this commit) is the first of 4 spec-merge PRs per the tier-merge runbook. Apply-units fire in a separate plan after spec merge + counsel deferred-release gate.
