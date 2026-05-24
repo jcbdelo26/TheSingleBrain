@@ -384,6 +384,41 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 
 ---
 
+### 23. `claudex-review-2026-05-24-cross-cutting-findings-escalation`
+
+| Field | Value |
+|-------|-------|
+| **title** | 8 cross-cutting workspace findings surfaced during /claudex:review 2026-05-24 (run during PR-1 Governance review) — escalated for operator triage, NOT PR-1 blockers |
+| **originating_event** | `/claudex:review` run with ID `20260524-122732-34f992` on `feature/wf-11-meet-recording-sync` (intended scope: PR-1 Governance bundle 4-commit diff; actual scope: full working tree + `main...HEAD`) |
+| **review_artifacts** | `reviews/review-20260524-122732-34f992.md` (8 findings, 4 HIGH + 4 MEDIUM) + `reviews/proposed-fixes-20260524-122732-34f992.md` (unified-diff patches for each finding) |
+| **scope_clarification** | The Codex /claudex:review v1 skill does not accept diff-range scoping arguments; it scans the broad working state. None of the 8 findings touch PR-1 governance content (ADR-0002, Charter §10.2.1, SOP Deviation #11, Tracker #19–#22). All 8 are pre-existing workspace concerns surfaced opportunistically. PR-1's actual content received a separate scoped review via `mcp__validate-plans-and-brainstorm-ideas__codex` direct invocation — that scoped review returned 7 findings (1 CRITICAL + 3 HIGH + 3 MEDIUM), all accepted and applied as Codex-fix amendments to the 4 PR-1 commits. |
+| **findings_inventory** | Findings #1-#4 = HIGH; Findings #5-#8 = MEDIUM. Each is a distinct operator-decision (different blast radius, different owner, different urgency). See "Per-finding triage" below. |
+| **operator_decision_required_for_each** | Yes — each finding is its own decision; bulk-handling would lose signal. Operator may close subsets independently. |
+
+#### Per-finding triage table
+
+| # | Severity | File / Locus | Topic | Operator-decision required | Notes |
+|---|---|---|---|---|---|
+| F1 | HIGH | `reports/scalable-herding-treehouse-agent-acde90a31fe5b3d1d.md:60-90` | Committed PEM-shaped private-key block | (a) determine if any part of the key was ever real, (b) rotate referenced SA key if yes, (c) redact PEM body in repo with placeholder, (d) consider adding secret-scanning gate | File is currently untracked. Redaction is low-risk; key rotation is operator-only decision since it touches GCP IAM. |
+| F2 | HIGH | `.claude/settings.json:11-22, 39-58` | Broad `Bash`, `WebFetch(*)`, `mcp__*` allow-list | (a) decide hardening posture (operator policy), (b) audit which narrow allow-list patterns are actually used, (c) move destructive shell patterns to `deny` | Hardening defeats the later `ask` entries. Touching settings.json affects EVERY future session — operator-only policy decision. |
+| F3 | HIGH | `scripts/stage2-pre-ratification-gate.sh:134-135, 185-192, 227-229` | Stage 2 gate bypasses: unset `WF11_ID` warns-not-fails; topology check uses x-position not graph reachability; canary fixture is manual-not-asserted | Verify whether Stage 2 work is still active (the gate references Layer-2 v1 which is now COMPLETE 2026-05-24 per `g-b-layer-2-v1-apply-result-2026-05-24.json` 8/8 PASS) — if Stage 2 is closed, this gate is dead code; if active, fix per Codex recommendation | Separate Stage 2 workstream — NOT verbatim-substrate-pivot. |
+| F4 | HIGH | `.claude/hooks/scripts/hooks.py:312-347` + `.gitignore` | Hook logs sensitive tool inputs to `.claude/hooks/logs/hooks-log.jsonl`; log path not gitignored | (a) add `.claude/hooks/logs/` to `.gitignore` (low-risk; 1-line fix), (b) consider redaction of tool_input + headers + tokens before write, (c) consider disabling hook logging by default | Touches every tool call I make. Low-risk patch path: gitignore addition only. Redaction touches hooks.py runtime behavior. |
+| F5 | MED | `scripts/dedupe-registry.sh:136-137, 212` | Dedupe-guard runbook references nonexistent `status` column for soft-delete | Decide whether to (a) add real `status` column + filter active rows, OR (b) change runbook to snapshot + hard-delete | Separate registry-dedup workstream. |
+| F6 | MED | `PLAN.md:5-7, 45` | BS-01 memory-poisoning RFC gating ambiguity (RFC table gates BS-01 on "Hermes Phase-1 ships OR memory-poisoning incident detected" — wait-until-incident is wrong activation threshold for critical defensive control) | Separate "author spec now" from "schema activation later" in PLAN.md. Production trigger should be fail-closed. | Separate Hermes plan workstream — NOT verbatim-substrate-pivot. |
+| F7 | MED | `.claude/hooks/scripts/json-validator.py:29-39` | Validator skips when `"/config/"` not in normalized path; relative `config/*.json` paths and `MultiEdit` variant tool names slip through | (a) match both `config/*.json` and `/config/`, (b) include `MultiEdit` + notebook-edit variants | Hook system maintenance — separate workstream. |
+| F8 | MED | `.claude/skills/Model Chat Skill/model_chat.py:239-287, 347-378` | Unbounded `--agents` × `--rounds` parallel API fan-out; hardcoded macOS path `/Users/nicksaraev/Business/active/model-chat` | (a) enforce max bounds, (b) configurable output directory, (c) avoid symlinks on Windows by default | Model Chat skill — separate workstream from SB-core. |
+
+| Field | Value |
+|-------|-------|
+| **owner** | josh |
+| **status** | escalated_for_operator_triage |
+| **suggested_workflow** | Close findings independently as operator decisions complete. For each finding, write a one-line `last_review_at` + decision (`fixed` / `wont-fix` / `deferred-to-<other-tracker-entry>`) directly in this row's "Per-finding triage" table. When all 8 close, set top-level `status` to `completed`. |
+| **next_review_date** | 2026-05-31 (1-week — operator chooses which findings to action; status updates flow in as decisions land) |
+| **escalation_rule** | NO auto-alert (operator-triage cadence; surfaces via `/sb-closeout` Phase 3 when any finding is referenced by a new candidate or when next_review_date passes without status mutation) |
+| **sentra_anchor** | None — these are workspace hygiene concerns surfaced by adversarial review tooling, not substrate-architectural decisions. |
+
+---
+
 ## Footer — enforcement cross-link
 
 Bi-weekly review enforcement is implemented in the `/sb-eow` skill — specifically `.claude/skills/sb-eow/SKILL.md` Step 2.10 (Round 5 alert convention). The skill is the canonical surface for surfacing rows where `next_review_date <= TODAY()` and for emitting `#single-brain-ops-alerts` escalations when the date passes without a status change.
