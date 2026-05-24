@@ -303,6 +303,87 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 
 ---
 
+### 19. `conference-transcripts-bq-table-prebuild-gate-passing`
+
+| Field | Value |
+|-------|-------|
+| **title** | BQ table `caio-engagements.conference_transcripts` — Pre-build Gate outcome PASSING (all 3 questions YES); apply pending counsel deferred-release gate |
+| **originating_plan** | `reports/we-want-to-plan-modular-lollipop.md` Unit U8a (verbatim-substrate-pivot, SHA `5a09548`) |
+| **prebuild_gate_q1** | YES — Will be re-queried on every Hermes citation anchor, every R7 audit pass, every DSAR fulfillment, every backfill priority recompute. High-frequency reuse. |
+| **prebuild_gate_q2** | YES — As K2 multi-consumer RBAC fires (Manager-surface, IC-surface agents), the table's authz JOIN with `client_scope_assignments` evolves; as Wave 3 lens-lift fires, the bridge column lifecycle changes. |
+| **prebuild_gate_q3** | YES — Hermes today; future retrieval agents; post-call analytics; DSAR processor; counsel audit workflows. ≥4 concrete future callers. |
+| **gate_verdict** | PASS (all 3 YES) |
+| **adr_link** | [docs/adr/0002-substrate-owns-verbatim-drive-ephemeral.md](adr/0002-substrate-owns-verbatim-drive-ephemeral.md) |
+| **unblock_trigger** | N/A (passing). Apply gated on (a) counsel deferred-release gate per Unit U17, (b) spec-merge PR-2 Substrate Contracts landing. |
+| **owner** | josh |
+| **status** | pending_apply |
+| **next_review_date** | 2026-06-07 (2-week review post-spec-merge) |
+| **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without counsel state-machine resolution OR apply status update |
+| **sentra_anchor** | W6 line 22 (factual memory requires durable source-pointing provenance — `content_hash` + `source_drive_id` columns satisfy this) |
+
+---
+
+### 20. `pinecone-caio-engagements-transcripts-namespace-prebuild-gate-passing`
+
+| Field | Value |
+|-------|-------|
+| **title** | Pinecone namespace `caio-engagements-transcripts` — Pre-build Gate outcome PASSING (all 3 questions YES); apply pending counsel + U14 key rotation |
+| **originating_plan** | `reports/we-want-to-plan-modular-lollipop.md` Unit U8a (Pinecone half) + Unit U14 (Builder tier lock) |
+| **prebuild_gate_q1** | YES — Every Hermes semantic-search call, every multi-factor backfill query, every re-embed dry-run hits this namespace. High-frequency reuse. |
+| **prebuild_gate_q2** | YES — Charter §9.2 Wave 3 lens-lift will require re-index; K2 contract evolution (per Unit U8b) may require metadata schema additions; new consumer agents may demand namespace partitioning. |
+| **prebuild_gate_q3** | YES — Hermes today; future retrieval agents; DR dry-run runners; CI contract-test runners. ≥4 concrete future callers. |
+| **gate_verdict** | PASS (all 3 YES) |
+| **adr_link** | [docs/adr/0002-substrate-owns-verbatim-drive-ephemeral.md](adr/0002-substrate-owns-verbatim-drive-ephemeral.md) |
+| **unblock_trigger** | N/A (passing). Apply gated on (a) U14 Pinecone key rotation operator-execution (procedure: `reports/u14-pinecone-key-rotation-procedure-2026-05-24.md`), (b) U15 DR runbook dry-run pass, (c) counsel deferred-release gate per Unit U17. |
+| **owner** | josh |
+| **status** | pending_apply |
+| **next_review_date** | 2026-06-07 |
+| **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without U14 key-rotation completion + U15 dry-run pass |
+| **sentra_anchor** | W2 line 14 (interaction-as-substrate becomes a measured quantity — semantic-search latency + retrieval-quality metrics flow through this namespace) |
+
+---
+
+### 21. `client-scope-assignments-bq-table-prebuild-gate-passing`
+
+| Field | Value |
+|-------|-------|
+| **title** | BQ table `caio-engagements.client_scope_assignments` — Pre-build Gate outcome PASSING (all 3 questions YES); apply paired with U8a-apply on G-B Layer-2 v1 unblock (✅ COMPLETE 2026-05-24) |
+| **originating_plan** | `reports/we-want-to-plan-modular-lollipop.md` Unit U16 (K2 authz-as-substrate-primitive, separating authz fact from transcripts + lens) |
+| **prebuild_gate_q1** | YES — Every Pinecone read via U8b `pinecone_k2_client` helper, every Hermes auth-chain resolution, every operator residency-override fire, every counsel-state machine evaluation queries this table. Highest-frequency reuse of any substrate-pivot primitive. |
+| **prebuild_gate_q2** | YES — Wave 3 lens-lift removes `client_slug` from `conference_transcripts` bridge column; counsel-state-machine outcomes C/D/E may introduce new columns (`legal_basis_documented`, `counsel_review_due_at`); future multi-residency overrides may extend the override-status enum. |
+| **prebuild_gate_q3** | YES — Hermes today; U8b K2 helper module; U18 operator dashboard surfaces residency-override events; counsel-audit workflows. ≥4 concrete future callers. |
+| **gate_verdict** | PASS (all 3 YES) |
+| **adr_link** | [docs/adr/0002-substrate-owns-verbatim-drive-ephemeral.md](adr/0002-substrate-owns-verbatim-drive-ephemeral.md) |
+| **unblock_trigger** | N/A (passing). G-B Layer-2 v1 external blocker satisfied 2026-05-24 (receipts: `active/verification/g-b-layer-2-v1-apply-result-2026-05-24.json` 8/8 PASS). Apply gated on spec-merge PR-2 Substrate Contracts landing + counsel deferred-release gate. |
+| **owner** | josh |
+| **status** | pending_apply |
+| **next_review_date** | 2026-06-07 |
+| **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without apply status update |
+| **sentra_anchor** | K2 rule (memory `feedback_client_slug_explicit_authz_K2.md`) — `client_slug` is the only valid authz fact; this table is its canonical home |
+
+---
+
+### 22. `non-meet-verbatim-substrate-adapter-class-deferred`
+
+| Field | Value |
+|-------|-------|
+| **title** | Pluggable source-of-text adapter class for non-Meet verbatim sources (PDFs, Slack threads, email chains, manual call transcripts, non-Meet recordings) — DEFERRED per Pre-build Gate (Q3 fails: insufficient concrete callers; Q1 + Q2 pass as a class abstraction) |
+| **originating_plan** | `reports/we-want-to-plan-modular-lollipop.md` Unit U4 + Unit U8a "Krez Phase 1 disposition" section (per `/grill-with-docs` Q9 resolution) |
+| **prebuild_gate_q1** | YES — The artifact gated is an **adapter class** (abstraction), not a single adapter instance. As a class, the answer to "is this worth answering more than once?" is structurally YES because a class is by definition reusable. (Codex /claudex:review 2026-05-24 MEDIUM finding correction: earlier draft framed Q1 as NO; that framing was about a single adapter instance, not the class abstraction.) |
+| **prebuild_gate_q2** | YES — As the operator's content-substrate scope expands (non-Meet ingest, new client engagement types, future regulatory regimes), the adapter class's interface and dispatch semantics evolve. Business change drives re-evaluation. |
+| **prebuild_gate_q3** | **NO** — Only one concrete caller exists today (Meet via Gemini Doc parser). Krez Phase 1 (markdown ingest) was a one-shot, not a recurring caller; it did not establish a second source-of-text class with ≥1 future caller of its own. "More than one person or agent will want to ask this on a recurring basis" requires a second concrete non-Meet use case with named recurring caller(s), which has not surfaced. |
+| **gate_verdict** | DEFER on Q3 (insufficient concrete callers for the adapter class to be a justified abstraction now) |
+| **adr_link** | [docs/adr/0002-substrate-owns-verbatim-drive-ephemeral.md](adr/0002-substrate-owns-verbatim-drive-ephemeral.md) Consequences §8 (non-Meet verbatim substrate explicitly deferred; verbatim primitive is Meet-only at this ADR's scope) |
+| **deferral_reason** | "One adapter = hypothetical seam; two adapters = real seam." A single adapter instance (Meet via Gemini Doc parser) does not justify abstracting an adapter class. Premature abstraction would create a Locality-cost surface (the adapter interface itself becomes a contract that must evolve) without compensating reuse benefit. The Krez Phase 1 summary-only pattern remains available for one-shot non-Meet content via cloned v5 workflows until a recurring non-Meet caller surfaces. |
+| **unblock_trigger** | `second_concrete_non_meet_caller` — a second non-Meet content class commits to ingesting verbatim on a recurring basis (e.g., "PDF contracts ingest for Hermes citation anchoring with ≥1 expected per week" OR "manual call transcripts from non-Meet platform X with ≥1 expected per month"). The trigger requires a *recurring* caller, not a one-shot. When the second caller surfaces, re-apply Q1/Q2/Q3 against the adapter class with both callers' shapes inspected to confirm the abstraction actually reduces friction (not just adds an indirection layer). |
+| **owner** | josh |
+| **status** | deferred |
+| **next_review_date** | 2026-08-24 (3-month review — adapter-class need surfaces operationally, not on a fixed cadence; this date is a reminder to check, not a forced re-evaluation) |
+| **escalation_rule** | NO auto-alert (deferred-with-trigger; surfaces only via `/sb-closeout` Phase 3 grep when a new candidate resembles "non-Meet verbatim adapter") |
+| **sentra_anchor** | W4 line 7 (memory emerges through transitions — when non-Meet substrate becomes a real transition path with ≥2 recurring callers, this entry unblocks) |
+
+---
+
 ## Footer — enforcement cross-link
 
 Bi-weekly review enforcement is implemented in the `/sb-eow` skill — specifically `.claude/skills/sb-eow/SKILL.md` Step 2.10 (Round 5 alert convention). The skill is the canonical surface for surfacing rows where `next_review_date <= TODAY()` and for emitting `#single-brain-ops-alerts` escalations when the date passes without a status change.
