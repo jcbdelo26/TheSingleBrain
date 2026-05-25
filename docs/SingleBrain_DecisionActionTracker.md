@@ -441,6 +441,26 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 
 ---
 
+### 25. `loop-candidate-registry-signal-vs-target-audit-discipline`
+
+| Field | Value |
+|-------|-------|
+| **title** | Loop-candidate registry signal authors must audit acceptance-signal text against the actual target file BEFORE the registry row is committed (esp. for already-committed candidates) |
+| **originating_event** | `sb-autonomous-loop` run `20260525-2050-4952` G1 surfaced: C5 acceptance signal authored 2026-05-25 asserted `records[]` with `metadata.text` — actual fixture (committed 2026-05-24 at `9000c4b`) had `conference_transcripts_chunks[]` with `text` inline per ADR-0002 Path α. Signal would FAIL against the real file. Loop G1+G2.5+dry-run caught the drift; pre-run checklist did NOT (glob too narrow). |
+| **finding_class** | Registry-vs-substrate drift. Pattern: registry-author writes acceptance signal against a mental model of what a future file will contain, without checking whether the file already exists OR re-reading its contents. Discovered when the loop's worktree-dry-run reported the file as already-tracked (not "orphan" as 00-discovery framed it). |
+| **deferral_reason** | NO immediate enforcement plumbing added tonight. The fix surfaces 3 candidate disciplines, each with its own pre-build-gate question: (a) extend `reports/loop-candidates.md` §Pre-Run Checklist step 1 from `git ls-files reports/*.md` to `git log --all -- <C-target>` for non-`reports/` targets; (b) require an "actual-vs-asserted audit step" inside the registry-row authoring procedure; (c) add a self-test inside `sb-autonomous-loop` Step 1 to run the acceptance signal against the target file at registry-load time. Picking the right discipline needs a 2nd asker (another candidate exhibiting the same drift) to confirm whether this is one-off or recurring. |
+| **unblock_trigger** | `2nd_asker` — when the next sb-autonomous-loop run surfaces another C-candidate with signal-vs-target shape drift (signal asserts shape X, file has shape Y), promote one of the three disciplines above to a Pre-Run Checklist amendment. If a 3rd asker emerges, escalate to an ADR. |
+| **observable_2nd_asker_signals** | (1) Future loop-run 00-discovery.md flagging "actual file shape mismatches signal assertion"; (2) sb-closeout Phase 3 candidate slug mentioning "registry drift" or "signal correction"; (3) loop-candidates.md commit messages containing "signal corrected" or "signal amended" beyond this run. |
+| **adr_promotion_path** | If unblocked via 3rd asker: author `docs/adr/0006-loop-candidate-registry-signal-vs-target-discipline.md`. Verify ADR slot 0006 available at that time (current latest is 0005). |
+| **load_bearing_anchor** | `reports/autonomous-loops/20260525-2050-4952/05-dryrun.md` §"Substrate-correction surfaced during dry-run" — this is the canonical reference for the pattern. |
+| **owner** | josh |
+| **status** | deferred |
+| **next_review_date** | 2026-08-25 (3-month review — drift pattern emerges per loop fire, not on calendar cadence; date is a sanity-check reminder, not a forced re-evaluation) |
+| **escalation_rule** | NO auto-alert (deferred-with-trigger; surfaces only via `/sb-closeout` Phase 3 grep when a future candidate or signal-correction commit resembles the drift pattern) |
+| **sentra_anchor** | None — meta-pattern about the loop-candidate registry's authoring discipline, not a substrate-content decision. |
+
+---
+
 ## Footer — enforcement cross-link
 
 Bi-weekly review enforcement is implemented in the `/sb-eow` skill — specifically `.claude/skills/sb-eow/SKILL.md` Step 2.10 (Round 5 alert convention). The skill is the canonical surface for surfacing rows where `next_review_date <= TODAY()` and for emitting `#single-brain-ops-alerts` escalations when the date passes without a status change.
