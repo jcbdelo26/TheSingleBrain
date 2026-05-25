@@ -74,7 +74,7 @@ Each apply slice consults its own gate row before firing.
 
 | slice | unit(s) applied | substrate touched | additional gate (beyond H1+H2+S1) |
 |---|---|---|---|
-| **A1** — BQ DDL apply #1 | U9 §4 + §9 schema (`conference_transcripts_quarantine`, `conference_doc_reachability_audit`) | BigQuery only | None — covered by `reports/brisk-clover-fjord.md` apply-plan; SA-JWT one-shot pattern |
+| **A1** — BQ DDL apply #1 | Canonical DDL from U8a (`reports/conference-transcripts-bq-pinecone-schema.md` lines 335-356) for `conference_transcripts_quarantine` + `conference_doc_reachability_audit`; U9 §4 enum-only outline cross-referenced | BigQuery only (`high-bee-492616-f4.single_brain_audit.*`) | None — covered by `reports/brisk-clover-fjord.md` v2 apply-plan (commit `a98b567`); SA-JWT one-shot pattern; Step 1a `tables.get` probe + validateOnly sequencing per brisk-clover-fjord v2 Codex findings C3+C4 |
 | **A2** — BQ DDL apply #2 | TBD (per future apply-plan slices `brisk-clover-fjord` series #2 + #3) | BigQuery only | Same as A1 |
 | **A3** — WF-11 verbatim ingest amendment | U7 spec | n8n workflow `WF-11` (active) | R3 pre-apply checklist (`validate_node` + `tools_documentation`); synthetic-test workflow fire per CLAUDE.md `## Single Brain Operations`; Round 5 status of `matched_direct` induced-test (per Tracker rows; see `reports/round5-matched-direct-induced-test.md`) |
 | **A4** — Verbatim backfill workflow | U9 spec | new n8n workflow (Verbatim Backfill) | Same as A3 plus: backfill source-of-truth verified (G-B Layer-2 v1 applied at 2026-05-24 per `active/verification/g-b-layer-2-v1-apply-result-2026-05-24.json`) |
@@ -164,3 +164,7 @@ This plan was authored interactively (NOT via `/sb-autonomous-loop`) per operato
 - **Counsel sign-off timing**: send before any apply (Tier 1 hard prerequisite H2)
 
 Each prerequisite-state value was probed against the actual on-disk state via `git ls-files` / `git log` per ADR-0006 §Decision 1 (target-existence probe). No assertion authored against an unaudited mental model.
+
+### Amendment 1 (2026-05-26 ~00:00) — cross-document-reference drift fix
+
+After the initial commit (`fad3d53`), 3 prior-session commits surfaced (`e0260a5`, `a98b567`, `0093d5d`) revising the canonical schema spec and brisk-clover-fjord v2 between when this apply-plan's references were audited and when it committed. Specifically: brisk-clover-fjord v2 Codex finding C2 established that **U8a (`reports/conference-transcripts-bq-pinecone-schema.md`) holds the canonical DDL**, not U9 §4 which has only the 4-col enum-only outline; finding C1 established the qualified BQ identifier `high-bee-492616-f4.single_brain_audit.<table>` (Pinecone-namespace `caio-engagements` was drift). Row A1 amended to cite U8a as canonical with U9 §4 as cross-reference; identifier qualification added. **This is the 9th in-session asker of ADR-0006's drift class — surfaced at the cross-document-reference layer (apply-plan referencing a base spec that mutated between read-and-write). Recursion guard at §Decision 3 fired correctly.**
