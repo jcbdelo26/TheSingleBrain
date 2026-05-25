@@ -1,0 +1,1043 @@
+INTERNAL WORKFLOW DOCUMENTATION
+
+Extract Meeting Notes from Email
+
+n8n + Zapier pipeline · Google Meet → centralised, client-sorted Drive folders
+
+Workflow Name
+
+Extract Meeting Notes from Email
+
+Workflow Link
+
+https://chiefaiofficer.app.n8n.cloud/workflow/1CiiVHU70LtdM5qf 
+
+Workflow ID
+
+1CiiVHU70LtdM5qf
+
+Status
+
+Active
+
+Tag
+
+Google Meet
+
+Owner / Account
+
+teams@chiefaiofficer.com
+
+Platform
+
+n8n Cloud (chiefaiofficer.app.n8n.cloud)
+
+Trigger
+
+Gmail — polls every minute
+
+Doc Audience
+
+Mixed (ops + business users)
+
+Doc Version
+
+1.0 — generated from workflow export
+
+ 
+
+1. Executive Summary
+
+This is a two-stage automation pipeline that takes Google Meet artifacts (Gemini meeting notes and recordings) all the way from the organizer’s inbox into per-client folders in the team's account Google Drive folder, with no human intervention.
+
+Stage 1 — n8n (this workflow)
+
+Watches the team’s shared Gmail inbox for meeting-notes emails sent automatically by Google Gemini after Google Meet calls. When one arrives, the workflow extracts the Google Drive links in the email (the meeting notes document and the meeting recording), downloads each file, and re-uploads it into a central Google Drive folder called “Meet Recordings” on teams@chiefaiofficer.com account with a clean, standardised filename based on the meeting title and date.
+
+Stage 2 — Zapier (downstream)
+
+Polls the “Meet Recordings” folder of the team’s account every 5 minutes. For each new file, it uses an AI step to extract the client name from the filename (using the team’s “{Client} | {Topic}” naming convention), finds or creates a folder for that client inside “Meet Recordings,” and moves the file into it. Internal meetings get routed to a folder called “Unmatched.”
+
+This downstream Zap is documented in full in Section 10.
+
+What the pipeline does, in one sentence
+
+Gemini sends an email → n8n centralises the files in “Meet Recordings” → Zapier sorts them into per-client sub-folders.
+
+Why it exists
+
+Gemini meeting notes and recordings are normally scattered across personal Drives and email threads.
+
+Manually filing them is tedious, easy to forget, and produces inconsistent filenames.
+
+This pipeline centralises the artifacts, names them consistently, and files them by client.
+
+Who should care
+
+Business users: you don’t need to do anything new — host a Google Meet with Gemini notes enabled, and name the meeting in the format Client Name | Topic (e.g. “Acme Corp | Weekly Sync”). The artifacts will automatically appear in the right client folder.
+
+Operations / engineers: you own monitoring, credentials, the destination folder, and the Zapier client-routing logic. The deep-dive below is for you.
+
+ 
+
+2. At a Glance
+
+Attribute
+
+Value
+
+Trigger type
+
+Gmail polling trigger (every minute)
+
+Trigger filter
+
+from:gemini-notes@google.com  AND  subject contains "Notes:"
+
+Input
+
+Gmail message from Gemini containing Drive links
+
+Primary output
+
+Files copied into Google Drive folder “Meet Recordings”
+
+Destination folder ID
+
+1wrrM3jnvpaYXLLosZ2l9CcO9nukJ06eD
+
+File naming convention
+
+{Meeting Title} - {Email Date}
+
+External services
+
+Gmail, Google Drive
+
+Credentials used
+
+Gmail OAuth2 (teams@chiefaiofficer.com), Google Drive OAuth2 (teams@chiefai)
+
+Execution order
+
+Sequential (v1)
+
+Binary file handling
+
+Separate (binary streamed independently of JSON)
+
+On-error behaviour (trigger)
+
+Continue regular output
+
+ 
+
+3. High-Level Flow
+
+The end-to-end pipeline has two stages. Stage 1 runs in n8n and ends at “Meet Recordings.” Stage 2 runs in Zapier and starts from the same folder.
+
+Stage 1 — n8n (this workflow)
+
+A straight, linear pipeline of six nodes:
+
+When Email Arrives from Gemini — Gmail trigger watches for a new Gemini notes email on teams@chiefaiofficer.com
+
+Extract Google Drive Links — parses the email HTML and pulls out every Drive/Docs link plus the meeting title.
+
+Split Drive Links — turns the list of links into separate items so each link is processed individually.
+
+Extract File ID and Type — a small JavaScript step that figures out whether each link is a Doc, a recording, or a Spreadsheet, and extracts the meeting title from the email.
+
+Get File Metadata — downloads each file from Google Drive.
+
+Upload File to Meeting Recordings — re-uploads the file into the central “Meet Recordings” folder with a standardised name.
+
+Stage 2 — Zapier (downstream)
+
+A 4-step Zap, covered in detail in Section 10:
+
+New File in Meet Recordings Folder — Google Drive trigger, polls every 5 minutes.
+
+Analyze Meeting Title and Return Client Name Data — AI by Zapier (GPT-4.1 nano) extracts the client name from the filename.
+
+Find Folder that contains Client Name — Google Drive search inside “Meet Recordings”; auto-creates the folder if missing.
+
+Move File to found client folder — moves the new file into that client folder.
+
+ 
+
+Visualised end-to-end:
+
+  ┌── STAGE 1 — n8n ───────────────────────────┐
+
+  │  [Gmail Trigger]                            │
+
+  │        │                                    │
+
+  │        ▼                                    │
+
+  │  [Extract Drive Links from email HTML]      │
+
+  │        │                                    │
+
+  │        ▼                                    │
+
+  │  [Split into one item per link]             │
+
+  │        │                                    │
+
+  │        ▼                                    │
+
+  │  [Code: detect file type + clean title]     │
+
+  │        │                                    │
+
+  │        ▼                                    │
+
+  │  [Google Drive: download file]              │
+
+  │        │                                    │
+
+  │        ▼                                    │
+
+  │  [Google Drive: upload to Meet Recordings]  │
+
+  └─────────────────┬───────────────────────────┘
+
+                    ▼
+
+         ┌───────────────────────┐
+
+         │  📁 Meet Recordings   │   <-- handoff point
+
+         └─────────┬─────────────┘
+
+                   ▼
+
+  ┌── STAGE 2 — Zapier ────────────────────────┐
+
+  │  [Trigger: New file in Meet Recordings]    │
+
+  │        │                                    │
+
+  │        ▼                                    │
+
+  │  [AI: extract client name from filename]    │
+
+  │        │                                    │
+
+  │        ▼                                    │
+
+  │  [Find/create client folder]                │
+
+  │        │                                    │
+
+  │        ▼                                    │
+
+  │  [Move file into client folder]             │
+
+  └─────────────────────────────────────────────┘
+
+ 
+
+4. Prerequisites & Dependencies
+
+Google accounts & credentials
+
+Gmail OAuth2 credential — stored in n8n as “Gmail - teams@chiefaiofficer.com” (credential ID 4gQnGImqn9TqDlc1).
+
+Google Drive OAuth2 credential — stored in n8n as “Google Drive teams@chiefai” (credential ID 9aqj3GKkZyKUCcce).
+
+Both credentials must remain authorised against the teams@chiefaiofficer.com mailbox and its Drive.
+
+Google Workspace setup
+
+Google Meet meetings must have Gemini note-taking enabled, so Gemini sends the “Notes:” email after the call.
+
+The destination folder must exist and be writable by teams@chiefaiofficer.com:
+
+Folder name: Meet Recordings
+
+Folder ID: 1wrrM3jnvpaYXLLosZ2l9CcO9nukJ06eD
+
+Gmail filter
+
+The trigger looks for emails matching this Gmail search query:
+
+from:gemini-notes@google.com subject:"Notes:"
+
+If Google ever changes the sender address or subject prefix for Gemini notes emails, the trigger filter will need to be updated.
+
+ 
+
+5. Deep Dive: Node-by-Node
+
+5.1  When Email Arrives from Gemini
+
+Property
+
+Value
+
+Node type
+
+n8n-nodes-base.gmailTrigger (v1.4)
+
+Mode
+
+Polling — every minute
+
+Filter (Gmail search)
+
+from:gemini-notes@google.com subject:"Notes:"
+
+Credential
+
+Gmail - teams@chiefaiofficer.com
+
+Simple mode
+
+false (returns full message including HTML body and headers)
+
+On error
+
+continueRegularOutput (errors won’t stop the trigger from firing again)
+
+What it does, in plain language: every minute, n8n logs into the team’s Gmail and asks whether any new emails have arrived from gemini-notes@google.com whose subject contains the word “Notes:”. If yes, that email is fed into the rest of the workflow.
+
+Polling cost note
+
+Polling every minute is the most aggressive setting in the Gmail trigger. If Gmail API quota becomes an issue, this can be relaxed (e.g. every 5 or 10 minutes) without losing data — Gemini notes are not time-critical.
+
+5.2  Extract Google Drive Links
+
+Property
+
+Value
+
+Node type
+
+n8n-nodes-base.html (v1.2)
+
+Operation
+
+extractHtmlContent
+
+Source field
+
+html (the email body)
+
+Extracts driveLinks
+
+a[href*="drive.google.com"], a[href*="docs.google.com"]  →  href attribute (array)
+
+Extracts meetingTitle
+
+div[role="heading"][aria-level="3"]  →  text content
+
+What it does, in plain language: the email Gemini sends is structured HTML. This step uses CSS selectors to grab two things: every hyperlink that points to Google Drive or Google Docs (those are the meeting notes doc, the recording, and any other linked artifacts), and the meeting title displayed as a level-3 heading inside the email.
+
+Output: a single item containing an array driveLinks and a string meetingTitle.
+
+5.3  Split Drive Links
+
+Property
+
+Value
+
+Node type
+
+n8n-nodes-base.splitOut (v1)
+
+Field(s) to split
+
+driveLinks, meetingTitle
+
+Fields to include
+
+driveLinks, meetingTitle (carried into each split item)
+
+Always output data
+
+true
+
+What it does, in plain language: one email typically contains several Drive links (notes doc, recording, etc.). This step fans out the array so each link becomes its own item that the rest of the workflow processes individually.
+
+Behaviour note
+
+Because meetingTitle is repeated for every link in the same email, every item produced by this node carries the same meetingTitle. That’s expected — it’s how the upload step later builds the filename for each artifact.
+
+5.4  Extract File ID and Type
+
+Property
+
+Value
+
+Node type
+
+n8n-nodes-base.code (v2)
+
+Mode
+
+runOnceForEachItem
+
+Execute once flag
+
+true
+
+Language
+
+JavaScript
+
+What it does, in plain language: for each Drive link, this code figures out (a) what kind of file it points to — a Google Doc, a video recording, or a Spreadsheet — and (b) extracts the file ID from the URL. It also cleans up the meeting title by pulling the text out from between the curly quotes that Gemini uses.
+
+Script
+
+const url = $input.item.json.driveLinks;
+
+let fileId = '';
+
+let fileType = '';
+
+let fileName = '';
+
+ 
+
+if (url.includes('/document/d/')) {
+
+  fileId = url.match(/\/document\/d\/([^\/]+)/)[1];
+
+  fileType = 'document';
+
+  fileName = 'Meeting Notes';
+
+} else if (url.includes('/file/d/')) {
+
+  fileId = url.match(/\/file\/d\/([^\/]+)/)[1];
+
+  fileType = 'video';
+
+  fileName = 'Recording.mp4';
+
+} else if (url.includes('/spreadsheets/d/')) {
+
+  fileId = url.match(/\/spreadsheets\/d\/([^\/]+)/)[1];
+
+  fileType = 'spreadsheet';
+
+  fileName = 'Spreadsheet';
+
+}
+
+ 
+
+// Extract the text inside the curly quotes from the meetingTitle
+
+const meetingTitle = $input.item.json.meetingTitle;
+
+const extractedTitle = meetingTitle.match(/“([^”]+)”/)[1];
+
+ 
+
+return {
+
+  ...($input.item.json),
+
+  driveFileId: fileId,
+
+  fileType: fileType,
+
+  fileName: fileName,
+
+  extractedTitle: extractedTitle
+
+};
+
+Output fields added
+
+driveFileId — the raw Google Drive file ID parsed from the URL.
+
+fileType — one of document, video, or spreadsheet.
+
+fileName — a default display name based on type.
+
+extractedTitle — the meeting title with the curly quotes stripped off.
+
+Fragility to be aware of
+
+The title extraction uses Unicode curly quotes (“ … ”). If Gemini ever changes the email template to use straight quotes or a different wrapper, this regex will throw and the workflow will fail for that item.
+
+Likewise, if Drive ever introduces a new URL shape (e.g. /presentation/d/ for Slides), it will fall through this if/else block and produce empty fileId / fileType values.
+
+5.5  Get File Metadata
+
+Property
+
+Value
+
+Node type
+
+n8n-nodes-base.googleDrive (v3)
+
+Operation
+
+download
+
+File reference
+
+={{ $('Split Drive Links').item.json.driveLinks[0] }}  (resolved as a URL)
+
+Credential
+
+Google Drive teams@chiefai
+
+What it does, in plain language: pulls the file down from Google Drive so n8n holds it as binary data, ready to upload elsewhere.
+
+Naming caveat (worth flagging)
+
+Despite the node label “Get File Metadata,” the configured operation is actually download. The label is historical/misleading — it does download the file content.
+
+5.6  Upload File to Meeting Recordings
+
+Property
+
+Value
+
+Node type
+
+n8n-nodes-base.googleDrive (v3)
+
+Operation
+
+upload (default for this node config)
+
+Source binary field
+
+data
+
+Destination folder
+
+Meet Recordings (ID: 1wrrM3jnvpaYXLLosZ2l9CcO9nukJ06eD)
+
+Drive
+
+My Drive
+
+File name expression
+
+={{ $json.extractedTitle }} - {{ $('When Email Arrives from Gemini').item.json.headers.date.replace('Date: ', '') }}
+
+Credential
+
+Google Drive teams@chiefai
+
+What it does, in plain language: takes the file that was just downloaded and uploads it back into Drive — but this time into the central Meet Recordings folder, with a filename built from the meeting title and the email’s date header.
+
+Example filename
+
+Weekly Client Sync - Mon, 19 May 2026 10:14:00 +0000
+
+Open question for the team
+
+Filenames currently embed the raw Date header from the email, which includes day, time, and timezone offset. If the team would prefer something tidier (e.g. 2026-05-19), this expression is the place to change it.
+
+ 
+
+6. Data Flow Reference
+
+How the key fields evolve as items move through the pipeline:
+
+After this node
+
+Key fields available on the item
+
+When Email Arrives from Gemini
+
+Full Gmail message: headers (incl. date, subject, from), html body, text body, attachments metadata.
+
+Extract Google Drive Links
+
++ driveLinks (array of URLs), meetingTitle (raw string with curly quotes).
+
+Split Drive Links
+
+One item per driveLink. Each item has: driveLinks (single URL), meetingTitle.
+
+Extract File ID and Type
+
++ driveFileId, fileType, fileName, extractedTitle (cleaned).
+
+Get File Metadata
+
++ binary data on the data property (the downloaded file).
+
+Upload File to Meeting Recordings
+
++ Google Drive API response (id, webViewLink, etc.) of the newly uploaded copy.
+
+ 
+
+7. Operating the Workflow
+
+How to monitor it
+
+Open the workflow in n8n Cloud and check the Executions tab — successful runs appear there each time a Gemini email arrives.
+
+If the team notices a meeting where notes/recording are missing from the “Meet Recordings” folder, check Executions for that day and look for a failed run.
+
+The “Meet Recordings” Google Drive folder itself is the easiest sanity check — new files should appear within a minute or two of Gemini sending the email.
+
+How to pause it
+
+Open the workflow in n8n.
+
+Toggle “Active” off in the top-right corner. The Gmail trigger will stop polling immediately.
+
+Toggle it back on when ready — n8n will resume polling but will only pick up emails newer than the resume time.
+
+How to test a change safely
+
+Duplicate the workflow (Workflow menu → Duplicate).
+
+Rename the copy with a -staging suffix and deactivate it.
+
+In the copy, change the destination folder ID to a test folder you own.
+
+Send a test Gemini email from a real Google Meet (or replay a past execution from the Executions tab).
+
+Once happy, port the change back into the live workflow.
+
+ 
+
+8. Common Failure Modes & Troubleshooting
+
+Symptom
+
+Likely cause
+
+What to check / do
+
+Workflow stops triggering altogether.
+
+Gmail OAuth credential expired or was revoked.
+
+Re-authorise the Gmail credential in n8n → Credentials.
+
+Trigger fires but nothing reaches “Upload File…”.
+
+Email format from Gemini changed; HTML extraction returned empty.
+
+Inspect the failing execution: check the output of Extract Google Drive Links. If driveLinks or meetingTitle are empty, update the CSS selectors.
+
+Workflow throws in Extract File ID and Type.
+
+Gemini changed the meeting title formatting (e.g. straight quotes).
+
+Update the regex /“([^”]+)”/ in the Code node to match the new wrapper, or fall back to using the whole meetingTitle string.
+
+Some links are skipped / produce empty fileIds.
+
+A new Google Drive URL shape (e.g. /presentation/d/) appears.
+
+Add another else if branch in the Code node for the new URL shape.
+
+Uploads fail with a permission error.
+
+Google Drive credential lost access to the destination folder.
+
+Re-share Meet Recordings folder with teams@chiefaiofficer.com (Editor), or re-authorise the Drive credential.
+
+Files appear with weird filenames containing “Date:”.
+
+The headers.date.replace('Date: ', '') no longer matches; the Gmail API returned the date in a slightly different shape.
+
+Inspect the trigger output; adjust the filename expression to use {{$json.internalDate}} or similar.
+
+Polling quota exceeded.
+
+Every-minute polling combined with other Gmail-heavy workflows.
+
+Reduce polling frequency on the Gmail Trigger node.
+
+ 
+
+9. Known Gaps & Notes
+
+Client routing happens downstream. This n8n workflow stops at the central “Meet Recordings” folder. Sorting into per-client sub-folders is performed by a separate Zapier Zap — see Section 10 for full details.
+
+No deduplication. If the same Gemini email were ever re-processed, the file would be uploaded a second time with the same name (Drive allows duplicates by name).
+
+No notification on failure. If the workflow errors out, it shows up in the n8n Executions tab but does not currently page anyone.
+
+Title parsing depends on curly quotes. Documented above — a single Gemini template change can break it.
+
+Filename includes raw email Date header. Functional but not pretty. Easy improvement candidate.
+
+ 
+
+10. Downstream Automation: Zapier Client-Folder Routing
+
+Once the n8n workflow drops a file into “Meet Recordings,” a separate Zapier Zap takes over. Its job is to figure out which client the meeting was for and move the file into the correct per-client sub-folder. This section documents that Zap end-to-end.
+
+10.1  At a Glance (Zapier)
+
+Attribute
+
+Value
+
+Zap name
+
+Move files to client folders in Meet Recordings based on filename (v9)
+
+Platform
+
+Zapier
+
+Authenticated account (OpenAI)
+
+askai@chiefaiofficer.com (“ChatGPT” connection in Zapier)
+
+Trigger type
+
+Google Drive — New File in Folder
+
+Polling cadence
+
+Every 5 minutes (Zapier default)
+
+Watched folder
+
+Meet Recordings (My Drive, top level only)
+
+AI model used
+
+OpenAI GPT-4.1 nano (via “AI by Zapier”)
+
+Routing key
+
+Client name extracted from filename
+
+Fallback bucket
+
+Folder named “Unmatched” (auto-created if missing)
+
+Net action
+
+Moves the file into the matched client folder inside Meet Recordings
+
+Link to Zap
+
+https://zapier.com/editor/362906429/draft/362906431/fields 
+
+ 
+
+10.2  The Naming Convention (Important for Users)
+
+Everything Zapier does is driven by the meeting title. For client routing to work, meetings need to follow this convention:
+
+Client Name | Meeting Topic
+
+Examples:
+
+Acme Corp | Weekly Sync   → routed to the “Acme Corp” folder
+
+Globex | Q3 Strategy Review   → routed to the “Globex” folder
+
+Team Standup   (no “|”) → routed to the “Unmatched” folder
+
+Action for the team
+
+Train everyone hosting Google Meets to name meetings in the “{Client Name} | {Topic}” format. Anything without the pipe character gets classified as an internal meeting and lands in the “Unmatched” bucket.
+
+ 
+
+10.3  Step 1 — New File in Meet Recordings Folder
+
+Property
+
+Value
+
+App / event
+
+Google Drive — New File in Folder
+
+Drive
+
+My Google Drive
+
+Folder
+
+Meet Recordings
+
+Include Subfolders
+
+False
+
+Subfolder Depth Limit
+
+(blank)
+
+Include Deleted Files
+
+Only return non-deleted files
+
+Polling cadence
+
+Every 5 minutes
+
+What it does, in plain language: Zapier checks the “Meet Recordings” folder every 5 minutes for any new files. When it finds one, that file (its ID, name, and metadata) is fed into the rest of the Zap.
+
+Handoff timing
+
+Because Zapier polls every 5 minutes, files dropped by n8n take up to 5 minutes to start being processed by Zapier. End-to-end (Gemini email → file in client folder) you should expect 1–7 minutes.
+
+10.4  Step 2 — Analyze Meeting Title and Return Client Name Data
+
+Property
+
+Value
+
+App / event
+
+AI by Zapier — Prompt
+
+Provider
+
+OpenAI
+
+Authentication
+
+ChatGPT — askai@chiefaiofficer.com
+
+Model
+
+GPT-4.1 nano
+
+Content Moderation
+
+False
+
+Input field name
+
+Meeting
+
+Input field value
+
+Step 1 → Title (the filename of the new file)
+
+Output field name
+
+Title  (note: this holds the client name, not a meeting title)
+
+Full prompt
+
+As an expert content analyst, your task is to identify the client name
+
+based on the Meeting Title provided. If the Meeting Title does not contain
+
+the delimiter " | ", assess if the call is an internal meeting and if it
+
+is, output title as Unmatched. Otherwise if it's a client meeting, extract
+
+the client name from the title. If the title does include " | ", consider
+
+the text that appears before this delimiter as the client name. Please
+
+ensure to accurately capture the client name according to these rules.
+
+What the AI returns
+
+If the filename contains “ | ” → the text before the pipe (the client name).
+
+If the filename does NOT contain “ | ” → the literal string Unmatched.
+
+Field naming confusion
+
+The AI step’s output field is literally called “Title,” even though it contains the client name (or “Unmatched”). If anyone refactors this Zap, that label is worth renaming to “ClientName” for clarity.
+
+10.5  Step 3 — Find Folder that contains Client Name
+
+Property
+
+Value
+
+App / event
+
+Google Drive — Find a Folder
+
+Folder Name (search query)
+
+Step 2 → Title (the client name from the AI)
+
+Search Type
+
+Folder name contains
+
+Drive
+
+My Google Drive
+
+Parent Folder
+
+Meet Recordings
+
+Create folder if it doesn’t exist?
+
+True
+
+What it does, in plain language: looks inside the “Meet Recordings” folder for a sub-folder whose name contains the client name returned by the AI. If no matching folder exists, Zapier creates one with that exact name.
+
+Special case — “Unmatched”: Internal meetings (where the AI returned Unmatched) get routed to a sub-folder literally named Unmatched, which Zapier auto-creates on first use. This is the bucket to check when an internal meeting’s artifacts seem to be “missing.”
+
+Fuzzy match risk
+
+Search Type is set to “Folder name contains.” This means if you have folders “Acme” and “Acme Holdings,” and the AI returns “Acme,” both folders match — and Zapier will pick whichever Drive returns first (typically the oldest). To avoid mis-routing, keep client folder names distinct.
+
+Also note: because “contains” is used, very short client names (e.g. “IO”) can collide with many other folders. Prefer full, distinctive client names in meeting titles.
+
+About the “Possible Zap loop” warning
+
+Zapier displays a loop warning on this step because it creates folders inside the same folder the trigger watches. This is safe: the trigger fires only on new FILES (not folders), and subfolders are excluded anyway, so created folders cannot retrigger the Zap. The warning can be acknowledged and ignored.
+
+10.6  Step 4 — Move File to found client folder
+
+Property
+
+Value
+
+App / event
+
+Google Drive — Move File
+
+File
+
+Step 1 → ID (the new file detected by the trigger)
+
+Drive
+
+(blank — defaults to the file’s source drive)
+
+Destination Folder
+
+Step 3 → ID (the matched/created client folder)
+
+What it does, in plain language: physically moves the file out of the top level of “Meet Recordings” and into the client sub-folder. The file keeps its name and ID; only its parent folder changes.
+
+Watch-item
+
+The Drive field on this action is left blank. In practice this works because Move File falls back to the source file’s drive. If anyone edits this step and chooses a specific Drive value by accident, moves can start failing silently.
+
+ 
+
+10.7  Operating the Zap
+
+How to monitor it
+
+Open the Zap in Zapier (askai@chiefaiofficer.com workspace) → Zap History tab. Each successful run appears here within ~5 minutes of n8n producing a file.
+
+If a meeting’s files seem to be missing from a client folder, first check that the meeting was named in the “Client | Topic” format. Then check Zap History for a failed or filtered run.
+
+The “Unmatched” folder is the catch-all — check there if a file seems to have vanished. Likely it was classified as an internal meeting.
+
+How to pause it
+
+Open the Zap in Zapier.
+
+Toggle the Zap from “On” to “Off” in the top-right.
+
+While paused, new files dropped by n8n will accumulate at the top level of “Meet Recordings.” When the Zap is turned back on, only files newer than the resume time are picked up — older un-routed files will need to be moved manually.
+
+How to test a change safely
+
+Copy the Zap (Zapier’s Copy action on the Zap menu).
+
+In the copy, change the trigger folder to a test sub-folder you own (e.g. “Meet Recordings — Test”).
+
+Drop a test file with a known meeting-title format into the test folder.
+
+Run the Zap manually from the editor and inspect each step’s data.
+
+Once happy, port the change back into the live Zap.
+
+ 
+
+10.8  Zapier — Common Failure Modes
+
+Symptom
+
+Likely cause
+
+What to check / do
+
+All new meetings land in “Unmatched.”
+
+Meetings are not being named with “Client | Topic” format.
+
+Remind hosts of the naming convention. The AI strictly checks for the “ | ” delimiter.
+
+File goes to the wrong client folder.
+
+“Folder name contains” matched a similar client name first.
+
+Rename overlapping client folders to be distinct, or change Search Type to an exact-match search.
+
+AI step returns something unexpected (e.g. extra punctuation).
+
+Meeting title contains odd characters around the “|”.
+
+Inspect the failing run in Zap History; consider trimming the AI output with a Formatter step before step 3.
+
+Files stay in the top level of Meet Recordings.
+
+Zap is paused, or OpenAI auth has expired.
+
+Check the Zap is On; re-authenticate the “ChatGPT askai@chiefaiofficer.com” connection if needed.
+
+Move action fails with a permission error.
+
+Google Drive credential lost write access to “Meet Recordings” or a client folder.
+
+Re-authenticate the Google Drive connection in Zapier; verify the askai@chiefaiofficer.com account still has Editor access to Meet Recordings.
+
+Duplicate client folders appear (e.g. “Acme” and “Acme ”).
+
+Trailing/leading whitespace in the meeting title leaked into the AI output and created a new folder.
+
+Clean up the duplicate folder in Drive; consider adding a Formatter step to trim whitespace after step 2.
+
+Task quota exhaustion on Zapier.
+
+High meeting volume × 4 tasks per meeting can burn through the plan.
+
+Check Zapier billing dashboard. Each routed file consumes 3 tasks (AI + Find Folder + Move).
+
+12. Change Log & Ownership
+
+Date
+
+Author
+
+Change
+
+2026-05-19
+
+—
+
+Workflow last tagged in n8n (tag: Google Meet).
+
+—
+
+—
+
+Initial doc generated from workflow export.
+
+ 
+
+Suggested fields for the team to fill in:
+
+Primary owner (operations contact)
+
+Backup owner
+
+Last reviewed date
+
+Next scheduled review date
