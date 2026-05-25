@@ -273,3 +273,48 @@ For cold-start completeness — the companion session authored these commits 22:
 Parallel session's commits (this handoff's body): `53af585` 23:54 + `fad3d53` 00:01 + `a99ad13` 00:01 + `d46efdc` 00:22.
 
 Combined: 17 commits across two concurrent operator-bridged sessions. Operator may treat both as a single 2026-05-25-Night-into-2026-05-26-Early-AM substrate-arc for handoff-chain purposes.
+
+---
+
+## Addendum-Extension — C6/U11b status reclassification (2026-05-26 ~01:45 GMT+8 by companion session)
+
+### Finding
+
+This handoff (line 102 + §"Open Items" item 7 + line 158) classifies C6/U11b as "⛔ un-fired" and gates Tier 1 H1 of apply-plan-verbatim-pivot-wave-a on its authoring. **This is substrate-truth-incorrect.**
+
+The empirical state at 2026-05-26 01:45 GMT+8 (probed per ADR-0006 §Decision 1 target-existence probe by companion session when attempting to author C6/U11b per the handoff's "Next Session #2" instruction):
+
+- File `active/verification/contract-tests/pinecone-k2-client-fixtures.json` EXISTS at commit `f294162` (2026-05-24 22:47, PR-2 substrate-contracts workstream)
+- File contains **13 test cases** covering all 7 `result_class` outcomes from U11b plan §404-411 (`lookup_success`, `empty_no_records`, `denied_authz_mismatch`, `denied_residency_deferral`, `denied_counsel_pending`, `invalid_slug`, `bypass_attempt`) PLUS 6 Codex /claudex:review-added edge cases (DSAR tombstone + DSAR pre-check + DPP P0-preempt backoff + mixed-batch + race-condition + caller-authority verification)
+- File includes `_meta.audit_cardinality_contract` clarifying per-candidate-denial + call-level row emission semantics (Codex MED #6 fix)
+
+### Why the drift wasn't caught earlier
+
+The loop-candidates registry C6 acceptance signal asserted the WRONG KEY (`d.get('fixtures',[])`) when the file uses `test_cases`. The signal-author had a mental model where the fixture file would be a flat array under `fixtures`; the actual file uses `test_cases` (more descriptive, matches U11b plan §405-411 vocabulary).
+
+This is the **10th in-session asker** of ADR-0006's registry-vs-target drift class tonight — but in an INVERTED direction: usually the drift is "signal asserts shape X, target has shape Y." Here: "signal asserts KEY `fixtures`, target has KEY `test_cases`." Same discipline, different surface.
+
+### Reconciliation commits this period
+
+| SHA | Concern |
+|---|---|
+| `15397b7` | loop-candidates.md C6 acceptance signal corrected to substrate-truth-aware shape (7-result_class-coverage check); last-run field populated with PR-2 provenance |
+| `7b3372e` | apply-plan-verbatim-pivot-wave-a.md row 29 (Wave A unit map) + row 58 (Tier 1 H1) reclassified ✅ SATISFIED with detailed Codex-review + ADR-0006 reclassification provenance |
+| `(this commit)` | This handoff addendum-extension documenting the finding |
+
+### Implication for downstream applies
+
+**Tier 1 H1 is now SATISFIED.** The Wave A apply chain's gate stack reduces to:
+- Tier 1: H1 ✅ + H2 ⛔ (counsel ack still pending operator send) → AND'd, so Tier 1 NOT YET SATISFIED OVERALL
+- Tier 2: S1 ⛔ (/batch Phase 2) → still gating
+- Tier 3 (per-unit): all 6 slices still need their per-unit gates
+
+The path to apply fire is now: operator sends counsel package → counsel ack archived → H2 ✅ → T1 ✅ → S1 OK → T2 ✅ → per-unit T3 gates open per slice. **One operator action (counsel send) is the immediate next-step blocker for the entire Wave A apply chain.**
+
+### Why this addendum-extension lives here
+
+ADR-0006 §Decision 3 (recursion-guard at handoff layer): handoff prose is itself subject to existence-probe + schema-vs-instruction reconciliation. When narrative drift surfaces against substrate truth, addendum-pattern (not mutation) is the substrate-honest reconciliation. The original parallel-session handoff body remains intact; corrections accumulate in named, signed, dated addendum blocks. Cold-start readers see the full reconciliation chain in one file.
+
+### Validates ADR-0006 across 10 in-session askers
+
+Cumulative count at end-of-this-period: 4 (at ADR-0006 authoring) + 6 net unique new askers this session (per Addendum Correction B + this finding) = **10 unique in-session askers**. Substrate convention firing 6× in one session is empirically the strongest case for the discipline's load-bearing-ness. Future operators may interpret this density as evidence that codifying the discipline via ADR was the correct architectural call.
