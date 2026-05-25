@@ -1,0 +1,166 @@
+# Apply-Plan — Verbatim-Substrate-Pivot Wave A
+
+**Date authored:** 2026-05-25 (Night 3)
+**Type:** plan (executable apply sequence)
+**Workstream:** Verbatim-Substrate-Pivot Wave A → production
+**Status:** pre-stage (operator review required before any apply fires)
+**Pairs with:** [reports/we-want-to-plan-modular-lollipop.md](we-want-to-plan-modular-lollipop.md) (16-PR substrate-pivot canonical plan)
+**Pre-build Gate:** ✅ PASSED Q1+Q2+Q3 (see `reports/sb-parallel-streams-2026-05-25-night3-postcloseout-defensive.md` Stream 2 Risk section)
+
+---
+
+## Purpose (one paragraph)
+
+Wave A of the 16-PR verbatim-substrate-pivot has authored 4 specs to date (U7+U5+U9+C5/U11a-fixture-audit). Before any Wave A spec applies to production substrate (BigQuery DDL, n8n workflows, Pinecone records, agent prompts), this apply-plan defines the **prerequisite gate stack**, **per-unit apply slices**, and **sequencing**. It is the single artifact a future `/sb-autonomous-loop` apply-fire OR a manual operator apply MUST consult before mutating production. Authored interactively per C4/U9 G4 zoom-out guidance (Night3 handoff line 105; "stop spawning loops tonight"). Sibling artifact `reports/brisk-clover-fjord.md` is apply-plan #1-of-3 for the BQ-DDL-only slice; this plan provides the cross-slice governance both `brisk-clover-fjord` and subsequent apply units inherit.
+
+---
+
+## Wave A unit map (canonical source)
+
+Wave A's 9 new candidate units enumerated in [reports/loop-candidates.md](loop-candidates.md) §"## Candidates" (rows C1–C10, minus C5 which is audit-and-register not new-spec). Plus 4 pre-Wave-A already-authored units. Plus 1 denylist bundle.
+
+| candidate row | unit | type | spec status | spec landed | apply status |
+|---|---|---|---|---|---|
+| C1 | U5 — Privacy-Compliance Agent P9–P13 Rules | agent prompt extension | ✅ shipped | `ffd6d11` (2026-05-25) | ⏳ pending |
+| C2 | U6 — Admin Data Handling Guide §2/§9 Amendments | doc-only | ⏳ un-fired (signal-weak per Night3 Open Item context) | — | — |
+| C3 | U7 — WF-11 Verbatim Ingest Amendment Spec | n8n workflow spec | ✅ shipped | `7fdcf52` (2026-05-24) | ⏳ pending |
+| C4 | U9 — Verbatim Backfill Workflow Spec | n8n workflow spec | ✅ shipped | `adf8363` (2026-05-25; phantom ADR-0003 refs cleaned at `28bf627`) | ⏳ pending |
+| C5 | U11a — Verbatim Pivot Verification Fixture | fixture audit + register | ✅ audited 2026-05-25 (loop run `20260525-2050-4952`) | fixture pre-existed at `9000c4b` (2026-05-24); registry signal corrected `a7eaf51`; INDEX registered `53af585` | N/A (verification rail, not apply target) |
+| C6 | U11b — Pinecone K2 Client Contract Fixtures | fixture authoring | ⏳ un-fired | — | — |
+| C7 | U14 — Pinecone Tier Upgrade Rationale Memo | doc-only | ⏳ un-fired | — | — |
+| C8 | U15 — Pinecone Re-Embed from BQ Runbook | runbook | ⏳ un-fired | — | — |
+| C9 | U17 — US Classification Counsel Gate Spec | spec + gate | ⏳ un-fired | — | — |
+| C10 | U18 — Operator On-Call Degraded-Mode Recovery Runbook | runbook (3 files) | ⏳ un-fired | — | — |
+
+**Pre-Wave-A already-authored** (per `reports/loop-candidates.md` lines 250-254):
+
+| unit | path | apply status |
+|---|---|---|
+| U8a | `reports/conference-transcripts-bq-pinecone-schema.md` | applied 2026-05-24 (G-B Layer-2 v1) |
+| U8b | `reports/pinecone-k2-client-contract.md` | INDEX registration pending |
+| U10 | `reports/hermes-citation-surface-migration-spec.md` | INDEX registration pending |
+| U16 | `reports/client-scope-assignments-substrate-primitive.md` | INDEX registration pending |
+
+**Denylist (manual-only, not loop-eligible)**: UG (U1+U2+U3+U4), U12.
+
+**"4/9" Night3 dashboard math**: 4 = {U5, U7, U9, U11a-audit}; 9 = {C1–C10 minus C2 (un-fired signal-weak deferral)} = {U5, U6, U7, U9, U11a, U11b, U14, U15, U17, U18}. The denominator excludes C2 per its signal-weak un-fired status (per [reports/loop-candidates.md](loop-candidates.md) C2 row).
+
+---
+
+## Apply prerequisites (three-tier gate stack)
+
+Per operator decisions on 2026-05-25 night (interactive Q&A captured in this session).
+
+### Tier 1 — HARD prerequisites (block ALL applies; no override)
+
+| # | Prerequisite | Current state | Verification command |
+|---|---|---|---|
+| H1 | **C6/U11b spec landed** (Pinecone K2 client contract fixtures) | ⏳ NOT YET — C6 row un-fired in loop-candidates.md | `git ls-files reports/pinecone-k2-client-contract*.md` (fixture spec referenced) + check `loop-candidates.md` C6 `status: shipped` |
+| H2 | **Counsel sign-off package SENT + acknowledgment received** | ⏳ PENDING operator send (Night3 Open Item #3) — package authored at `reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md` | Counsel ack archived in `docs/SingleBrain_SOP_Deviations.md` OR `docs/adr/` with cross-link to the package |
+
+**Why both block ALL applies**: counsel ack is the legal-substrate gate (governance-wide, not unit-specific); C6 is the verification-rail gate (Pinecone K2 contract fixtures verify ALL Pinecone-touching apply slices). Either being unsatisfied means ANY apply may fire under an unproven governance OR verification posture. No SOP Deviation override allowed.
+
+### Tier 2 — SOFT prerequisites (block by default; SOP-deviation overridable)
+
+| # | Prerequisite | Current state | Override path | Verification command |
+|---|---|---|---|---|
+| S1 | **`/batch` Phase 2 authorization OK** (operator written OK per Night3 Open Item #2) | ⛔ GATE OPEN | Append row to `docs/SingleBrain_SOP_Deviations.md` with operator-authority justification + compensating-controls clause; commit the deviation BEFORE the apply commit | Search SOP Deviations for `/batch Phase 2 OK` entry OR matching deviation row |
+
+**Why soft**: BQ-DDL applies (e.g., `brisk-clover-fjord` apply #1) are internal-only schema mutations with no `/batch` runtime dependency. n8n / Pinecone apply slices DO have batch-runtime coupling. Operator may override S1 for BQ-DDL-only slices with a documented deviation; cannot override for n8n/Pinecone slices.
+
+### Tier 3 — PER-UNIT slice gates (block specific apply units)
+
+Each apply slice consults its own gate row before firing.
+
+| slice | unit(s) applied | substrate touched | additional gate (beyond H1+H2+S1) |
+|---|---|---|---|
+| **A1** — BQ DDL apply #1 | U9 §4 + §9 schema (`conference_transcripts_quarantine`, `conference_doc_reachability_audit`) | BigQuery only | None — covered by `reports/brisk-clover-fjord.md` apply-plan; SA-JWT one-shot pattern |
+| **A2** — BQ DDL apply #2 | TBD (per future apply-plan slices `brisk-clover-fjord` series #2 + #3) | BigQuery only | Same as A1 |
+| **A3** — WF-11 verbatim ingest amendment | U7 spec | n8n workflow `WF-11` (active) | R3 pre-apply checklist (`validate_node` + `tools_documentation`); synthetic-test workflow fire per CLAUDE.md `## Single Brain Operations`; Round 5 status of `matched_direct` induced-test (per Tracker rows; see `reports/round5-matched-direct-induced-test.md`) |
+| **A4** — Verbatim backfill workflow | U9 spec | new n8n workflow (Verbatim Backfill) | Same as A3 plus: backfill source-of-truth verified (G-B Layer-2 v1 applied at 2026-05-24 per `active/verification/g-b-layer-2-v1-apply-result-2026-05-24.json`) |
+| **A5** — Privacy-Compliance Agent P9–P13 | U5 spec | `.claude/agents/privacy-compliance-checker.md` | R7 round audit on a sample WF-11 fire post-apply (verify P9-P13 rules surface correctly in CalECPA/BIPA/GDPR-relevant cases) |
+| **A6** — Pinecone-touching applies | TBD (likely future U14/U15/U16-derived) | Pinecone `single-brain` index | C6/U11b verification fixtures pass; orphan key `pinecone-n8n-rw` ID `f86df6a8` web-console-deleted (Night3 Open Item #1) |
+
+---
+
+## Sequencing (proposed apply order)
+
+Dependency-aware; gated by Tier 1+2 satisfaction.
+
+```
+[T1 gate: H1 (C6 spec) + H2 (counsel ack)]
+   │
+   ├── A1 — BQ DDL apply #1 (brisk-clover-fjord) ───────┐
+   │      [T2 gate: S1 OK or SOP-deviation row]         │
+   │      [T3: none beyond brisk-clover-fjord's own]    │
+   │                                                     │
+   ├── A2 — BQ DDL apply #2 (TBD slice) ────────────────┤
+   │      [Same gates as A1]                             │
+   │                                                     │
+   ├── A3 — WF-11 verbatim ingest amendment (U7) ───────┤
+   │      [T2: S1 hard required (n8n batch coupling)]   │
+   │      [T3: R3 + synthetic + Round-5 status]         │
+   │                                                     │
+   ├── A4 — Verbatim backfill workflow (U9) ────────────┤
+   │      [T2+T3 same as A3 + backfill source check]   │
+   │                                                     │
+   ├── A5 — Privacy-Compliance Agent (U5) ──────────────┤
+   │      [T2: low coupling; deviation likely OK]       │
+   │      [T3: R7 post-apply audit]                     │
+   │                                                     │
+   └── A6 — Pinecone-touching applies ──────────────────┘
+          [T2 + T3 + Pinecone-specific (C6 + key delete)]
+```
+
+**Within each tier, apply order is flexible** — slices are designed to be independently committable per CLAUDE.md one-file-per-commit. Operator may parallelize BQ DDL slices (A1, A2) since they touch separate tables; n8n slices (A3, A4) should serialize because both modify WF-11-adjacent state.
+
+---
+
+## Acceptance criterion (per Night3 line 105)
+
+Verbatim: *"a new `reports/*.md` slug exists whose §'Apply prerequisites' lists U7+U9+C5(+C6 when shipped)+counsel sign-off+`/batch` Phase 2 OK."*
+
+✅ **Slug exists**: `reports/apply-plan-verbatim-pivot-wave-a.md` (this file).
+✅ **§ Apply prerequisites lists U7**: A3 row.
+✅ **§ Apply prerequisites lists U9**: A4 row.
+✅ **§ Apply prerequisites lists C5**: U11a row in Wave A unit map; C5 is verification rail (not apply target) — covered as "verification posture" supporting all n8n apply slices.
+✅ **§ Apply prerequisites lists C6 (when shipped)**: H1 hard prerequisite — C6/U11b spec landed.
+✅ **§ Apply prerequisites lists counsel sign-off**: H2 hard prerequisite.
+✅ **§ Apply prerequisites lists `/batch` Phase 2 OK**: S1 soft prerequisite (deviation-overridable per operator decision).
+
+Acceptance criterion satisfied.
+
+---
+
+## Cross-references
+
+- 16-PR canonical plan: [reports/we-want-to-plan-modular-lollipop.md](we-want-to-plan-modular-lollipop.md)
+- Loop-candidate registry: [reports/loop-candidates.md](loop-candidates.md)
+- Wave A apply #1 (BQ DDL slice): [reports/brisk-clover-fjord.md](brisk-clover-fjord.md)
+- Counsel sign-off package: [reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md](counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md)
+- C5/U11a run brief: [reports/autonomous-loops/20260525-2050-4952/06-rollout.md](autonomous-loops/20260525-2050-4952/06-rollout.md)
+- C5 fixture (registered): [active/verification/fixtures/verbatim-pivot-seed.json](../active/verification/fixtures/verbatim-pivot-seed.json)
+- ADR-0002 (substrate owns verbatim, Drive ephemeral): [docs/adr/0002-substrate-owns-verbatim-drive-ephemeral.md](../docs/adr/0002-substrate-owns-verbatim-drive-ephemeral.md)
+- ADR-0006 (registry signal-vs-target audit discipline): [docs/adr/0006-loop-candidate-registry-signal-vs-target-discipline.md](../docs/adr/0006-loop-candidate-registry-signal-vs-target-discipline.md)
+- Round 5 status: [reports/round5-matched-direct-induced-test.md](round5-matched-direct-induced-test.md)
+- Latest handoff: [docs/SingleBrain_Handoff_2026_05_25_Night3_closeout_C5_complete.md](../docs/SingleBrain_Handoff_2026_05_25_Night3_closeout_C5_complete.md)
+
+---
+
+## Operator follow-up (open after this plan lands)
+
+1. Verify the prerequisite-state table — confirm H1/H2/S1 gate-state interpretations match operator intent.
+2. Sequence decision — confirm parallel/serial preference for BQ DDL slices (A1/A2).
+3. INDEX row append — this slug needs an `INDEX.md` row in the primary `reports/*.md` table; expected: `type=plan`, `workstream=Verbatim-Substrate-Pivot Wave A Apply`, `status=pre-stage`, purpose line per this doc's §"Purpose".
+4. Decide whether to fold A6 into a separate apply-plan sibling (parallel to `brisk-clover-fjord` for BQ-DDL) once Pinecone-touching applies are scoped.
+
+---
+
+## Authoring discipline (per ADR-0006)
+
+This plan was authored interactively (NOT via `/sb-autonomous-loop`) per operator's "stop spawning loops tonight" guidance (Tracker #24 originating event). Three operator decisions resolved before authoring:
+- **C6 inclusion**: list as 'pending — blocks apply' (Tier 1 hard prerequisite H1)
+- **`/batch` Phase 2 gating**: soft gate with SOP-deviation override (Tier 2 S1)
+- **Counsel sign-off timing**: send before any apply (Tier 1 hard prerequisite H2)
+
+Each prerequisite-state value was probed against the actual on-disk state via `git ls-files` / `git log` per ADR-0006 §Decision 1 (target-existence probe). No assertion authored against an unaudited mental model.
