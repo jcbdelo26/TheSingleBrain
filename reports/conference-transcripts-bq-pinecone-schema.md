@@ -12,7 +12,9 @@
 
 ## Purpose
 
-`caio-engagements.conference_transcripts` is the canonical, indefinite-capable substrate store for verbatim meeting transcripts. Paired with Pinecone namespace `caio-engagements-transcripts` (semantic-search cache, re-indexable from BQ per Unit U15 DR runbook). Together they implement the substrate-owned-verbatim architectural reversal of the 2026-05-07 v5 pivot (see SOP Deviation #11 + ADR-0002).
+`high-bee-492616-f4.single_brain_audit.conference_transcripts` is the canonical, indefinite-capable substrate store for verbatim meeting transcripts. Paired with Pinecone namespace `caio-engagements-transcripts` (semantic-search cache, re-indexable from BQ per Unit U15 DR runbook). Together they implement the substrate-owned-verbatim architectural reversal of the 2026-05-07 v5 pivot (see SOP Deviation #11 + ADR-0002).
+
+> **BQ identifier discipline note (added 2026-05-25 post-empirical-probe)**: This spec previously used unqualified `caio-engagements.<table>` BQ identifiers conflated with the Pinecone namespace `caio-engagements`. The verbatim-pivot's BQ substrate lives in the existing `high-bee-492616-f4.single_brain_audit` dataset (empirically confirmed via SA-JWT `datasets.list` probe — receipt at [`active/verification/brisk-clover-fjord-disambig-probe-2026-05-25.json`](../active/verification/brisk-clover-fjord-disambig-probe-2026-05-25.json)). The `caio-engagements` GCP project DOES NOT EXIST (HTTP 404). All BQ identifiers in this spec are now qualified as `high-bee-492616-f4.single_brain_audit.<table>`. `caio-engagements` (unqualified) remains the canonical Pinecone namespace name. Substrate-correction commit applied per ADR-0006 (8th in-session asker of registry-vs-target drift class).
 
 This spec also defines two supporting tables: `pinecone_query_audit` (R7 P13 analyzer-read audit log) + `conference_transcripts_quarantine` (Unit U9 failed-extraction queue).
 
@@ -37,7 +39,7 @@ Per ADR-0002 §"Why Pinecone metadata.text is a defense-in-depth gap" (Codex /cl
 ### DDL
 
 ```sql
-CREATE TABLE `caio-engagements.conference_transcripts` (
+CREATE TABLE `high-bee-492616-f4.single_brain_audit.conference_transcripts` (
   -- Primary key
   chunk_id              STRING    NOT NULL,            -- format: '<conference_id>_<chunk_seq:04d>' OR '<conference_id>_<chunk_seq:04d>_u<utterance_chunk_seq:02d>' if sub-chunked
 
@@ -130,7 +132,7 @@ Per R7 P9: required non-empty on every row. Pre-Apr-2026 meetings backfilled by 
 BQ writes use explicit `MERGE` keyed on `chunk_id`:
 
 ```sql
-MERGE `caio-engagements.conference_transcripts` AS target
+MERGE `high-bee-492616-f4.single_brain_audit.conference_transcripts` AS target
 USING (SELECT @chunk_id AS chunk_id, @text AS text, @content_hash AS content_hash, ...) AS source
 ON target.chunk_id = source.chunk_id
 WHEN NOT MATCHED THEN
@@ -238,7 +240,7 @@ This is a *secondary* decommission criterion to ADR-0002 Consequences §3 (which
 ### DDL
 
 ```sql
-CREATE TABLE `caio-engagements.pinecone_query_audit` (
+CREATE TABLE `high-bee-492616-f4.single_brain_audit.pinecone_query_audit` (
   -- Identity
   query_id              STRING    NOT NULL,            -- UUID per Pinecone read
   query_at              TIMESTAMP NOT NULL,
@@ -297,7 +299,7 @@ Other event types capture lifecycle:
 ### DDL
 
 ```sql
-CREATE TABLE `caio-engagements.dsar_outbox` (
+CREATE TABLE `high-bee-492616-f4.single_brain_audit.dsar_outbox` (
   dsar_outbox_id        STRING    NOT NULL,
   dsar_ticket_id        STRING    NOT NULL,
   target_chunk_ids      ARRAY<STRING> NOT NULL,
@@ -335,7 +337,7 @@ Operator dashboard (Unit U18) surfaces `outbox_status='pinecone_delete_failed'` 
 ### DDL
 
 ```sql
-CREATE TABLE `caio-engagements.conference_transcripts_quarantine` (
+CREATE TABLE `high-bee-492616-f4.single_brain_audit.conference_transcripts_quarantine` (
   quarantine_id         STRING    NOT NULL,            -- UUID
   conference_id         STRING    NOT NULL,
   chunk_id              STRING,                        -- nullable for conference-level failures
@@ -390,7 +392,7 @@ Before U8a-apply fires:
 4. **Pinecone API key scope discipline (Codex /claudex:review PR-2 HIGH self-finding 2026-05-24)**: per ADR-0002 confidentiality framing, K2 enforcement at the application tier (Unit U8b helper) is necessary-but-not-sufficient. The credential tier must enforce scope separation. U14 key rotation procedure MUST produce three distinct Pinecone API keys with non-overlapping scopes:
    - **`pinecone-hermes-readonly`**: read-only access to `caio-engagements-transcripts` + `caio-engagements` namespaces. Used by Hermes runtime + U8b helper for `query` + `fetch` + `describe_index_stats` operations. NO delete capability.
    - **`pinecone-n8n-rw`**: read-write access restricted to `caio-engagements-transcripts` namespace. Used ONLY by WF-11 X1-X7 + WF-Verbatim-Reclaim-Historical workflows. Pinecone permits restricting by workflow source-IP if available; otherwise n8n credential vault stores the key with workflow-scoped access patterns.
-   - **`pinecone-dsar-delete`**: delete-only access restricted to `caio-engagements-transcripts` + `caio-engagements`. Used ONLY by `dsar-processor-sa@caio-engagements.iam.gserviceaccount.com` service account. NO query/fetch capability.
+   - **`pinecone-dsar-delete`**: delete-only access restricted to `caio-engagements-transcripts` + `caio-engagements` Pinecone namespaces. Used ONLY by a DSAR-processor service account. **[FLAG: SA email `dsar-processor-sa@caio-engagements.iam.gserviceaccount.com` is phantom — `caio-engagements` GCP project DOES NOT EXIST per 2026-05-25 empirical probe (receipt: `active/verification/brisk-clover-fjord-disambig-probe-2026-05-25.json`). Either (a) provision DSAR SA in existing `high-bee-492616-f4` project, OR (b) decide to provision a new isolated GCP project for verbatim-substrate concerns. Resolve before U17 DSAR machinery ships. Apply-plan consumers MUST NOT use this SA email as-written.]** NO query/fetch capability.
    - **No human-accessible raw keys**: rotation to operator break-glass key (`pinecone-operator-emergency`) exists outside Vault but is documented as audit-logged-on-use; routine human access is forbidden.
    - **Vault rotation cadence**: 90 days (Pinecone API keys); 30 days (operator break-glass).
    - **PR-merge gate for new Pinecone consumers**: any new code path invoking Pinecone API must declare which key it uses + justify why an existing key's scope doesn't suffice. Reviewed at PR-time by operator.
