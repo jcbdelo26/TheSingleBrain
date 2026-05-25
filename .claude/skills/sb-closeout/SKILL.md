@@ -129,12 +129,23 @@ ALT 2: <one-line alternative>
 
 ---
 
-Per-file commit sequence (run when ready):
-  git add docs/SingleBrain_Handoff_YYYY_MM_DD.md && git commit -m "docs(handoff): YYYY-MM-DD — <one-line>"
-  git add docs/SingleBrain_Implementation_Plan.md && git commit -m "docs(impl-plan): sync Phase X status post-<plan-name>"
-  git add docs/SingleBrain_SOP_Deviations.md && git commit -m "docs(sop-deviations): Deviation #N — <one-line>"
-  git add reports/<just-finished-plan>.md && git commit -m "docs(plan): <plan-name> — closed out"
-  ...one git add+commit per touched file...
+Per-file commit sequence — current working-tree status PRECEDES each line (per ADR-0006 §Decision component 1: cite file existence/contract status before any write instruction):
+
+  Working-tree audit (run before authoring the sequence below — fill brackets with `git status --short` output):
+    [STAGED|MODIFIED|UNTRACKED|ABSENT] docs/SingleBrain_Handoff_YYYY_MM_DD.md
+    [STAGED|MODIFIED|UNTRACKED|ABSENT] docs/SingleBrain_Implementation_Plan.md
+    [STAGED|MODIFIED|UNTRACKED|ABSENT] docs/SingleBrain_SOP_Deviations.md
+    [STAGED|MODIFIED|UNTRACKED|ABSENT] reports/<just-finished-plan>.md
+    ...one status line per file referenced in commit sequence...
+
+  Lines marked ABSENT MUST be removed from the commit sequence below OR explicitly noted as "deferred — file not yet created" with the reason. Do NOT propose `git add` against a file the working tree does not contain.
+
+  Commit sequence (run when ready):
+    git add docs/SingleBrain_Handoff_YYYY_MM_DD.md && git commit -m "docs(handoff): YYYY-MM-DD — <one-line>"
+    git add docs/SingleBrain_Implementation_Plan.md && git commit -m "docs(impl-plan): sync Phase X status post-<plan-name>"
+    git add docs/SingleBrain_SOP_Deviations.md && git commit -m "docs(sop-deviations): Deviation #N — <one-line>"
+    git add reports/<just-finished-plan>.md && git commit -m "docs(plan): <plan-name> — closed out"
+    ...one git add+commit per touched file...
 
 Drift confirmations needed (if any):
   [list each Drift block from Phase 2 step 3 awaiting user yes/no]
