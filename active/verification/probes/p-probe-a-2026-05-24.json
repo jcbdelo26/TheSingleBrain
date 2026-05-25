@@ -1,0 +1,62 @@
+{
+  "probe": "Verbatim-Pivot-PProbe-A-Population-Query",
+  "purpose": "Close P1/P2/P3 population blind-spot before U9-apply (per Q17 Lens 1)",
+  "workflow_id": "JupzzNIUrgjCeFJT",
+  "fired_at": "2026-05-23T18:53:47Z",
+  "fired_by": "claude-session-via-mcp",
+  "started_at": "2026-05-23T18:53:47Z",
+  "finished_at": "2026-05-23T18:53:48Z",
+  "duration_ms": 3002,
+  "steps": {
+    "step1_mint": {
+      "ok": true,
+      "scope": "https://www.googleapis.com/auth/bigquery.readonly",
+      "durationMs": 56,
+      "tokenLength": 1024,
+      "expiresIn": 3599
+    },
+    "step2_population_inventory": {
+      "ok": true,
+      "durationMs": 1043,
+      "jobComplete": true,
+      "query": "SELECT processing_status, recording_file_id IS NULL AS no_drive_doc, COUNT(*) AS row_count, MIN(meeting_date) AS earliest, MAX(meeting_date) AS latest FROM `high-bee-492616-f4.single_brain_audit.conference_ledger` GROUP BY processing_status, no_drive_doc ORDER BY row_count DESC",
+      "rowsReturned": 8,
+      "rows": [
+        {"processing_status": "discovered", "no_drive_doc": "true", "row_count": "1404", "earliest": "2026-04-16", "latest": "2026-05-21"},
+        {"processing_status": "recording_fetched", "no_drive_doc": "true", "row_count": "633", "earliest": "2026-04-16", "latest": "2026-05-22"},
+        {"processing_status": "exempt", "no_drive_doc": "true", "row_count": "246", "earliest": "2026-04-20", "latest": "2026-05-18"},
+        {"processing_status": "embedded", "no_drive_doc": "false", "row_count": "84", "earliest": "2026-04-16", "latest": "2026-05-22"},
+        {"processing_status": "promoted", "no_drive_doc": "false", "row_count": "35", "earliest": "2026-04-16", "latest": "2026-05-18"},
+        {"processing_status": "drive_copied", "no_drive_doc": "false", "row_count": "31", "earliest": "2026-04-16", "latest": "2026-05-21"},
+        {"processing_status": "ghl_matched", "no_drive_doc": "false", "row_count": "16", "earliest": "2026-04-23", "latest": "2026-05-22"},
+        {"processing_status": "embedded", "no_drive_doc": "true", "row_count": "1", "earliest": "2026-05-03", "latest": "2026-05-03"}
+      ]
+    }
+  },
+  "overall_pass": true,
+  "population_summary": {
+    "P1_reclaim_eligible_promoted_with_drive_doc": 35,
+    "P2_promoted_without_drive_doc_Krez_style": 0,
+    "P3_other_states": {
+      "discovered": 1404,
+      "recording_fetched": 633,
+      "exempt": 246,
+      "embedded_with_drive_doc": 84,
+      "drive_copied": 31,
+      "ghl_matched": 16,
+      "embedded_without_drive_doc": 1
+    },
+    "total_conference_ledger_rows": 2450,
+    "promoted_total": 35,
+    "earliest_promoted_date": "2026-04-16",
+    "latest_promoted_date": "2026-05-18",
+    "note_on_p2": "Zero promoted records with no_drive_doc=true. Krez Phase 1 (4 records) appears to be in a different processing_status — possibly embedded+no_drive_doc=true (1 record) or under recording_file_id IS NULL within another state. Investigate via secondary probe."
+  },
+  "implications_for_plan": [
+    "P1 reclaim population: 35 records (much smaller than the 50-500 ceiling earlier estimates assumed)",
+    "Historical reclaim cost ceiling: 35 records × ~40 chunks × ~800 tokens × $0.02/1M = ~$0.02 OpenAI one-time. Trivial.",
+    "Reclaim wall-clock at n8n concurrency=1 + 10-per-batch + hourly cron: ~4 hours steady-state from cron start; or single manual fire batch=35 = ~30-40 min",
+    "U9 multi-factor priority formula has small enough N that single-pass exhaustive processing is feasible — could simplify formula or skip priority sorting entirely for 35 records",
+    "P2 population (Krez-style) reported as 0 in this probe; Krez Phase 1's 4 records may be under processing_status='embedded' with recording_file_id NULL (matches the 1-record row in the result). Worth investigating during apply plan to confirm Krez records' actual state."
+  ]
+}
