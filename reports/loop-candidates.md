@@ -257,7 +257,10 @@ These files exist on `feature/wf-11-meet-recording-sync` and must NOT be re-nomi
 
 ## Pre-Run Checklist (Run Before Each Loop Invocation)
 
-1. `git ls-files reports/*.md | sort` — verify no new orphans match a C1–C10 target filename (would indicate prior session authored it without committing)
+> **Discipline source**: [docs/adr/0006-loop-candidate-registry-signal-vs-target-discipline.md](../docs/adr/0006-loop-candidate-registry-signal-vs-target-discipline.md) §Decision component 1 (target-existence probe) + component 2 (schema-vs-instruction reconciliation). Steps 1 and 1a are the registry-layer enforcement clause for that ADR.
+
+1. **Target-existence probe (per-candidate)** — for EACH C1–C10 candidate, run `git ls-files <target>` against the exact path in that candidate's `target:` field (NOT just `reports/*.md` — many targets live under `.claude/agents/`, `docs/`, `active/verification/fixtures/`, etc.). If the file already exists in HEAD, the candidate is either already-authored (exclude from this run) OR the acceptance signal must be re-audited against the *current* file shape before G1 (per ADR-0006 originating instance: C5/U11a signal asserted `records[]` shape but committed fixture had `conference_transcripts_chunks[]` shape).
+1a. **Acceptance-signal self-test (per existing target)** — for each candidate whose target now exists, run that candidate's acceptance-signal `grep` command against the live file and record the count alongside the row's `last-run:` field. If the grep would FAIL against the current file shape, the signal needs amendment BEFORE the loop fires (substrate-truth-aware shape, not predicted-future shape).
 2. `ls docs/adr/` — verify ADR slot 0003 still available before running C10
 3. `ls active/verification/fixtures/ active/verification/contract-tests/` — verify C5/C6 target dirs exist (create with `mkdir -p` if absent)
 4. `ls .github/workflows/` — verify `.github/workflows/` dir exists before running C10
