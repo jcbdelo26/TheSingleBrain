@@ -1,0 +1,190 @@
+# Single Brain — Session Handoff (2026-05-26 Early AM — `/sb-parallel-streams` dispatch + Stream 1+2 execution)
+
+**From**: Claude Opus 4.7 session (2026-05-25 23:00 GMT+8 → 2026-05-26 00:15 GMT+8; UUID `20c4d4bc-698a-4b3f-8095-83f468255130`; invoked `/sb-parallel-streams` defensive-mode dispatch → executed Stream 1 (INDEX schema extension per ADR-0006 §Decision 2) + Stream 2 (apply-plan authoring + amendment))
+**To**: Next Single Brain session OR project lead (Josh)
+**Repository**: `e:\The Single Brain`
+**Branch**: `feature/wf-11-meet-recording-sync` (HEAD `d46efdc`; 4 commits ahead of `30ebc07` Night3 closeout HEAD; 538+ commits ahead of `origin/main`)
+
+---
+
+## How to Use This Document
+
+Supersedes [docs/SingleBrain_Handoff_2026_05_25_Night3_closeout_C5_complete.md](SingleBrain_Handoff_2026_05_25_Night3_closeout_C5_complete.md) (commit `1898ecc`) as the current-state reference. Predecessor handoff captured Wave A 4/9 + C5/U11a closeout + 2 INDEX orphan proposals + Tracker #25 promotion to ADR-0006 — this handoff executes Night3's "Next Wake-Up Action" sequence AND surfaces a substrate-meta finding (ADR-0006 fired 5 additional in-session askers during execution; auto-detection trust-model edge case).
+
+Read in this order:
+
+1. **This document** — Wave A apply-plan structure landed; ADR-0006 asker count now at 9; auto-detection trust-model edge case discovered
+2. [docs/SingleBrain_Handoff_2026_05_25_Night3_closeout_C5_complete.md](SingleBrain_Handoff_2026_05_25_Night3_closeout_C5_complete.md) (commit `1898ecc`) — predecessor closeout handoff; defines what was open at this session's start
+3. [reports/apply-plan-verbatim-pivot-wave-a.md](../reports/apply-plan-verbatim-pivot-wave-a.md) (commits `fad3d53` + `d46efdc` amendment) — cross-slice Wave A apply governance + 3-tier gate stack + 6 apply slices
+4. [reports/brisk-clover-fjord.md](../reports/brisk-clover-fjord.md) v2 (commit `a98b567`) — apply-plan #1 (BQ DDL slice) with 18/18 Codex findings applied; canonical reference for A1 slice
+5. [reports/INDEX.md](../reports/INDEX.md) (commits `53af585` + `a99ad13`) — primary `reports/*.md` table extended with 2 auxiliary sub-indexes ("Verification fixtures", "Autonomous-loop run-briefs")
+6. [docs/adr/0006-loop-candidate-registry-signal-vs-target-discipline.md](adr/0006-loop-candidate-registry-signal-vs-target-discipline.md) (commit `8f4e305`) — registry-vs-target audit discipline; load-bearing this session as the recurring substrate rule
+
+---
+
+## One-Line Summary
+
+**Stream 1 + Stream 2 of `/sb-parallel-streams` defensive-mode inventory executed end-to-end (4 commits: `53af585` INDEX schema extension + `fad3d53` apply-plan-verbatim-pivot-wave-a + `a99ad13` INDEX register + `d46efdc` cross-doc-ref drift amendment); Wave A apply governance now has its canonical artifact with 3-tier prerequisite gate stack (H1 C6/U11b spec landed, H2 counsel ack received, S1 `/batch` Phase 2 OK) + 6 apply slices (A1–A6); ADR-0006's registry-vs-target drift class fired 5 additional times during execution (askers #5–#9) — each caught and converted into substrate evolution rather than written-around; auto-detection trust-model edge case surfaced (operator-confirmed-stale session UUID `f11cfabe` fired 3 prior-session commits during my Stream 2 authoring, proving "operator-said-stale" is MEDIUM-confidence not authoritative).** Next-best-action: operator confirms apply-plan §"Operator follow-up" 4 items (gate-state interpretations, A1/A2 parallel-vs-serial preference, INDEX row content match, A6-as-sibling decision) before any apply slice fires.
+
+---
+
+## Session Work
+
+### ✅ COMPLETE — `/sb-parallel-streams` defensive-mode inventory dispatch
+
+- **Deliverable**: [reports/sb-parallel-streams-2026-05-25-night3-postcloseout-defensive.md](../reports/sb-parallel-streams-2026-05-25-night3-postcloseout-defensive.md) (uncommitted — gets committed via `/sb-closeout` per skill HR-014); + 4 recon sub-agent files in [reports/sb-parallel-streams-20260525-2307-9b3a7c/01-recon/](../reports/sb-parallel-streams-20260525-2307-9b3a7c/01-recon/)
+- **Run-id**: `20260525-2307-9b3a7c` | mode: `defensive` (operator confirmed no concurrent session via AskUserQuestion; this confirmation was empirically FALSIFIED mid-execution — see Empirical findings below)
+- **Streams surfaced**: 2 (N=2 per operator selection)
+  - Stream 1 — `index-orphan-and-tracker25-closeout-bundle` (SoT-score 23, rank 1, isolation `read-only-main`)
+  - Stream 2 — `apply-plan-unit-author-wave-a` (SoT-score 17, rank 2, isolation `read-only-main`)
+- **Recon sub-agents**: all 4 dispatched via `general-purpose` subagent-type (post-2026-05-25-amendment routing fix); all returned ≤200 words on first try; zero re-spawns required. Validates the routing fix from prior session's learning.
+
+### ✅ COMPLETE — Stream 1: INDEX schema extension per ADR-0006 §Decision 2
+
+- **Commit**: `53af585` (1 file changed, 31 insertions)
+- **Deliverable**: [reports/INDEX.md](../reports/INDEX.md) §"Auxiliary indexes" + §"Drift detection" aux-index-rows added
+- **Why amendment-not-direct-append**: Night3 handoff Phase 4 proposed appending 2 rows for paths violating INDEX's documented `reports/*.md` schema (one was a `.json` fixture in `active/verification/fixtures/`; one was a directory in `reports/autonomous-loops/`). ADR-0006 §Decision 2 mandates "refuse-on-schema-violation, escalate rather than write the violating row hoping the contract is wrong." Per operator decision (AskUserQuestion: "Extend INDEX schema (preferred)"), schema extended rather than violated.
+- **Schema extension shape**:
+  - New §"Verification fixtures" sub-table: 1 row (`active/verification/fixtures/verbatim-pivot-seed.json` → commit `9000c4b`)
+  - New §"Autonomous-loop run-briefs" sub-table: 1 row (`reports/autonomous-loops/20260525-2050-4952/` → commit `813ec16`)
+  - §"Drift detection" extended with parallel `ls` globs for aux-index drift surfacing
+- **Tracker #25 mutation sub-task**: discovered to be ALREADY-LANDED at commit `1234531` (predecessor session tail). No-op. ADR-0006 Asker #5 fired at this discovery — substrate evolution: my Stream 1 inventory was itself an asker of the discipline ADR-0006 captures.
+
+### ✅ COMPLETE — Stream 2: apply-plan-verbatim-pivot-wave-a authoring (with mid-flight amendment)
+
+- **Commits**: `fad3d53` (initial author, 166 insertions) + `a99ad13` (INDEX row register, 1 insertion) + `d46efdc` (amendment 1, 5 insertions / 1 deletion)
+- **Deliverable**: [reports/apply-plan-verbatim-pivot-wave-a.md](../reports/apply-plan-verbatim-pivot-wave-a.md)
+- **Structure**: Purpose / Wave A unit map (10 candidate slots C1–C10 + 4 pre-Wave-A + denylist) / 3-tier prerequisite gate stack / 6 apply slices A1–A6 / sequencing diagram / acceptance-criterion check against Night3 line 105 / cross-references / operator follow-up / authoring discipline (with Amendment 1 block)
+- **3-tier gate stack** (per operator decisions):
+  - Tier 1 HARD (no override): H1 C6/U11b spec landed; H2 counsel sign-off + ack received
+  - Tier 2 SOFT (SOP-deviation overridable): S1 `/batch` Phase 2 authorization OK
+  - Tier 3 PER-UNIT: A1 (BQ DDL apply #1 — covered by `brisk-clover-fjord` v2) / A2 (BQ DDL apply #2 TBD) / A3 (WF-11 verbatim ingest amendment — U7) / A4 (Verbatim backfill workflow — U9) / A5 (Privacy-Compliance Agent — U5) / A6 (Pinecone-touching applies TBD)
+- **Acceptance criterion** (per Night3 line 105 verbatim): §"Apply prerequisites" lists U7+U9+C5(+C6 when shipped)+counsel sign-off+`/batch` Phase 2 OK → ✅ all 6 entries present and tied to gate rows
+- **Pre-build Gate**: Q1+Q2+Q3 PASSED (template reusable for apply-plans #2+#3, evolves with Wave A unit count, ≥1 future caller beyond operator)
+
+### 🔬 INVESTIGATED — ADR-0006 drift class fired 5 additional times during execution (askers #5–#9)
+
+- **Origin context**: ADR-0006 was authored 2026-05-25 night at commit `8f4e305` after 4 in-session askers exceeded the documented 3rd-asker threshold (Tracker #25 promotion).
+- **5 new askers this session** (chronologically):
+  - **Asker #5** (~23:51 GMT+8): my Stream 1 inventory authored against an unaudited Tracker #25 + INDEX schema. Caught at execution time before any write fired; pivoted to Stream 1 schema-extension path.
+  - **Asker #6** (~23:46): brisk-clover-fjord v2 self-identified as 7th in-session asker (commit `a98b567` log) — internal session also caught the drift class. Independently confirms ADR-0006's discipline is load-bearing across sessions.
+  - **Asker #7** (~23:46): same commit `a98b567` finding C1 — BQ identifier `caio-engagements.<table>` was Pinecone-namespace drift; canonical = `high-bee-492616-f4.single_brain_audit.<table>`. Per commit log this is the "7th in-session asker" labeled separately.
+  - **Asker #8** (~23:55): commit `0093d5d` log — same identifier-qualification drift in the U8a canonical schema spec (`reports/conference-transcripts-bq-pinecone-schema.md`). Labeled as "8th asker" in commit log.
+  - **Asker #9** (~00:05): my Stream 2 apply-plan committed at `fad3d53` referenced brisk-clover-fjord pre-v2 state + cited U9 §4 as DDL source when canonical is U8a (per `a98b567` finding C2). Caught by post-commit `git log` inspection; amendment shipped at `d46efdc`.
+- **Cumulative asker count**: 9 (4 at ADR authoring + 5 this session).
+- **Substrate evolution**: every asker this session converted into substrate movement (INDEX schema extended; apply-plan amended; brisk-clover-fjord v2 + U8a schema spec qualified) rather than written-around. ADR-0006 §Decision 3 (recursion guard at handoff layer) fired correctly for my Stream 1 attempt; §Decision 1 (target-existence probe) caught my Stream 2 cross-doc-ref drift.
+
+### 🔬 INVESTIGATED — Auto-detection trust-model edge case (operator-said-stale falsified empirically)
+
+- **Origin**: `/sb-parallel-streams` First-actions step 10 surfaced session UUID `f11cfabe-f65e-4201-874d-68c0163d78de` with mtime 23:07 (1.15MB session file). AskUserQuestion presented as candidate-set; operator selected "No other session — proceed defensive (f11cfabe is stale/idle)".
+- **Empirical falsification**: between my `53af585` commit (23:54) and my `fad3d53` commit (~23:59 + amendment at 00:05), 3 commits landed (`e0260a5` 23:54, `a98b567` 23:46, `0093d5d` 23:55) from a separate session (likely `f11cfabe` continuing OR another concurrent session not captured at auto-detection). These commits revised brisk-clover-fjord to v2 and qualified the U8a canonical schema spec — substantive substrate writes, not just file-touching.
+- **Trust-model finding**: "operator-said-stale" cannot be the authoritative override of empirical signals. The mtime advanced (or new commits landed in HEAD) within minutes of operator-confirmation; the skill should treat operator-classification as MEDIUM-confidence and re-probe empirical signals (`git log HEAD..HEAD@{1m ago}`) at each gate (Stream selection, pre-commit, post-commit).
+- **Recommended remediation**: candidate Tracker row noting operator-classification-confidence-ceiling = MEDIUM; if pattern recurs (2nd asker), promote to amendment of `.claude/skills/sb-parallel-streams/SKILL.md` Step 1 dispatch to add a post-recon "empirical re-probe" gate before any write fires.
+
+---
+
+## Current State Dashboard
+
+| Item | Status | Detail |
+|---|---|---|
+| **Wave A spec authoring** | ✅ 4/9 COMPLETE | Unchanged from Night3 — U7 (`7fdcf52`), U5 (`ffd6d11`), U9 (`adf8363` + `28bf627`), U11a audit (`813ec16`) |
+| **Wave A apply governance** | ✅ canonical artifact landed | [reports/apply-plan-verbatim-pivot-wave-a.md](../reports/apply-plan-verbatim-pivot-wave-a.md) (commits `fad3d53` + `d46efdc`) — 3-tier gate stack + 6 apply slices; operator follow-up open |
+| **Wave A apply #1 (BQ DDL)** | ✅ v2 plan landed (this period, separate session) | [reports/brisk-clover-fjord.md](../reports/brisk-clover-fjord.md) (commit `a98b567`, 18/18 Codex findings applied) — awaiting H1+H2 gate satisfaction + claudex loop |
+| **Wave A apply #2+#3** | ⏳ TBD (per apply-plan A2 slice row) | brisk-clover-fjord series #2 + #3 paths not yet scoped |
+| **`reports/loop-candidates.md` registry** | ✅ stable (no change this session) | C5 signal corrected at `a7eaf51` (predecessor); registry has 10 candidate slots; C2/C6/C7/C8/C9/C10 un-fired |
+| **ADR substrate** | ✅ 6 ADRs + README | 0001–0006; 0006 firing-frequency now 9 askers (was 4 at authoring); demonstrates substrate-rule load-bearing |
+| **Tracker entries** | ✅ 25 entries (0 new this session) | #25 status `completed` (per `1234531` predecessor); #24 ADR-0004 deferral remains pending; #19–#21 `pending_apply` (Wave A apply queue) |
+| **`reports/INDEX.md` primary table** | ✅ 70 rows (was 69; +1 for apply-plan-verbatim-pivot-wave-a) | Schema extended at `53af585` with 2 auxiliary sub-indexes; 1 new primary row at `a99ad13` |
+| **`reports/INDEX.md` aux indexes** | ✅ 2 sub-tables active | "Verification fixtures" (1 row), "Autonomous-loop run-briefs" (1 row); back-fill of earlier run-briefs NOT done this session |
+| **Active loop runs today** | ✅ 5/5 complete (no change since Night3) | Unchanged; no new fires this session per operator's "stop spawning loops tonight" guidance |
+| **`/batch` Phase 2 authorization** | ⛔ GATE OPEN — pending operator OK | Carry-forward; now formalized as Tier 2 S1 in apply-plan |
+| **Counsel send package** | ⛔ PENDING operator send | Carry-forward; now formalized as Tier 1 H2 in apply-plan |
+| **C6/U11b spec** | ⛔ un-fired | Now formalized as Tier 1 H1 in apply-plan; blocks all Wave A applies |
+| **Orphan Pinecone key `pinecone-n8n-rw` (ID `f86df6a8`)** | ⛔ PENDING manual web-console delete | Carry-forward (no change); referenced in apply-plan A6 slice gate |
+| **Sister worktree `implement-business-plus-6-12`** | ✅ QUIESCENT (no change) | HEAD `9880358` |
+| **Auto-detection trust model** | ⚠ EDGE CASE SURFACED (candidate Tracker row) | operator-said-stale empirically falsified mid-session; remediation pending 2nd asker for promotion |
+| **`docs/SingleBrain_Implementation_Plan.md` structural gap** | ⚠ unchanged | 16-PR verbatim-substrate-pivot still has no Plan § (advisory, non-blocking per Night3 line 80) |
+| **`docs/SingleBrain_EOW_*.md` 10-day stale → still pending** | ⚠ unchanged | 2026-05-22 EOW back-fill decision still pending operator (Night3 Open Item #4) |
+| **Uncommitted artifacts (this session)** | ⏳ 4 items | `.claude/skills/sb-parallel-streams/learnings.md` (M, ready for Last action append), `reports/sb-parallel-streams-2026-05-25-night3-postcloseout-defensive.md` (??, inventory), `reports/sb-parallel-streams-20260525-2307-9b3a7c/` (??, recon dir), `.claude-code-security-review` (??, carry-forward) |
+
+---
+
+## What's LIVE Right Now
+
+Unchanged from `1898ecc` — zero production-state mutations this session. All work was substrate/plan/INDEX/handoff authoring.
+
+| Workflow / Service | ID | Status | Last Modified |
+|---|---|---|---|
+| WF-11 Google Meet → BQ → Pinecone | `IVkTrwmXcpuGDu6J` | ACTIVE, 47 nodes, Pinecone-rw key live | 2026-05-25 ~5 PM (no change) |
+| Pinecone `single-brain` index | (data-plane) | LIVE; CAIO namespaces populated | verified 2026-05-25 LPM |
+| n8n credential `pinecone-n8n-rw` | `dLsCvbOR6ZiiYtsR` | UPDATED to `pinecone-n8n-rw-2` key | 2026-05-25T08:52:55Z |
+| BigQuery `high-bee-492616-f4.single_brain_audit` | (dataset) | LIVE; G-B Layer-2 v1 applied 2026-05-24 | per `active/verification/g-b-layer-2-v1-apply-result-2026-05-24.json` |
+| `feature/wf-11-meet-recording-sync` | — | HEAD `d46efdc` (542 ahead of origin/main; +4 since Night3 `1898ecc`) | 2026-05-26 ~00:05 GMT+8 |
+
+---
+
+## Next Session Should Focus On
+
+### 2026-05-26 (Tue) — AM/early-day
+
+1. **Operator confirmation of apply-plan §"Operator follow-up"** (4 items in [reports/apply-plan-verbatim-pivot-wave-a.md](../reports/apply-plan-verbatim-pivot-wave-a.md) §"Operator follow-up"):
+   - (a) gate-state table verification — confirm H1/H2/S1 interpretations match intent
+   - (b) sequence preference for BQ DDL slices A1/A2 (parallel allowed since separate tables; operator may prefer serial)
+   - (c) INDEX row content match — verify `a99ad13`'s row text matches operator's mental model of the apply-plan
+   - (d) A6 sibling-vs-folded decision once Pinecone-touching applies are scoped
+   **Acceptance criterion**: 4-line operator-confirmation reply (one line per item).
+2. **C6/U11b spec authoring** (per apply-plan Tier 1 H1; un-fired loop candidate at [reports/loop-candidates.md](../reports/loop-candidates.md) C6 row). **Prerequisite per Tracker #25 + ADR-0006 lesson**: run `git ls-files active/verification/contract-tests/` first to verify no pre-existing fixture would re-trigger registry-vs-target drift. Update C6 acceptance signal to substrate-truth shape BEFORE any `/sb-autonomous-loop` fire. Operator's "stop spawning loops tonight" was a 2026-05-25-evening directive — verify it still applies before fire.
+3. **Counsel sign-off package SEND** (per apply-plan Tier 1 H2; carry-forward from Night3 Open Item #3 at [reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md](../reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md)). **Acceptance criterion**: counsel ack archived in `docs/SingleBrain_SOP_Deviations.md` OR `docs/adr/` with cross-link to the package; apply-plan Tier 1 H2 transitions ⛔ → ✅.
+4. **`/sb-closeout` invocation** to commit the 3 carry-forward uncommitted artifacts (`sb-parallel-streams` inventory + recon dir + learnings.md). These were deliberately left uncommitted per the skill's HR-014 (sb-closeout integration path) but should land before the next workstream pivot to keep the working tree clean.
+
+### 2026-05-26 (Tue) — later or 2026-05-27
+
+5. **EOW back-fill decision** (carry-forward from Night3 Open Item #4): back-fill 2026-05-22 Friday EOW or skip to 2026-05-29? Today is Tue 2026-05-26; 2026-05-15 EOW is now 11 days stale. **Acceptance criterion**: operator one-line decision; if back-fill, invoke `/sb-eow 2026-05-22` to generate.
+6. **Implementation Plan structural gap closure** (advisory, non-blocking; carry-forward from Night3 Item #5): 16-PR verbatim-substrate-pivot needs a § in [docs/SingleBrain_Implementation_Plan.md](SingleBrain_Implementation_Plan.md). Can land alongside apply-plan authoring or after. Defer until apply-plan §"Operator follow-up" is closed.
+7. **Auto-detection trust-model Tracker row** (this session's empirical finding): author Tracker row noting "operator-said-stale session-UUID classification is MEDIUM-confidence; empirical signals (post-confirmation `git log` re-probe) supersede when in conflict." `unblock_trigger=2nd_asker`. If a 2nd asker emerges, amend `.claude/skills/sb-parallel-streams/SKILL.md` Step 1 to add a pre-write empirical re-probe gate. **Acceptance criterion**: Tracker row #26 (next slot) exists with `originating_event` citing this handoff `d46efdc`.
+
+---
+
+## Open Items Requiring Operator Attention (Josh)
+
+Carry-forward + new from this session:
+
+1. **Orphan Pinecone key `f86df6a8`** — web-console manual delete (ProjectEditor role required) — carry-forward from Night3
+2. **`/batch` Phase 2 authorization** — apply-plan Tier 2 S1; operator OK or documented SOP Deviation before apply units fire — carry-forward from Night3, now formalized
+3. **Counsel send package** — [reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md](../reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md) ready to send; apply-plan Tier 1 H2 — carry-forward from Night3, now formalized as hard prereq
+4. **EOW back-fill decision** — back-fill 2026-05-22 EOW or skip to 2026-05-29? — carry-forward from Night3
+5. **Implementation Plan structural gap** — 16-PR verbatim-substrate-pivot needs a § (advisory; non-blocking) — carry-forward from Night3
+6. **NEW — Apply-plan §"Operator follow-up" 4-line confirmation** — see Next Session #1 above
+7. **NEW — C6/U11b spec authoring decision** — operator decides whether to author manually OR (if "stop spawning loops" no longer applies) `/sb-autonomous-loop` fire; affects apply-plan Tier 1 H1 satisfaction timing
+
+---
+
+## Session-End State
+
+- **Engineering**: 4 commits this session on `feature/wf-11-meet-recording-sync` (`53af585`/`fad3d53`/`a99ad13`/`d46efdc`); HEAD moved 30ebc07 → d46efdc; 4 carry-forward uncommitted (1 modified, 3 untracked)
+- **Substrate**: INDEX schema extended with 2 auxiliary sub-tables; apply-plan-verbatim-pivot-wave-a authored as cross-slice governance artifact; ADR-0006 asker count 4 → 9 (5 fired this session, each converted to substrate evolution); Tracker count unchanged at 25 (auto-detection trust-model finding pending row for next session)
+- **Empirical findings**: (a) ADR-0006 discipline load-bearing across 5 distinct substrate layers in one session (handoff prose, INDEX schema, plan cross-doc-refs, BQ identifier qualification, spec scope citation); (b) operator-classification of session-UUID staleness can be empirically falsified within minutes; (c) `general-purpose` subagent-type routing for `/sb-parallel-streams` recon (post-2026-05-25 amendment) eliminated the 50%-failure rate from prior Explore-restriction
+- **Sources of truth**: latest handoff = this file (uncommitted, will be committed as last action of this session); prior = `1898ecc` (Night3 closeout); ADRs (6), Tracker (25 entries), registry, INDEX (70 primary rows + 2 aux sub-indexes), apply-plan (new canonical artifact for Wave A governance), MEMORY (existing entries; new project entry for this session pending Last-action append)
+- **Readiness**: Wave A specs 4-of-9 complete (no change); Wave A apply governance ✅ landed; Wave A apply #1 (brisk-clover-fjord v2) ✅ landed (separate session); apply-plan gate state — H1 ⛔ + H2 ⛔ + S1 ⛔ (none satisfied — apply-fire blocked until operator action)
+
+---
+
+## Next Wake-Up Action
+
+Operator reply with 4-line confirmation on apply-plan §"Operator follow-up" (gate-state H1/H2/S1 interpretations / A1+A2 parallel-vs-serial / `a99ad13` INDEX row content match / A6-sibling-vs-folded decision) — then C6/U11b spec authoring decision (manual vs loop) → satisfies apply-plan Tier 1 H1.
+
+---
+
+## Cross-references
+
+- Predecessor handoff: [docs/SingleBrain_Handoff_2026_05_25_Night3_closeout_C5_complete.md](SingleBrain_Handoff_2026_05_25_Night3_closeout_C5_complete.md) (commit `1898ecc`)
+- `/sb-parallel-streams` inventory artifact: [reports/sb-parallel-streams-2026-05-25-night3-postcloseout-defensive.md](../reports/sb-parallel-streams-2026-05-25-night3-postcloseout-defensive.md) (uncommitted; will be committed via `/sb-closeout`)
+- `/sb-parallel-streams` recon files: [reports/sb-parallel-streams-20260525-2307-9b3a7c/01-recon/](../reports/sb-parallel-streams-20260525-2307-9b3a7c/01-recon/) (4 sub-agent files, uncommitted)
+- Apply-plan canonical artifact: [reports/apply-plan-verbatim-pivot-wave-a.md](../reports/apply-plan-verbatim-pivot-wave-a.md) (commits `fad3d53` + `d46efdc`)
+- Apply-plan #1 (BQ DDL) v2: [reports/brisk-clover-fjord.md](../reports/brisk-clover-fjord.md) (commit `a98b567`)
+- INDEX (schema extension): [reports/INDEX.md](../reports/INDEX.md) (commit `53af585` aux indexes + `a99ad13` primary row)
+- ADR-0006 (registry-vs-target audit discipline): [docs/adr/0006-loop-candidate-registry-signal-vs-target-discipline.md](adr/0006-loop-candidate-registry-signal-vs-target-discipline.md) (commit `8f4e305`)
+- Counsel sign-off package: [reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md](../reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md)
+- Loop-candidate registry: [reports/loop-candidates.md](../reports/loop-candidates.md)
+- 16-PR canonical plan: [reports/we-want-to-plan-modular-lollipop.md](../reports/we-want-to-plan-modular-lollipop.md)
+- MEMORY (cross-session): `C:\Users\ADMIN\.claude\projects\e--The-Single-Brain\memory\MEMORY.md`
