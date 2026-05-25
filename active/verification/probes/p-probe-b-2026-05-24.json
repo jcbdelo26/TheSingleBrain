@@ -1,0 +1,60 @@
+{
+  "probe": "Verbatim-Pivot-PProbe-B-Namespace-Query",
+  "purpose": "Close Pinecone namespace state blind-spot before U9-apply (per Q17 Lens 1)",
+  "workflow_id": "cTDbhN5zhXbn2bhe",
+  "fired_at": "2026-05-23T18:54:37Z",
+  "fired_by": "claude-session-via-mcp",
+  "started_at": "2026-05-23T18:54:37Z",
+  "finished_at": "2026-05-23T18:54:38Z",
+  "duration_ms": 2918,
+  "steps": {
+    "step1_mint": {
+      "ok": true,
+      "scope": "https://www.googleapis.com/auth/bigquery.readonly",
+      "durationMs": 55,
+      "tokenLength": 1024,
+      "expiresIn": 3599
+    },
+    "step2_namespace_inventory": {
+      "ok": true,
+      "durationMs": 906,
+      "jobComplete": true,
+      "query": "SELECT pinecone_namespace, COUNT(*) AS conference_count, SUM(ARRAY_LENGTH(pinecone_record_ids)) AS total_pinecone_records FROM `high-bee-492616-f4.single_brain_audit.conference_ledger` WHERE processing_status = 'promoted' GROUP BY pinecone_namespace ORDER BY conference_count DESC",
+      "rowsReturned": 1,
+      "rows": [
+        {"pinecone_namespace": "caio-engagements", "conference_count": "35", "total_pinecone_records": "35"}
+      ]
+    }
+  },
+  "overall_pass": true,
+  "namespace_summary": {
+    "active_namespaces_with_promoted_records": 1,
+    "namespaces": {
+      "caio-engagements": {
+        "conference_count": 35,
+        "total_pinecone_records": 35,
+        "records_per_conference": 1.0
+      }
+    },
+    "caio_pending_review_promoted_count": 0,
+    "interpretation": "All 35 promoted conferences have exactly 1 Pinecone record each, all in caio-engagements. This is consistent with WF-11's v5 summary-embed pattern (one summary record per meeting)."
+  },
+  "anomalies_to_investigate": [
+    {
+      "finding": "Krez Phase 1 was documented as '4 records under conference 53dd312108056fb1' but P-Probe-B shows 35:35:1 ratio (one Pinecone record per promoted conference). Possible explanations: (a) Krez records aren't currently in processing_status='promoted' (might be 'embedded' or other state); (b) The pinecone_record_ids ARRAY only stores one canonical summary ID per row even when multiple records exist in Pinecone; (c) Krez Phase 1 records were deleted/superseded since the original handoff documentation.",
+      "severity": "low",
+      "action": "Apply plan should verify Krez Phase 1 records' actual state via direct conference_id query: SELECT processing_status, pinecone_record_ids, pinecone_namespace FROM conference_ledger WHERE conference_id = '53dd312108056fb1'"
+    },
+    {
+      "finding": "caio-pending-review namespace has zero promoted records (filtered by processing_status='promoted'). This is expected by design — pending-review is a quarantine namespace, promotion graduates records OUT of it. But P-Probe-B doesn't measure unpromoted records in caio-pending-review.",
+      "severity": "informational",
+      "action": "If operator wants full Pinecone namespace inventory, fire a supplemental probe without the processing_status='promoted' filter."
+    }
+  ],
+  "implications_for_plan": [
+    "Pinecone namespace state confirmed: only caio-engagements actively used for promoted records",
+    "New namespace caio-engagements-transcripts (per U8 spec) will be 2nd active namespace post-apply",
+    "Builder tier max 1,000 namespaces — current state uses 1-2 active; vast headroom",
+    "35:35:1 ratio means Hermes citation queries against caio-engagements today get exactly 1 result per conference_id match — clean, predictable retrieval surface"
+  ]
+}
