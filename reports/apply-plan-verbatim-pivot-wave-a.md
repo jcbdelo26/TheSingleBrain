@@ -26,7 +26,7 @@ Wave A's 9 new candidate units enumerated in [reports/loop-candidates.md](loop-c
 | C3 | U7 — WF-11 Verbatim Ingest Amendment Spec | n8n workflow spec | ✅ shipped | `7fdcf52` (2026-05-24) | ⏳ pending |
 | C4 | U9 — Verbatim Backfill Workflow Spec | n8n workflow spec | ✅ shipped | `adf8363` (2026-05-25; phantom ADR-0003 refs cleaned at `28bf627`) | ⏳ pending |
 | C5 | U11a — Verbatim Pivot Verification Fixture | fixture audit + register | ✅ audited 2026-05-25 (loop run `20260525-2050-4952`) | fixture pre-existed at `9000c4b` (2026-05-24); registry signal corrected `a7eaf51`; INDEX registered `53af585` | N/A (verification rail, not apply target) |
-| C6 | U11b — Pinecone K2 Client Contract Fixtures | fixture authoring | ⏳ un-fired | — | — |
+| C6 | U11b — Pinecone K2 Client Contract Fixtures | fixture authoring | ✅ already-authored (PR-2 substrate-contracts workstream) | `f294162` (2026-05-24) | A6 (Pinecone-touching applies; verification rail) |
 | C7 | U14 — Pinecone Tier Upgrade Rationale Memo | doc-only | ⏳ un-fired | — | — |
 | C8 | U15 — Pinecone Re-Embed from BQ Runbook | runbook | ⏳ un-fired | — | — |
 | C9 | U17 — US Classification Counsel Gate Spec | spec + gate | ⏳ un-fired | — | — |
@@ -55,7 +55,7 @@ Per operator decisions on 2026-05-25 night (interactive Q&A captured in this ses
 
 | # | Prerequisite | Current state | Verification command |
 |---|---|---|---|
-| H1 | **C6/U11b spec landed** (Pinecone K2 client contract fixtures) | ⏳ NOT YET — C6 row un-fired in loop-candidates.md | `git ls-files reports/pinecone-k2-client-contract*.md` (fixture spec referenced) + check `loop-candidates.md` C6 `status: shipped` |
+| H1 | **C6/U11b spec landed** (Pinecone K2 client contract fixtures) | ✅ SATISFIED — `active/verification/contract-tests/pinecone-k2-client-fixtures.json` already-authored at commit `f294162` (2026-05-24, PR-2 substrate-contracts workstream). Codex /claudex:review PR-2 reviewed; 13 test cases covering all 7 `result_class` outcomes + 6 edge cases per `_meta.audit_cardinality_contract`. **Reclassified 2026-05-26 ~01:45 GMT+8 per ADR-0006 §Decision 1 (target-existence probe; 10th in-session asker). Acceptance signal in loop-candidates.md C6 row was drifted (asserted wrong key); corrected at commit `15397b7`.** | `git ls-files active/verification/contract-tests/pinecone-k2-client-fixtures.json` returns ✓ + `python -c "import json; d=json.load(open('...')); assert {'lookup_success','empty_no_records','denied_authz_mismatch','denied_residency_deferral','denied_counsel_pending','invalid_slug','bypass_attempt'}.issubset({tc.get('result_class') for tc in d.get('test_cases',[])})"` exits 0 |
 | H2 | **Counsel sign-off package SENT + acknowledgment received** | ⏳ PENDING operator send (Night3 Open Item #3) — package authored at `reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md` | Counsel ack archived in `docs/SingleBrain_SOP_Deviations.md` OR `docs/adr/` with cross-link to the package |
 
 **Why both block ALL applies**: counsel ack is the legal-substrate gate (governance-wide, not unit-specific); C6 is the verification-rail gate (Pinecone K2 contract fixtures verify ALL Pinecone-touching apply slices). Either being unsatisfied means ANY apply may fire under an unproven governance OR verification posture. No SOP Deviation override allowed.
