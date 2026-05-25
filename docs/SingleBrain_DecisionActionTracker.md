@@ -419,6 +419,28 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 
 ---
 
+### 24. `adr-0004-sub-mode-absorption-over-new-primitive-spawn-deferral`
+
+| Field | Value |
+|-------|-------|
+| **title** | ADR-0004 ("Sub-mode absorption over new-primitive spawn") deferred per Pre-build Gate Q3 — only 1 candidate future caller, not ≥2 recurring |
+| **originating_event** | `sb-autonomous-loop` run `20260525-1954-0e80` G4 approve decision (2026-05-25 20:25 Manila). Operator declined ADR-0004 draft surfaced at G4 in favor of Tracker deferral. |
+| **draft_rationale** | "U9 absorbs historical-reclaim as `?mode=reclaim_historical` sub-mode rather than spawning a new unit. A separate reclaim primitive would fail the Pre-build Gate (no 2nd asker, no substrate change). The sub-mode pattern is now the substrate convention for related operations that share scaffold but diverge on routing/promote-fire semantics. Codifies a pattern likely to recur (e.g., future `?mode=re-embed` for §C8 U15)." |
+| **pre_build_gate_eval** | Q1 (worth answering >1×): **YES** — the pattern would govern future sub-mode-vs-new-primitive decisions. Q2 (changes as business changes): **YES** — substrate-level concern, durable. Q3 (≥1 future caller other than operator-of-the-moment): **PROVISIONAL NO** — only one named candidate (C8 U15 re-embed runbook) is hypothesized; one is not "recurring." Per Pre-build Gate rule (CLAUDE.md ## Vocabulary): "Any NO → defer. Write a row to docs/SingleBrain_DecisionActionTracker.md with `unblock_trigger` ∈ {`2nd_asker`, `business_change`, `manual_revisit_date`}". |
+| **load_bearing_reasoning** | NO — the deferral reasoning is "wait for 2nd asker," which is the canonical Pre-build Gate Q3 deferral pattern. Does not require its own ADR to capture *why* deferred; CLAUDE.md ## Vocabulary already documents the gate. Future explorers grep this Tracker row + see the gate citation; that's sufficient. |
+| **operator_decision** | DEFER — operator declined ADR-0004 at G4 approve; preferred Tracker row with `2nd_asker` trigger. |
+| **unblock_trigger** | `2nd_asker` — when a 2nd candidate other than C8 U15 surfaces wanting to absorb a sub-mode instead of spawning a new primitive (e.g., a future unit U-NN considering whether `?mode=<new>` on an existing workflow is cleaner than cloning a fresh workflow), re-apply the Pre-build Gate's 3 questions; if Q3 now flips to YES (≥2 recurring askers), promote to ADR-0004. |
+| **adr_promotion_path** | If unblocked: author `docs/adr/0004-sub-mode-absorption-over-new-primitive-spawn.md`. Verify ADR slot 0004 still available at that time (ADR slots are operator-allocated; check `ls docs/adr/` first). |
+| **observable_2nd_asker_signals** | (1) A `reports/we-want-to-plan-modular-lollipop.md` line citing a unit that says "X absorbs Y as `?mode=Z`" — by-keyword; (2) A `/sb-closeout` Phase 3 candidate whose summary mentions "sub-mode" or "absorb…instead of new"; (3) An ADR slot allocation request to operator that would cluster with this rationale. |
+| **load_bearing_anchor** | `reports/wf-verbatim-backfill-workflow-spec.md` §8 — references the Pre-build Gate per CLAUDE.md ## Vocabulary as the architectural justification. Future ADR-0004 authoring would cite this spec as the 1st-asker exemplar. |
+| **owner** | josh |
+| **status** | deferred |
+| **next_review_date** | 2026-08-25 (3-month review — sub-mode-vs-new-primitive decisions surface operationally, not on a fixed cadence; this date is a reminder to check whether a 2nd asker emerged, not a forced re-evaluation) |
+| **escalation_rule** | NO auto-alert (deferred-with-trigger; surfaces only via `/sb-closeout` Phase 3 grep when a new candidate's slug or rationale resembles "sub-mode absorption" or "absorb…instead of new primitive") |
+| **sentra_anchor** | None — this is a meta-architectural pattern deferral, not a substrate-content decision. |
+
+---
+
 ## Footer — enforcement cross-link
 
 Bi-weekly review enforcement is implemented in the `/sb-eow` skill — specifically `.claude/skills/sb-eow/SKILL.md` Step 2.10 (Round 5 alert convention). The skill is the canonical surface for surfacing rows where `next_review_date <= TODAY()` and for emitting `#single-brain-ops-alerts` escalations when the date passes without a status change.
