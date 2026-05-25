@@ -6,7 +6,7 @@
 
 **Sibling spec**: `reports/wf11-verbatim-ingest-amendment-spec.md` (commit `7fdcf52`, U7 forward-ingest counterpart). This spec mirrors U7's heading style for downstream-consumer grep-stability.
 
-**ADR substrate**: `docs/adr/0002-substrate-owns-verbatim-drive-ephemeral.md` (verbatim-pivot authority); `docs/adr/0003-default-to-progress-p0-preempt-scheduling-discipline.md` (DPP discipline; cited by HYBRID load-balancing).
+**ADR substrate**: `docs/adr/0002-substrate-owns-verbatim-drive-ephemeral.md` (verbatim-pivot authority). [FLAG: DPP discipline citation pending ADR authoring — Default-to-Progress + P0-preempt scheduling is referenced 3× in this spec (§6, §10, §Provenance) as if ADR-backed. ADR slot 0003 is actually `non-meet-verbatim-substrate-adapter-class-deferred.md`. Either (a) author a future ADR-NNNN if a 2nd caller surfaces (Pre-build Gate Q3), OR (b) accept "DPP discipline" remains spec-local guidance not promoted to substrate. Apply-plan consuming this spec must resolve before fire.]
 
 ---
 
@@ -100,7 +100,7 @@ Per my-review Issue 6 (§U9 lines 265–268) + Lens 4 jitter addition (§U9 line
 
 ## §6 — HYBRID Load-Balancing with WF-11
 
-Per `/grill-with-docs` Q6 resolution (§U9 lines 270–281). Default-to-progress + escalate-on-emergency (mirrors Q3 HYBRID counsel-review-wait operating mode; ADR-0003 DPP discipline).
+Per `/grill-with-docs` Q6 resolution (§U9 lines 270–281). Default-to-progress + escalate-on-emergency (mirrors Q3 HYBRID counsel-review-wait operating mode; "DPP discipline" — see §Provenance ADR-substrate stub-flag for citation status).
 
 **Default mode**: WF-11 X1-X7 forward-ingest has priority. n8n executor pool serves WF-11 first under contention; backfill jobs queue behind forward-ingest jobs.
 
@@ -233,7 +233,7 @@ CLUSTER BY conference_id, reachability_state;
 Per §U9 lines 346–353:
 
 - **Concurrency = 1** (n8n project convention; NOT 4-8 worker pool — see TRAP-2). Reclaim runs serial-within-execution.
-- **Acceleration under P0-preempt**: cron frequency increases (hourly → 15-min) per ADR-0003 DPP discipline. NOT parallel worker spawn.
+- **Acceleration under P0-preempt**: cron frequency increases (hourly → 15-min) per "DPP discipline" (citation pending — see §Provenance ADR-substrate stub-flag). NOT parallel worker spawn.
 - **Batch sizing aligned with existing posture**: 100-chunk OpenAI batches + 100-record Pinecone upserts + MERGE-on-`chunk_id` BQ idempotency.
 - **Cost ceiling for full historical reclaim**: 500-record × ~31K tokens = 15.5M tokens × $0.02/1M = **~$0.31 OpenAI one-time + ~$0 Pinecone/BQ**. Well under $1.
 - **Exponential-backoff jitter**: see §5.
@@ -318,5 +318,5 @@ All three uncertainties inherit from `we-want-to-plan-modular-lollipop.md` §U9 
 - Branch: `sb-loop/u9-backfill-spec-1954` (worktree at `.scratch/worktrees/sb-autonomous-loop-20260525-1954-0e80/`)
 - Source plan SHA: `5a09548f8197380562fe5d89e442aecb494f5b07`
 - Sibling spec: `reports/wf11-verbatim-ingest-amendment-spec.md` commit `7fdcf52`
-- ADR substrate: `0002-substrate-owns-verbatim-drive-ephemeral.md`, `0003-default-to-progress-p0-preempt-scheduling-discipline.md`
+- ADR substrate: `0002-substrate-owns-verbatim-drive-ephemeral.md`. [FLAG: phantom citation to `0003-default-to-progress-p0-preempt-scheduling-discipline.md` removed at substrate-correction commit — actual ADR-0003 is `non-meet-verbatim-substrate-adapter-class-deferred.md`. DPP discipline ADR pending Pre-build Gate Q3 (2nd caller). See §1 ADR-substrate stub-flag.]
 - Fan-out design composition: structural-isomorphism + implementer-trap audit + downstream-consumer contract (all three sub-agent angles absorbed; see `reports/autonomous-loops/20260525-1954-0e80/04-selection.md`)
