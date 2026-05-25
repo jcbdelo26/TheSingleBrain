@@ -54,7 +54,7 @@ last-run:
 
 ```
 target: reports/wf11-verbatim-ingest-amendment-spec.md
-last-run:
+last-run: 2026-05-25 run 20260525-1829-717c — approved, commit 7fdcf52
 ```
 
 **Acceptance signal**: file exists AND `grep -c "metadata\.text\|chunk_seq\|content_hash\|K2\|client_slug" reports/wf11-verbatim-ingest-amendment-spec.md` returns ≥5
