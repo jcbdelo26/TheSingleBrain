@@ -206,3 +206,162 @@ The 30-day-post-revocation deletion window for the n8n legacy credential preserv
 - Plan: `reports/we-want-to-plan-modular-lollipop.md` U14
 - Tier rationale: `reports/pinecone-tier-upgrade-rationale-2026-05-23.md` (to be authored as part of U14 PR)
 - Pre/post snapshots: `active/verification/u14-{pre,post}-rotation-snapshot-2026-05-24.json`
+
+---
+
+## Amendment 2 — 2026-05-25 PM empirical findings (5-key scope + tooling corrections)
+
+Authored after executing Steps 1a/1b/1c/1d live via Pinecone CLI v0.4.6 during the U14 mid-rotation session. This amendment captures the **empirical drift** between the procedure's design-time assumptions and what actually happened in production. Apply these corrections on the next U14 procedure read.
+
+### Empirical correction #1 — Legacy key name is `default`, not `pinecone-do-everything`
+
+The pre-rotation snapshot (`active/verification/u14-pre-rotation-snapshot-2026-05-25.json`) captured the actual legacy key name. It is **`default`** (ID `7c7c33a2-1902-4ab1-be8c-096f642b0579`, role `ProjectEditor`) — auto-created when the Pinecone project was provisioned. The procedure's `pinecone-do-everything` is a synthetic placeholder that was never the real name.
+
+**Applied corrections wherever the procedure references `pinecone-do-everything`**: substitute `default`. Step 2 "rename to `pinecone-legacy-rw-pre-rotation-2026-05-25`" still applies to `default`.
+
+### Empirical correction #2 — n8n credential is `httpHeaderAuth`, not a `pineconeApi` typed credential
+
+The actual n8n binding is credential **`Header Auth account 7`** (ID `dLsCvbOR6ZiiYtsR`, type `httpHeaderAuth`) — a generic HTTP-header credential consumed by WF-11 Node 18 (Pinecone Upsert). There is NO `pineconeApi` typed credential in the n8n credential store (verified via `mcp__n8n-direct__n8n_manage_credentials action=list` enumerating all 93 credentials).
+
+**Implication for Step 3**: Migration is a per-node credential dropdown change on each consumer node, not a credential-type rebinding. The dropdown options will list ALL `httpHeaderAuth` credentials; the operator must identify the new credential by NAME (e.g., `pinecone-n8n-rw`).
+
+### Empirical correction #3 — Pinecone CLI `--store` flag is local-cache-replacing, not additive
+
+Empirically verified via probe (mint throwaway → observe → revoke throwaway, 2026-05-25 15:02Z):
+
+| Surface | `--store` behavior |
+|---|---|
+| Pinecone Console | **Additive** — each mint adds a key; no silent revoke |
+| pc CLI local-store (`~/.pinecone/...`) | **Single-slot replace** — each `--store` evicts the prior cached key value |
+| `pc api-key delete --id <id>` | **Transitive** — revoking a key also clears its local-store entry |
+
+**Procedure correction**: do NOT rely on `pc auth local-keys list` to retrieve key values across multiple mints. The authoritative key-value store for our workflow is the **operator-owned temp file** that captures stdout. The CLI local store is a single-slot cache used for `pc target` / `pc index` operations as the active key.
+
+### Empirical correction #4 — Mint JSON output structure is nested, NOT flat
+
+`pc api-key create --json` returns JSON with this shape:
+
+```json
+{
+  "key": {
+    "name": "<name>",
+    "id": "<uuid>",
+    "project_id": "<uuid>",
+    "roles": ["<role>"]
+  },
+  "value": "pcsk_<secret>"
+}
+```
+
+**Implications**:
+- The secret string is at `<json>.value`, NOT `<json>.key`.
+- Sanity-check fields (id, name, roles) are at `<json>.key.id`, `<json>.key.name`, `<json>.key.roles`.
+- Two distinct JSON fields named `key` (metadata wrapper) AND `value` (secret) exist at the top level — easy to confuse them.
+
+**Canonical extraction pattern (PowerShell)**:
+```powershell
+$meta = Get-Content -Raw -Path $jsonFile | ConvertFrom-Json
+$secretValue = $meta.value
+$keyId       = $meta.key.id
+$keyName     = $meta.key.name
+$keyRoles    = $meta.key.roles -join ','
+```
+
+### Empirical correction #5 — `2>&1` stderr redirect corrupts the JSON mint file
+
+When using `pc api-key create --json > file.json 2>&1`, the CLI emits a `[SUCCESS] Storing key ... locally for future CLI operations` log line to stderr, which lands in `file.json` after the JSON document, breaking `ConvertFrom-Json` parsing with "Additional text encountered after finished reading JSON content".
+
+**Correct redirect pattern**: `pc api-key create --json > file.json 2>/dev/null` (or `2> file.err` if you want stderr captured separately). Empirically validated on Step 1e (`pinecone-mcp-projectviewer`) — pure JSON file, no trailer.
+
+### Empirical correction #6 — MCP needs ProjectViewer role, not DataPlaneViewer
+
+**The breakthrough finding of this session.** The Claude Code Pinecone MCP plugin's `list-indexes` tool calls `GET https://api.pinecone.io/indexes` — which is a **control-plane** operation. `DataPlaneViewer` role returns HTTP 403 on this endpoint (empirically verified 2026-05-25 15:07Z with `pinecone-hermes-readonly` key).
+
+**Therefore**: `pinecone-hermes-readonly` (DataPlaneViewer) is NOT sufficient for MCP unblock. The original procedure's Step 2 instruction "replace the legacy key value with the new `pinecone-hermes-readonly` key" would have failed silently — the MCP would have continued returning 401 (or 403, depending on which endpoint the MCP probes first).
+
+**Scope amendment to 5 keys**: Mint a 5th key `pinecone-mcp-projectviewer` (role `ProjectViewer`) for MCP binding. Hermes-readonly remains in scope for future Hermes data-plane workloads (citation queries via `query`, `fetch` on a specific index — these are data-plane and DataPlaneViewer suffices there).
+
+**Updated key matrix**:
+
+| Key name | Role | Consumer | Justification |
+|---|---|---|---|
+| `default` (legacy) | ProjectEditor | n8n WF-11 (`Header Auth account 7`) until Step 3 cutover | Retire at Step 5 |
+| `pinecone-hermes-readonly` | DataPlaneViewer | Future Hermes citation queries on `single-brain` | Data-plane reads only; sufficient for `query`/`fetch`/`describe_index_stats` |
+| `pinecone-n8n-rw` | DataPlaneEditor | Future WF-11 cutover target + U9 backfill + U15 re-embed | Data-plane reads + writes; NOT control plane (no index create/delete from this key) |
+| `pinecone-dsar-delete` | DataPlaneEditor | Future U18 DSAR worker (cascade delete from Pinecone) | Same role as n8n-rw; separation is application-tier discipline only |
+| `pinecone-mcp-projectviewer` ⭐ | ProjectViewer | Claude Code Pinecone MCP plugin (PINECONE_API_KEY env var binding) | Control-plane + data-plane reads; minimum role that satisfies `list-indexes` |
+
+### Empirical correction #7 — Env var binding mechanism on Windows (User scope)
+
+The MCP plugin config at `C:\Users\ADMIN\.claude\plugins\cache\claude-plugins-official\pinecone\1.3.0\.mcp.json` uses `"env": { "PINECONE_API_KEY": "${PINECONE_API_KEY}" }`. This is interpolated by Claude Code from the **process environment** at MCP-server-spawn time.
+
+**Bind via PowerShell** (the canonical Windows User-scope env var API):
+```powershell
+[System.Environment]::SetEnvironmentVariable('PINECONE_API_KEY', $val, 'User')
+```
+
+**Stale-env behavior** (empirically verified 2026-05-25 15:13Z): after `SetEnvironmentVariable(...'User')`, **already-running processes do NOT see the change**. Claude Code must be **restarted** for the MCP server to read the new binding. Until restart, MCP roundtrip calls return 401/403 even though the underlying key value is correct.
+
+**Sanity-check pattern before binding** (added because a stderr-corrupted JSON file caused an accidental empty-string bind earlier):
+```powershell
+if ($keyId -ne '<expected-id>') { exit 1 }
+if ($keyName -ne '<expected-name>') { exit 1 }
+if ($keyRoles -ne '<expected-role>') { exit 1 }
+if (-not $val.StartsWith('pcsk_')) { exit 1 }
+# Only then SetEnvironmentVariable
+```
+
+### Empirical correction #8 — Receipt #5 verification gate is restart-dependent
+
+The sb-preflight-receipts Receipt #5 probe uses the same MCP `list-indexes` call that has stale-env semantics. Re-firing Receipt #5 **in the same session as the env var bind** will continue to show BLOCKED until Claude Code restarts.
+
+**Correct sequence**:
+1. Mint `pinecone-mcp-projectviewer` (Step 1e — added in this amendment)
+2. Bind PINECONE_API_KEY User-scope to the new key value (with sanity checks)
+3. Verify via direct HTTP probe (PowerShell `Invoke-RestMethod` against `/indexes` with the value) — this is the **architectural** proof
+4. **Restart Claude Code**
+5. Re-fire `mcp__plugin_pinecone_pinecone__list-indexes` — should return `single-brain`
+6. Re-fire sb-preflight-receipts — Receipt #5 should now PASS
+
+### Updated Step 1 — Five-key mint sequence
+
+Replacing the 3-key table in original Step 1:
+
+```
+Step 1a: pc index configure --name single-brain --deletion-protection enabled
+Step 1b: pc api-key create --name pinecone-hermes-readonly  --roles DataPlaneViewer --store --json > <tmp1>/hermes-readonly-meta.json  2>/dev/null
+Step 1c: pc api-key create --name pinecone-n8n-rw           --roles DataPlaneEditor --store --json > <tmp2>/n8n-rw-meta.json          2>/dev/null
+Step 1d: pc api-key create --name pinecone-dsar-delete      --roles DataPlaneEditor --store --json > <tmp3>/dsar-delete-meta.json     2>/dev/null
+Step 1e: pc api-key create --name pinecone-mcp-projectviewer --roles ProjectViewer  --store --json > <tmp4>/mcp-pv-meta.json          2>/dev/null
+```
+
+Each `<tmpN>` is a fresh `mktemp -d` directory; each meta file holds exactly one mint's stdout in pure-JSON form.
+
+### Updated Post-Rotation State Verification checklist
+
+Adds Step 1e key + the restart-dependent verification:
+
+- [ ] `pinecone-hermes-readonly` key exists in Pinecone Console (DataPlaneViewer)
+- [ ] `pinecone-n8n-rw` key exists in Pinecone Console (DataPlaneEditor)
+- [ ] `pinecone-dsar-delete` key exists in Pinecone Console (DataPlaneEditor)
+- [ ] `pinecone-mcp-projectviewer` key exists in Pinecone Console (ProjectViewer) ⭐ NEW
+- [ ] Legacy `default` key is REVOKED at Pinecone Console (renamed from `pinecone-do-everything`)
+- [ ] WF-11 + WF-Pinecone-Promote use `pinecone-n8n-rw` credential in n8n
+- [ ] `PINECONE_API_KEY` User-scope env var bound to `pinecone-mcp-projectviewer` value
+- [ ] Claude Code restarted post-bind
+- [ ] `mcp__plugin_pinecone_pinecone__list-indexes` returns `single-brain` (proves MCP picked up new env var)
+- [ ] `active/verification/u14-pre-rotation-snapshot-<date>.json` committed
+- [ ] `active/verification/u14-post-rotation-snapshot-<date>.json` committed
+- [ ] Billing alert configured at $40/mo
+- [ ] sb-preflight-receipts Receipt #5 re-fired post-restart: returns `PASS`
+
+When all 13 boxes check, U14 is complete and U8a-apply (Pinecone namespace creation) is unblocked.
+
+### Files referenced in this amendment
+
+- `active/verification/u14-pre-rotation-snapshot-2026-05-25.json` — Step 0 empirical capture
+- `reports/u14-leaked-key-revoke-validation-2026-05-25.md` — Step 1b leak incident + Codex co-validate review
+- `docs/SingleBrain_Handoff_2026_05_25_Pinecone_U14_Mid_Rotation.md` — mid-rotation pause checkpoint (post-leak, pre-revoke)
+- `docs/SingleBrain_Handoff_2026_05_25_*` (next handoff) — to be authored at end of this session
+
+
