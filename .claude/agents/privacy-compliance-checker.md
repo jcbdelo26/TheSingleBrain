@@ -97,6 +97,36 @@ For each workflow change, check ALL of the following:
 
 **Check**: Verify BigQuery write nodes exist in the workflow and fire for both success and failure paths.
 
+### P9. Participant Consent Map (Verbatim Substrate)
+
+**Rule**: Every row written to `conference_transcripts` MUST carry a non-empty `participant_consent_map` JSON column recording each participant's consent state at the time of capture. The Apr-2026 in-meeting-consent-decline metadata (operator-runtime decline events captured during the meeting) MUST be propagated into this map — a mid-meeting decline tombstones that participant's utterances even if the event-level consent disclosure (P1) succeeded.
+
+**Check**: Verify the WF-11 verbatim ingest amendment (X1-X7 nodes per `reports/wf11-verbatim-ingest-amendment-spec.md`) populates `participant_consent_map` from the upstream consent-capture surface. Verify the schema column exists in `conference_transcripts` DDL (U8a spec). Verify decline-event propagation produces a child tombstone row, not a silent drop.
+
+### P10. DSAR Procedure (Indefinite Retention Rails)
+
+**Rule**: Indefinite retention (the verbatim-substrate-pivot default per ADR-0002) requires explicit DSAR rails: soft-delete tombstone via `conference_transcripts.deleted_at`, content-hash legal hold via `content_hash` SHA-256 column, and a hard 30-day DSAR completion SLO from request-to-tombstone-of-all-affected-rows. BQ JSON-column DSAR procedure MUST be documented per-row at the substrate tier — not delegated to application-tier scrubbing.
+
+**Check**: Verify the U8a `conference_transcripts` schema has both `deleted_at TIMESTAMP NULLABLE` and `content_hash STRING NOT NULL`. Verify the operator runbook (U18 / `docs/runbooks/`) names the DSAR tombstone procedure with a 30-day SLO. Verify Hermes `vw_conference_ledger_hermes` view JOINs respect `deleted_at IS NULL` (DSAR tombstones excluded from analyzer reads).
+
+### P11. Verbatim Retention Parity (Utterance-Scope Cascade)
+
+**Rule**: Retention class on a conference parent record MUST cascade to ALL child chunks of that conference. When a `parent_utterance_id` is tombstoned (DSAR or counsel-directed), every child chunk with that `parent_utterance_id` MUST be tombstoned simultaneously — no partial-utterance survival. Multi-chunk utterances (single speaker turn >800 tokens) are atomic under retention operations.
+
+**Check**: Verify the U9 backfill workflow spec (`reports/wf-verbatim-backfill-workflow-spec.md`) honors utterance-scope cascade in its DSAR-priority sub-mode. Verify any direct BQ DELETE/UPDATE statement against `conference_transcripts` JOINs on `parent_utterance_id` rather than `chunk_id` alone. Verify Hermes citation resolver (U10) does not render orphan child chunks when their parent_utterance_id is tombstoned.
+
+### P12. View Filter Integrity (`vw_conference_ledger_hermes`)
+
+**Rule**: The Hermes analyzer reads ONLY via `vw_conference_ledger_hermes` — a BQ VIEW that JOINs `conference_ledger × hermes_authorization × client_folder_registry` and applies `hermes_visibility = TRUE AND deleted_at IS NULL`. Direct `conference_ledger` or `conference_transcripts` reads from Hermes are forbidden. The view's filter integrity is load-bearing for K2 client_slug authorization: a Hermes-visible row exists in the view IFF the operator explicitly granted it via `hermes_authorization.client_slug`.
+
+**Check**: Verify Hermes service-account IAM grants ONLY `bigquery.tables.getData` on `vw_conference_ledger_hermes` — NOT on the base tables. Verify the view definition (U10 spec) applies both `hermes_visibility = TRUE` AND `deleted_at IS NULL` filters in its WHERE clause. Verify no Hermes node reads `caio-engagements.conference_ledger` or `caio-engagements.conference_transcripts` directly.
+
+### P13. Analyzer-Read Audit Log (`pinecone_query_audit`)
+
+**Rule**: Every Pinecone query issued by an analyzer (Hermes today; future RFC-BS-NN agents) MUST log a row to BQ `pinecone_query_audit` table with: `query_id`, `query_at TIMESTAMP`, `requester_email`, `namespace`, `filter_client_slug`, `top_k`, `latency_ms`. The audit row is the application-tier substitute for Pinecone-tier query logs (which the Builder-tier Pinecone subscription does not emit per ADR-0002). No analyzer-read without a corresponding `pinecone_query_audit` row.
+
+**Check**: Verify U8a schema spec contains `pinecone_query_audit` DDL with all 7 named columns. Verify the Hermes Pinecone-query node (and any future analyzer) writes the audit row BEFORE returning results to the caller — a missed write must fail the query, not be silently skipped. Verify retention class on `pinecone_query_audit` matches `conference_ledger` (90d TTL minimum; counsel may extend).
+
 ## Output Format
 
 ```
@@ -115,6 +145,11 @@ For each workflow change, check ALL of the following:
 | P6 | Temporal boundary | PASS/FAIL | Medium | ... |
 | P7 | Sensitivity classification | PASS/FAIL | High | ... |
 | P8 | Audit trail | PASS/FAIL | Medium | ... |
+| P9 | Participant consent map | PASS/FAIL | Critical | ... |
+| P10 | DSAR procedure (tombstone + 30d SLO) | PASS/FAIL | Critical | ... |
+| P11 | Verbatim retention parity (utterance cascade) | PASS/FAIL | High | ... |
+| P12 | `vw_conference_ledger_hermes` filter integrity | PASS/FAIL | Critical | ... |
+| P13 | Analyzer-read audit log (`pinecone_query_audit`) | PASS/FAIL | High | ... |
 
 ### Critical Issues (must fix before activation)
 1. ...
