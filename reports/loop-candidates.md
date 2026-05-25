@@ -130,10 +130,14 @@ exits 0 with stdout containing 'PASS'
 
 ```
 target: active/verification/contract-tests/pinecone-k2-client-fixtures.json
-last-run:
+last-run: 2026-05-24 commit f294162 (Codex /claudex:review PR-2-reviewed at commits 9bd07b3 + similar) — ALREADY-AUTHORED via PR-2 substrate-contracts workstream, NOT loop-fired. signal_audit: signal_passes (per ADR-0006 §Decision 1).
 ```
 
-**Acceptance signal**: file exists AND `python -c "import json,sys; d=json.load(open('active/verification/contract-tests/pinecone-k2-client-fixtures.json')); assert len(d.get('fixtures',[])) >= 2 and all('client_slug' in f for f in d['fixtures'])"` exits 0
+**Acceptance signal** (substrate-truth-aware, corrected 2026-05-26 per ADR-0006 §Decision 1 — 10th in-session asker; prior signal asserted wrong key `fixtures` when file uses `test_cases`):
+```
+python -c "import json; d=json.load(open('active/verification/contract-tests/pinecone-k2-client-fixtures.json')); tcs=d.get('test_cases',[]); rcs={tc.get('result_class') for tc in tcs}; assert len(tcs)>=7 and {'lookup_success','empty_no_records','denied_authz_mismatch','denied_residency_deferral','denied_counsel_pending','invalid_slug','bypass_attempt'}.issubset(rcs)"
+```
+exits 0 (empirically PASSES as of commit `f294162`: 13 test cases, all 7 `result_class` outcomes covered, plus 6 Codex-review-added edge cases per `_meta.audit_cardinality_contract`).
 
 **File allowlist**:
 - `active/verification/contract-tests/pinecone-k2-client-fixtures.json`
@@ -143,6 +147,8 @@ last-run:
 2. ✅ Acceptance signal exists — Python structural assertion verifiable
 3. ✅ Decision-free interior — K2 contract fully specified by ADR-0002 + reports/pinecone-k2-client-contract.md (already on branch); no policy invention needed
 4. ✅ Operator-gated only at boundaries
+
+**Status**: ✅ already-authored (PR-2 workstream). NOT eligible for re-fire via `/sb-autonomous-loop` — file is substrate-complete. C6 row preserved here for audit-trail readability per ADR-0006 §"deferred-but-completed" pattern. Apply-plan Tier 1 H1 satisfied (see reports/apply-plan-verbatim-pivot-wave-a.md).
 
 ---
 
