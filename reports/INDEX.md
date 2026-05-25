@@ -94,6 +94,7 @@ Maintained by [`/sb-closeout`](../.claude/skills/sb-closeout/SKILL.md) — drift
 | concept-pack-dataeng-silver-platter | spec | Concept-Synthesis Chain | active | Concept Pack v2 from dataeng.txt — narrowed to 4 highest-fit concepts (Skill Sprawl, Data Dictionary, Decision-Tree Gate, Four-Axis Audit) + 2 lenses (anti-pattern-hunter + broadened gap-finder); operator-promoted to active via direct /concept-map invocation | — |
 | concept-map-dataeng-silver-platter | spec | Concept-Synthesis Chain | active | Stage 3 hypotheses from dataeng.txt — 11 findings across 5 user-scope skill clusters (skill-sprawl) + 4 data-dictionary gaps + 2 decision-tree-gate gaps; next: /improve-codebase-architecture for Stage 5 verification | — |
 | brisk-clover-fjord | plan | Verbatim-Substrate-Pivot Wave A Apply | pre-stage | Apply-plan #1 of 3 — BQ DDL apply for `conference_transcripts_quarantine` + `conference_doc_reachability_audit` (U9 spec §4 + §9); SA-JWT one-shot pattern; lowest-blast-radius slice of Wave A apply sequence; awaiting claudex loop | — |
+| apply-plan-verbatim-pivot-wave-a | plan | Verbatim-Substrate-Pivot Wave A Apply | pre-stage | Cross-slice governance + three-tier prerequisite gate stack (H1 C6 spec / H2 counsel ack / S1 `/batch` Phase 2 OK) + 6 apply-slice rows (A1–A6) for Wave A; sibling/parent of brisk-clover-fjord; authored interactively per Night3 line 105 + ADR-0006 §Decision 1 | — |
 
 ## Auxiliary indexes
 
