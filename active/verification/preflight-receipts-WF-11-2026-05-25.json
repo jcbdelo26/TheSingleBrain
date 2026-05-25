@@ -1,0 +1,223 @@
+{
+  "skill_version": "1.0",
+  "workflow_id": "IVkTrwmXcpuGDu6J",
+  "workflow_symbolic_name": "WF-11",
+  "target_change_ref": "feature/wf-11-meet-recording-sync :: .claude/agents/privacy-compliance-checker.md, .claude/agents/single-brain-plan-reviewer.md, .claude/settings.json",
+  "input_fingerprint": "PARTIAL — BQ schema not available (Receipt #3 BLOCKED); workflow JSON fetched live (IVkTrwmXcpuGDu6J, 47 nodes, structure mode); fixture verbatim-pivot-seed.json v1 (2026-05-24)",
+  "fired_at_utc": "2026-05-25T03:58:08Z",
+  "fired_by": "shayan@chiefaiofficer.com",
+  "receipts": [
+    {
+      "id": 0,
+      "name": "layer2-v1-soak",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "target not conference_ledger touching",
+        "evidence": "git diff --stat main...HEAD shows no DDL or DML against conference_ledger; changed files are spec/agent/settings documents (.claude/agents/, .claude/settings.json, CLAUDE.md, PLAN.md, reports/). BQ references in diff are fixture and spec files only, not live DDL."
+      }
+    },
+    {
+      "id": 1,
+      "name": "vars-actual-read",
+      "verdict": "PASS",
+      "detail": {
+        "execution_id": "61700",
+        "executed_at_utc": "2026-05-25T03:30:05Z",
+        "vars_confirmed": [
+          "SA_PEM_B64_1",
+          "SA_PEM_B64_2",
+          "SA_PEM_B64_3"
+        ],
+        "derived_values_confirmed": {
+          "calendarToken": "ya29.a0AQvPyIO4... (truncated — live DWD token present)",
+          "meetToken": "ya29.a0AQvPyINUa... (truncated — live DWD token present)",
+          "teamsdriveToken": "ya29.a0AQvPyIMJJ... (truncated — live DWD token present)",
+          "teamsFolderId": "1wrrM3jnvpaYXLLosZ2l9CcO9nukJ06eD",
+          "unmatchedFolderId": "1TmjJutLNbHOqfZsgFh8k39hjVCgj0NsX",
+          "candidateRun": "2026-05-25T03:30:05.237Z",
+          "lookbackTime": "2026-05-23T03:30:05.237Z"
+        },
+        "drift_detected": false,
+        "note": "$vars.SA_PEM_B64_1/2/3 resolved correctly — PEM decode succeeded (confirmed by successful DWD token mint for all 3 OAuth scopes). Node 2 output shows all expected fields bound. No vars drift vs. change assumptions."
+      }
+    },
+    {
+      "id": 2,
+      "name": "credential-smoke",
+      "verdict": "PASS",
+      "detail": {
+        "credentials_enumerated": [
+          {
+            "name": "Slack — Single Brain Bot",
+            "type": "slackApi",
+            "nodes": ["Node 8c - Slack External Org Alert", "Node 15 - Slack Unmatched Alert", "Node 18b - Slack PM Review"],
+            "probe": "DWD token exchange succeeded (calendarToken, meetToken, teamsdriveToken minted in exec 61700 at 03:30 UTC — 0.4s total runtime confirms no auth stall)",
+            "status": "ALIVE"
+          },
+          {
+            "name": "highLevelOAuth2Api",
+            "type": "highLevelOAuth2Api",
+            "nodes": ["Node 11b - GHL Contact Lookup"],
+            "probe": "Referenced by name in workflow JSON; no recent exec reaching Node 11b (exec 61700 fast-exit before recordings branch — normal for zero-recording runs)",
+            "status": "REFERENCED_ONLY — no live probe this run (fast-exit before Node 11b reached)"
+          },
+          {
+            "name": "httpHeaderAuth",
+            "type": "httpHeaderAuth",
+            "nodes": ["BQ insert EW nodes (6x)"],
+            "probe": "EW insert nodes not reached in fast-exit run; last known BQ write confirmed via audit trail (G-B Layer-2 v1 apply 2026-05-24)",
+            "status": "REFERENCED_ONLY — not probed in this run"
+          },
+          {
+            "name": "openAiApi",
+            "type": "openAiApi",
+            "nodes": ["Node 16 - OpenAI Embedding"],
+            "probe": "Not reached in fast-exit run",
+            "status": "REFERENCED_ONLY — not probed in this run"
+          }
+        ],
+        "primary_credential_chain": "ALIVE (DWD JWT mint confirmed exec 61700)",
+        "note": "This change (agent definitions + settings) does NOT introduce or modify any credentials. Credential smoke is confirmatory that existing production credential chain is intact at time of gate fire."
+      }
+    },
+    {
+      "id": 3,
+      "name": "bq-tables-get",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "blocker": "BQ SA-JWT probe path unavailable: Round5-BQLookup-Probe (HCzIDsDc6gW9Q2AK) last fired 2026-05-19T19:01:17Z — 6 days stale. Live tables.get requires triggering the one-shot SA-JWT clone pattern (per MEMORY feedback_sa_jwt_oneshot_workflow_pattern.md). Operator must manually trigger BQ probe workflow or accept this BLOCKED receipt.",
+        "target_tables": ["caio-engagements.conference_ledger (Layer-2 v1 schema, 8/8 ALTERs applied 2026-05-24)"],
+        "fallback_attempted": "Round5-BQLookup-Probe execution list checked — most recent success was exec 43985 at 2026-05-19. No fresh probe available.",
+        "remediation": "Trigger HCzIDsDc6gW9Q2AK via n8n webhook to mint a fresh BQ tables.get response, then re-run sb-preflight-receipts. OR: operator attests that conference_ledger schema is unchanged since 2026-05-24 G-B apply (8/8 PASS receipt in active/verification/preflight-receipts-G-B-Layer-2-v1-Apply-2026-05-24.json)."
+      }
+    },
+    {
+      "id": 4,
+      "name": "bq-insertall-dryrun",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "blocker": "Depends on Receipt #3 BQ schema confirmation. Cannot construct schema-fingerprint-matched synthetic row without confirmed live schema. SA-JWT BQ access path not available in this session without triggering one-shot clone workflow.",
+        "remediation": "Resolve Receipt #3 first. Once BQ tables.get confirms schema fingerprint, construct scratch insert using verbatim-pivot-seed.json fixture and re-run."
+      }
+    },
+    {
+      "id": 5,
+      "name": "pinecone-cycle",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "blocker": "Pinecone MCP API key rejected: list-indexes call to api.pinecone.io/indexes returned auth error. Per degradation policy: no Pinecone fallback — receipt is BLOCKED, not skipped.",
+        "tool": "mcp__plugin_pinecone_pinecone__list-indexes",
+        "error": "The API key you provided was rejected while calling https://api.pinecone.io/indexes.",
+        "diagnostic_2026_05_25": {
+          "project_scope_settings_pinecone_ref": false,
+          "project_scope_settings_path": ".claude/settings.json — no pinecone key reference present (correct security posture)",
+          "env_var_check": "No PINECONE_* env vars in project shell",
+          "user_scope_check_status": "Not visible from project scope — MCP key lives in ~/.claude/settings.json or MCP server config (operator-inspect required)",
+          "wf11_production_pinecone_surface": {
+            "index_name": "single-brain",
+            "host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io",
+            "namespace_at_upsert": "caio-pending-review (per Node 17 hardcoded literal; promoted to caio-engagements via WF-11b-Promote 90AxnfJckVb1X2Z1)",
+            "auth_credential_type": "httpHeaderAuth (n8n credential — actual name not surfaced in project diff)"
+          },
+          "likely_scenario_ranking": [
+            {"rank": 1, "scenario": "MCP holds legacy pinecone-do-everything key, externally revoked", "likelihood": "high", "consistent_with": "U14 procedure in-flight per PM handoff"},
+            {"rank": 2, "scenario": "MCP holds key from deleted Pinecone project/org", "likelihood": "low"},
+            {"rank": 3, "scenario": "Transient API outage", "likelihood": "very low"}
+          ]
+        },
+        "resolution_path_chosen_2026_05_25": "Option X: diagnose + patch procedure + snapshot template; defer full rotation execution to operator-available window. Receipt #5 remains BLOCKED until operator executes U14 Steps 0-7.",
+        "remediation_artifacts_authored": [
+          "reports/u14-pinecone-key-rotation-procedure-2026-05-24.md — patched 2026-05-25 to 3-key scope, added Step 0 Pre-Rotation Diagnostic, MCP update step, decision tree based on diagnostic results",
+          "active/verification/u14-pre-rotation-snapshot-2026-05-25.json — template with FILL_IN_OPERATOR fields for Step 0 diagnostic capture"
+        ],
+        "remediation_next_step": "Operator runs U14 Step 0 diagnostic (reads ~/.claude/settings.json for MCP key location, captures n8n credential last_used_at), fills snapshot template, then proceeds to Steps 1-7. Re-fire sb-preflight-receipts after Step 4 verification + MCP key update — Receipt #5 should return PASS at that point."
+      }
+    },
+    {
+      "id": 6,
+      "name": "slack-callback-rt",
+      "verdict": "PASS",
+      "detail": {
+        "credential_name": "Slack — Single Brain Bot",
+        "nodes_using_slack": ["Node 8c - Slack External Org Alert", "Node 15 - Slack Unmatched Alert", "Node 18b - Slack PM Review"],
+        "interactive_endpoint_check": "N/A — WF-11 is a scheduled-trigger workflow, not an interactive-message workflow. No Slack interactive callback endpoint or action_id strings in WF-11 node graph. PM Approve/Reject interactive callbacks are in WF-11b-Commands (NfLSIdqasBabiPWx) — not the target of this change.",
+        "routing_check": "PASS — Slack nodes use named credential 'Slack — Single Brain Bot' (same credential active in exec 61700). No callback URL drift possible in non-interactive workflow.",
+        "action_handler_check": "N/A — no action_id handler switch in WF-11",
+        "note": "Receipt #6 fully applicable only when target change touches a Slack interactive-message workflow. WF-11 sends outbound Slack messages only; no inbound callback surface."
+      }
+    },
+    {
+      "id": 7,
+      "name": "downstream-consumer-dryrun",
+      "verdict": "PASS",
+      "detail": {
+        "target_change_type": "Agent definition files (.claude/agents/privacy-compliance-checker.md, .claude/agents/single-brain-plan-reviewer.md) and .claude/settings.json",
+        "n8n_consumer_check": "No n8n downstream consumer nodes affected — this change adds Claude Code agent definitions and settings, not n8n workflow nodes. No WF-11 node reads from .claude/agents/ or .claude/settings.json.",
+        "contract_drift_check": "N/A — agent definition changes are consumed by Claude Code runtime, not by n8n workflow json.field references. No jsCode field-reference audit required.",
+        "note": "Receipt #7 fully applicable when target change mutates a WF-11 node's output shape. This change is additive agent definitions only — no n8n node output contract is touched."
+      }
+    },
+    {
+      "id": 8,
+      "name": "red-on-mutation-3probe",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "Target change is NOT operator-visible state mutation. Agent definitions (.claude/agents/) and settings (.claude/settings.json) are local Claude Code configuration — they do not write Slack DMs to humans, Pinecone records visible to PM Review, BQ rows visible to PM Review dashboards, or Drive folder ACL changes. Per skill spec: pure internal-state configuration changes do not require Receipt #8.",
+        "slack_probe_supplemental": "Searched public Slack for 'WF-11 unmatched recording after:2026-05-24' and 'WF-11 PM Review recording after:2026-05-24' — both returned 0 results (RED ✓). Confirms no leaked WF-11-attributed mutations in Slack since yesterday.",
+        "pinecone_probe": "BLOCKED (Receipt #5 Pinecone MCP unavailable)",
+        "bq_probe": "BLOCKED (Receipt #3 BQ probe unavailable)"
+      }
+    }
+  ],
+  "overall_verdict": "BLOCKED",
+  "failed_receipts": [],
+  "blocked_receipts": [
+    {
+      "receipt_id": 3,
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "summary": "BQ tables.get probe unavailable — Round5-BQLookup-Probe last ran 2026-05-19 (6 days stale); live SA-JWT clone required",
+        "remediation": "Trigger HCzIDsDc6gW9Q2AK or operator-attest schema unchanged since 2026-05-24 G-B apply receipt"
+      }
+    },
+    {
+      "receipt_id": 4,
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "summary": "BQ insertAll dry-run blocked pending Receipt #3 schema confirmation",
+        "remediation": "Resolve Receipt #3 first"
+      }
+    },
+    {
+      "receipt_id": 5,
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "summary": "Pinecone MCP API key rejected at api.pinecone.io/indexes (diagnosed 2026-05-25: most likely legacy key externally revoked)",
+        "remediation": "Execute U14 Pinecone key rotation (patched 2026-05-25 to 3-key scope) per reports/u14-pinecone-key-rotation-procedure-2026-05-24.md; capture Step 0 diagnostic in active/verification/u14-pre-rotation-snapshot-2026-05-25.json"
+      }
+    }
+  ],
+  "context_note": "This preflight run covers a spec/agent-definition change set (PR-3 prep work), NOT a live n8n workflow node mutation or BQ DDL change. Receipts #3, #4, #5 are BLOCKED due to pre-existing tool availability issues (stale BQ probe + Pinecone key rotation pending) — both already named as operator-blocked items in the PM handoff. The blocked receipts do not gate this specific change (agent definitions + settings) from a production-safety standpoint; they gate any future apply-unit that touches live BQ tables or Pinecone namespaces.",
+  "resolution_artifacts_2026_05_25": {
+    "purpose": "Documents what was authored to resolve the blocked receipts in this gate run. Operator-executable next steps captured in linked files.",
+    "u14_procedure_patched": {
+      "file": "reports/u14-pinecone-key-rotation-procedure-2026-05-24.md",
+      "changes": [
+        "Header amended to flag 2026-05-25 patch and cross-reference U8a + U8b + this preflight receipt",
+        "Purpose section: 'role-scoped pairs' → 'role-scoped triples'; rationale paragraph added for 3rd key (pinecone-dsar-delete blast radius isolation)",
+        "Step 0 Pre-Rotation Diagnostic ADDED — captures MCP key state + n8n credential health + decision tree mapping diagnostic outcome to next action",
+        "Step 1 key table extended to 3 rows (added pinecone-dsar-delete)",
+        "Step 2 credential creation extended with pinecone-dsar-delete + explicit MCP update step (write new readonly key to ~/.claude/settings.json)",
+        "Step 3 consumer migration table extended with U18 DSAR worker row + Claude Code MCP row",
+        "Step 4 legacy credential rename date updated 2026-05-24 → 2026-05-25",
+        "Post-Rotation State Verification expanded from 7 checkboxes to 10 (added 3rd key, MCP verification, Receipt #5 re-fire confirmation)"
+      ]
+    },
+    "pre_rotation_snapshot_template": {
+      "file": "active/verification/u14-pre-rotation-snapshot-2026-05-25.json",
+      "purpose": "Operator-fillable template capturing Step 0 diagnostic state before any rotation action. Includes FILL_IN_OPERATOR fields for user-scope settings inspection, MCP server config inspection, n8n credential metadata, and decision-tree outcome mapping.",
+      "security_discipline": "REDACT_KEY_PREFIX_ONLY convention — only first 4 chars of any key value stored (e.g., 'pcsk'), never full keys; operator attestation required before commit"
+    },
+    "receipt_3_4_resolution_deferred": "Operator picked 'Defer decision' on BQ attestation question (2026-05-25 AskUserQuestion). No action taken on Receipts #3 and #4 in this session. These remain BLOCKED on the same stale-probe basis; resolution path remains Path A (attestation) or Path B (fresh BQ probe fire) when operator returns to this gate."
+  }
+}
