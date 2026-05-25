@@ -95,6 +95,28 @@ Maintained by [`/sb-closeout`](../.claude/skills/sb-closeout/SKILL.md) — drift
 | concept-map-dataeng-silver-platter | spec | Concept-Synthesis Chain | active | Stage 3 hypotheses from dataeng.txt — 11 findings across 5 user-scope skill clusters (skill-sprawl) + 4 data-dictionary gaps + 2 decision-tree-gate gaps; next: /improve-codebase-architecture for Stage 5 verification | — |
 | brisk-clover-fjord | plan | Verbatim-Substrate-Pivot Wave A Apply | pre-stage | Apply-plan #1 of 3 — BQ DDL apply for `conference_transcripts_quarantine` + `conference_doc_reachability_audit` (U9 spec §4 + §9); SA-JWT one-shot pattern; lowest-blast-radius slice of Wave A apply sequence; awaiting claudex loop | — |
 
+## Auxiliary indexes
+
+The primary table above covers `reports/*.md` slugs. Two adjacent surfaces also need INDEX-level discoverability but have different shapes — they live in their own sub-indexes below to keep the primary table's drift-check (`ls reports/*.md`) clean. Schema extension landed 2026-05-25 night per ADR-0006 §Decision 2 (5th asker of the registry-vs-target drift class — INDEX schema violation refused; schema extended honestly).
+
+### Verification fixtures (`active/verification/fixtures/*.json`)
+
+Machine-readable fixtures consumed by `sb-autonomous-loop` acceptance signals (per ADR-0002 Path α substrate-truth shape). Not `reports/*.md`; not `plan`/`spec` in the type enum; their discoverability anchor is the loop-candidate registry, not this INDEX — but indexing them here lets cold-start sessions trace registry signals to actual files without a separate hunt.
+
+| path | consumed_by | one-line purpose | landed_commit |
+|------|-------------|------------------|---------------|
+| `active/verification/fixtures/verbatim-pivot-seed.json` | `reports/loop-candidates.md` C5/U11a acceptance signal | Verbatim pivot seed fixture — `conference_transcripts_chunks[]` with `text` inline per ADR-0002 Path α; 6 substrate-truth assertions enforced by C5 signal | `9000c4b` (2026-05-24) |
+
+### Autonomous-loop run-briefs (`reports/autonomous-loops/<run-id>/`)
+
+Each `sb-autonomous-loop` run emits a 9-file directory under `reports/autonomous-loops/<run-id>/` (00-discovery → 06-rollout + 02-fanout/{1,2,3}.md). These aren't `reports/*.md` slugs, but they're co-located under `reports/` and are referenced from handoffs as the canonical run-brief artifact. Indexing them gives cold-start sessions a chronological ledger of executed loops.
+
+| run-id | candidate | one-line outcome | landed_commit |
+|--------|-----------|------------------|---------------|
+| `20260525-2050-4952` | C5 / U11a | C5 acceptance signal corrected to ADR-0002 Path α substrate-truth shape; Tracker #25 captured registry-vs-target drift discipline (promoted to ADR-0006) | `813ec16` (2026-05-25) |
+
+> Older run-briefs (pre-2026-05-25) exist in `reports/autonomous-loops/` but are not back-filled here. Forward-fill convention: register at run closeout per `/sb-closeout` Phase 4.
+
 ## Drift detection
 
 `/sb-closeout` runs this check on Phase 2 (Sync):
@@ -107,6 +129,15 @@ Stale rows (INDEX row ∉ file) → 0
 ```
 
 If either drift count is non-zero, the closeout's Phase 4 (Report) surfaces the diff as a confirmation block.
+
+**Auxiliary indexes** (added 2026-05-25 per ADR-0006 §Decision 2) are checked separately:
+
+```
+ls active/verification/fixtures/*.json     → compare to "Verification fixtures" sub-table
+ls -d reports/autonomous-loops/*/          → compare to "Autonomous-loop run-briefs" sub-table
+```
+
+Aux-index drift surfaces the same way (Phase 4 confirmation block). The main `reports/*.md` drift-check above intentionally excludes `reports/autonomous-loops/**` because those directories' `.md` files are loop-run-brief artifacts, not slug-named plans.
 
 ## Conventions
 
