@@ -14,7 +14,7 @@
 
 ```
 target: .claude/agents/privacy-compliance-checker.md
-last-run:
+last-run: 2026-05-25 run 20260525-1944-c1ab — approved, commit ffd6d11
 ```
 
 **Acceptance signal**: `grep -c "P9\|P10\|P11\|P12\|P13" .claude/agents/privacy-compliance-checker.md` returns ≥5
@@ -74,7 +74,7 @@ last-run: 2026-05-25 run 20260525-1829-717c — approved, commit 7fdcf52
 
 ```
 target: reports/wf-verbatim-backfill-workflow-spec.md
-last-run:
+last-run: 2026-05-25 run 20260525-1954-0e80 — approved, commit adf8363
 ```
 
 **Acceptance signal**: file exists AND `grep -c "backfill\|conference_ledger\|backfill_state\|content_hash" reports/wf-verbatim-backfill-workflow-spec.md` returns ≥4
