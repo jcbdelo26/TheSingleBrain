@@ -93,6 +93,7 @@ Maintained by [`/sb-closeout`](../.claude/skills/sb-closeout/SKILL.md) — drift
 | create-a-skill-chain-kind-horizon-addendum-user-scope | spec | Concept-Synthesis Chain | shipped | User-scope relocation + context-discipline overlay (D2+D3-guard + S2 per-project config); extends create-a-skill-chain-kind-horizon | — |
 | concept-pack-dataeng-silver-platter | spec | Concept-Synthesis Chain | active | Concept Pack v2 from dataeng.txt — narrowed to 4 highest-fit concepts (Skill Sprawl, Data Dictionary, Decision-Tree Gate, Four-Axis Audit) + 2 lenses (anti-pattern-hunter + broadened gap-finder); operator-promoted to active via direct /concept-map invocation | — |
 | concept-map-dataeng-silver-platter | spec | Concept-Synthesis Chain | active | Stage 3 hypotheses from dataeng.txt — 11 findings across 5 user-scope skill clusters (skill-sprawl) + 4 data-dictionary gaps + 2 decision-tree-gate gaps; next: /improve-codebase-architecture for Stage 5 verification | — |
+| brisk-clover-fjord | plan | Verbatim-Substrate-Pivot Wave A Apply | pre-stage | Apply-plan #1 of 3 — BQ DDL apply for `conference_transcripts_quarantine` + `conference_doc_reachability_audit` (U9 spec §4 + §9); SA-JWT one-shot pattern; lowest-blast-radius slice of Wave A apply sequence; awaiting claudex loop | — |
 
 ## Drift detection
 
