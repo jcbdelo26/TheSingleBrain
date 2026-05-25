@@ -42,8 +42,9 @@ A workspace target qualifies for an autonomous loop IFF all four:
 2. Read registry. If missing OR empty OR untouched >14 days: fall back to bounded scan.
 3. Bounded scan walks ONLY these locations: skill `learnings.md` >50 lines, derived index files (e.g., `reports/INDEX.md` orphan rows per `/sb-closeout` Phase 2 step 7), `docs/adr/` cluster-drift, MEMORY-named POV substrate gaps. Apply hardcoded denylist + project `denylist-add`. Never walks `.git/`, `.secrets/`, `node_modules/`, `.scratch/worktrees/`.
 4. Surface ≤7 candidates. For each compute: target, acceptance-signal, file-allowlist, 4-criterion eval (✅/❌ per criterion + ≤1-line rationale).
+4a. **Signal-vs-target audit (per ADR-0006)** — for EACH surfaced candidate, run `git ls-files <target>` against the exact target path. If target exists in HEAD: run the candidate's acceptance-signal grep against the live file and record the result (PASS / FAIL / SHAPE-DRIFT). Append a `signal_audit:` field to that candidate's 00-discovery row with one of: `target_absent` (file does not exist yet — signal is forward-reference, OK), `signal_passes` (signal matches current file — candidate is already-authored, exclude from G1), `signal_fails_shape_drift` (file exists but signal asserts wrong shape — operator must amend signal BEFORE picking this candidate). G1 surfaces `signal_fails_shape_drift` candidates with a `⚠` prefix and 1-line drift description.
 5. Generate run-id: `YYYYMMDD-HHMM-<4-char-hex>` (Manila time).
-6. Write all surfaced candidates + criterion evals to `reports/autonomous-loops/<run-id>/00-discovery.md`. (HITL provenance: was `<project>/projects/briefs/autonomous-loops/<run-id>/00-discovery.md`.)
+6. Write all surfaced candidates + criterion evals + signal_audit results to `reports/autonomous-loops/<run-id>/00-discovery.md`. (HITL provenance: was `<project>/projects/briefs/autonomous-loops/<run-id>/00-discovery.md`.)
 
 ## Step 2 — G1 candidate-pick (mandatory, AskUserQuestion)
 
