@@ -94,18 +94,34 @@ last-run: 2026-05-25 run 20260525-1954-0e80 — approved, commit adf8363
 
 ```
 target: active/verification/fixtures/verbatim-pivot-seed.json
-last-run:
+last-run: 2026-05-25 run 20260525-2050-4952 — approved; C5-α (audit + register + signal amendment); fixture pre-existed at commit 9000c4b (2026-05-24); only signal text changed this run
 ```
 
-**Acceptance signal**: file exists AND `python -c "import json,sys; d=json.load(open('active/verification/fixtures/verbatim-pivot-seed.json')); assert len(d.get('records',[])) >= 3 and all('metadata' in r and 'text' in r['metadata'] for r in d['records'])"` exits 0
+**Acceptance signal** (corrected 2026-05-25 run `20260525-2050-4952` — substrate-aware per ADR-0002 Path α; supersedes prior records[]/metadata.text mental model):
+
+```
+file exists AND
+python -c "
+import json
+d = json.load(open('active/verification/fixtures/verbatim-pivot-seed.json', encoding='utf-8'))
+assert 'conference_transcripts_chunks' in d, 'must have conference_transcripts_chunks key (per U8a schema)'
+assert len(d['conference_transcripts_chunks']) >= 3, 'must have >=3 chunks for verification coverage'
+assert all('text' in c and c['text'] for c in d['conference_transcripts_chunks']), 'all chunks must have non-empty text (verbatim lives in BQ per ADR-0002 Path alpha)'
+assert 'pinecone_record_metadata_shape_path_alpha' in d, 'must document Path alpha Pinecone metadata shape'
+assert 'text' not in d['pinecone_record_metadata_shape_path_alpha'].get('sample_metadata', {}), 'ADR-0002 Path alpha: NO verbatim text in Pinecone metadata'
+assert d.get('expected_r7_p9_p13_outcomes'), 'must document R7 P9-P13 expected outcomes (supports U5 verification)'
+print('PASS')
+"
+exits 0 with stdout containing 'PASS'
+```
 
 **File allowlist**:
 - `active/verification/fixtures/verbatim-pivot-seed.json`
 
-**4-criterion eval**:
-1. ✅ Bounded blast radius — new fixture file; no denylist path
-2. ✅ Acceptance signal exists — Python structural assertion verifiable
-3. ✅ Decision-free interior — fixture schema fully specified by ADR-0002 + conference-transcripts-bq-pinecone-schema.md; no undecided fields
+**4-criterion eval** (re-evaluated 2026-05-25 run `20260525-2050-4952` after substrate-truth audit):
+1. ✅ Bounded blast radius — single fixture file; no denylist path
+2. ✅ Acceptance signal exists — Python structural assertion above; UTF-8 explicit; ADR-0002 Path α negative-assertion encoded
+3. ✅ Decision-free interior — fixture authored 2026-05-24 against ADR-0002 + U8a schema spec; C5-α framing = audit + register, no policy invention
 4. ✅ Operator-gated only at boundaries
 
 ---
