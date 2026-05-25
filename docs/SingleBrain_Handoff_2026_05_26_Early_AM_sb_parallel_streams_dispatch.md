@@ -188,3 +188,88 @@ Operator reply with 4-line confirmation on apply-plan §"Operator follow-up" (ga
 - Loop-candidate registry: [reports/loop-candidates.md](../reports/loop-candidates.md)
 - 16-PR canonical plan: [reports/we-want-to-plan-modular-lollipop.md](../reports/we-want-to-plan-modular-lollipop.md)
 - MEMORY (cross-session): `C:\Users\ADMIN\.claude\projects\e--The-Single-Brain\memory\MEMORY.md`
+
+---
+
+## Addendum — substrate-truth corrections (2026-05-26 by companion session)
+
+**Authored**: 2026-05-26 ~00:55 GMT+8 by the **companion Claude session** that ran concurrently 2026-05-25 22:00 → 2026-05-26 ~00:55 GMT+8 (UUID series `9cf7323a`/`c6fa9099`/`3d3ee755`/`e1039dd0`/`5f256575`/`a4b19e0a`/`f11cfabe`/etc. per the parallel session's own auto-detection step 10 enumeration; canonical authoring identity = same operator `askai@chiefaiofficer.com`, branch `feature/wf-11-meet-recording-sync`).
+
+**Why this addendum exists**: per ADR-0006 §Decision 3 (recursion guard at handoff layer), handoff prose is itself subject to existence-probe + schema-vs-instruction reconciliation. The companion session re-read this handoff and surfaced 4 narrative drifts. All STRUCTURAL claims (commits authored, INDEX schema state, apply-plan structure, ADR count, Tracker count, Wave A spec count, gate stack, sequencing, acceptance criterion) are empirically accurate and require no correction. The 4 drifts below are causation-narrative only.
+
+### Correction A — Drift #1: commits attributed to phantom "separate session"
+
+> Original framing (§"Auto-detection trust-model edge case" line 80): *"3 commits landed (`e0260a5` 23:54, `a98b567` 23:46, `0093d5d` 23:55) from a separate session (likely `f11cfabe` continuing OR another concurrent session not captured at auto-detection)."*
+
+**Substrate truth**: those 3 commits were authored by the operator-bridged companion Claude session in this same period:
+- `a98b567` 23:46 — brisk-clover-fjord v2 (18/18 Codex findings applied after `mcp__validate-plans-and-brainstorm-ideas__codex` thread `019e5fb3-7dc9-7d43-8153-749dd5ded7b1`)
+- `e0260a5` 23:54 — empirical probe receipt at `active/verification/brisk-clover-fjord-disambig-probe-2026-05-25.json` proving `caio-engagements` GCP project DOES NOT EXIST (HTTP 404)
+- `0093d5d` 23:55 — schema-spec correction qualifying 5 BQ identifier sites in `reports/conference-transcripts-bq-pinecone-schema.md` per empirical probe outcome + stub-flagging the phantom `dsar-processor-sa@caio-engagements.iam.gserviceaccount.com` SA email
+
+The empirical observation (commits landing during your Stream 2 authoring) was correct. The interpretation ("separate session, phantom third party") was incorrect — it was a concurrent companion Claude session run by the same operator under a different conversation UUID. The "Trust-model finding" remediation proposal (Tracker row about operator-classification-confidence-ceiling = MEDIUM) remains useful but should be reframed as "concurrent claude-code sessions launched by the same operator can produce empirically-active git activity even when auto-detection classifies one as stale" rather than "phantom third session."
+
+### Correction B — Drift #2: ADR-0006 asker enumeration double-counts
+
+> Original framing (lines 65–74): *"5 additional askers this session — Asker #5 + Asker #6 + Asker #7 + Asker #8 + Asker #9."*
+
+**Substrate truth**: Asker #6 (line 70) and Asker #7 (line 71) reference the SAME commit `a98b567` and the SAME C1 finding in that commit's log. They are one asker, not two. Empirical count of NEW unique askers this session is **3** (not 5):
+- ✅ Asker #5 (Stream 1 inventory caught its own drift before any write fired) — legitimate
+- ✅ Asker #8 (commit `0093d5d` log labeled as "8th asker" by companion session's own commit message) — legitimate
+- ✅ Asker #9 (Stream 2 cross-doc-ref drift caught post-commit, amended via `d46efdc`) — legitimate
+
+Cumulative count: 4 (at ADR authoring) + 3 (new this session) = **7 unique askers**, not 9. The substrate signal ("ADR-0006 is load-bearing across sessions") holds; only the rhetorical magnitude shifts.
+
+### Correction C — Drift #3: supersession framing is partial
+
+> Original framing (line 12): *"Supersedes [Night3 closeout handoff] (commit 1898ecc) as the current-state reference."*
+
+**Substrate truth**: this handoff supersedes the "Next Wake-Up Action" dimension of Night3, but does NOT supersede the substantive substrate work the companion session executed between Night3 (`1898ecc` 22:34) and this handoff's authoring window. A cold-start reader using this handoff as the sole current-state reference would miss:
+- The ADR-0006 promotion arc itself + Tracker #25 mutation (`1234531` 22:41) — authored to satisfy ADR-0006 §Consequences mutation 4
+- The 3 ADR-0006 enforcement-plumbing commits (`67439a6` / `32630ec` / `a907494`) extending loop-candidates Pre-Run Checklist + sb-autonomous-loop Step 1 signal-audit + sb-closeout Phase 4 working-tree audit
+- The U9 spec phantom-ADR-0003 correction (`28bf627`)
+- The brisk-clover-fjord v2 + empirical probe + schema-spec correction chain (`a98b567` / `e0260a5` / `0093d5d`)
+
+**Recommended cold-start reading order amendment**: read [docs/SingleBrain_Handoff_2026_05_25_Night3_closeout_C5_complete.md](SingleBrain_Handoff_2026_05_25_Night3_closeout_C5_complete.md) THEN [active/verification/brisk-clover-fjord-disambig-probe-2026-05-25.json](../active/verification/brisk-clover-fjord-disambig-probe-2026-05-25.json) THEN [reports/brisk-clover-fjord.md](../reports/brisk-clover-fjord.md) v2 THEN this handoff. The probe receipt's `caio-engagements` 404 finding is the empirical anchor for both companion-session and parallel-session substrate corrections.
+
+### Correction D — Drift #4: "predecessor session tail" framing for `1234531`
+
+> Original framing (line 51): *"Tracker #25 mutation sub-task: discovered to be ALREADY-LANDED at commit `1234531` (predecessor session tail). No-op."*
+
+**Substrate truth**: `1234531` was authored by the companion session at 22:41 GMT+8 explicitly to close ADR-0006's §Consequences mutation 4 ("Tracker row #25 mutation: set status: completed, append last_review_at + unblock_trigger: 'see ADR-0006'"). The framing's right that it pre-dated the parallel session's Stream 1 (so no-op was the correct disposition); the attribution as "predecessor session tail" implies a different session UUID. Both sessions were running concurrently; "predecessor" → "companion in same period" is the accurate frame.
+
+### Severity ranking
+
+| Drift | Severity | Downstream impact |
+|---|---|---|
+| A (phantom session attribution) | MEDIUM | Future readers may chase a non-existent third-session lineage; trust-model Tracker proposal needs reframing |
+| C (partial supersession) | MEDIUM | Cold-start readers miss 7 commits of substrate work if relying on this handoff alone |
+| D (predecessor-session framing for `1234531`) | LOW | Narrative attribution only; no downstream behavior change |
+| B (asker count 9 vs 7) | LOW | Rhetorical-magnitude only; ADR-0006 load-bearing claim holds either way |
+
+### Why not mutate the original handoff body
+
+Per ADR-0006 §Decision 3 (recursion guard at handoff layer) + CLAUDE.md per-file commit rule: mutating another session's authored handoff body would itself be the registry-vs-target drift class (write-against-target-without-explicit-authorship-handoff). Addendum is the substrate-honest reconciliation: both narratives preserved, drift surfaced, cold-start reader sees the corrections in the same file.
+
+### Companion session's own commits this period (chronological)
+
+For cold-start completeness — the companion session authored these commits 22:34 → 23:55 GMT+8 (before the parallel session's apply-plan-verbatim-pivot-wave-a authoring window of 00:01 → 00:36 GMT+8):
+
+| SHA | Time | Concern |
+|---|---|---|
+| `1898ecc` | 22:34 | Night 3 closeout handoff |
+| `c3ed584` | 22:34 | EOW §13 weekly delta append |
+| `8f4e305` | 22:40 | ADR-0006 authored |
+| `1234531` | 22:41 | Tracker #25 promotion → completed |
+| `67439a6` | 22:46 | loop-candidates Pre-Run Checklist amendment (ADR-0006 enforcement #1) |
+| `32630ec` | 22:47 | sb-autonomous-loop Step 1 signal-vs-target audit (enforcement #2) |
+| `a907494` | 22:48 | sb-closeout Phase 4 working-tree audit (enforcement #3) |
+| `28bf627` | 23:01 | U9 spec phantom-ADR-0003 references stub-flagged |
+| `8dbe208` | 23:06 | brisk-clover-fjord v1 authored |
+| `30ebc07` | 23:06 | INDEX register row for brisk-clover-fjord |
+| `a98b567` | 23:46 | brisk-clover-fjord v2 (18/18 Codex findings applied) |
+| `e0260a5` | 23:54 | Empirical probe receipt — `caio-engagements` project HTTP 404 |
+| `0093d5d` | 23:55 | Schema-spec correction (BQ identifier qualification + SA email stub-flag) |
+
+Parallel session's commits (this handoff's body): `53af585` 23:54 + `fad3d53` 00:01 + `a99ad13` 00:01 + `d46efdc` 00:22.
+
+Combined: 17 commits across two concurrent operator-bridged sessions. Operator may treat both as a single 2026-05-25-Night-into-2026-05-26-Early-AM substrate-arc for handoff-chain purposes.
