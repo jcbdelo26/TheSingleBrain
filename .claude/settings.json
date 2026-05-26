@@ -69,7 +69,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "PreToolUse",
             "async": true
@@ -81,7 +81,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/config-guard.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/config-guard.py"",
             "timeout": 3000,
             "statusMessage": "Config guard check"
           }
@@ -93,7 +93,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "PermissionRequest",
             "async": true
@@ -106,7 +106,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "PostToolUse",
             "async": true
@@ -118,7 +118,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/json-validator.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/json-validator.py"",
             "timeout": 3000,
             "statusMessage": "Validating JSON"
           }
@@ -130,7 +130,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "PostToolUseFailure",
             "async": true
@@ -143,7 +143,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "UserPromptSubmit",
             "async": true
@@ -156,7 +156,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "Notification",
             "async": true
@@ -169,7 +169,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "Stop",
             "async": true
@@ -182,7 +182,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "SubagentStart",
             "async": true
@@ -195,7 +195,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "SubagentStop",
             "async": true
@@ -208,7 +208,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "PreCompact",
             "once": true,
@@ -222,7 +222,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "PostCompact",
             "async": true
@@ -235,7 +235,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "SessionStart",
             "once": true,
@@ -249,7 +249,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "SessionEnd",
             "once": true,
@@ -263,7 +263,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 30000,
             "statusMessage": "Setup",
             "async": true
@@ -276,7 +276,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "TeammateIdle",
             "async": true
@@ -289,7 +289,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "TaskCreated",
             "async": true
@@ -302,7 +302,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "TaskCompleted",
             "async": true
@@ -315,7 +315,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "ConfigChange",
             "async": true
@@ -328,7 +328,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "WorktreeCreate",
             "async": true
@@ -341,7 +341,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "WorktreeRemove",
             "async": true
@@ -354,7 +354,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "InstructionsLoaded",
             "async": true
@@ -367,7 +367,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "Elicitation",
             "async": true
@@ -380,7 +380,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "ElicitationResult",
             "async": true
@@ -393,7 +393,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "StopFailure",
             "async": true
@@ -406,7 +406,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "CwdChanged",
             "async": true
@@ -420,7 +420,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "FileChanged",
             "async": true
@@ -433,7 +433,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py",
+            "command": "python3 "${CLAUDE_PROJECT_DIR}/.claude/hooks/scripts/hooks.py"",
             "timeout": 5000,
             "statusMessage": "PermissionDenied",
             "async": true
