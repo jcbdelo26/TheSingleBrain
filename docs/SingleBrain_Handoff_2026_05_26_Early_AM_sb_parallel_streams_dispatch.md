@@ -318,3 +318,58 @@ ADR-0006 §Decision 3 (recursion-guard at handoff layer): handoff prose is itsel
 ### Validates ADR-0006 across 10 in-session askers
 
 Cumulative count at end-of-this-period: 4 (at ADR-0006 authoring) + 6 net unique new askers this session (per Addendum Correction B + this finding) = **10 unique in-session askers**. Substrate convention firing 6× in one session is empirically the strongest case for the discipline's load-bearing-ness. Future operators may interpret this density as evidence that codifying the discipline via ADR was the correct architectural call.
+
+---
+
+## Addendum 3 — Dashboard reconciliation (2026-05-26 ~12:35 GMT+8 by next-day session)
+
+**Authored**: 2026-05-26 ~12:35 GMT+8 by the **next-day Single Brain session** invoked via `/sb-assess` followed by a 4-probe drift-refactor agent dispatch. ~10.5 hours elapsed since the parallel-session body landed at `d46efdc` 00:22; ~10 hours since Addendum first landed at `c4397f1` ~00:55; ~10.5 hours since Addendum-Extension landed at `64443d9` ~01:50. No production-state mutations occurred during this elapsed window — all drift below is documentation-substrate drift.
+
+**Why this addendum exists**: per ADR-0006 §Decision 3 (recursion-guard at handoff layer) — handoff prose is itself subject to existence-probe + schema-vs-instruction reconciliation, with addendum-pattern as the substrate-honest reconciliation. A `/sb-assess` invocation followed by a 4-probe agent dispatch (Tracker-Auditor / H1-Cascade-Mapper / Attribution-Reconciler / Dashboard-Verifier) empirically falsified 4 rows of the Current State Dashboard against ground-truth probes. Per the pattern established by Addendum + Addendum-Extension, dashboard rows are session-end snapshots — mutation would re-trigger the exact drift class ADR-0006 was authored to prevent (this would have been the 11th asker). Reconciliation lives here, body remains intact.
+
+### Reconciliation table (4 rows; ground-truth as-of 2026-05-26 12:35 GMT+8)
+
+| Dashboard row | Original framing (line) | Ground-truth (2026-05-26 12:35) | Probe source |
+|---|---|---|---|
+| **Uncommitted artifacts (this session)** | "⏳ 4 items" (line 108) | **1 item** — only `.claude-code-security-review` (gitlink carry-forward, Tracker #16). The other 3 listed items landed post-body authoring: `.claude/skills/sb-parallel-streams/learnings.md` committed in `0e597a2`; `reports/sb-parallel-streams-2026-05-25-night3-postcloseout-defensive.md` committed in `9653c9f`; `reports/sb-parallel-streams-20260525-2307-9b3a7c/` (recon dir) committed in `cbcc262`. | `git status --short` + `git log --since="2026-05-25 23:00" --name-only --oneline` |
+| **C6/U11b spec** | "⛔ un-fired" (line 102) | ✅ **SATISFIED** — `active/verification/contract-tests/pinecone-k2-client-fixtures.json` already-authored at `f294162` (2026-05-24, PR-2 substrate-contracts). Reclassified by Addendum-Extension at `64443d9` (10th ADR-0006 asker). | Addendum-Extension §"Finding" (lines 281–290) + `git ls-files active/verification/contract-tests/` |
+| **`reports/loop-candidates.md` registry** | "✅ stable (no change this session)" (line 94) | **Updated post-handoff-body** — commit `15397b7` (2026-05-26 ~01:45) corrected C6 acceptance signal from key `fixtures` to key `test_cases` per ADR-0006 §Decision 1 target-existence probe (10th asker). Registry is now substrate-truth-accurate. | `git log --oneline reports/loop-candidates.md` since `d46efdc` |
+| **Active loop runs today** | "✅ 5/5 complete (no change since Night3)" (line 99) | **6 directories** present at `reports/autonomous-loops/` (`20260525-{1727,1728,1829,1944,1954,2050}-*`). Likely off-by-one in original count vs. Night3 baseline — minor counting drift, no missing runs. | `ls reports/autonomous-loops/` |
+
+### Cascade implications (apply-plan gate state)
+
+The C6/U11b reclassification ✅ cascades through 2 dashboard rows the body left stale:
+
+- **Original line 168 "Session-End State"**: "apply-plan gate state — H1 ⛔ + H2 ⛔ + S1 ⛔ (none satisfied — apply-fire blocked until operator action)". Corrected by Addendum-Extension §"Implication for downstream applies" (lines 306–312): **gate state is H1 ✅ + H2 ⛔ + S1 ⛔**. The remaining single Tier-1 blocker is H2 (counsel send package), which makes counsel send the immediate next-step blocker for the entire Wave A apply chain (6 slices A1–A6).
+- **Original §"Open Items" #7**: "C6/U11b spec authoring decision — operator decides whether to author manually OR `/sb-autonomous-loop` fire" (line 158). Now MOOT — already-authored at PR-2 (`f294162` 2026-05-24). Operator does not need to make this decision.
+
+### Why no body mutation
+
+Per Addendum (line 251) "Why not mutate the original handoff body": **same logic applies recursively.** This is the 4th application of the addendum-pattern in this file (Addendum + Addendum-Extension + Addendum-Extension's own self-citation when documenting H1 reclassification + now this). The pattern is empirically the substrate's reconciliation primitive for cross-session narrative drift. Mutation would also obscure that drift accumulates predictably over 10–12-hour cross-session windows — a learning future operators may want to surface for cadence-tuning of `/sb-closeout` or `/sb-assess` invocations.
+
+### Drift-refactor sweep summary (this session, 2026-05-26 12:27–12:35 GMT+8)
+
+A `/sb-assess` invocation followed by a 4-probe agent dispatch identified 4 drift classes:
+- **D1** — Tracker overdue (18 rows): bulk-bumped to 2026-06-08 in same session per operator approval (R1). Footer §"Bulk-bump 2026-05-26" appended to `docs/SingleBrain_DecisionActionTracker.md`. Audit basis: D1 Tracker-Auditor report.
+- **D2** — H1 reclassification cascade: H1-Cascade-Mapper's "edit-in-place" proposal **rejected** as the would-have-been 11th ADR-0006 asker; cites in handoff body + `reports/sb-parallel-streams-2026-05-25-eod-pickup.md` (line 107 framing of U11b as deferred) preserved as session-snapshot per §Decision 3. Cross-class arbitration converged on D4's addendum-pattern recommendation.
+- **D3** — Companion-session attribution: 1-line correction applied to `MEMORY.md` line 42 + underlying `project_adr0006_5x_in_session_load_bearing.md` body/description per Addendum-B correction ("3 unique new askers" not "5 additional"; cumulative 4→7 at handoff body + 10th asker via Addendum-Extension). User-scope file, not subject to §Decision 3. Audit basis: D3 Attribution-Reconciler report.
+- **D4** — Dashboard staleness: this addendum. Audit basis: D4 Dashboard-Verifier report.
+
+**Refactor-class pattern validated**: drift surfaces in 4 distinct shapes (overdue enforcement gate / stale-cite cascade / cross-session attribution / session-end-snapshot vs live-state). Each requires a different remediation mode (in-place bulk mutation / preserve-as-snapshot / in-place small fix / addendum-pattern). The 4 modes are now empirically demonstrated within this session.
+
+### Carry-forward to next handoff (or `/sb-closeout`)
+
+Items the next session should know about that aren't visible from the original body alone:
+1. **Tracker `next_review_date` is now 2026-06-08** for 18 rows (was 2026-05-18 / 2026-05-26). `/sb-eow` Friday 2026-05-29 will no longer block on overdue rows.
+2. **Counsel send (Tier-1 H2)** is the immediate next-step blocker for Wave A apply chain — single operator action unblocks 6 apply slices.
+3. **Pattern-promotion candidate**: this is the 3rd application of the addendum-pattern in one file. If a 4th addendum-pattern application surfaces (in this or another file), it may warrant promotion to its own ADR codifying "session-end snapshot rows must be preserved via addendum, not mutated" — currently this rule is implicit in ADR-0006 §Decision 3 + the empirical practice in this file.
+4. **A 4-probe agent dispatch pattern** was validated for drift-refactor sweeps: 4 specialized sub-agents (1 Tracker-Auditor + 1 H1-Cascade-Mapper + 1 Attribution-Reconciler + 1 Dashboard-Verifier) ran in parallel with no shared state; synthesis happened in main context (not a 5th agent). May warrant promotion to a `/sb-drift-sweep` skill if a 2nd asker emerges.
+
+### Addendum chain hygiene
+
+This file now contains 3 addendum blocks authored by 3 distinct session-arcs:
+- **Addendum** (lines 194–275): companion session ~00:55 GMT+8 — 4 causation-narrative drifts (A/B/C/D)
+- **Addendum-Extension** (lines 279–320): companion session ~01:45 GMT+8 — C6/U11b status reclassification (10th ADR-0006 asker)
+- **Addendum 3** (this block, lines 322+): next-day session ~12:35 GMT+8 — dashboard reconciliation (4 rows + cascade implications + drift-refactor sweep summary)
+
+Cold-start reading order: body → Addendum (causation corrections) → Addendum-Extension (H1 reclassification + cascade) → Addendum 3 (dashboard ground-truth at session-end+10h + sweep summary). The empirical probe receipt at `active/verification/brisk-clover-fjord-disambig-probe-2026-05-25.json` remains the anchor for BQ-identifier-qualification drift.
