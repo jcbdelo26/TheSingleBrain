@@ -25,6 +25,27 @@
 
 ---
 
+## 0. Source-of-truth precedence
+
+When sources disagree, resolve in this order:
+
+1. **Latest `docs/SingleBrain_Handoff_*.md`** — current live-state narrative
+   and next wake-up action. The latest handoff supersedes prior handoffs.
+2. **`docs/SingleBrain_DecisionActionTracker.md`** — deferred decisions,
+   unblock gates, review dates, and enforcement state.
+3. **`docs/adr/`** — durable architectural decisions and load-bearing
+   rejection rationale.
+4. **`reports/INDEX.md`** — report/plan slug discovery and supersession
+   rosetta.
+5. **`CLAUDE.md` + `CONTEXT.md` + Charter/Implementation Plan** —
+   operating rules, vocabulary, and longer-lived architectural framing.
+
+`sb-context` is a read-only condensation layer over these sources; it is not
+itself a source of truth. If this file conflicts with the list above, patch
+this adapter.
+
+---
+
 ## 1. Repository Overview
 
 This is a working repository for **The Single Brain**, a meeting-to-vector
@@ -179,7 +200,7 @@ on 2026-05-26 (Single Brain operations subset).
 | `sb-parallel-streams` | Plan a collision-safe next workstream when ≥2 sessions running |
 | `sb-autonomous-loop` | Long autonomous dev loop on a curated workspace candidate |
 | `sb-context` | Hookless fresh-session startup brief from handoff/EOW/Tracker/ADRs/MEMORY |
-| `session-handoff` | Chat-only end-of-session structured summary (the cross-harness escape hatch) |
+| `session-handoff` | File-based end-of-session handoff writer for `docs/SingleBrain_Handoff_*.md` |
 
 The full general-purpose / experimental skill set (`co-validate`, `diagnose`,
 `grill-me`, `prototype`, etc.) remains Claude-side at `.claude/skills/` and
@@ -235,9 +256,10 @@ codex -m gpt-5 "your prompt"     # one-shot
 python3 --version                # if missing, install Python 3.11+ and re-open shell
 
 # A handoff between Claude Code and Codex:
-#   1. In Claude Code: invoke /session-handoff  → copy the chat output.
-#   2. In Codex:        paste it as the first user message.
-# (Same trick works in reverse — the session-handoff skill is symmetric.)
+#   1. End the source session with /session-handoff.
+#   2. Start the target session with /sb-context or paste:
+#      "continue docs/SingleBrain_Handoff_<latest>.md"
+# Single Brain handoffs are repository files, not chat-only summaries.
 ```
 
 ---
