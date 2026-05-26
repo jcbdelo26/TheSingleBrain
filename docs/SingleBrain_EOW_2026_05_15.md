@@ -212,7 +212,7 @@ This week Single Brain completed its governance and documentation foundation (Wa
 
 > **Note**: this section is an in-place additive patch applied by `/sb-closeout` on non-Friday closeouts. It does NOT regenerate the EOW (Friday-rhythm contract). Operator-facing: when 2026-05-22 EOW back-fill happens, the deltas below will fold into that document.
 
-### 2026-05-18 → 2026-05-25 deltas (high-signal only)
+### 2026-05-18 → 2026-05-26 deltas (high-signal only)
 
 - **Bundle Specification v0** authored (`2026-05-17`) — 6-pass review chain landed 43 findings + K2 simplification + Karpathy cut; PLAN.md 103-line authoring brief at project root; pairs with `reports/bundle-specification-v0-lessons.md`. [memory: `project_bundle_specification_v0`]
 - **keen-plum spec amendments** (`2026-05-19`, commits `5f14f38` + `fff1a27` + `0a1e92c`) — closed R3 pre-flight drift on Round 5 induced-test spec + same drift class in sb-eow auto-detect probe; sb-eow auto-detection was structurally broken since 2026-05-12 (`4777632`); both surfaces now production-state-accurate. [memory: `project_keen_plum_spec_amendments`]
@@ -221,16 +221,24 @@ This week Single Brain completed its governance and documentation foundation (Wa
 - **U14 Pinecone rotation complete** (`2026-05-25`) — WF-11 Node 18 swapped to `pinecone-n8n-rw-2`; `/batch` Phase 2 gate open; orphan key `f86df6a8` needs web-console delete. [memory: `project_u14_pinecone_rotation_complete`]
 - **Wave A spec authoring 0→4** (`2026-05-25`, today) — 5 `/sb-autonomous-loop` fires landed C1/U5 (`ffd6d11`) + C3/U7 (`7fdcf52`) + C4/U9 (`adf8363`) + C5/U11a audit (`813ec16`); ADR follow-ups substrate grew (`1727-9b4f` run); Tracker grew 22→25 (entries #23 + #24 + #25 are all `unblock_trigger=2nd_asker` deferrals reflecting Pre-build Gate Q3 NO outcomes). [memory: `project_wave_a_c1_c4_landed` + `project_c5_u11a_closeout` (this period)]
 - **G4 zoom-out 3-call pattern empirically validated** (`2026-05-25` Night) — when operator asks "zoom out, what do you recommend?" at G4, the right answer is to synthesize 3 calls: gate-decision + ADR-or-Tracker (run Pre-build Gate Q3) + next-session anchor (`/sb-assess` if multi-loop session). [memory: `feedback_g4_zoom_out_pattern`]
+- **`/sb-parallel-streams` defensive-mode + apply-plan-verbatim-pivot-wave-a authored** (`2026-05-25/26` overnight, parallel + companion sessions overlapping; commits `53af585` INDEX schema extension + `fad3d53` + `a99ad13` + `d46efdc` + companion `a98b567` brisk-clover-fjord v2 + `e0260a5` probe receipt + `0093d5d` schema-spec correction + `15397b7` C6 signal correction + `7b3372e` apply-plan H1 reclassification + `64443d9` handoff addendum-extension) — Wave A apply governance artifact landed with 3-tier prerequisite gate stack (H1 ✅ post-reclassification + H2 ⛔ + S1 ⛔) + 6 apply slices A1–A6; ADR-0006 registry-vs-target discipline fired **10 unique in-session askers** across one operator-bridged session-arc, validating the ADR as load-bearing substrate convention. C6/U11b fixture discovered already-authored at `f294162` (2026-05-24, PR-2). 4-row addendum-pattern reconciliation precedent established for cross-session narrative drift. [memory: `project_apply_plan_verbatim_wave_a_landed` + `project_adr0006_5x_in_session_load_bearing` (corrected per Addendum-B)]
+- **Drift-refactor sweep via 4-probe parallel agent dispatch** (`2026-05-26` Tue 12:27–13:10 GMT+8, commits `ef3e238` Tracker bulk-bump + `f430253` handoff Addendum 3) — `/sb-assess` invocation followed by 4 specialized sub-agents (Tracker-Auditor + H1-Cascade-Mapper + Attribution-Reconciler + Dashboard-Verifier) ran in parallel returning ~1,200 lines of audit findings in 5–6 min; synthesis in main context caught cross-class conflict (D2 in-place edit would have been ADR-0006's 11th asker — rejected per §Decision 3); 3 refactors applied (R1 Tracker bulk-bump 18 overdue rows → 2026-06-08 unblocking `/sb-eow` Friday 2026-05-29 enforcement gate; R3 MEMORY × 2 files corrected per Addendum-B 4→7+10th asker count; R2 handoff Addendum 3 reconciling dashboard drift). Empirical demonstration of 3 distinct mutation modes matched to drift class (bulk in-place / small in-place user-scope / append-only addendum). Pattern-watch carry-forwards: 3rd-addendum-pattern asker watch + `/sb-drift-sweep` skill candidate (both deferred per Pre-build Gate Q3 NO, only 1 asker today).
 
 ### Carry-forward gates (no change from EOW emission)
 
 - G-A criterion 2 still 🔒 PENDING (0 cumulative `matched_direct` organic fires)
-- G-B Layer-2 v1 apply ⛔ BLOCKED on G-A-2 (now sole blocker per §3 scorecard)
-- `/batch` Phase 2 authorization ⛔ GATE OPEN
-- Counsel send package ⛔ PENDING operator send (`reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md`)
+- G-B Layer-2 v1 apply ✅ COMPLETE 2026-05-24 (per `active/verification/g-b-layer-2-v1-apply-result-2026-05-24.json` 8/8 PASS — supersedes prior emission's "BLOCKED on G-A-2" framing for the apply itself; downstream cascades — Wave 2 W2.1, C1+C2 — still gated)
+- `/batch` Phase 2 authorization ⛔ GATE OPEN (now formalized as apply-plan Tier-2 S1)
+- Counsel send package ⛔ PENDING operator send (`reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md`) — **now formalized as apply-plan Tier-1 H2; single remaining Tier-1 blocker post-H1-reclassification; single highest-leverage operator action this week unblocks 6 Wave A apply slices**
+- Apply-plan Tier-1 H1 (C6/U11b spec) ✅ SATISFIED — fixture already-authored at `f294162` (2026-05-24, PR-2); reclassified per ADR-0006 §Decision 1 target-existence probe (10th in-session asker)
+- Tracker `next_review_date` ✅ HEALTHY — 18 previously-overdue rows bulk-bumped to 2026-06-08 on 2026-05-26 (commit `ef3e238`); `/sb-eow` Friday 2026-05-29 will not block on row-overdue gate
 
-### EOW back-fill decision (operator-pending, carry-forward from `b7779fa`)
+### EOW back-fill decision (operator-pending, carry-forward)
 
-Back-fill `SingleBrain_EOW_2026_05_22.md` for the missed Friday (2026-05-22) **OR** skip to 2026-05-29? Today is 2026-05-25 Monday. If back-fill: §13 contents above migrate; if skip: §13 becomes the canonical 10-day delta record until 2026-05-29.
+Back-fill `SingleBrain_EOW_2026_05_22.md` for the missed Friday (2026-05-22) **OR** skip to 2026-05-29? Today is 2026-05-26 Tuesday. §13 has now accumulated 11 days of deltas (2026-05-15 → 2026-05-26). If back-fill: §13 contents migrate; if skip: §13 becomes the canonical 11-day delta record until 2026-05-29.
 
-**Patch applied by**: `/sb-closeout` on 2026-05-25T14:11Z (Manila 22:11 GMT+8) | additive only | does not modify §1–§12
+**Patch history**:
+- `/sb-closeout` 2026-05-25T14:11Z (Manila 22:11 GMT+8) — initial §13 emission (7 deltas, 10-day window 2026-05-18→2026-05-25)
+- `/sb-closeout` 2026-05-26T05:33Z (Manila 13:33 GMT+8) — 2 deltas appended (parallel-session overnight + drift-refactor sweep), Carry-forward gates updated (G-B Layer-2 v1 ✅ + H1 ✅ + Tracker healthy)
+
+**Patch applied by**: `/sb-closeout` on 2026-05-26T05:33Z (Manila 13:33 GMT+8) | additive only | does not modify §1–§12
