@@ -207,3 +207,79 @@ Operator decides Tier-2 S1 (`/batch` Phase 2 OK) path for the Wave A apply chain
 - Round 5 induced-test spec: [reports/round5-matched-direct-induced-test.md](../reports/round5-matched-direct-induced-test.md) (DRAFT status; blocks A3 + A4)
 - 16-PR canonical plan: [reports/we-want-to-plan-modular-lollipop.md](../reports/we-want-to-plan-modular-lollipop.md)
 - MEMORY (cross-session): `C:\Users\ADMIN\.claude\projects\e--The-Single-Brain\memory\MEMORY.md` (Phase 2.5 update lands separately)
+
+---
+
+## Addendum (2026-05-26 17:24→17:45 GMT+8) — A3 preflight BLOCKED + Codex review landed
+
+> **Why this addendum exists**: this handoff was authored at ~15:55 GMT+8 and captured Wave A Tier-1 closure, but it was carry-forward-committed (untracked → committed) at ~17:30 by a successor session. In the intervening time, that successor session ran `sb-preflight-receipts` against A2 + A3, surfaced a critical splice-point drift on A3, and fired a Codex adversarial end-to-end review. This addendum closes the state-drift between the handoff body (lines 1-209) and the actual successor-session outcomes. **Per Codex review Finding 1**: handoff staleness relative to its own commit-trail is itself a registry-vs-target drift instance — same class as ADR-0006 governs.
+
+### Successor-session sequence (after handoff body was authored)
+
+| Time GMT+8 | Action | Commit | Outcome |
+|---|---|---|---|
+| ~16:14 | `/sb-assess` mid-flight read-only assessment | (no commit; read-only) | RECOMMENDED-NEXT = Tier-2 S1 operator decision (unchanged from handoff body §Next Wake-Up Action) |
+| ~16:34 | Zoom-out structural map produced | (no commit; chat output) | Module/caller map per Charter §1 Matrix vocabulary |
+| ~16:38 | `/highest-leverage-next` invoked + REFUSED | (no commit) | Workspace-mismatch guard fired (HITL skill in CAIO context); re-routed to `/sb-assess` output (correct refusal per Codex review Finding 8 — non-load-bearing but proper guard behavior) |
+| ~17:14 | `sb-preflight-receipts` A2 (radiant-meadow-bison) fired | `a6e9736` | **PASS** — 4/4 fired + 5 skipped-by-scope; gate calibrated as operational |
+| ~17:24 | `sb-preflight-receipts` A3 (lustrous-cascade-otter) fired | `f6cac4d` + `a288adf` snapshot | **BLOCKED** — splice-point drift on Receipt #1; apply-plan asserts `Node 10 - Calendar Lookup` which does not exist in live WF-11 |
+| ~17:28 | Tracker row #26 + Codex routing package authored | `d3bb366` + `91960bb` + `493a033` INDEX | 12th in-session ADR-0006 asker; 3 candidate X1-input-source interpretations enumerated; remediation registered |
+| ~17:30 | 8-commit closeout sequence fired | `d3bb366`→`b05406b` | Working tree clean; carry-forward `.claude-code-security-review` only |
+| ~17:45 | Codex /co-validate adversarial end-to-end review | thread `019e63b7-8c2c-7fa2-b128-7840862c54ef` | VERDICT: **APPROVE_WITH_CAVEATS** — 8 findings, 3 HIGH + 4 MEDIUM + 1 LOW; narrative "live-surface receipts > review rounds" downgraded to **partially supported but over-stated** |
+
+### Critical findings from Codex adversarial review
+
+**Finding 1 (HIGH) — this addendum addresses**: PM-handoff stale relative to its own commits.
+
+**Finding 2 (HIGH)**: ADR-0006 asker count not auditable from ADR-0006 — ADR enumerates only 4 askers, but Tracker row #26 + handoff + EOW make ordinal claims (10/11/12) inconsistently. **Disposition**: ADR-0006 appendix enumerating askers 5-12 with commit citations (separate commit landing).
+
+**Finding 3 (HIGH)**: Codex disambiguation package §3 Interpretation C is mis-scoped — claims unmatched conferences need a 2nd fan-out, but live snapshot shows `Node 14b → Node 16` convergence ALREADY exists (Node 14a-IF FALSE-branch fix per EOW 2026-05-15 line 73). **Disposition**: amend Interpretation C; consider Interpretation D (post-convergence point before Node 16). Separate commit landing.
+
+**Finding 4 (MED)**: 3 interpretations not exhaustive — add Interpretation D (post-Node-10a Merge CopiedFileId). **Disposition**: amend Codex package §3.
+
+**Finding 5 (MED)**: A3 Receipt #2 PARTIAL_PASS is degraded-receipt masquerading as pass — drive/OpenAI/Pinecone-write unprobed. **Disposition**: relabel to `PARTIAL_BLOCKED_UNPROBED_CREDENTIALS` in receipt JSON.
+
+**Finding 6 (MED)**: A2 fixture coverage overstated — receipt inserted 1 of 3 chunks (chunk_0001 verbatim_transcript only; chunks _0002 + _0003 including `gemini_summary` zone not exercised). **Disposition**: relabel A2 receipt fixture qualifier to "single representative row," not "fixture coverage."
+
+**Finding 7 (MED)**: Tracker row #26's unblock_gate (a)-(d) is not registered in parent `apply-plan-verbatim-pivot-wave-a.md` amendment log; governance overlay is orphan. **Disposition**: append parent apply-plan amendment-3 with A3 remediation overlay.
+
+**Finding 8 (LOW)**: preflight gate described as MANDATORY for "any change that touches production state" but A3 was a doc-only preflight (no production touch). **Disposition** (absorbed in this addendum): the gate's correct framing is **read-only early probe that front-loads planned fire-prep verifications** — NOT "production-mutation gate." A3's preflight read live state to verify the apply-plan body could be authored against ground-truth; A3 has not mutated production and cannot until apply-time gates clear.
+
+### Meta-finding (Codex's own framing)
+
+> The "live-surface receipts > review rounds" narrative is **partially supported but over-stated**. The receipt did prove the live node name contradicts A3/U7. But the apply-plan already required Step 1a live snapshot verification (line 105–109) and explicitly predicted canonical-name drift at line 376. The better claim is: **the receipt front-loaded a planned fire-prep probe and caught a real blocking defect before payload construction** — not that only receipts could ever have caught it.
+
+### Sharpened narrative (replaces session author's stronger claim)
+
+Use this when citing the session's outcome to next session or in EOW:
+
+> A3 v1 apply-plan + U7 base spec both encode a non-existent live WF-11 node name (`Node 10 - Calendar Lookup`). The apply-plan author explicitly predicted this risk class at §3 line 376 ("If Node 10's canonical name has drifted, Step 2's addConnection from Node 10 → X1 will fail at validate-time") and named the mitigation ("Step 1a row 3 captures the exact current name"), but deferred the probe to fire-prep. `sb-preflight-receipts` A3 fire 2026-05-26T09:24Z front-loaded the probe to authoring-time and caught the drift before payload construction — preventing an A3 v2 author from building a 7-node patch against a phantom source. The probe could not have caught this at v1 commit time (it didn't exist then); the value-add is that it caught it before the V2 amendment cycle started, not that it caught something other gates couldn't.
+
+### Carry-forward updates (deltas vs handoff body)
+
+| Item | Body status | Addendum status |
+|---|---|---|
+| ADR substrate count | 7 ADRs | unchanged (no new ADR; Finding 2's enumeration is appendix-only) |
+| Tracker entries | 25 entries | **26 entries** (row #26 lustrous-cascade-otter-splice-point-drift-amendment landed at `d3bb366`) |
+| reports/INDEX.md primary rows | 73 | **74** (a3-splice-point-drift-codex-disambiguation-package registered at `493a033`) |
+| ADR-0006 in-session asker count | 11 | **12** (A3 splice-point drift = 12th; Codex Finding 1 about this very handoff arguably = 13th, deferred to next-session attribution) |
+| Apply-plan Tier-3 per-unit gate state | A3 ⛔ on Round 5 + A2 ship | **A3 additionally ⛔ on splice-point amendment per Tracker #26** (parent apply-plan amendment-3 will land per Finding 7) |
+| Latest-handoff-supersession-chain | this file supersedes `a87dba0` | **this addendum closes state-drift; next session may treat handoff body + addendum as combined current-state baseline OR author a new handoff file** |
+
+### Next-session decision points (in priority order)
+
+1. **Apply Codex review findings** (60 min total) — Findings 2 + 3 + 4 + 5 + 6 + 7 disposition commits.
+2. **Operator chooses X1 splice-point interpretation** (10-min reflection per session author's recommendation; do NOT delegate disambiguation to Codex from scratch).
+3. **Fire Codex /co-validate against amended disambiguation package** (post-amendment, with operator's chosen interpretation pre-narrowed in prompt).
+4. **A3 v2 + U7 v2 amendments** per Codex disposition (~15 line-edits across 2 docs).
+5. **Re-fire `sb-preflight-receipts` A3** against v2 — expected Receipt #1 PASS.
+6. **A4 preflight** deferred until A3 v2 baseline established.
+7. **Original `/sb-assess` RECOMMENDED-NEXT still queued**: operator decides Tier-2 S1 `/batch` Phase 2 (unchanged; A3 remediation does not affect this).
+
+### Addendum cross-references
+
+- Codex review thread: `019e63b7-8c2c-7fa2-b128-7840862c54ef` (mcp__validate-plans-and-brainstorm-ideas__codex; read-only sandbox; never-approval policy)
+- Successor-session commits: `d3bb366` Tracker #26 → `23a7e09` EOW §13 patch → `493a033` INDEX → `a288adf` WF-11 snapshot → `a6e9736` A2 receipt → `f6cac4d` A3 receipt → `91960bb` Codex package → `b05406b` this file (carry-forward) → [pending] addendum commit → [pending] 5 Codex-disposition commits
+- Memory anchors to write post-session: `feedback_preflight_gate_front_loads_planned_probe` (sharpened narrative per Codex Meta-finding) + `feedback_handoff_can_exhibit_registry_drift_class` (already exists; this is its 2nd asker — promote to ADR if 3rd asker emerges)
+
+**Addendum applied by**: successor session (Claude Opus 4.7) 2026-05-26T17:45 GMT+8 | additive only | does not modify lines 1-209
