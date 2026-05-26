@@ -54,7 +54,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | explicit user OK + R3 review |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W2 line 41-42 (execution memory) |
 
@@ -68,7 +69,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | explicit user OK |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W2 line 41-42 |
 
@@ -82,7 +84,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | second-vertical commitment within 6 months OR D2 re-grilled |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W1 line 14 + W1 line 18 (ontology as lens, not schema) |
 
@@ -96,7 +99,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | Slack `audit` scope + WF-14 prep complete |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W1 line 21 (7 trust questions — who changed it) |
 
@@ -110,7 +114,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | ≥4 weeks of `exception_registry` organic rows accumulated |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W1 line 21 (what contradicts it) |
 
@@ -124,7 +129,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | ~30 days of `exception_registry` data accumulated |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W3 line 71 (RL inside the company) |
 
@@ -138,7 +144,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | Phase-2 launch decision |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W3 line 79 (memory should not show up everywhere the same way) |
 
@@ -152,7 +159,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | second-vertical commitment OR D5 re-grilled |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W1 line 18 |
 
@@ -166,7 +174,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | surface brief approved + first prototype scoped (likely Manager/Patricia surface first since PM Review is half-built) |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W3 line 79 (surfaces ≠ memory) |
 
@@ -180,7 +189,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | Wave 2 lands + 30 days production data + `state_transitions` has ≥50 organic rows |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W3 line 85 (pace changes; signals move faster) |
 
@@ -194,7 +204,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | M10 P95 latency₁ ≥ 25 min for 2 consecutive weeks OR operator-reported lag pain on specific signal class |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W2 line 46 (important work starts when condition changed) |
 
@@ -208,7 +219,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | first ≥3 strategic decisions traced manually + operator-felt need for query surface |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W2 line 47 (CEO question pointability) |
 
@@ -222,7 +234,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | ≥6 months `state_transitions` + ≥6 months `exception_registry` + `Surface_Agent_v0.md` operational + Phase-3 build window committed with stakeholder buy-in |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W3 line 71 (beginning of reinforcement learning inside the company) |
 
@@ -236,7 +249,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | operator-validated demand for personal-note substrate (specific use case where personal → team transition would prevent a known loss of context) |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W4 line 7 (a personal note may become a team doc may become a roadmap decision) |
 
@@ -250,7 +264,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | Phase 2 / WF-14 starts |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W2 line 46 |
 
@@ -264,7 +279,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | DSAR Art. 17 erasure request filed by any of: anna@chiefaiofficer.com, daya@chiefaiofficer.com, ramona@chiefaiofficer.com, patricia@chiefaiofficer.com, tina@chiefaiofficer.com — OR — proactive operator decision to purge audit log after R7 Mod #3 retention-policy check |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **action_at_trigger** | (a) Open Slack support ticket requesting audit-log purge for `#single-brain-ops-alerts` channel messages from 2026-05-11T18:30Z through 2026-05-12T14:30Z that contained the 5 attendee email mailto: links. (b) Cross-reference: `record_id = 1yuaX_EIX69zJ9eVOFUlswEQV14ZNC3kl`, `meeting_title = 'CAIO Client Fulfillment | Team Mastermind 2026-05-11'`, `bot_id = B0AS1DPJG5C` (Single Brain bot). (c) Update this tracker entry to `completed` with Slack support ticket reference. |
 | **sentra_anchor** | W1 line 21 (trust questions — what data is retained where, by whom, for how long) |
@@ -281,7 +297,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | operator decision (next dev session OR when submodule actually used) |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-18 |
+| **next_review_date** | 2026-06-08 |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26") |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | (none — operational/repo-hygiene concern, not Sentra-anchored) |
 
@@ -297,7 +314,8 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 | **unblock_gate** | EITHER (a) operator-validated business need surfaces (specific client engagement requires Drive-content semantic search), OR (b) G-A criteria 2+3 clear AND Stage 2 ratification lands AND operator picks up the engagement explicitly |
 | **owner** | josh |
 | **status** | pending |
-| **next_review_date** | 2026-05-26 |
+| **next_review_date** | 2026-06-08 (bumped from 2026-05-26 per bulk-bump 2026-05-26; gate (a) no business need named, gate (b) G-A criterion 2 still 🔒 PENDING per EOW 2026-05-15 §13 Carry-forward gates) |
+| **last_review_at** | 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26"; neither gate (a) nor (b) has fired — partial progress on (b): G-A criterion 3 SATISFIED via Deviation #10, but G-A criterion 2 still PENDING with 0 cumulative `matched_direct` organic fires) |
 | **escalation_rule** | auto-alert #single-brain-ops-alerts if next_review_date passes without status change |
 | **sentra_anchor** | W4 line 7 (memory emerges through transitions — Drive is the team-doc tier, would extend SB's team-level substrate beyond the two currently-named Drives) |
 
@@ -466,6 +484,18 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 ## Footer — enforcement cross-link
 
 Bi-weekly review enforcement is implemented in the `/sb-eow` skill — specifically `.claude/skills/sb-eow/SKILL.md` Step 2.10 (Round 5 alert convention). The skill is the canonical surface for surfacing rows where `next_review_date <= TODAY()` and for emitting `#single-brain-ops-alerts` escalations when the date passes without a status change.
+
+### Bulk-bump 2026-05-26
+
+**Trigger:** 18 rows had `next_review_date <= 2026-05-26` and `status = pending` on 2026-05-26 (17 rows at 2026-05-18 had been silently overdue 8 days; row #18 was due today). The 2026-05-22 Friday `/sb-eow` was skipped (EOW 2026-05-15 §13 additive patch applied instead), so the bi-weekly enforcement gate did not fire on schedule.
+
+**Operator decision (this session):** bulk-bump all 18 to `next_review_date = 2026-06-08` (next bi-weekly Monday, +21 days from review date). Audit basis: EOW 2026-05-15 §13 "Out-of-Window Weekly Delta" + Handoff 2026-05-26 Current State Dashboard confirm **no external preconditions fired for any of the 18 rows during the 2026-05-18 → 2026-05-26 window**. Specifically: rows #1–#15 + #17 have unblock_gates that depend on multi-week organic data accumulation, named operator decisions, or Phase 2 / WF-14 work that has not started; row #16's gitlink decision remains pending (`.claude-code-security-review` still untracked per `git status --short`); row #18's gates (a)+(b) both fail per D1 analysis (no business need named; G-A criterion 2 still 🔒 PENDING).
+
+**No individual status changes** — all 18 rows preserve `status = pending`. Each row received an inline `last_review_at = 2026-05-26 (bulk-bump per §Footer "Bulk-bump 2026-05-26")` annotation.
+
+**Follow-on consideration:** the bi-weekly cadence may be over-tight for rows whose unblock-gates depend on multi-week-to-multi-month organic data accumulation (rows #5/#6/#10/#11/#13). A future SOP refactor might split the cadence into "active deferrals" (bi-weekly) vs "long-horizon deferrals" (quarterly). Surfaces as a candidate for the next `/sb-closeout` Phase 3 if a 2nd asker emerges; tracked here as informational only — no Tracker row spawned (per Pre-build Gate Q3: only 1 asker today).
+
+**Audit lineage:** triggered by `/sb-assess` then drift-refactor sweep with 4-probe agent dispatch 2026-05-26 12:27–12:35 GMT+8 (this session, UUID TBD on handoff). Tracker-Auditor sub-agent's D1 report is the audit basis; full report visible in conversation history.
 
 **Governance owner**: `josh` — owns tracker integrity, row additions/closures, schema evolution. Tracker mutations land via normal PR/commit flow; row closures (`status` → `completed` / `abandoned`) require a one-line `last_review_at` timestamp note in the row's footer when the operator updates it inside the EOW loop.
 
