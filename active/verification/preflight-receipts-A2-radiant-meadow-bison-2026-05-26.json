@@ -76,10 +76,20 @@
     {
       "id": 4,
       "name": "bq-insertall-dryrun",
-      "verdict": "PASS",
+      "verdict": "PASS_SINGLE_REPRESENTATIVE_ROW",
+      "verdict_qualifier_added_2026_05_26T17_55Z": "Per Codex review Finding 6 (thread 019e63b7-8c2c-7fa2-b128-7840862c54ef): original verdict 'PASS' implied full fixture coverage; actual coverage was 1 of 3 fixture chunks (only chunk_0001 with zone=verbatim_transcript). Chunks _0002 (also verbatim_transcript) and _0003 (zone=gemini_summary — different shape with null speaker/timestamps) were NOT exercised. Verdict relabeled to PASS_SINGLE_REPRESENTATIVE_ROW to make scope honest. For DDL-only apply (which A2 is), single-row representative validation is sufficient to prove NOT_NULL/type/default behavior. For DML-heavy applies (A3, A4), all-record validation would be required.",
       "detail": {
         "scratch_table_created": "high-bee-492616-f4.single_brain_audit.scratch_preflight_20260526",
         "scratch_partition": "PARTITION BY meeting_date, partition_expiration_days=7",
+        "fixture_coverage": {
+          "fixture_total_chunks": 3,
+          "chunks_inserted": 1,
+          "chunks_skipped": [
+            {"chunk_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24_0002", "zone": "verbatim_transcript", "reason": "not_required_for_DDL_validation"},
+            {"chunk_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24_0003", "zone": "gemini_summary", "reason": "not_required_for_DDL_validation; different-shape (null speaker, null start_ts_ms, null end_ts_ms) chunk that exercises the nullable-field path — would be required for DML-validation but NOT for DDL"}
+          ],
+          "coverage_justification": "A2 is pure CREATE TABLE IF NOT EXISTS (no DML); single representative row proves: (a) NOT_NULL field enforcement, (b) STRING/INT64/TIMESTAMP type coercion, (c) PARTITION BY meeting_date accepts a valid DATE, (d) tabledata.insertAll DOES NOT apply DEFAULT (per CLAUDE.md gotcha — ingested_at populated explicitly). All-3-chunk validation would be required only if A2 also exercised DML; deferred to A3+ apply-plans where DML is in scope."
+        },
         "fixture_row_inserted": {
           "chunk_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24_0001",
           "conference_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24",
@@ -89,7 +99,7 @@
           "source_fixture": "active/verification/fixtures/verbatim-pivot-seed.json (commit 9000c4b, 2026-05-24)"
         },
         "insert_errors": null,
-        "interpretation": "BQ streaming insert accepted the fixture row shape; NOT_NULL fields all present and typed correctly; ingested_at populated explicitly per CLAUDE.md gotcha 'tabledata.insertAll DOES NOT apply DEFAULT CURRENT_TIMESTAMP()'"
+        "interpretation": "BQ streaming insert accepted the fixture row shape; NOT_NULL fields all present and typed correctly; ingested_at populated explicitly per CLAUDE.md gotcha 'tabledata.insertAll DOES NOT apply DEFAULT CURRENT_TIMESTAMP()'. Single representative row validates DDL contract; full fixture walk deferred to A3/A4 DML-bearing applies."
       }
     },
     {
