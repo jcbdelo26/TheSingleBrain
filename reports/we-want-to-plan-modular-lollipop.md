@@ -59,7 +59,7 @@ Two-tier means Pinecone schema evolution (Wave 3 lens-lift per Charter §9.2) do
 3. **Charter §9.2 Wave 3 lens-lift collision risk**: `call_type` and `client_slug` are scheduled to move OUT of substrate via `lens_decisions`. New `conference_transcripts.client_slug` is documented as **bridge column** with explicit Wave 3 migration plan in ADR-0002.
 4. **Fixture-first pattern mandatory**: every unit that runs sb-preflight-receipts requires `active/verification/fixtures/<unit-slug>-seed.json` to exist before gate PASS.
 5. **R7 P1-P8 only today**: extension to P9-P13 must land before any verbatim-ingest workflow fires.
-6. **WF-11 splice points**: amendment nodes X1-X7 inject **after Node 10** (Drive copy complete) and **before Node 14** (promote gate). Preserves existing `matched_direct` routing.
+6. **WF-11 splice points**: amendment nodes X1-X7 inject **after route-context convergence** via fan-outs from `Node 13a - Mark Processed (matched)` and `Node 14b - Mark Processed (metadata-only)`, preserving both existing connections into `Node 16 - OpenAI Embedding`. This supersedes the earlier "after Node 10" shorthand after A3 preflight found live WF-11's Node 10 is `Node 10 - Copy to Teams Drive`, not a calendar lookup.
 7. **SA-JWT clone-template**: `9HBb8qpLat1hdVnL` (P2-DDL-Apply, 3 nodes, INACTIVE) is canonical clone-source for both forward-ingest amendment and backfill workflow.
 
 ---
@@ -190,7 +190,7 @@ Runtime agent invocation deferred to post-merge integration test (separate works
 
 ### U7 — WF-11 verbatim-ingest amendment spec (X1-X7 nodes)
 **Files**: `reports/wf11-verbatim-ingest-amendment-spec.md` (new)
-**Change**: Write canonical spec for nodes X1-X7 that splice after WF-11 Node 10 and before Node 14. X1 Drive `files.get(alt=media)`, X2 parse Gemini two-zone Doc (`📝 Notes` + `📖 Transcript` anchors), X3 chunk verbatim zone (~800 tokens, 100 overlap, preserve speaker labels), X4 BQ INSERT to `conference_transcripts` (idempotent via content_hash), X5 OpenAI batch embed, X6 Pinecone upsert to `caio-engagements-transcripts`, X7 reconciliation (BQ COUNT vs Pinecone fetch). **Trigger shape: webhook-driven on Meet-ended Workspace event** (not cron-polled), minimizing the window where Drive-only-verbatim could be lost before substrate captures it. Include R1/R2/R3 verification protocol per CLAUDE.md.
+**Change**: Write canonical spec for nodes X1-X7 that splice after WF-11 route-context convergence via fan-outs from `Node 13a - Mark Processed (matched)` and `Node 14b - Mark Processed (metadata-only)`, preserving the existing summary path into `Node 16 - OpenAI Embedding`. X1 Drive `files.get(alt=media)`, X2 parse Gemini two-zone Doc (`📝 Notes` + `📖 Transcript` anchors), X3 chunk verbatim zone (~800 tokens, 100 overlap, preserve speaker labels), X4 BQ INSERT to `conference_transcripts` (idempotent via content_hash), X5 OpenAI batch embed, X6 Pinecone upsert to `caio-engagements-transcripts`, X7 reconciliation (BQ COUNT vs Pinecone fetch). **Trigger shape: webhook-driven on Meet-ended Workspace event** (not cron-polled), minimizing the window where Drive-only-verbatim could be lost before substrate captures it. Include R1/R2/R3 verification protocol per CLAUDE.md.
 **E2E**: skip e2e because spec-only (apply happens in separate units after G-B unblock).
 
 ### U8a — `conference_transcripts` BQ DDL + Pinecone namespace spec (post-restructure: U8 split per 5-lens BLOCKER #1)
