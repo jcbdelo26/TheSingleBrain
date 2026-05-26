@@ -74,7 +74,11 @@ Node 3 - Calendar Events (httpRequest)              ← THE actual calendar look
                                           → Node 18a → Node 18b → Node 19
 ```
 
-## §3 — The 3 candidate interpretations of X1 input source intent
+## §3 — The 4 candidate interpretations of X1 input source intent
+
+> **Amended 2026-05-26T17:55 GMT+8 per Codex review thread `019e63b7-8c2c-7fa2-b128-7840862c54ef`**:
+> - **Finding 3 (HIGH)**: Interpretation C's "2 fan-outs required for unmatched coverage" argument was incorrect — live snapshot shows `Node 14a-IF → Node 14b → Node 16` convergence (Node 14a false-branch dead-end fix per EOW 2026-05-15 line 73 + Path Z dedupe). Unmatched conferences ALREADY converge to embedding. Reframed C's scope below.
+> - **Finding 4 (MED)**: Added Interpretation D (post-`Node 10a - Merge CopiedFileId`) — X1 may need the merged `copiedFileId` rather than raw Node 10 output. Snapshot confirms Node 10 → Node 10a is the canonical fan-out for `copiedFileId` propagation.
 
 Codex must score these against U7 §X1 semantics ("Drive `files.get(alt=media)` for `verbatim_doc_id`"):
 
@@ -84,17 +88,39 @@ Codex must score these against U7 §X1 semantics ("Drive `files.get(alt=media)` 
 - **Argument against**: At this point in the pipeline there is NO `recording_file_id` yet (Node 6 fetches recordings; Node 10 copies them). X1 would have nothing to `files.get` against. **Likely-wrong because of data-availability**.
 - **K2 status**: NO `hermes_authorization` available yet (Node 13 is where client routing happens). Would force quarantine on every fire.
 
-### Interpretation B — splice after `Node 10 - Copy to Teams Drive` (most likely intent)
+### Interpretation B — splice after `Node 10 - Copy to Teams Drive`
 
-- **Argument for**: After Node 10, `copiedFileId` is available — that's the Drive ID X1 needs to do `files.get` against. Node 10's existing connection to Node 10a stays intact; X1 is a parallel fan-out.
+- **Argument for**: After Node 10, `copiedFileId` is the HTTP response field from Drive `files.copy` — that's the Drive ID X1 needs for `files.get`. Most literal "after Node 10" reading.
 - **Argument against**: K2 `hermes_authorization` is still not populated at this point — Node 13 routes after Node 12. Would force quarantine if X1 requires K2 at this stage.
 - **K2 mitigation**: If X1 only does `files.get` (no BQ insert at X1), and X4 happens AFTER the K2 path joins back in, this works. Need to verify X4's wiring against the joined branch.
+- **Note on B vs D**: Node 10 raw output ≠ what downstream consumers receive — Node 10a normalizes/merges before propagating. See Interpretation D below.
 
-### Interpretation C — splice after `Node 13 - Route to Client Folder`
+### Interpretation C — splice after `Node 13a - Mark Processed (matched)` OR equivalent post-route point
 
-- **Argument for**: `hermes_authorization.client_slug` is populated by Node 13. K2 enforcement at X4 is straightforward — `client_slug` is available immediately.
-- **Argument against**: At this point the branch has already committed to the summary path. Splicing here means the verbatim branch is downstream of the matched-vs-unmatched fork; unmatched conferences would not get verbatim ingest unless an additional Node-14b-equivalent splice is added.
-- **Implication**: Increases X1-X7 scope from "7 nodes + 1 fan-out" to "7 nodes + 2 fan-outs" (matched + unmatched paths both need verbatim).
+- **Original argument (REFUTED 2026-05-26T17:55)**: claimed splicing after Node 13 would require "2 fan-outs (matched + unmatched paths both need verbatim)" because unmatched conferences wouldn't get verbatim. **Live snapshot (lines 50, 105–110 of wf11-pre-X1X7-snapshot-2026-05-26.json) refutes this**: Node 14a-IF FALSE → Node 14b → Node 16 IS the convergence — unmatched conferences (where Node 14a-IF FALSE branch fires because no copiedFileId was produced) ALREADY converge to Node 16 embedding. The matched-route also flows to Node 16 via Node 13a. So Node 16 is the convergence point, not the divergence point.
+- **Corrected scope**: splicing after Node 13a (matched) misses the unmatched-but-have-copiedFileId path (Node 14b → Node 16). To get K2-populated AND coverage-complete, the splice point must be at or after wherever K2 client_slug is available AND both routes have converged. Two sub-options:
+  - **C1 (post-Node-13a only)**: matched-only coverage; unmatched conferences DO NOT get verbatim. Scope = 7 nodes + 1 fan-out. Acceptable IF the project decides verbatim is matched-only.
+  - **C2 (post-convergence, before Node 16)**: full coverage; both routes splice in. Requires either 2 fan-outs (after Node 13a + after Node 14b) OR splicing AT Node 16's input edge before its existing connection. Scope = 7 nodes + 2 fan-outs OR 7 nodes + 1 fan-out at convergence edge.
+- **K2 status (both C1 and C2)**: `hermes_authorization.client_slug` is populated at Node 13 — both sub-options have K2 satisfied for matched-route. For C2, the unmatched-route's K2 status needs explicit decision (likely "no client_slug for unmatched; route to quarantine with `error_class=k2_authz_missing_unmatched`").
+
+### Interpretation D — splice after `Node 10a - Merge CopiedFileId` (NEW per Codex Finding 4)
+
+- **Argument for**: Snapshot shows Node 10 → Node 10a is the canonical fan-out for `copiedFileId` propagation; Node 10a normalizes the Drive `files.copy` response into the merged shape downstream nodes (10a → 11a → 11b → 12 → etc.) consume. If X1's `files.get` needs the same shape downstream consumers see, splicing after Node 10a is more contract-stable than after raw Node 10.
+- **Argument against**: K2 status is identical to Interpretation B (still no `hermes_authorization` until Node 13). Splice-point complexity is identical.
+- **K2 mitigation**: Same as B — X1 does only `files.get`; K2 enforcement deferred to X4 after path-rejoin.
+- **B vs D decision rule**: if X1 needs RAW Drive `files.copy` HTTP response shape → B; if X1 needs the merged-downstream-contract shape (what every node after Node 10a sees) → D. U7 §X1 spec doesn't disambiguate this — Codex review should surface which shape U7 implicitly assumes.
+
+### Cross-interpretation comparison matrix
+
+| Dimension | A (post-N3) | B (post-N10) | C1 (post-N13a) | C2 (post-convergence) | D (post-N10a) |
+|---|---|---|---|---|---|
+| `recording_file_id` available | ❌ no | ✅ yes (raw) | ✅ yes | ✅ yes | ✅ yes (merged) |
+| K2 `client_slug` available | ❌ no | ❌ no | ✅ yes | ✅ matched only | ❌ no |
+| Coverage (matched + unmatched) | full | full | matched only | full | full |
+| n8n fan-out count | 1 | 1 | 1 | 1-2 | 1 |
+| Connection-wiring complexity | low | low | low | medium-high | low |
+| Rollback delicacy | low | low | low | medium | low |
+| Likely-correct match to U7 §X1 intent | low | medium | low | medium-high | medium-high |
 
 ## §4 — Codex /co-validate prompt template
 
