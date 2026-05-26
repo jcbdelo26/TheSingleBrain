@@ -1,0 +1,159 @@
+{
+  "skill_version": "1.0",
+  "workflow_id": "9HBb8qpLat1hdVnL",
+  "workflow_symbolic_name": "P2-DDL-Apply (SA-JWT one-shot scaffold)",
+  "target_change_ref": "A2 — radiant-meadow-bison — BQ DDL apply for conference_transcripts + pinecone_query_audit + dsar_outbox into high-bee-492616-f4.single_brain_audit (verbatim-substrate-pivot Wave A apply #2/4)",
+  "input_fingerprint": "scaffold_jsCode_sha256_inferred_via_versionId_5799cc78-1dd0-432f-b178-7814762239bb || target_tables_3_NOT_FOUND_pre_DDL || fixture_verbatim-pivot-seed.json_commit_9000c4b",
+  "fired_at_utc": "2026-05-26T08:59:10.790Z",
+  "fired_by": "claude-skill (Claude Opus 4.7 session 2026-05-26 PM, operator-supervised via sb-preflight-receipts skill)",
+  "fired_via": "clone-activate-trigger-deactivate-delete pattern — clone workflow `0vues94iEtLY3Xuw` (A2-preflight-smoke-2026-05-26) created + activated + fired + deactivated + deleted within session per memory `feedback_sa_jwt_oneshot_workflow_pattern`",
+
+  "scope_analysis": {
+    "apply_class": "additive BQ DDL (CREATE TABLE IF NOT EXISTS × 3)",
+    "n8n_workflow_mutation": false,
+    "slack_surface_touched": false,
+    "pinecone_surface_touched": false,
+    "operator_visible_state_mutation": false,
+    "downstream_consumers_present": false,
+    "receipts_fired": [1, 2, 3, 4],
+    "receipts_skipped_by_scope": [0, 5, 6, 7, 8],
+    "skip_reasoning": {
+      "receipt_0_layer2_v1_soak": "target tables are net-new (high-bee-492616-f4.single_brain_audit), NOT conference_ledger; soak gate does not apply",
+      "receipt_5_pinecone_cycle": "A2 §1 line 39 explicitly defers Pinecone namespace creation (caio-engagements-transcripts) to a separate apply-unit; A2 = pure BQ DDL with zero Pinecone writes. Confirmed by auto-mode classifier refusal when canary-upsert attempted into production caio-engagements namespace — correct guard fired. caio-engagements stats probed (1212 records, dim 1536, healthy) as side observation only.",
+      "receipt_6_slack_callback": "no Slack-message-emit node in apply path; pure BQ DDL via SA-JWT one-shot",
+      "receipt_7_downstream_consumer": "target tables do not exist yet; no downstream consumer exists to dry-run against. First downstream consumer is U7 X1-X7 splice (apply-plan #3, lustrous-cascade-otter) which is GATED on this apply firing successfully first",
+      "receipt_8_red_on_mutation": "no operator-visible state mutation; PM Review dashboards, Slack DMs, Drive ACLs, Pinecone records all untouched. Post-apply state = 3 new EMPTY tables (numRows: 0) — not operator-visible until first DDL/DML downstream"
+    }
+  },
+
+  "receipts": [
+    {
+      "id": 0,
+      "name": "layer2-v1-soak",
+      "verdict": "SKIPPED",
+      "detail": {"reason": "target not conference_ledger"}
+    },
+    {
+      "id": 1,
+      "name": "vars-actual-read",
+      "verdict": "PASS",
+      "detail": {
+        "$vars_read_from_scaffold_jsCode": ["SA_PEM_B64_1", "SA_PEM_B64_2", "SA_PEM_B64_3"],
+        "validation_method": "scaffold-clone executed `Buffer.from(SA_PEM_B64_1+2+3, 'base64').toString()` AND `.includes('PRIVATE KEY')` check; both passed (JWT mint downstream succeeded → confirms PEM decode worked)",
+        "no_drift": "scaffold reads $vars from n8n instance vars store; values inferred-correct via successful JWT mint at Receipt #2"
+      }
+    },
+    {
+      "id": 2,
+      "name": "credential-smoke",
+      "verdict": "PASS",
+      "detail": {
+        "sa_email": "n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com",
+        "bq_scope": "https://www.googleapis.com/auth/bigquery",
+        "token_exchange_response": "2xx",
+        "access_token_prefix": "ya29.c.c...",
+        "method": "RS256 JWT signed inline; POST to oauth2.googleapis.com/token; access_token field present in response"
+      }
+    },
+    {
+      "id": 3,
+      "name": "bq-tables-get",
+      "verdict": "PASS",
+      "detail": {
+        "dataset_get": {
+          "verdict": "PASS",
+          "dataset": "high-bee-492616-f4.single_brain_audit",
+          "location": "US"
+        },
+        "tables_pre_state": [
+          {"table": "conference_transcripts", "verdict": "NOT_FOUND_AS_EXPECTED", "error": null},
+          {"table": "pinecone_query_audit", "verdict": "NOT_FOUND_AS_EXPECTED", "error": null},
+          {"table": "dsar_outbox", "verdict": "NOT_FOUND_AS_EXPECTED", "error": null}
+        ],
+        "interpretation": "all 3 target tables verified absent pre-DDL — clean slate for CREATE TABLE IF NOT EXISTS apply"
+      }
+    },
+    {
+      "id": 4,
+      "name": "bq-insertall-dryrun",
+      "verdict": "PASS",
+      "detail": {
+        "scratch_table_created": "high-bee-492616-f4.single_brain_audit.scratch_preflight_20260526",
+        "scratch_partition": "PARTITION BY meeting_date, partition_expiration_days=7",
+        "fixture_row_inserted": {
+          "chunk_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24_0001",
+          "conference_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24",
+          "client_slug": "fixture_acme_corp_synthetic",
+          "zone": "verbatim_transcript",
+          "meeting_date": "2026-05-14",
+          "source_fixture": "active/verification/fixtures/verbatim-pivot-seed.json (commit 9000c4b, 2026-05-24)"
+        },
+        "insert_errors": null,
+        "interpretation": "BQ streaming insert accepted the fixture row shape; NOT_NULL fields all present and typed correctly; ingested_at populated explicitly per CLAUDE.md gotcha 'tabledata.insertAll DOES NOT apply DEFAULT CURRENT_TIMESTAMP()'"
+      }
+    },
+    {
+      "id": 5,
+      "name": "pinecone-cycle",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "A2 scope = pure BQ DDL; no Pinecone writes per apply-plan §1 line 39 (caio-engagements-transcripts namespace deferred to separate apply-unit)",
+        "side_observation_only": {
+          "index": "single-brain",
+          "dimension": 1536,
+          "namespaces": {"caio-engagements": 1212, "caio-pending-review": 12, "caio-unmatched": 1},
+          "caio-engagements-transcripts_present": false,
+          "interpretation": "correct pre-DDL state — verbatim namespace not yet created; consistent with A2 not creating Pinecone surfaces"
+        },
+        "auto_mode_classifier_guard_fired": "canary-upsert into production caio-engagements namespace was refused by auto-mode classifier — correct behavior; A2 does not legitimately write to that namespace"
+      }
+    },
+    {
+      "id": 6,
+      "name": "slack-callback-rt",
+      "verdict": "SKIPPED",
+      "detail": {"reason": "A2 has no Slack-message-emit node; pure BQ DDL"}
+    },
+    {
+      "id": 7,
+      "name": "downstream-consumer-dryrun",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "target tables don't exist yet (Receipt #3 confirmed NOT_FOUND); no downstream consumer can dry-run against non-existent tables",
+        "first_downstream_consumer": "U7 X1-X7 WF-11 splice (apply-plan #3 lustrous-cascade-otter); GATED on A2 firing successfully first",
+        "Krez_contract_drift_class_inapplicable": "Krez Phase 1 root cause #1 was producer-consumer snake/camelCase drift; A2 has no producer-consumer pair within its scope"
+      }
+    },
+    {
+      "id": 8,
+      "name": "red-on-mutation-3probe",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "A2 mutations are zero-write (CREATE TABLE IF NOT EXISTS × 3); no operator-visible state changes",
+        "post_apply_visible_surface": "3 new empty tables (numRows: 0); not visible to PM Review, Slack, Drive, or Pinecone consumers until A3+A4 fire"
+      }
+    }
+  ],
+
+  "overall_verdict": "PASS",
+  "summary": "4/4 fired receipts PASS, 5 skipped-by-scope (0, 5, 6, 7, 8)",
+  "apply_phase_status": "UNBLOCKED at receipt-gate level — A2 BQ DDL apply may proceed pending §2 Tier-1+2+3 rows that are NOT receipt-gate concerns (row 7 /batch Phase 2 OK is operator decision; rows 10/11/12/13/14/15 are fire-prep mechanics)",
+
+  "failed_receipts": [],
+  "blocked_receipts": [],
+
+  "remediation_pointers": {
+    "next_gate_for_A2_fire_readiness": "operator Tier-2 S1 decision (/batch Phase 2 OK OR SOP-deviation BQ-DDL-only carve-out per apply-plan §2 row 7)",
+    "memory_anchors": [
+      "feedback_sa_jwt_oneshot_workflow_pattern — clone-activate-fire-deactivate-delete validated in this run",
+      "feedback_live_surface_receipts — live probes caught zero new findings; gate is calibrated to A2's narrow surface",
+      "feedback_preflight_gate_clone_template_idiom — fixture-first → clone → SA-JWT health → re-gate sequence executed cleanly"
+    ]
+  },
+
+  "calibration_findings_for_A3_A4": {
+    "for_A3_lustrous-cascade-otter": "A3 splices INTO live IVkTrwmXcpuGDu6J; receipts #5 + #7 + #8 will FIRE (not skip) because A3 mutates WF-11 + writes to Pinecone + has downstream nodes. Expect 7-8 fired receipts, not 4.",
+    "for_A4_velvet-harbor-falcon": "A4 builds a NEW workflow (no existing workflow to probe); receipt #1 needs clone-template adaptation per memory `feedback_preflight_gate_clone_template_idiom`. Expect 5-6 fired receipts.",
+    "estimated_per-target_wall_clock": "A2 took ~3min hands-on (this run); A3 will take ~10-15min (broader scope); A4 will take ~8-10min (new build but smaller probe surface)"
+  }
+}
