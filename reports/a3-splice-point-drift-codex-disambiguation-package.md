@@ -4,7 +4,7 @@
 **Created**: 2026-05-26 17:28 GMT+8
 **Branch**: `feature/wf-11-meet-recording-sync`
 **Trigger**: `sb-preflight-receipts` A3 fire 2026-05-26T09:24Z surfaced FAIL_SPLICE_POINT_DRIFT on Receipt #1
-**Status**: pre-stage (Codex /co-validate not yet fired)
+**Status**: decision applied 2026-05-27 (C2 selected; A3/U7/parent plan amended; receipt rerun pending)
 **Type**: routing package + Codex prompt template
 **Workstream**: Verbatim-Substrate-Pivot Wave A Apply (A3 amendment cycle)
 
@@ -12,7 +12,7 @@
 
 ## §0 — One-line summary
 
-`reports/lustrous-cascade-otter.md` (A3 apply-plan, draft v1, commit `f5e5ed6`) and its base spec `reports/wf11-verbatim-ingest-amendment-spec.md` (U7, commit `7fdcf52`) both reference the X1 input source as **`Node 10 - Calendar Lookup`** — a node that does not exist in live production WF-11 (`IVkTrwmXcpuGDu6J`, 47 nodes). Live WF-11's Node 10 is named **`Node 10 - Copy to Teams Drive`** (HTTP Request, Drive `files.copy`). The actual calendar lookup happens at `Node 3 - Calendar Events`. Codex /co-validate must disambiguate the X1 input source semantic intent across 3 candidate interpretations before A3 v2 can land.
+`reports/lustrous-cascade-otter.md` (A3 apply-plan, draft v1, commit `f5e5ed6`) and its base spec `reports/wf11-verbatim-ingest-amendment-spec.md` (U7, commit `7fdcf52`) both referenced the X1 input source as **`Node 10 - Calendar Lookup`** — a node that does not exist in live production WF-11 (`IVkTrwmXcpuGDu6J`, 47 nodes). Live WF-11's Node 10 is named **`Node 10 - Copy to Teams Drive`** (HTTP Request, Drive `files.copy`). The actual calendar lookup happens at `Node 3 - Calendar Events`. Codex disambiguation selected C2 post-route convergence on 2026-05-27; A3 v2 still needs receipt rerun before apply-readiness.
 
 ## §1 — Scope of the drift (verified at A3 preflight time)
 
@@ -122,6 +122,22 @@ Codex must score these against U7 §X1 semantics ("Drive `files.get(alt=media)` 
 | Rollback delicacy | low | low | low | medium | low |
 | Likely-correct match to U7 §X1 intent | low | medium | low | medium-high | medium-high |
 
+### 2026-05-27 Codex decision
+
+**Selected interpretation: C2 — post-route convergence before `Node 16 - OpenAI Embedding`.**
+
+Rationale:
+- A and raw B/D cannot satisfy the K2 timing contract because `hermes_authorization.client_slug` is populated at `Node 13 - Route to Client Folder`, not at calendar lookup, raw `Node 10`, or `Node 10a`.
+- C1 is K2-clean for matched conferences but intentionally drops unmatched coverage, which is narrower than the U7 forward-ingest intent.
+- C2 preserves both live summary-path routes by adding fan-outs from `Node 13a - Mark Processed (matched)` and `Node 14b - Mark Processed (metadata-only)`, while leaving their existing `Node 16 - OpenAI Embedding` edges intact. Matched conferences can persist with K2-correct `client_slug`; unmatched or missing-authz conferences must quarantine at X4 without Pinecone write.
+
+Applied amendments:
+- `reports/lustrous-cascade-otter.md` v2 now names the two source fan-outs and updates operation counts, rollback, acceptance criteria, and review questions.
+- `reports/wf11-verbatim-ingest-amendment-spec.md` now defines X1-X7 as a post-route-convergence branch and sources `client_slug` from post-route `hermes_authorization.client_slug`.
+- `reports/we-want-to-plan-modular-lollipop.md` now supersedes the older "after Node 10" shorthand.
+
+Remaining gate: rerun `sb-preflight-receipts` A3. Expected result is Receipt #1 `FAIL_SPLICE_POINT_DRIFT` -> PASS, while existing independent blockers remain (`radiant-meadow-bison` apply, `/batch` Phase 2 OK, Round 5 `matched_direct` induced test).
+
 ## §4 — Codex /co-validate prompt template
 
 ```text
@@ -135,12 +151,14 @@ is "Node 10 - Copy to Teams Drive" (httpRequest, Drive files.copy); the calendar
 lookup is `Node 3 - Calendar Events`; hermes_authorization is populated at
 `Node 13 - Route to Client Folder`.
 
-Three candidate interpretations of X1 input source semantic intent enumerated
-at `reports/a3-splice-point-drift-codex-disambiguation-package.md` §3:
+Candidate interpretations of X1 input source semantic intent enumerated at
+`reports/a3-splice-point-drift-codex-disambiguation-package.md` §3:
 
   A. splice after Node 3 (post-calendar-lookup, literal U7 reading)
   B. splice after Node 10 (post-copy-to-teams-drive; copiedFileId available)
-  C. splice after Node 13 (post-K2-resolution; client_slug available)
+  C1. splice after Node 13a only (post-K2-resolution; matched-only)
+  C2. splice after route convergence before Node 16 (post-K2-resolution; matched + unmatched/quarantine)
+  D. splice after Node 10a (merged copiedFileId shape)
 
 Each interpretation has implications for:
   - data availability (recording_file_id, hermes_authorization.client_slug)
