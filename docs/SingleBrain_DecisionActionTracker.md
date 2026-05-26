@@ -504,6 +504,27 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 
 ---
 
+### 27. `hook-reenablement-deferred-pre-build-gate-fail`
+
+| Field | Value |
+|-------|-------|
+| **title** | Hook re-enablement on The Single Brain workspace — deferred per Pre-build Gate FAIL (Q1 NO + Q3 NO + Q2 weak/hypothetical YES) |
+| **originating_plan** | `reports/plan-how-we-can-flickering-scone.md` §7 (1-hook MVP spec preserved as implementation-ready substrate; relocated 2026-05-27 from `C:\Users\ADMIN\.claude\plans\` for co-location with ADR-0008) |
+| **deferral_reason** | Three plan drafts (7-hook governance trinity → 2-hook MVP → 1-hook MVP) all skipped Pre-build Gate. `/grill-with-docs` 2026-05-27 surfaced the gap via `CONTEXT.md` + ADR-0001 reading. Pre-build Gate applied to `posttooluse-audit.sh` returns Q1 NO (no existing decision consumes `.claude/audit.jsonl`), Q3 NO (Joshua has worked Single Brain hookless since 2026-05-26 nuke without blockage — WF-11 + apply-plan-verbatim-pivot-wave-a + Codex reviews all completed), Q2 WEAK-YES only on hypothetical future `/sb-closeout` enrichment that is itself deferred. Installing without a current consumer reproduces the 2026-05-26 Shayan-soundboard antipattern at N=1 scale: zero events served any decision. |
+| **unblock_gate** | ANY ONE of three triggers: (A) downstream consumer ships — skill or workflow that materially needs edit-history data (e.g., `/sb-closeout` session-end-summary enrichment, an `audit.jsonl`-reading analyst skill, or regression-detection workflow); (B) incident demands forensic record — SOP-deviation, data-quality issue, or substrate-corruption event where edit-level audit log would have helped diagnose, post-mortem itself becomes the load-bearing reason; (C) 2nd asker — separate session/operator/Joshua-revisit after `next_review_date` requests hooks with different justification than today's. Per ADR-0001 Fork 3 D2 slug-based-grep mechanism. |
+| **owner** | josh |
+| **pre_build_gate_eval** | Q1 (load-bearing for existing decision): **NO** — Tracker + SOP_Deviations + ADRs cover Single Brain's governance; none consume `audit.jsonl`. Q2 (enables existing artifact): **WEAK YES, hypothetical only** — could *eventually* enable `/sb-closeout` enrichment, but that consumer is deferred. Q3 (absence blocking work): **NO** — hookless operation empirically validated 2026-05-26 → 2026-05-27. Gate verdict: **DEFER on Q1+Q3** with load-bearing reasoning → ADR promotion per ADR-0001 Fork 5 A2. |
+| **ADR_promoted** | ADR-0008 (`docs/adr/0008-hook-reenablement-deferred-pre-build-gate-fail.md`) — authored per ADR-0005 Pre-build Gate Deferral-Rationale Pattern; 5 slots filled; 5 forks documented (install-now-vs-defer, Tracker-only-vs-Tracker+ADR, preserve-vs-discard-1-hook-design, next-review-timing, hook-substrate-posture-during-deferral). |
+| **status** | pending |
+| **next_review_date** | 2026-08-27 (3-month — matches Single Brain apply-plan slice cadence; `/sb-closeout` Phase 3 slug-grep will detect 2nd asker before then anyway, so calendar review is dead-letter backstop, not primary detector) |
+| **last_review_at** | 2026-05-27 (row created by `/grill-with-docs` Pre-build Gate evaluation) |
+| **escalation_rule** | auto-alert #single-brain-ops-alerts if 2026-08-27 passes without status change OR if any of triggers A/B/C surfaces in `/sb-closeout` slug-grep before that date |
+| **observable_unblock_signals** | (1) commit landing a `/sb-closeout` SKILL.md update referencing `.claude/audit.jsonl`; (2) commit landing a new skill or workflow that reads `.claude/audit.jsonl`; (3) a new entry in `docs/SingleBrain_SOP_Deviations.md` whose post-mortem identifies absent audit-log as a contributing factor; (4) a 2nd hook-related operator request landing in `/sb-closeout` Phase 3 slug-grep results |
+| **sentra_anchor** | (none — this is meta/tooling discipline, not substrate-content-bearing) |
+| **cross_references** | ADR-0001 (Pre-build Gate Design — Q1+Q3 NO verdict source); ADR-0005 (Deferral-Rationale Pattern — ADR-0008's structural template); ADR-0008 (this row's promoted reasoning ADR); the 2026-05-26 hook deletion git history in `.claude/`; user-level fallback `C:\Users\ADMIN\.claude\settings.json` (currently serving the hookless workspace); the 1-hook MVP spec at originating_plan §7 (preserved as ready-to-execute) |
+
+---
+
 ## Footer — enforcement cross-link
 
 Bi-weekly review enforcement is implemented in the `/sb-eow` skill — specifically `.claude/skills/sb-eow/SKILL.md` Step 2.10 (Round 5 alert convention). The skill is the canonical surface for surfacing rows where `next_review_date <= TODAY()` and for emitting `#single-brain-ops-alerts` escalations when the date passes without a status change.

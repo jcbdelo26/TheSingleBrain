@@ -24,15 +24,7 @@ Skills live in `.claude/skills/<name>/SKILL.md` with YAML frontmatter. For the f
 See `.claude/rules/presentation.md` — all presentation work is delegated to the `presentation-curator` agent.
 
 ### Hooks System
-Cross-platform sound notification system in `.claude/hooks/`:
-- `scripts/hooks.py`: Main handler for Claude Code hook events
-- `config/hooks-config.json`: Shared team configuration
-- `config/hooks-config.local.json`: Personal overrides (git-ignored)
-- `sounds/`: Audio files organized by hook event (generated via ElevenLabs TTS)
-
-Hook events configured in `.claude/settings.json`: PreToolUse, PostToolUse, UserPromptSubmit, Notification, Stop, SubagentStart, SubagentStop, PreCompact, SessionStart, SessionEnd, Setup, PermissionRequest, TeammateIdle, TaskCompleted, ConfigChange.
-
-Special handling: git commits trigger `pretooluse-git-committing` sound.
+**Hooks deliberately not installed** pending Pre-build Gate pass — see [ADR-0008](docs/adr/0008-hook-reenablement-deferred-pre-build-gate-fail.md). The 27-event Python-soundboard template (`.claude/settings.json` + `.claude/hooks/`) was deleted 2026-05-26 after Windows-incompatibility incident. Workspace runs on `~/.claude/settings.json` user-level fallback. When a downstream consumer for `.claude/audit.jsonl` ships (e.g., `/sb-closeout` enrichment, an analyst skill, or a SOP-deviation incident demanding forensic record), the 1-hook MVP implementation spec is ready-to-execute at [`reports/plan-how-we-can-flickering-scone.md`](reports/plan-how-we-can-flickering-scone.md) §7. Tracked as Tracker row #27 — `hook-reenablement-deferred-pre-build-gate-fail` (next review 2026-08-27 or sooner on unblock-gate trigger).
 
 ## Critical Patterns
 
@@ -56,7 +48,7 @@ Subagents live in `.claude/agents/*.md` with YAML frontmatter. For the full fiel
 6. `hooks-config.local.json` overrides `hooks-config.json`
 
 ### Disable Hooks
-Set `"disableAllHooks": true` in `.claude/settings.local.json`, or disable individual hooks in `hooks-config.json`.
+No project-level hooks are installed on The Single Brain — see § Hooks System above + [ADR-0008](docs/adr/0008-hook-reenablement-deferred-pre-build-gate-fail.md). User-level hooks from `~/.claude/settings.json` (if any) can be disabled by setting `"disableAllHooks": true` in `.claude/settings.local.json`. The `hooks-config.json` mechanism referenced in prior versions of this section belonged to the deleted soundboard template and no longer applies.
 
 ## Answering Best Practice Questions
 
@@ -131,6 +123,7 @@ See `.claude/rules/markdown-docs.md` for documentation standards. Key docs:
 Active project-specific context for WF-11 / BigQuery audit trail development:
 
 - **Handoff chain**: always read the LATEST `docs/SingleBrain_Handoff_YYYY_MM_DD.md` first (supersedes prior handoffs). Plans live in `reports/` with random-word filenames (e.g., `indexed-spinning-steele.md`) — see [reports/INDEX.md](reports/INDEX.md) for the slug → purpose / type / status / supersession rosetta. `/sb-closeout` surfaces orphan + stale-row drift between disk and INDEX.
+- **Fresh-session context**: use the hookless `sb-context` skill at session start or after context loss to condense the latest handoff, EOW, Tracker, ADRs, SOP Deviations, reports/INDEX, MEMORY index, and git state. This replaces reliance on `claude-mem` startup injection for Single Brain continuity; do not enable plugin lifecycle hooks or a `Stop` hook to create context.
 - **Plan closeout**: when a `reports/` plan or development branch finishes, invoke `/sb-closeout` to sync sources of truth in one coordinated wave (handoff via `session-handoff`, EOW patch — full regen Friday-only, Implementation Plan drift surface, SOP Deviations scan, MEMORY index) and emit a next-best-action recommendation (1 primary + 2 alternatives via priority algorithm). Surfaces a per-file commit sequence; never auto-commits, never silently overwrites a stale Implementation Plan section.
 - **SOP Deviations register**: `docs/SingleBrain_SOP_Deviations.md` — any deliberate SOP override must be logged here with who/when/why/compensating-controls.
 - **Verification discipline**: for production n8n modifications, run 3 rounds minimum: R1 (subagent on code mechanics), R2 (Codex co-validate on plan / staff-engineer review), R3 (subagent on concrete MCP payload pre-apply — uses `validate_node` + `tools_documentation` to verify op-type strings, credential names, and node parameter shapes against live MCP schema). For PII/compliance workflows specifically, add R7 (`privacy-compliance-checker` agent) as a 4th round — catches CalECPA/BIPA/GDPR surface the other 3 miss (DSAR Drive paths, informed-notice wording, controller-scope). **R3's `validate_node` has a runtime-vs-static gap** (empirically validated 2026-04-30 Path D Stage 1a apply): it accepts mode-dependent runtime contract violations as static-valid. Specifically, n8n Code-node return shape is mode-dependent (`runOnceForAllItems` → `[{json:{...}}, ...]`; `runOnceForEachItem` → `{json:{...}}`), and validate_node won't catch a mismatch. **Always run a synthetic-test workflow fire (Step 6/7 of canonical apply procedure) as the runtime gate before declaring apply-ready** — it's the only reliable check for mode-dependent surfaces and credential/channel resolution.
