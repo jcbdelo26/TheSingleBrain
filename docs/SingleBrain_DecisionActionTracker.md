@@ -42,7 +42,7 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 
 ---
 
-## Active entries (17)
+## Active entries (27)
 
 ### 1. `fix-b-wf11b-camelcase-fallback`
 
