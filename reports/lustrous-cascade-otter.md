@@ -1,20 +1,20 @@
 # Apply-Plan #3 — WF-11 Verbatim Ingest Amendment (X1–X7 splice into live WF-11)
 
 **Slug**: `lustrous-cascade-otter` (apply-plan series #3 of 3 for verbatim-substrate-pivot Wave A apply chain)
-**Status**: pre-stage v1 (Codex review pending; placeholder findings table at §9)
+**Status**: pre-stage v2 (splice-point drift amended; receipts rerun pending)
 **Branch**: `feature/wf-11-meet-recording-sync`
 **Authorization**: SOP Deviation #11 (verbatim-pivot, 2026-05-24) + ADR-0002 (substrate owns verbatim, Drive ephemeral) + ADR-0007 (counsel State A pure-approve, 2026-05-26)
 **Sibling apply-plans**:
   - `brisk-clover-fjord` — apply #1, BQ DDL for `conference_transcripts_quarantine` + `conference_doc_reachability_audit` (v2 committed `a98b567`)
   - `radiant-meadow-bison` — apply #2, BQ DDL for `conference_transcripts` + `pinecone_query_audit` + `dsar_outbox` (parallel sibling, in-flight)
   - `velvet-harbor-falcon` — apply #4, U9 backfill workflow build (parallel sibling, in-flight)
-**Codex review provenance**: TBD post-R1 (thread ID to be inserted at v2 revision)
+**Codex review provenance**: 2026-05-27 Codex local `/co-validate` equivalent against `reports/a3-splice-point-drift-codex-disambiguation-package.md`; selected C2 post-route convergence splice.
 
 ---
 
 ## §0 — One-line summary
 
-Splice 7 net-new nodes (X1–X7) into the LIVE production workflow `WF-11` (workflow ID `IVkTrwmXcpuGDu6J`) as a parallel branch after Node 10, capturing verbatim Meet transcripts into `high-bee-492616-f4.single_brain_audit.conference_transcripts` (BQ canonical) + `caio-engagements-transcripts` (Pinecone semantic cache) without altering the existing summary-ingest path. **Highest-blast-radius slice of Wave A** — first apply-unit that mutates a production workflow body. Apply is gated on apply-plan #2 (`radiant-meadow-bison`) having shipped (target tables must exist) AND the Round 5 `matched_direct` induced-test having executed (G-A criterion 2 SATISFIED, which is currently DRAFT-status BLOCKED).
+Splice 7 net-new nodes (X1–X7) into the LIVE production workflow `WF-11` (workflow ID `IVkTrwmXcpuGDu6J`) as a parallel branch after route-context convergence, fanning out from `Node 13a - Mark Processed (matched)` and `Node 14b - Mark Processed (metadata-only)` while preserving both existing summary-path connections into `Node 16 - OpenAI Embedding`. This captures verbatim Meet transcripts into `high-bee-492616-f4.single_brain_audit.conference_transcripts` (BQ canonical) + `caio-engagements-transcripts` (Pinecone semantic cache) without altering the existing summary-ingest path. **Highest-blast-radius slice of Wave A** — first apply-unit that mutates a production workflow body. Apply is gated on apply-plan #2 (`radiant-meadow-bison`) having shipped (target tables must exist) AND the Round 5 `matched_direct` induced-test having executed (G-A criterion 2 SATISFIED, which is currently DRAFT-status BLOCKED).
 
 ---
 
@@ -22,14 +22,14 @@ Splice 7 net-new nodes (X1–X7) into the LIVE production workflow `WF-11` (work
 
 ### In-scope
 
-- **Node X1**: HTTP Request v4.4 — Drive `files.get(alt=media)` for `verbatim_doc_id` from Node 10's calendar metadata; DWD JWT scope `drive`. Includes X1 race-condition retry block (30s/60s/120s backoff per U7 §X1) + the `404`-after-3-retries write-pending-ledger-row exit.
+- **Node X1**: HTTP Request v4.4 — Drive `files.get(alt=media)` for `verbatim_doc_id` carried forward in the post-route WF-11 item context; DWD JWT scope `drive`. Includes X1 race-condition retry block (30s/60s/120s backoff per U7 §X1) + the `404`-after-3-retries write-pending-ledger-row exit.
 - **Node X2**: Code (runOnceForAllItems) — parse Gemini two-zone Doc; extract content between `📖 Transcript` anchor and end-of-doc; absent-zone guard writes `reconciliation_state=skipped_no_verbatim_zone` and exits the verbatim branch cleanly.
 - **Node X3**: Code (runOnceForAllItems) — tokenize + chunk verbatim text per U7 §X3 (target ~800 tokens, 100-token overlap, speaker-aligned splits, `parent_utterance_id` + `utterance_chunk_seq` for sub-chunked utterances). Output: array of chunk objects matching the U8a `conference_transcripts` row schema.
-- **Node X4**: HTTP Request v4.4 — BQ `jobs.insert` (MERGE keyed on `chunk_id`) against `high-bee-492616-f4.single_brain_audit.conference_transcripts`. K2 enforcement at insert (per U7 §X4): `client_slug` MUST come from Node 10 `hermes_authorization.client_slug`; `domain_key`-as-fallback FORBIDDEN; missing authz → quarantine row with `error_class=k2_authz_missing`.
+- **Node X4**: HTTP Request v4.4 — BQ `jobs.insert` (MERGE keyed on `chunk_id`) against `high-bee-492616-f4.single_brain_audit.conference_transcripts`. K2 enforcement at insert (per U7 §X4): `client_slug` MUST come from post-route `hermes_authorization.client_slug` populated by `Node 13 - Route to Client Folder`; `domain_key`-as-fallback FORBIDDEN; missing authz → quarantine row with `error_class=k2_authz_missing`.
 - **Node X5**: HTTP Request v4.4 — OpenAI `/v1/embeddings` (`text-embedding-3-small`, 1536 dim) for each chunk; one retry at 10s backoff; on second failure mark chunks `reconciliation_state=embed_failed`.
 - **Node X6**: HTTP Request v4.4 — Pinecone `/vectors/upsert` to namespace `caio-engagements-transcripts` using credential `pinecone-n8n-rw-2` (credential ID `dLsCvbOR6ZiiYtsR`, DataPlaneEditor); record schema per U7 §X6 (id=chunk_id, values=1536 floats, metadata includes `text` + `client_slug` + `content_hash` + `zone='verbatim_transcript'`).
 - **Node X7**: Code + HTTP Request v4.4 — reconciliation. BQ COUNT vs Pinecone fetch by chunk_id list; mismatch handler with re-drive logic for missing chunks; sets `reconciliation_state=confirmed` on success; updates `conference_ledger.verbatim_ingest_status=SUCCESS` for the conference.
-- **Connection splice**: X1 input wired from `Node 10 - Calendar Lookup` (parallel-branch fan-out — Node 10's existing connection to Node 11 / summary-path remains intact); X7 output is terminal (no downstream consumer wiring — the verbatim branch is fire-and-forget vs. the summary path).
+- **Connection splice**: X1 input wired as two parallel-branch fan-outs: `Node 13a - Mark Processed (matched)` → X1 and `Node 14b - Mark Processed (metadata-only)` → X1. Both existing source connections into `Node 16 - OpenAI Embedding` remain intact; X7 output is terminal (no downstream consumer wiring — the verbatim branch is fire-and-forget vs. the summary path).
 - **Synthetic-test workflow fire** (per §3 Step 5): clone WF-11 to a test workflow, apply the X1–X7 patch to the clone, fire against the C5 verbatim-pivot-seed fixture, verify expected BQ row + Pinecone vector before touching production.
 
 ### Out-of-scope
@@ -63,7 +63,7 @@ Each row below MUST be satisfied at fire-time. Apply does NOT fire if any row is
 | 11 | **Round 5 `matched_direct` induced-test EXECUTED + G-A criterion 2 SATISFIED** — **THE SINGLE LARGEST BLOCKER FOR A3** | ⛔ BLOCKED — spec is DRAFT (line 7 of [round5-matched-direct-induced-test.md](round5-matched-direct-induced-test.md)); never executed; G-A criterion 2 still 🔒 PENDING per `reports/i-ll-be-attaching-you-sequential-meerkat.md` §12.4 | [reports/round5-matched-direct-induced-test.md](round5-matched-direct-induced-test.md) |
 | 12 | `sb-preflight-receipts` skill 9/9 PASS against `verbatim-pivot-seed.json` fixture | ⏳ TO RUN at fire-prep | [.claude/skills/sb-preflight-receipts/SKILL.md](../.claude/skills/sb-preflight-receipts/SKILL.md) |
 | 13 | **WF-11 current production state probed** via `n8n_get_workflow IVkTrwmXcpuGDu6J` (last-known-good snapshot captured to `active/verification/wf11-pre-X1X7-snapshot-YYYY-MM-DD.json`) | ⏳ TO RUN at fire-prep | n8n MCP |
-| 14 | **WF-11 splice point identified**: `Node 10 - Calendar Lookup` exists with current outbound connection (typically to Node 11 / summary-path entry); confirm name + ID via Step 1a probe | ⏳ TO VERIFY at fire-prep | Last-known-good snapshot from row #13 |
+| 14 | **WF-11 splice points identified**: `Node 13a - Mark Processed (matched)` and `Node 14b - Mark Processed (metadata-only)` exist with current outbound connections to `Node 16 - OpenAI Embedding`; confirm names + IDs via Step 1a probe. This v2 row supersedes the failed v1 `Node 10 - Calendar Lookup` assertion caught by A3 Receipt #1. | ⏳ TO VERIFY at fire-prep | Last-known-good snapshot from row #13 |
 | 15 | **DWD SA-JWT mint succeeds for `drive` scope** (X1 auth) — per CLAUDE.md CAIO DWD granted-scope list, `drive` (full) is granted, `drive.readonly` / `drive.file` / `documents.readonly` are NOT | ⏳ TO RUN at fire-prep via 1-node smoke test | CLAUDE.md ## Single Brain Operations DWD granted-scope list |
 | 16 | **SA-JWT mint succeeds for `bigquery` scope** (X4 auth) — uses SA-IAM not DWD; SA `n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com` | ⏳ TO RUN at fire-prep | Scaffold body precedent (P2-DDL-Apply) |
 | 17 | **OpenAI API credential + rate-limit headroom verified** for `text-embedding-3-small` (X5) | ⏳ TO VERIFY at fire-prep via 1-chunk smoke embed | OpenAI usage console |
@@ -105,7 +105,8 @@ Three independent probes; ALL three must GREEN before proceeding to Step 2.
 3. **WF-11 last-known-good snapshot**: `n8n_get_workflow IVkTrwmXcpuGDu6J` (full mode). Capture to `active/verification/wf11-pre-X1X7-snapshot-YYYY-MM-DD.json`. Confirm:
    - Workflow `active: true`
    - Node count == current production count (record exact number at fire-prep)
-   - `Node 10 - Calendar Lookup` (or its canonical name; verify exact string) exists and has the expected outbound connection
+   - `Node 13a - Mark Processed (matched)` and `Node 14b - Mark Processed (metadata-only)` exist and each has the expected outbound connection to `Node 16 - OpenAI Embedding`
+   - Both X1 source branches carry `verbatim_doc_id`; matched branch carries `hermes_authorization.client_slug`; unmatched branch may lack `client_slug` and must route to `error_class=k2_authz_missing` quarantine without Pinecone write
    - No nodes already named `X1`, `X2`, `X3`, `X4`, `X5`, `X6`, `X7` (preempts double-apply)
 
 Capture all three probe results into `active/verification/preflight-probes-lustrous-cascade-otter-YYYY-MM-DD.json`.
@@ -119,14 +120,15 @@ For each of X1–X7:
 1. **X1**: HTTP Request v4.4 node. `specifyBody: "json"` + `jsonBody` expression-wrapped (per CLAUDE.md JSON-serialization gotcha; row #20). `authentication: predefinedCredentialType` referencing the SA-JWT helper sub-workflow OR `genericCredentialType: httpHeaderAuth` with bearer pulled from the JWT-mint helper. Retry/backoff/error-output configuration per U7 §X1 (3 retries at 30/60/120s; on final 404, set `continueErrorOutput: true` and route to the pending-ledger-write code node).
 2. **X2**: Code node (mode `runOnceForAllItems`). jsCode parses Doc bytes, locates `📖 Transcript` anchor (UTF-8 safe), returns verbatim zone text. Absent-zone guard: if anchor not present, write to `conference_ledger.verbatim_ingest_status` with `reconciliation_state=skipped_no_verbatim_zone` and return `[]` (empty array — downstream nodes skip). **Return-shape note** (per CLAUDE.md `validate_node` runtime-vs-static gap): in `runOnceForAllItems` mode the return is `[{json:{...}}, ...]`. Mode-mismatch is NOT caught by `validate_node`; Step 5 synthetic-test is the gate.
 3. **X3**: Code node (mode `runOnceForAllItems`). jsCode tokenizes (use the n8n built-in or a small tiktoken-compatible token-count approximation), chunks at ~800 tokens with 100-token overlap, prefers speaker-boundary splits, populates `parent_utterance_id` (UUID v4) + `utterance_chunk_seq` for sub-chunked utterances. Outputs the chunk array shape matching U8a `conference_transcripts` row schema. Compute `content_hash` per U7 §X4 canonicalization (UTF-8 JSON `{"version":"v1","conference_id":...,"zone":"verbatim_transcript","speaker":...,"chunk_seq":N,"normalized_text":...}` → SHA-256 hex).
-4. **X4**: HTTP Request v4.4 node. POST to `https://bigquery.googleapis.com/bigquery/v2/projects/high-bee-492616-f4/jobs` with `jobs.insert` body containing a MERGE statement keyed on `chunk_id`. SA-JWT auth via the bearer-token helper. `specifyBody: "json"` + `jsonBody` (per row #20). K2 enforcement: `client_slug` MUST be sourced from Node 10 `hermes_authorization.client_slug`; if missing, route to quarantine-write branch with `error_class=k2_authz_missing`.
+4. **X4**: HTTP Request v4.4 node. POST to `https://bigquery.googleapis.com/bigquery/v2/projects/high-bee-492616-f4/jobs` with `jobs.insert` body containing a MERGE statement keyed on `chunk_id`. SA-JWT auth via the bearer-token helper. `specifyBody: "json"` + `jsonBody` (per row #20). K2 enforcement: `client_slug` MUST be sourced from post-route `hermes_authorization.client_slug` populated by `Node 13 - Route to Client Folder`; if missing, route to quarantine-write branch with `error_class=k2_authz_missing`.
 5. **X5**: HTTP Request v4.4 node. POST `https://api.openai.com/v1/embeddings` with `model: text-embedding-3-small`, `input: [chunk_texts]`. `specifyBody: "json"` + `jsonBody` (per row #20). One retry at 10s backoff via `retryOnFail: true` + `maxTries: 2` + `waitBetweenTries: 10000`. On second failure, downstream Code-node marks chunks `reconciliation_state=embed_failed` and the verbatim branch exits (X6 skipped).
 6. **X6**: HTTP Request v4.4 node. POST to Pinecone `/vectors/upsert` (URL specific to the index host; resolve at Step 1a row 2). Credential `pinecone-n8n-rw-2`. Body: `{"namespace":"caio-engagements-transcripts","vectors":[{"id":chunk_id,"values":[...],"metadata":{text,conference_id,client_slug,chunk_seq,content_hash,speaker,start_ts_ms,end_ts_ms,call_type,zone:"verbatim_transcript"}}]}`. `specifyBody: "json"` + `jsonBody`.
 7. **X7**: Code node (mode `runOnceForAllItems`) followed by HTTP Request v4.4 node. Code computes BQ COUNT query; HTTP Request issues `bq.queries` + Pinecone `fetch`; Code does the reconciliation diff + re-drive logic. On success: PATCH `conference_ledger.verbatim_ingest_status=SUCCESS` for the conference.
 
 **Connection splice**: Use `update_partial_workflow` with one atomic operation list:
 - `addNode` X1, X2, X3, X4, X5, X6, X7 (7 nodes)
-- `addConnection` Node 10 → X1 (new fan-out; Node 10's existing connection to its current successor stays intact)
+- `addConnection` `Node 13a - Mark Processed (matched)` → X1 (new fan-out; existing `Node 13a` → `Node 16` summary-path connection stays intact)
+- `addConnection` `Node 14b - Mark Processed (metadata-only)` → X1 (new fan-out; existing `Node 14b - Mark Processed (metadata-only)` → `Node 16` summary-path connection stays intact)
 - `addConnection` X1 → X2, X2 → X3, X3 → X4, X4 → X5, X5 → X6, X6 → X7 (6 connections)
 - `addConnection` X1 error-output → pending-ledger-write Code node (per U7 §X1 failure handling)
 
@@ -145,8 +147,8 @@ Halt if any node returns BLOCKER. Per MEMORY `feedback_validate_node_pre_apply.m
 ### Step 4 — `validateOnly: true` dry-run against a CLONE of WF-11 (NOT live WF-11)
 
 1. Clone WF-11 (`IVkTrwmXcpuGDu6J`) via n8n MCP. Rename clone: `lustrous-cascade-otter-WF-11-clone-YYYY-MM-DD`. Do NOT activate.
-2. `n8n_update_partial_workflow` with `validateOnly: true` against the clone, applying the patch payload from Step 2. Confirm `valid: true, operationsToApply: 14` (7 addNode + 7 addConnection — adjust count per the actual operation list). Halt if `valid: false`.
-3. **Only after dry-run is GREEN**: drop `validateOnly`, fire `update_partial_workflow` for real against the clone. Then `n8n_get_workflow` the clone and diff against the Step 1a row 3 last-known-good snapshot. Expected mutation: 7 new nodes (X1–X7) + new fan-out connection from Node 10 + 6 new chain connections. Flag any other diff and HALT.
+2. `n8n_update_partial_workflow` with `validateOnly: true` against the clone, applying the patch payload from Step 2. Confirm `valid: true, operationsToApply: 15` (7 addNode + 8 addConnection — adjust count only if the actual operation list changes during payload construction). Halt if `valid: false`.
+3. **Only after dry-run is GREEN**: drop `validateOnly`, fire `update_partial_workflow` for real against the clone. Then `n8n_get_workflow` the clone and diff against the Step 1a row 3 last-known-good snapshot. Expected mutation: 7 new nodes (X1–X7) + new fan-out connections from `Node 13a - Mark Processed (matched)` and `Node 14b - Mark Processed (metadata-only)` + 6 new chain connections + X1 error connection. Flag any other diff and HALT.
 
 ### Step 5 — **SYNTHETIC-TEST workflow fire** (the runtime gate; per CLAUDE.md)
 
@@ -235,10 +237,10 @@ Per-file commit sequence (one commit per file per CLAUDE.md rule).
 
 This apply-plan is COMPLETE when ALL of the following are TRUE:
 
-1. `n8n_get_workflow IVkTrwmXcpuGDu6J` returns 7 new nodes named X1–X7 spliced after Node 10, with the expected chain connections.
+1. `n8n_get_workflow IVkTrwmXcpuGDu6J` returns 7 new nodes named X1–X7 spliced after route-context convergence, with fan-outs from `Node 13a - Mark Processed (matched)` and `Node 14b - Mark Processed (metadata-only)`, plus the expected X1→X7 chain connections.
 2. The post-apply snapshot diff against Step 1a row 3 baseline shows ONLY the X1–X7 splice (no other node body mutation, no other connection mutation, no schedule-trigger change).
 3. Step 5 synthetic-test fire produced GREEN assertions on all 7 verification items, and synthetic-test artifacts were cleaned up (BQ tombstone + Pinecone delete-by-id).
-4. Step 7 organic-fire verification confirms verbatim branch produces expected BQ row + Pinecone vector with K2-correct `client_slug` (sourced from `hermes_authorization`, NOT `domain_key`).
+4. Step 7 organic-fire verification confirms matched-route verbatim branch produces expected BQ row + Pinecone vector with K2-correct `client_slug` (sourced from post-route `hermes_authorization`, NOT `domain_key`) and confirms any unmatched-route missing-authz case quarantines without Pinecone write.
 5. Step 7 organic-fire verification confirms summary path is non-regressed (Node 18 + Node 18b still fire as before).
 6. `active/verification/preflight-receipts-lustrous-cascade-otter-*.json` exists and shows 9/9 PASS.
 7. `active/verification/preflight-probes-lustrous-cascade-otter-*.json` exists with all three Step 1a probes GREEN.
@@ -270,7 +272,7 @@ Per SOP §11 Reversal-path Phase 2: monitor `n8n_executions` for WF-11 until any
 
 ### Phase 3 — Remove X1–X7 nodes
 
-Via atomic `update_partial_workflow`: `removeNode` X1, X2, X3, X4, X5, X6, X7 + `removeConnection` for the fan-out connection from Node 10 + the 6 chain connections + the X1 error-branch connection. Verify post-remove that WF-11 state matches the Step 1a row 3 last-known-good snapshot byte-for-byte (modulo n8n's internal version increment).
+Via atomic `update_partial_workflow`: `removeNode` X1, X2, X3, X4, X5, X6, X7 + `removeConnection` for both source fan-out connections (`Node 13a - Mark Processed (matched)` → X1 and `Node 14b - Mark Processed (metadata-only)` → X1) + the 6 chain connections + the X1 error-branch connection. Verify post-remove that WF-11 state matches the Step 1a row 3 last-known-good snapshot byte-for-byte (modulo n8n's internal version increment).
 
 ### Phase 4 — Tombstone post-apply data writes
 
@@ -371,9 +373,9 @@ Per ADR-0007: State A is a pure-approve with no per-item conditions. R7 P9–P13
 
 Per U9 spec §5 (sibling): OpenAI rate-limit posture is shared between forward-ingest (X5 in this slice) and reclaim-backfill (U9 in sibling slice A4). If A3 and A4 both fire in the same operator-day, simultaneous embedding traffic could exceed account rate limits. **Mitigation**: A3's traffic is single-meeting-per-WF-11-fire (every 30 min); A4's reclaim is operator-paced. Surface rate-limit headroom probe at fire-prep (row #17) before approving same-day apply.
 
-### KI-12: Splice-point fragility
+### KI-12: Splice-point fragility — v1 drift realized, v2 amended
 
-The X1–X7 splice point is `Node 10 - Calendar Lookup`. If Node 10's canonical name has drifted (the production WF-11 may have had Node 10 renamed; verify at Step 1a row 3), Step 2's `addConnection` from Node 10 → X1 will fail at validate-time. **Mitigation**: Step 1a row 3 captures the exact current name; Step 2 builds the addConnection payload against that exact name, not a mental-model name.
+The v1 X1–X7 splice point named `Node 10 - Calendar Lookup`, which does not exist in live WF-11. A3 Receipt #1 caught this as `FAIL_SPLICE_POINT_DRIFT`. v2 amends the splice to route-context convergence (`Node 13a - Mark Processed (matched)` and `Node 14b - Mark Processed (metadata-only)`) because K2 authz context is unavailable at raw Node 10/10a. **Mitigation**: Step 1a row 3 captures the exact current names, outbound edges, and required item fields for both source branches; Step 2 builds the addConnection payload against that live snapshot, not a mental-model name.
 
 ---
 
@@ -392,10 +394,10 @@ Round 1 — PENDING. Author will fire `mcp__validate-plans-and-brainstorm-ideas_
 - ✅ ADR-0002 + ADR-0006 + ADR-0007 substrate-grounded
 
 **Round 1 candidate questions** (8 of 12):
-1. Does the Step 2 atomic `update_partial_workflow` patch correctly preserve Node 10's existing outbound connection to the summary path while ADDING the fan-out to X1, or is there a risk the addConnection silently replaces the existing connection?
+1. Does the Step 2 atomic `update_partial_workflow` patch correctly preserve both existing outbound connections (`Node 13a - Mark Processed (matched)` → `Node 16`, `Node 14b - Mark Processed (metadata-only)` → `Node 16`) while ADDING fan-outs to X1, or is there a risk the addConnection silently replaces one of the existing summary-path connections?
 2. Is the Step 5 synthetic-test workflow fire pattern truly equivalent to a live WF-11 fire? Specifically: does the C5 fixture exercise both the `📝 Notes`+`📖 Transcript` happy path AND the absent-zone guard AND the X1-404 retry path?
 3. What's the failure mode if X4 BQ MERGE succeeds but X5 OpenAI embedding fails? Does X7 reconciliation correctly identify and re-drive ONLY the X5/X6 step, or does it re-fire X4 redundantly?
-4. The K2 enforcement at X4 + X6 sources `client_slug` from `hermes_authorization.client_slug`. If Node 10 has a transient lookup failure (e.g., `hermes_authorization` field absent on the calendar event), does X4 correctly quarantine vs silently writing a NULL `client_slug`?
+4. The K2 enforcement at X4 + X6 sources `client_slug` from post-route `hermes_authorization.client_slug`. If the matched branch lacks that field, or if the unmatched `Node 14b - Mark Processed (metadata-only)` branch reaches X4 without authz context, does X4 correctly quarantine vs silently writing a NULL `client_slug`?
 5. §5 Phase 1 soft-disable sets `disabled: true` on X1–X7. Does n8n's `disabled` flag at the node level cleanly short-circuit the parallel branch, or does it cause WF-11 to error on the disabled node visit?
 6. Is the §5 Phase 4 BQ tombstone UPDATE correctly scoped via `source_workflow = 'WF-11-X1-X7'`? Could other X1–X7-shaped writes (e.g., from the synthetic-test clone) accidentally fall under the same predicate?
 7. Step 7 organic-fire verification depends on an actual meeting being ingested post-apply. What's the operator-time SLO between Step 6 and Step 7 GREEN? Is a 30-min schedule-trigger window acceptable, or should we manually trigger WF-11 to accelerate?
