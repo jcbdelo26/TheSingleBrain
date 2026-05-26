@@ -16,7 +16,7 @@ notify = ["python3", ".codex/hooks/scripts/hooks.py"]
 # Codex defaults are conservative; mirror them explicitly so the project
 # behavior is reproducible across operators. Override per-invocation with
 # CLI flags or a `[profiles.<name>]` block.
-approval_policy = "untrusted"        # ask before running unknown commands
+approval_policy = "untrusted"        # auto-run trusted cmds (ls/cat/sed); escalate unknown ones to the user
 sandbox_mode    = "workspace-write"  # writes restricted to project root
 
 # --- Project map ----------------------------------------------------------
