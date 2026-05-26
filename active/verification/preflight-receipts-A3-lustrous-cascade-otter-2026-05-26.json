@@ -58,12 +58,14 @@
     {
       "id": 2,
       "name": "credential-smoke",
-      "verdict": "PARTIAL_PASS",
+      "verdict": "PARTIAL_BLOCKED_UNPROBED_CREDENTIALS",
+      "verdict_relabeled_2026_05_26T17_55Z": "Per Codex review Finding 5 (thread 019e63b7-8c2c-7fa2-b128-7840862c54ef): original verdict 'PARTIAL_PASS' was degraded-receipt masquerading as pass. Relabeled to PARTIAL_BLOCKED_UNPROBED_CREDENTIALS to make clear that 3 of 4 credentials in A3's apply-plan §2 rows 15/17/18 are unprobed and constitute future failure modes. The BQ-scope verification carry-over from A2 is the only PASS component; drive/OpenAI/Pinecone-write must complete pre-fire.",
       "detail": {
         "SA_JWT_BQ_scope": "PASS — verified in A2 preflight via clone-fire pattern (same SA, same scaffold pattern); apply-plan §2 row 16 satisfied",
-        "SA_JWT_drive_scope": "NOT_PROBED_THIS_RUN — apply-plan §2 row 15 requires drive scope DWD probe; deferred to fire-prep (CLAUDE.md confirms drive full-scope is granted, drive.readonly is NOT)",
-        "OpenAI_text_embedding_3_small": "NOT_PROBED_THIS_RUN — apply-plan §2 row 17; deferred to fire-prep (rate-limit headroom check)",
-        "Pinecone_n8n_rw_2": "INFERRED_LIVE — credential ID dLsCvbOR6ZiiYtsR present in n8n list; last updated 2026-05-25T08:52:55Z (U14 rotation); describe-index-stats succeeded against single-brain index in this run (proves key is alive in read direction; write direction not probed)",
+        "SA_JWT_drive_scope": "BLOCKED_NOT_PROBED — apply-plan §2 row 15 requires drive scope DWD probe; deferred to fire-prep. CLAUDE.md confirms drive full-scope is granted, drive.readonly is NOT — but live probe still required because granted-vs-functional drift is a known failure mode. Pre-fire blocker.",
+        "OpenAI_text_embedding_3_small": "BLOCKED_NOT_PROBED — apply-plan §2 row 17 requires rate-limit headroom check + 1-chunk smoke embed. Pre-fire blocker.",
+        "Pinecone_n8n_rw_2": "BLOCKED_WRITE_DIRECTION_NOT_PROBED — credential ID dLsCvbOR6ZiiYtsR present in n8n list; last updated 2026-05-25T08:52:55Z (U14 rotation); describe-index-stats succeeded against single-brain index in this run (proves READ direction is alive). WRITE direction NOT probed; auto-mode classifier correctly refused canary-upsert into production caio-engagements namespace per A2 preflight Receipt #5. Pre-fire blocker.",
+        "summary": "1 of 4 credentials verified (BQ via A2 carry-over); 3 of 4 unprobed (drive / OpenAI / Pinecone-write). NOT a PASS; receipt should be read as 'BQ ok, rest is open'.",
         "next_probe_needed_pre_fire": "drive-scope smoke + OpenAI embed smoke + Pinecone write smoke (against scratch namespace, not caio-engagements)"
       }
     },
