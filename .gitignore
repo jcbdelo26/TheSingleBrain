@@ -14,6 +14,7 @@ plan/
 .claude/claudex/
 .vscode/extensions.json
 AGENTS.md
+!AGENTS.override.md
 __pycache__/
 *.pyc
 .venv/
