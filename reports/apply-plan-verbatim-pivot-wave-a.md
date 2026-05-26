@@ -179,3 +179,26 @@ CAIO Council oral-approved the verbatim-substrate-pivot counsel-signoff package 
 Tier-1 H2 row flipped `⏳ PENDING` → `✅ SATISFIED`. Combined with H1 (✅ since `7b3372e`), Tier-1 hard prerequisites are fully closed. The Wave A apply chain (A1–A6) is now gated only on Tier-2 S1 (`/batch` Phase 2 OK; ⛔ GATE OPEN — overridable via SOP-deviation row for BQ-DDL-only slices A1/A2) plus per-unit Tier-3 gates documented in each slice row. No INDEX.md row append is needed (apply-plan slug already registered at `7090047`).
 
 This amendment is NOT a new in-session asker of ADR-0006's drift class — it documents a forward-time substrate-truth event (counsel responded between the prior commit and this one) rather than a registry-vs-target drift discovery. The pattern is: operator-driven substrate event → archive in the registered surfaces → flip the gate row. No recursion guard fire.
+
+### Amendment 3 (2026-05-26 ~17:55 GMT+8) — A3 splice-point drift remediation overlay (12th ADR-0006 asker)
+
+Per Codex review Finding 7 (thread `019e63b7-8c2c-7fa2-b128-7840862c54ef`): Tracker row #26 (`lustrous-cascade-otter-splice-point-drift-amendment`) registered an A3 remediation gate stack `(a) Codex disambiguation + (b) apply-plan amendments + (c) U7 amendments + (d) re-fired receipts` that was NOT registered in this parent apply-plan's Tier-3 per-unit gate. Without this amendment, the parent's A3 Tier-3 gate only names "R3 + synthetic-test + Round 5 status" — leaving the splice-point amendment overlay as governance-orphan.
+
+**Trigger**: `sb-preflight-receipts` A3 fire 2026-05-26T09:24Z (receipt JSON at `active/verification/preflight-receipts-A3-lustrous-cascade-otter-2026-05-26.json`) surfaced FAIL_SPLICE_POINT_DRIFT on Receipt #1. The A3 apply-plan (`reports/lustrous-cascade-otter.md`) and U7 base spec (`reports/wf11-verbatim-ingest-amendment-spec.md`) both assert `Node 10 - Calendar Lookup` as X1's input source — node does not exist in live WF-11 (actual Node 10 is `Node 10 - Copy to Teams Drive`). 12th in-session ADR-0006 asker; new substrate layer (apply-plan-body-vs-live-workflow-node-name); see ADR-0006 Appendix asker #12 for canonical enumeration.
+
+**A3 Tier-3 per-unit gate overlay (additive to the existing "R3 + synthetic-test + Round 5 status" gate; ALL of the following must clear before A3 v2 can fire):**
+
+1. **Operator + Codex /co-validate decision** on which of the **4 candidate X1 input source interpretations** (A/B/C1/C2/D enumerated in `reports/a3-splice-point-drift-codex-disambiguation-package.md` §3) matches U7 §X1 semantic intent. Original 3 interpretations (A/B/C) expanded to 4 (A/B/C1+C2/D) per Codex review Findings 3 + 4 amendments.
+2. **Apply-plan `reports/lustrous-cascade-otter.md` v2** with ~6 explicit + 4 indirect line-edits reflecting the chosen splice point. Mutation surface enumerated in Codex package §1.
+3. **U7 base spec `reports/wf11-verbatim-ingest-amendment-spec.md` v2** with 5 indirect line-edits for the same drift class. Mutation surface enumerated in Codex package §1.
+4. **Re-fired `sb-preflight-receipts` A3** against v2 — expected Receipt #1 verdict flip FAIL_SPLICE_POINT_DRIFT → PASS. New receipt JSON at `active/verification/preflight-receipts-A3-lustrous-cascade-otter-<v2-date>.json`.
+
+**Reachability impact on Wave A apply chain**: A3 is now ⛔ BLOCKED on (1)-(4) above PLUS the pre-existing R3/synthetic-test/Round 5 gate. A4 (`velvet-harbor-falcon`) inherits A3's blocker chain per parent §Sequencing. A1 + A2 are NOT affected (BQ-DDL slices; independent of WF-11 mutation).
+
+**Tracker linkage**: `docs/SingleBrain_DecisionActionTracker.md` row #26; `next_review_date=2026-06-02`.
+
+**ADR-0006 linkage**: Appendix asker #12 (canonical enumeration); §Decision 1 target-existence probe fired correctly at the preflight gate.
+
+**Codex review provenance**: thread `019e63b7-8c2c-7fa2-b128-7840862c54ef` (read-only sandbox; staff-engineer adversarial framing; APPROVE_WITH_CAVEATS verdict with 8 findings — this amendment addresses Finding 7).
+
+This amendment IS a new in-session asker of ADR-0006's drift class (12th, per Appendix enumeration). The parent apply-plan failing to register a child plan's remediation overlay is itself a parent-child-replication drift class instance (mirror of Amendment 1's 9th asker pattern; this is the 12th-asker corrective).
