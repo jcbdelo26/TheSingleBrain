@@ -1254,4 +1254,37 @@ Reversal is operationally one-way for already-deleted Drive Docs — meetings wh
 - **CONTEXT.md** (root-level glossary): canonicalizes `summary_chunk` vs `verbatim_chunk` terminology repo-wide
 - **CLAUDE.md L101**: BQ ALTER ADD COLUMN DEFAULT NULL gotcha (empirically confirmed during G-B Layer-2 v1 apply 2026-05-24; documented to prevent recurrence in apply units)
 
-**Status**: PENDING_SPEC_MERGE. PR-1 Governance bundle (this commit) is the first of 4 spec-merge PRs per the tier-merge runbook. Apply-units fire in a separate plan after spec merge + counsel deferred-release gate.
+**Status**: ~~PENDING_SPEC_MERGE~~ → **COUNSEL_APPROVED_STATE_A** (2026-05-26 — see § Counsel response below). PR-1 Governance bundle (this commit) was the first of 4 spec-merge PRs per the tier-merge runbook. Apply-units now gated only on Tier-2 S1 + per-unit Tier-3 (see [reports/apply-plan-verbatim-pivot-wave-a.md](../reports/apply-plan-verbatim-pivot-wave-a.md) § Apply prerequisites).
+
+### Counsel response (2026-05-26)
+
+**Counsel body**: CAIO Council
+**Response date**: 2026-05-26
+**Response state**: **A — Pure Approve** (per the 5-state machine declared in `reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md` § Counsel Response Format Requested, lines 92–99)
+**Per-item breakdown**: none provided — counsel approved all 5 items (indefinite retention lawful basis / BIPA scope / affirmative-US classification + override / retroactive backfill / Apr-2026 consent-decline metadata propagation) as a single bundle without per-item feedback or conditions
+**Conditions / attestations / time-bounds**: none
+**Modality**: oral, after the counsel sign-off package was screen-shared during a live call. No written signature or signed PDF was provided. The signature line in `reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md` § Sign-Off (lines 138–144) remains structurally unfilled by design — the call-share + oral-approve modality is the artifact, and that modality is documented here as the canonical record.
+**Source-of-truth**: this sub-section, plus the commit that lands it, IS the audit-resident counsel-ack receipt. There is no separate signed file at `active/verification/counsel-ack-*.{pdf,json}` because none was generated.
+
+### Architectural consequence of counsel State A
+
+State A is the cleanest counsel-state-machine output. It triggers the following substrate transitions:
+
+- **Apply-plan H2 transitions** `⏳ PENDING` → `✅ SATISFIED` at `reports/apply-plan-verbatim-pivot-wave-a.md` Tier-1 H2 row. The Wave A apply chain (A1–A6) is now gated only on Tier-2 S1 (`/batch` Phase 2 authorization OK) plus per-unit Tier-3 gates. Tier-1 hard prerequisites are fully closed (H1 was satisfied at commit `7b3372e`; H2 satisfied at this commit).
+- **Unit U17 counsel-state machine** flips from `PENDING_COUNSEL_DEFERRED_SET_RELEASE` → `COUNSEL_APPROVED_WITH_CONDITIONS` (the State A sub-state of that umbrella status name; no conditions in this case). HYBRID operating mode (US-classified work proceeds; non-US/unknown defers) is now lifted — the deferred-set release gate is open for non-US-classified conferences as well, conditional only on the operator-curated `client_folder_registry.us_confirmed_domains` whitelist + `residency_override_status` substrate fields functioning as designed.
+- **`conference_transcripts.retention_expires_at`** initial value remains NULL (legal-hold default per ADR-0002 line 60+). State A does NOT change the retention class — it confirms that *indefinite-capable* retention with the 6 compensating controls is counsel-defensible. The per-record retention policy continues to live in the substrate's per-row tombstone + content-hash legal-hold machinery, not in a counsel-mandated TTL.
+- **Reversal path** (Phases 1–4 above) remains as the documented contract, now re-triggerable only by the conditions enumerated in ADR-0002 § "What re-triggers this decision" (Drive TTL change / BQ-native vector primitive maturity / counsel reversal / retention-cost overshoot / second consumer agent ships). The 2026-11-24 6-month structural review remains scheduled as a touchpoint, but is now an *operational* review rather than a *gating* review.
+
+### What's load-bearing about the oral-on-call modality
+
+The counsel-signoff package was authored as a written artifact with a structured 5-state response format precisely so that the counsel-state machine could discriminate State A from State C/D/E in a machine-readable way. Counsel chose to respond orally after screen-share, which collapses all 5 distinguishable response paths into the State A branch by elimination — there are no conditions to translate, no time-bound to schedule, no novel-condition escape hatch to handle. This is honest documentation: the absence of a per-item breakdown is NOT a missing artifact, it IS the substantive content of the counsel response (no item required separate treatment).
+
+For future explorers: if a future counsel response comes in via the same oral-on-call modality but with conditions ("approve, but..."), those conditions MUST be captured here in a structured sub-section even though counsel did not write them down. The operator becomes the scribe-of-record for verbatim counsel intent, and the call-share commit timestamp is the temporal anchor. This sub-section is the template.
+
+### Cross-references for counsel State A
+
+- ADR-0007 (counsel sign-off for verbatim substrate pivot): [docs/adr/0007-counsel-signoff-verbatim-substrate-pivot.md](adr/0007-counsel-signoff-verbatim-substrate-pivot.md) — architecturally-durable decision-rationale anchor; reads this SOP sub-section as the procedural-record companion
+- Apply-plan H2 row: [reports/apply-plan-verbatim-pivot-wave-a.md](../reports/apply-plan-verbatim-pivot-wave-a.md) Tier-1 H2 — now ✅ SATISFIED with cross-link back to this sub-section
+- Counsel-signoff package (artifact counsel reviewed on call): [reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md](../reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md)
+
+**Status (post-counsel-State-A)**: COUNSEL_APPROVED_STATE_A. SOP Deviation #11 remains ACTIVE as the standing procedural override; reversal-path Phases 1–4 remain as the design contract that any future apply-plan reversal runbook inherits, now re-triggerable only by ADR-0002 § "What re-triggers this decision" conditions.
