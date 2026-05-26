@@ -481,6 +481,29 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 
 ---
 
+### 26. `lustrous-cascade-otter-splice-point-drift-amendment`
+
+| Field | Value |
+|-------|-------|
+| **title** | A3 apply-plan (lustrous-cascade-otter) splice-point drift — `Node 10 - Calendar Lookup` does not exist in live WF-11; actual is `Node 10 - Copy to Teams Drive` |
+| **originating_plan** | `reports/lustrous-cascade-otter.md` §1 line 25/28/32 + §2 row 14 + §3 Step 1a row 3 + §3 line 376 (predicted-then-realized risk); base spec `reports/wf11-verbatim-ingest-amendment-spec.md` lines 14/26/71/101/188 carry same drift class |
+| **deferral_reason** | Discovered by `sb-preflight-receipts` A3 fire 2026-05-26T09:24Z; receipt JSON at `active/verification/preflight-receipts-A3-lustrous-cascade-otter-2026-05-26.json` (overall_verdict=BLOCKED); snapshot at `active/verification/wf11-pre-X1X7-snapshot-2026-05-26.json`. Apply-plan + U7 base spec both assert non-existent node name; 3 candidate semantic interpretations of X1 input source enumerated in snapshot (post-Node-3-Calendar / post-Node-10-Copy-to-Teams-Drive / post-Node-12-GHL-Match). Operator + Codex /co-validate must disambiguate before A3 v2 lands. |
+| **unblock_gate** | (a) Operator + Codex /co-validate decision on which of 3 interpretations matches U7 §X1 intent; (b) apply-plan §1 + §3 amended to name correct splice source node; (c) U7 base spec amended for same drift class; (d) re-fire `sb-preflight-receipts` A3 against v2 — expected FAIL→PASS on Receipt #1 |
+| **owner** | josh |
+| **pre_build_gate_eval** | Q1 (worth answering >1×): **YES** — splice-point disambiguation governs all 7 X-node connection-wiring decisions, not a one-shot. Q2 (changes as business changes): **N/A** — this is a remediation row, not a new primitive proposal; Pre-build Gate applies to existence-of-artifact decisions, this is a fix-existing-artifact decision. Q3 (≥1 future caller other than operator-of-the-moment): **NO** — single-target remediation. Gate verdict: **N/A as a primitive proposal**; row exists because the underlying drift is the 12th in-session ADR-0006 asker and needs Tracker visibility for downstream consumers (Codex /co-validate prompt-builder, future A3 v2 author). |
+| **ADR_0006_asker_count** | **12th in-session asker** — registry-vs-target signal-vs-target drift discipline; pattern recurs at apply-plan-body-vs-live-workflow-node-name layer (new substrate layer for this discipline). Previous 11 askers documented at ADR-0006. |
+| **drift_class** | R3 pre-flight stale-node-name drift — same class as `project_keen_plum_spec_amendments` 2026-05-19 (Round 5 induced-test spec + sb-eow Step 2.10 probe; commits `5f14f38` + `fff1a27` + `0a1e92c`). Pattern: review chain catches static schema correctness; ONLY live-snapshot probe catches actual-node-name vs asserted-node-name drift. |
+| **karpathy_self_predicted_risk** | Apply-plan §3 line 376 EXPLICITLY predicted this risk ("If Node 10's canonical name has drifted (the production WF-11 may have had Node 10 renamed; verify at Step 1a row 3), Step 2's addConnection from Node 10 → X1 will fail at validate-time. Mitigation: Step 1a row 3 captures the exact current name"). Author named the risk but did not fire the probe at authoring time. Receipt gate fired the probe at preflight time. **Learning**: when an apply-plan body names a risk class with an explicit mitigation step, the mitigation step should be a precondition for v1 publication, not deferred to fire-prep. Surface for ADR promotion if 2nd asker emerges. |
+| **status** | pending |
+| **next_review_date** | 2026-06-02 (1-week — short cadence reflecting that A3 is on a hot critical path; Wave A apply chain Tier-3 per-unit gate) |
+| **last_review_at** | 2026-05-26T17:28 GMT+8 (row created by `sb-preflight-receipts` finding) |
+| **escalation_rule** | auto-alert #single-brain-ops-alerts if 2026-06-02 passes without status change; A3 v2 amendment is blocking Wave A apply chain progression past A2 |
+| **observable_unblock_signals** | (1) commit landing v2 of `reports/lustrous-cascade-otter.md` with amended splice-point references; (2) commit landing v2 of `reports/wf11-verbatim-ingest-amendment-spec.md` with same amendments; (3) re-fired `sb-preflight-receipts-A3` JSON showing Receipt #1 PASS; (4) Codex /co-validate session ID recorded in A3 v2 header `Codex review provenance` field |
+| **sentra_anchor** | W2 line 41-42 (substrate-pivot-apply execution memory; A3 is the highest-blast-radius slice) |
+| **cross_references** | ADR-0006 (governs drift class); memory `feedback_live_surface_receipts` (Krez lesson); memory `project_keen_plum_spec_amendments` (sibling drift instance, same class); receipt JSON `preflight-receipts-A3-lustrous-cascade-otter-2026-05-26.json`; snapshot `wf11-pre-X1X7-snapshot-2026-05-26.json` |
+
+---
+
 ## Footer — enforcement cross-link
 
 Bi-weekly review enforcement is implemented in the `/sb-eow` skill — specifically `.claude/skills/sb-eow/SKILL.md` Step 2.10 (Round 5 alert convention). The skill is the canonical surface for surfacing rows where `next_review_date <= TODAY()` and for emitting `#single-brain-ops-alerts` escalations when the date passes without a status change.
