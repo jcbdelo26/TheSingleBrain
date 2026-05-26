@@ -99,6 +99,33 @@ Maintained by [`/sb-closeout`](../.claude/skills/sb-closeout/SKILL.md) — drift
 | lustrous-cascade-otter | plan | Verbatim-Substrate-Pivot Wave A Apply | pre-stage | Apply-plan #3 of 4 — WF-11 X1-X7 verbatim ingest amendment splice into LIVE production workflow (Drive files.get → parse two-zone Doc → tokenize → BQ insertAll → OpenAI embed → Pinecone upsert → ledger update); HIGHEST blast radius; BLOCKED on Round 5 `matched_direct` induced-test (G-A criterion 2 still 🔒 PENDING) + radiant-meadow-bison apply | — |
 | velvet-harbor-falcon | plan | Verbatim-Substrate-Pivot Wave A Apply | pre-stage | Apply-plan #4 of 4 — WF-Verbatim-Backfill workflow BUILD per U9 (3-mode dispatch: single / batch / reclaim_historical; S1-S5 reclaim sub-mode; HYBRID load-balancing with WF-11; P0-PREEMPT semantics); LARGEST scope; chained on A1+A2+A3 all applied; inherits Round 5 blocker from A3; KI-15 DPP-ADR 2nd-asker flag may force ADR-NNNN before fire | — |
 | a3-splice-point-drift-codex-disambiguation-package | handoff-source | Verbatim-Substrate-Pivot Wave A Apply | pre-stage | Codex /co-validate routing package (cross-doc bridge between A3 v1 + receipts + ADR-0006) — A3 (lustrous-cascade-otter) splice-point drift discovered by `sb-preflight-receipts` 2026-05-26T09:24Z; apply-plan + U7 base spec both reference non-existent node `Node 10 - Calendar Lookup` (live is `Node 10 - Copy to Teams Drive`); 3 candidate semantic interpretations enumerated; ~15 line-edits across 2 docs required for A3 v2; 12th in-session ADR-0006 asker; Tracker row #26 | — |
+| we-want-to-plan-modular-lollipop | plan | Verbatim-Substrate-Pivot | active | Canonical verbatim-substrate-pivot plan: BQ-owned verbatim, Pinecone cache, K2 authz, U7/U8/U9/U10/U14/U16/U17/U18 work units; apply pending Wave A gates | — |
+| conference-transcripts-bq-pinecone-schema | spec | Verbatim-Substrate-Pivot PR-2 | pre-stage | U8a substrate schema spec for `conference_transcripts` BQ canonical store plus Pinecone transcript projection; draft pending PR-2 review | — |
+| pinecone-k2-client-contract | spec | Verbatim-Substrate-Pivot PR-2 | pre-stage | U8b K2 client contract: Pinecone reads must gate on `client_slug` via substrate authz and emit audit rows | — |
+| hermes-citation-surface-migration-spec | spec | Verbatim-Substrate-Pivot PR-2 | pre-stage | U10 cross-repo Hermes citation migration contract from Drive-backed IDs to substrate chunk IDs and resolver tombstones | — |
+| client-scope-assignments-substrate-primitive | spec | Verbatim-Substrate-Pivot PR-2 | pre-stage | U16 substrate primitive spec for canonical conference-to-client authz mapping; source of `client_slug` truth | — |
+| wf11-verbatim-ingest-amendment-spec | spec | Verbatim-Substrate-Pivot Wave A Apply | pre-stage | U7 WF-11 X1-X7 forward-ingest amendment spec; blocked by A3 splice-point drift until v2 disambiguates Node 10 intent | — |
+| wf-verbatim-backfill-workflow-spec | spec | Verbatim-Substrate-Pivot Wave A Apply | pre-stage | U9 WF-Verbatim-Backfill workflow spec with single/batch/reclaim_historical modes; no n8n build yet | — |
+| loop-candidates | spec | sb-autonomous-loop / Verbatim Pivot | active | Candidate registry for autonomous-loop slices C1-C10; tracks acceptance signals and denies hardcoded unsafe paths | — |
+| counsel-signoff-package-verbatim-substrate-pivot-2026-05-24 | spec | Verbatim-Substrate-Pivot Counsel Gate | shipped | Counsel sign-off package for verbatim substrate pivot; superseded in outcome by SOP Deviation #11 + ADR-0007 counsel State A approval | — |
+| g-b-layer-2-v1-unblock-procedure-2026-05-24 | spec | G-B Layer-2 v1 | shipped | Procedure that cleared G-B Layer-2 v1 blocker via SA-JWT one-shot receipts; result lives in `active/verification/g-b-layer-2-v1-apply-result-2026-05-24.json` | — |
+| round5-induced-test-operator-runbook | spec | WF-11 Round 5 routing | active | Operator-only runbook for creating a `matched_direct` Google Meet fixture; still relevant to Round 5 / A3 induced-test gates | — |
+| u14-pinecone-key-rotation-procedure-2026-05-24 | spec | Pinecone U14 Key Rotation | shipped | Builder-tier Pinecone key rotation procedure, amended for 3-key scope and MCP diagnostic; U14 write-side rotation completed separately | — |
+| u14-leaked-key-revoke-validation-2026-05-25 | audit | Pinecone U14 Key Rotation | active | Codex validation brief for revoking leaked Pinecone API key; orphan key deletion remains manual ProjectEditor web-console work | — |
+| plan-how-we-can-flickering-scone | plan | Hooks / ADR-0008 | frozen | Deferral plan for Single Brain hook re-enablement; preserves 1-hook MVP spec in §7 but ADR-0008 keeps project hookless until unblock trigger | — |
+| adopt-and-copy-this-tranquil-haven | plan | Skill adoption | superseded | Early plan to adopt parallel-streams/autonomous-loop into Single Brain; superseded by later sb-skill dispatch and Codex adapter work | — |
+| snazzy-seeking-cat | plan | Skill adoption | pre-stage | Copy-first substrate translation plan for skill adoption after Codex/self-review rejected over-engineering | — |
+| sb-parallel-streams-2026-05-25-u14-write-and-commit-queue | handoff-source | sb-parallel-streams | frozen | Parallel-streams run brief for U14 Pinecone credential swap plus commit queue hot-zone scan | — |
+| sb-parallel-streams-2026-05-25-eod-pickup | handoff-source | sb-parallel-streams | frozen | EOD generative-mode pickup run brief after sb-skills first-dispatch handoff | — |
+| sb-parallel-streams-2026-05-25-night3-postcloseout-defensive | handoff-source | sb-parallel-streams | frozen | Defensive-mode run brief after operator-confirmed no concurrent session; priority surface scan | — |
+| tracker-overdue-bulk-extension-patch | spec | DecisionActionTracker Hygiene | superseded | Draft patch for overdue Tracker review dates; superseded by 2026-05-26 bulk-bump recorded in Tracker footer | — |
+| sop-deviation-11-draft-induced-test-registry-mutation | spec | SOP Deviation | superseded | Draft SOP Deviation #11 text from induced-test registry mutation path; superseded by canonical Deviation #11 counsel-signoff entry | — |
+| concept-pack-dataeng-silver-platter-evidence | audit | Concept-Synthesis Chain | frozen | Raw transcript evidence backing `concept-pack-dataeng-silver-platter`; evidence file for concept extraction auditability | — |
+| we-want-to-plan-modular-lollipop-agent-a4273be3e794056f1 | audit | Verbatim-Substrate-Pivot U14 | frozen | Cost/operational ROI lens for Pinecone Builder vs Standard tier decision feeding U14 | — |
+| we-want-to-plan-modular-lollipop-agent-ac9d956ccf858b3c2 | audit | Verbatim-Substrate-Pivot U9 | frozen | Promotion-path mechanics lens for historical-reclaim/backfill mechanism feeding U9 | — |
+| _tmp_inventory_apps | audit | Meeting-Recording Automation Alignment | frozen | Temporary apps inventory generated during 2026-05-22 windswept-archive scan; retained as audit substrate | — |
+| _tmp_inventory_infrastructure | audit | Meeting-Recording Automation Alignment | frozen | Temporary infrastructure inventory generated during 2026-05-22 windswept-archive scan; recovered from agent report | — |
+| _tmp_inventory_services | audit | Meeting-Recording Automation Alignment | frozen | Temporary services inventory generated during 2026-05-22 windswept-archive scan across n8n/BQ/Pinecone/Drive/docs | — |
 
 ## Auxiliary indexes
 
@@ -128,7 +155,7 @@ Each `sb-autonomous-loop` run emits a 9-file directory under `reports/autonomous
 
 ```
 ls reports/*.md | <slugs>
-INDEX.md row count            → 69 rows (current; matches `ls reports/*.md` minus INDEX itself)
+INDEX.md row count            → 113 rows (current; matches top-level `reports/*.md` minus INDEX itself)
 Orphans (file ∉ INDEX)        → 0
 Stale rows (INDEX row ∉ file) → 0
 ```
