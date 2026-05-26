@@ -11,7 +11,7 @@
 
 WF-11 currently writes only Gemini-summary chunks (~500 tokens each) to Pinecone `caio-engagements`. Under the verbatim-substrate-pivot (SOP Deviation #11 / ADR-0002), WF-11 must also capture the full verbatim transcript text in BQ `conference_transcripts` and index it in Pinecone `caio-engagements-transcripts`.
 
-Nodes X1–X7 splice into WF-11 **after Node 10** (post-calendar-lookup, pre-Slack-notify) and run as a parallel branch — they do not gate the existing summary-ingest path. If the verbatim branch fails, the summary path continues unaffected.
+Nodes X1–X7 splice into WF-11 **after route-context convergence** as a parallel branch: fan out from `Node 13a - Mark Processed (matched)` for matched conferences and from `Node 14b - Mark Processed (metadata-only)` for the unmatched/metadata-only convergence path, preserving both existing outbound connections to `Node 16 - OpenAI Embedding`. This supersedes the earlier "after Node 10" shorthand, which drifted against live WF-11 (`Node 10` is `Node 10 - Copy to Teams Drive`, not a calendar lookup). The verbatim branch does not gate the existing summary-ingest path. If the verbatim branch fails, the summary path continues unaffected.
 
 **Trigger shape**: webhook-driven on Google Workspace Meet-ended calendar event. NOT cron-polled. This minimizes the window between meeting end and Drive availability, reducing but not eliminating the X1 race condition (see §Failure modes).
 
@@ -23,7 +23,7 @@ Nodes X1–X7 splice into WF-11 **after Node 10** (post-calendar-lookup, pre-Sla
 
 **n8n node type**: HTTP Request v4.4  
 **Auth**: DWD service account JWT (scope: `drive`)  
-**Input**: `verbatim_doc_id` from WF-11 Node 10 calendar event metadata (the Google Meet auto-generated transcript Google Doc ID)  
+**Input**: `verbatim_doc_id` carried forward from WF-11's calendar/recording item context by the time the route-context convergence point is reached. Live-source validation must confirm the field is present on both X1 source branches before A3 apply; if absent, X1 writes `reconciliation_state=skipped_no_transcript` and exits cleanly.
 **Output**: raw MIME bytes of the Google Doc
 
 **Failure handling — X1 race condition**:  
@@ -68,7 +68,7 @@ Speaker label preservation: retain speaker attribution lines in the format `{Spe
 ### X4 — BQ MERGE into `conference_transcripts`
 
 **n8n node type**: HTTP Request v4.4 (BQ `jobs.insert` via SA-JWT helper)  
-**Input**: chunk array from X3 + `conference_id`, `client_slug`, `call_type`, `meeting_date` from WF-11 Node 10  
+**Input**: chunk array from X3 + `conference_id`, `client_slug`, `call_type`, `meeting_date` from the post-route WF-11 item context. For matched conferences, `client_slug` is populated by `Node 13 - Route to Client Folder`; for unmatched conferences, missing `client_slug` routes to K2 quarantine and the verbatim branch exits without Pinecone write.
 **Output**: inserted row count + any quarantine entries
 
 #### chunk_id format
@@ -98,7 +98,7 @@ Use BQ `MERGE` keyed on `chunk_id`:
 
 #### K2 enforcement at X4 (Security Contract)
 
-`client_slug` in the BQ row MUST be sourced from the WF-11 Node 10 `hermes_authorization.client_slug` lookup — the explicit per-conference authz grant. **`domain_key` is identity-not-authz and MUST NOT be used as a substitute or fallback** for `client_slug` at insert time. If `client_slug` cannot be resolved from `hermes_authorization`, the row is quarantined with `error_class=k2_authz_missing` and the verbatim branch exits cleanly. This is the K2 rule per `reports/pinecone-k2-client-contract.md`.
+`client_slug` in the BQ row MUST be sourced from the post-route `hermes_authorization.client_slug` context populated by `Node 13 - Route to Client Folder` — the explicit per-conference authz grant. **`domain_key` is identity-not-authz and MUST NOT be used as a substitute or fallback** for `client_slug` at insert time. If `client_slug` cannot be resolved from `hermes_authorization`, the row is quarantined with `error_class=k2_authz_missing` and the verbatim branch exits cleanly. This is the K2 rule per `reports/pinecone-k2-client-contract.md`.
 
 #### DSAR cascade rule
 
@@ -185,7 +185,7 @@ If X4 BQ INSERT succeeded but X6 Pinecone upsert fails:
 | `chunk_id` | X3 | `{conference_id}_{chunk_seq:04d}` | BQ PK = Pinecone vector ID |
 | `content_hash` | X3 | SHA-256 hex | Input: JSON-encoded normalized fields (see X4) |
 | `chunk_seq` | X3 | INT, 0-indexed | Max 9999; overflow → quarantine |
-| `client_slug` | Node 10 `hermes_authorization` | STRING | K2 authz fact; domain_key forbidden |
+| `client_slug` | Post-route `hermes_authorization.client_slug` from `Node 13 - Route to Client Folder` | STRING | K2 authz fact; domain_key forbidden |
 | `metadata.text` | X3 | verbatim text string | Not embeddings; per Codex F1 RETRIEVABILITY LOCK |
 | `parent_utterance_id` | X3 | UUID or NULL | NULL for single-chunk turns |
 
