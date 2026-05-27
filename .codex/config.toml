@@ -30,3 +30,12 @@ sandbox_mode    = "workspace-write"  # writes restricted to project root
 # --- Hooks ----------------------------------------------------------------
 # Hook wiring lives in .codex/hooks.json (pre-existing). Do not duplicate
 # hook definitions here — keep one source of truth.
+
+# --- MCP servers -----------------------------------------------------------
+# n8n-MCP provides n8n node documentation/validation tools. Live n8n
+# management tools require N8N_API_KEY in user-global Codex config or the
+# operator shell; never commit API keys here.
+[mcp_servers.n8n]
+command = "npx"
+args = ["n8n-mcp"]
+env = { "MCP_MODE" = "stdio", "LOG_LEVEL" = "error", "DISABLE_CONSOLE_OUTPUT" = "true", "N8N_API_URL" = "https://chiefaiofficer.app.n8n.cloud" }
