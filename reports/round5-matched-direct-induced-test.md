@@ -4,7 +4,7 @@
 **Branch**: `feature/wf-11-meet-recording-sync`
 **Purpose**: deliberately fire WF-11 Node 13's `matched_direct` routing branch by constructing a synthetic test meeting that satisfies all its preconditions. Closes G-A criterion 2 (per Phase 10 §10.6 + Phase 11 §11.3.4) — the last remaining gate blocking G-B Layer-2 v1 apply.
 
-**Status**: DRAFT — pending R1+R3 review, then Josh authorization to execute.
+**Status**: REVIEWED (R1 + R3 PASS, 2026-05-27) — fire-ready; pending Josh authorization + induced Meet to execute. R3 node-name gate re-confirmed against live WF-11; pre-fire R1 registry probe PASS (6 usable domain_keys); spec R1 query drift corrected (no `active` column).
 
 ---
 
@@ -38,12 +38,12 @@ Before scheduling the test meeting, verify the live state of preconditions:
 
 | Receipt | Probe | PASS condition |
 |---|---|---|
-| **R1: registry has rows** | `bq query "SELECT domain_key, drive_folder_id FROM single_brain_audit.client_folder_registry WHERE active = true LIMIT 10"` OR re-fire `HCzIDsDc6gW9Q2AK` (Round5-BQLookup-Probe) | ≥1 row returned with active `domain_key` |
+| **R1: registry has rows** | `SELECT domain_key, display_name, drive_folder_id FROM \`high-bee-492616-f4.single_brain_audit.client_folder_registry\` LIMIT 10` (note: the table has **no `active` column** — empirically confirmed 2026-05-27, schema is `domain_key, display_name, drive_folder_id, created_at, merged_from_legacy_folder_ids, bootstrap_source, last_routed_at, recovery_source, recovery_at, archive_enforcement`; do NOT add `WHERE active = true` — it errors) | ≥1 row returned with usable `domain_key` |
 | **R2: identify test domain** | From R1 output, pick ONE `domain_key` Josh can plausibly invite a real person from — e.g., a friendly client whose Gmail / Workspace is on `<chosen>.com` | Josh confirms availability of test participant (5-min call OR async "join my meeting to test something") |
-| **R3: WF-11 currently active** | Already verified by /sb-eow 2026-05-15 — `IVkTrwmXcpuGDu6J` active, 100% green sampled 100 execs | ✅ verified |
+| **R3: WF-11 currently active** | Already verified by /sb-eow 2026-05-15 — `IVkTrwmXcpuGDu6J` active, 100% green sampled 100 execs; node names `Node 13 - Route to Client Folder` + `BQ: Build ghl_matched Row` re-confirmed present 2026-05-27 | ✅ verified |
 | **R4: teams@ DWD scope** | Verified by Path D Stage 1a induced-test (2026-04-30 exec 24252) — DWD impersonating `teams@chiefaiofficer.com` works | ✅ verified |
 
-If R1 returns 0 rows (`active = true` filter excludes Krez's Branch B insert, etc.), STOP and investigate registry state before firing test. The 6-rows-as-of-2026-05-07 claim is 8 days stale.
+**Live registry state (probed 2026-05-27, read-only)**: 6 rows, all with usable `domain_key`s — `outback-inc.com` (Outback Inc), `frazerbilt.com` (Frazerbilt), `gouldconstruction.com` (Gouldconstruction), `debconstruction.com` (Debconstruction), `baseplane.ai` (Baseplane), `krezgroup.com` (Krez Group). The 6-row count is unchanged from 2026-05-07. R1 verdict: PASS.
 
 ---
 
