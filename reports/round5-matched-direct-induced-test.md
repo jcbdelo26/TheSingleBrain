@@ -4,7 +4,13 @@
 **Branch**: `feature/wf-11-meet-recording-sync`
 **Purpose**: verify WF-11 Node 13's `matched_direct` routing branch, preferably via organic production traffic, or by constructing a synthetic test meeting that satisfies all its preconditions. Closes G-A criterion 2 (per Phase 10 §10.6 + Phase 11 §11.3.4) — the last remaining gate blocking G-B Layer-2 v1 apply.
 
-**Status**: REVIEWED (R1 + R3 PASS, 2026-05-27) — verification-ready. First check the organic Krez candidate from [SingleBrain_Handoff_2026_05_27_a1_fireprep_round5_organic_krez.md](../docs/SingleBrain_Handoff_2026_05_27_a1_fireprep_round5_organic_krez.md); if it was not recorded or did not produce `routingReason: "matched_direct"`, fall back to the induced Meet procedure below. R3 node-name gate re-confirmed against live WF-11; pre-fire R1 registry probe PASS (6 usable domain_keys); spec R1 query drift corrected (no `active` column).
+**Status**: COMPLETE — PASS + cleanup (2026-05-28). Organic Krez fast-path did **NOT** pass (`active/verification/round5-organic-krez-check-2026-05-27.json`; inspected through the 19:30Z tick, only real-processing exec was Gould `path_z_metadata_only`). The controlled repeat induced test using a temporary `humanintheloop.ph` registry row PASSED in WF-11 exec `71889` (`2026-05-27T20:30:05Z`): `Node 13 - Route to Client Folder` emitted `routingReason: "matched_direct"`, `routingMode: "drive-copy"`, `matchedEmail: "josh@humanintheloop.ph"`, `clientFolderId: "16Uac_fGZjnEu6GvdEhYwWusDmBy5z-CG"`, and `BQ: Build ghl_matched Row` wrote `processing_status: "ghl_matched"`. Registry cleanup is complete via guarded rollback workflow `JPUUDPUjw2uYILb1` (1 row deleted, post-verify 0 rows); Slack/Pinecone PM-review cleanup was operator-reported via Reject. Remaining manual cleanup is Drive trash for test folder/file if still visible.
+
+**Primary evidence**:
+- PASS receipt: `active/verification/round5-humanintheloop-induced-test-pass-2026-05-28.json`
+- Temp-row insert receipt: `active/verification/round5-humanintheloop-registry-insert-2026-05-28.json`
+- Cleanup receipt: `active/verification/round5-humanintheloop-cleanup-2026-05-28.json`
+- Organic Krez NOT_PASS receipt: `active/verification/round5-organic-krez-check-2026-05-27.json`
 
 ---
 
@@ -206,13 +212,13 @@ The induced-test is considered COMPLETE when ALL of:
 1. ✅ Step 4 verification confirms `"routingReason": "matched_direct"` in Node 13 output
 2. ✅ BQ `conference_ledger` row written with `processing_status: "ghl_matched"` (the shared matched-row builder writes this for all matched routing reasons; the `matched_direct` discriminator lives in the corresponding WF-11 execution's Node 13 output, NOT on the BQ row — cross-reference via `execution_id` field on the row)
 3. ✅ §12.4 G-A criterion 2 row flipped to SATISFIED with evidence link
-4. ✅ Tracker commit landed
-5. ✅ Test recording cleaned up in Drive (renamed + deleted)
-6. ✅ PM Review DM (if any) tagged as test data via thread-reply
+4. ✅ Tracker/SoT sync landed for Round 5 and A3 blocker state
+5. 🟡 Test Drive artifacts: temp registry row deleted; operator still needs to trash folder `16Uac_fGZjnEu6GvdEhYwWusDmBy5z-CG` and copied file `1OSMgeb6FNZDU6GEyGoBXFoJnqQbZNQL3` if still visible
+6. ✅ PM Review DM/Pinecone record cleanup operator-reported via Slack Reject (`1JUyKbAibCuaweIGSB1BYDO-jZMofLKlA`)
 
 Post-completion:
-- G-B Layer-2 v1 apply is fully unblocked (no remaining G-A gates)
-- Wave 2 W2.1 calendar updates to reflect actual G-B apply date + G-C 120h soak start
+- G-A criterion 2 is empirically satisfied. G-A overall is now SATISFIED (3/3) in the live tracker.
+- A3 no longer carries Round 5 as a blocker. Remaining A3 work is receipt/fire-prep: re-run `sb-preflight-receipts` after the A2 table ship + Pinecone-host correction and then proceed through R3/synthetic-test/per-apply go.
 
 ---
 
