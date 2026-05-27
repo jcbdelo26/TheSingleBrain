@@ -93,6 +93,25 @@ Rows 15–19, 23–25: `sb-preflight-receipts` 9/9, SA-JWT scaffold re-probe + d
 
 ---
 
+## 4a · Bucket-B probe results (RUN 2026-05-27T12:57Z — read-only, zero mutation)
+
+Bucket-B probes fired post-A2-ship via two deactivated-after-use clones (BQ: `zo2UO4KTTOnkIg5Q`; Pinecone: `xYhTZAzkVLZXHZBR`). Full receipt: [`active/verification/a4-bucketb-probes-2026-05-27.json`](../active/verification/a4-bucketb-probes-2026-05-27.json). **6 of 7 unknowns CLOSED**; LU1/LU2 moot-by-sizing; LU3 deferred to fire-prep.
+
+| Probe | Result | Decision impact |
+|---|---|---|
+| **P-Probe-A** population | GREEN | A4 scope = `promoted` + `recording_file_id IS NOT NULL` = **35 ledger rows** (large `discovered`/`recording_fetched`/`exempt` buckets are pre-promotion, out of scope) |
+| **S1 reclaimable size** | **35 rows** (fewer distinct conferences — dup ledger rows seen) | Corpus is **tiny**, not the spec's ~500. A4 reclaim is a ~$0.02 single-batch op |
+| **TTL exposure** | **0 past-TTL; all 35 `gt_30d`** | No erosion today; first TTL fire ≈ **2026-10-13**. A4 has runway; clock starts mid-Oct 2026 |
+| **P-Probe-B** namespace | GREEN | All 35 in `caio-engagements` (summary). Verbatim ns `caio-engagements-transcripts` **ABSENT** (uncreated). Index `single-brain`, dim 1536, 1248 total vectors (1235 in caio-engagements > 35 ledger-Meet set — namespace includes non-Meet ingest) |
+| **Summary-chunk ID format** (Lens-1) | **CLOSED** | = **Drive fileId, 33-char** (WF-11 Node 17 sets `id=fileId`). U10 resolver needs an explicit `conference_id` join (summary fileId → ledger.recording_file_id → conference_id → verbatim `<conf_id>_NNNN`), NOT a derivable mapping |
+| **`client_slug` presence** (Lens-1) | **CLOSED — ABSENT (hard finding)** | Promoted records carry `sb_category`/`sensitivity`/`meeting_cluster_id` but **no `client_slug`**. A populate-pass is a **HARD prerequisite for Hermes K2 reads** of reclaimed history — blocks Hermes even after A4 reclaim |
+| LU1 OpenAI tier / LU2 Pinecone QPS | **MOOT-BY-SIZING** | At 35 records, single-batch; KI-7/KI-8 bulk-rate-limit regimes do not apply |
+| LU3 Drive quota | DEFERRED (low-risk) | ~35×1s files.get sweep ≈ 35s; run at A4 fire-prep with the dual-scope SA-JWT mint |
+
+**Net effect on A4 readiness**: discovery/sizing risk is **eliminated** — A4's eventual fire-prep is now mechanical (Bucket C). The single NEW item surfaced is the **`client_slug` populate-pass** (a decision item for Hermes authz, not a discovery item) — the existing summary chunks stay `client_slug`-less unless separately backfilled.
+
+---
+
 ## 5 · Cross-references
 
 - A4 apply-plan: [reports/velvet-harbor-falcon.md](../reports/velvet-harbor-falcon.md)
