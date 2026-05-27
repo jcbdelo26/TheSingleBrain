@@ -193,7 +193,11 @@ Per Codex review Finding 7 (thread `019e63b7-8c2c-7fa2-b128-7840862c54ef`): Trac
 3. **U7 base spec `reports/wf11-verbatim-ingest-amendment-spec.md` v2** with 5 indirect line-edits for the same drift class. Mutation surface enumerated in Codex package §1.
 4. **Re-fired `sb-preflight-receipts` A3** against v2 — expected Receipt #1 verdict flip FAIL_SPLICE_POINT_DRIFT → PASS. New receipt JSON at `active/verification/preflight-receipts-A3-lustrous-cascade-otter-<v2-date>.json`.
 
-**Reachability impact on Wave A apply chain**: A3 is now ⛔ BLOCKED on (1)-(4) above PLUS the pre-existing R3/synthetic-test/Round 5 gate. A4 (`velvet-harbor-falcon`) inherits A3's blocker chain per parent §Sequencing. A1 + A2 are NOT affected (BQ-DDL slices; independent of WF-11 mutation).
+**Reachability impact on Wave A apply chain**: A3 was ⛔ BLOCKED on (1)-(4) above PLUS the pre-existing R3/synthetic-test/Round 5 gate. As of 2026-05-28, Round 5 is ✅ closed via WF-11 exec `71889`; A2 is ✅ shipped; `/batch` S1 is ✅ satisfied. A3 remains blocked on a fresh `sb-preflight-receipts` rerun against current v2/current live infra plus the normal R3 + synthetic-test + per-apply go gates. A4 (`velvet-harbor-falcon`) inherits A3's remaining blocker chain per parent §Sequencing. A1 + A2 are NOT affected (BQ-DDL slices; independent of WF-11 mutation).
+
+### Amendment 4 (2026-05-28) — Round 5 G-A criterion 2 closure
+
+Round 5 `matched_direct` status flipped from pending to satisfied. Organic Krez fast-path did not pass (`active/verification/round5-organic-krez-check-2026-05-27.json`); repeat induced humanintheloop test passed in WF-11 exec `71889` at `2026-05-27T20:30:05Z` with Node 13 `routingReason="matched_direct"` and BQ row builder `processing_status="ghl_matched"`. Temp `client_folder_registry` row cleanup completed via guarded rollback workflow `JPUUDPUjw2uYILb1` (`active/verification/round5-humanintheloop-cleanup-2026-05-28.json`). This removes Round 5 from the A3/A4 inherited blocker list; it does **not** skip A3 receipt/R3/synthetic-test gates.
 
 **Tracker linkage**: `docs/SingleBrain_DecisionActionTracker.md` row #26; `next_review_date=2026-06-02`.
 
