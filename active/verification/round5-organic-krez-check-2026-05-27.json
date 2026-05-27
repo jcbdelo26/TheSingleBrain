@@ -1,0 +1,63 @@
+{
+  "verification_id": "round5-organic-krez-check-2026-05-27",
+  "checked_at": "2026-05-27T19:30:00Z",
+  "checked_by": "Codex via read-only n8n REST API",
+  "workflow": {
+    "id": "IVkTrwmXcpuGDu6J",
+    "name": "WF-11: Meet Recording Sync"
+  },
+  "purpose": "Verify whether the Krez Group | Weekly AI Council Call organic candidate closed G-A criterion 2 via routingReason matched_direct.",
+  "source_handoff": "docs/SingleBrain_Handoff_2026_05_27_a1_fireprep_round5_organic_krez.md",
+  "window": {
+    "candidate_meeting": "Krez Group | Weekly AI Council Call",
+    "candidate_time": "2026-05-27T18:00:00Z",
+    "expected_processing_ticks": [
+      "2026-05-27T18:30:00Z",
+      "2026-05-27T19:00:00Z"
+    ],
+    "inspected_through_tick": "2026-05-27T19:30:00Z"
+  },
+  "post_call_executions": [
+    {
+      "execution_id": "71497",
+      "started_at": "2026-05-27T18:00:05.043Z",
+      "duration_seconds": 1.35,
+      "node13_present": false,
+      "verdict": "fast_exit"
+    },
+    {
+      "execution_id": "71577",
+      "started_at": "2026-05-27T18:30:05.048Z",
+      "duration_seconds": 5.595,
+      "node13_present": true,
+      "title": "Gould | AI Council",
+      "organizer_email": "tina@chiefaiofficer.com",
+      "conference_id": "qjx-ijke-qut",
+      "routing_reason": "path_z_metadata_only",
+      "routing_mode": "metadata-only",
+      "bq_processing_status": "ghl_matched",
+      "verdict": "not_pass_wrong_meeting_and_wrong_route"
+    },
+    {
+      "execution_id": "71658",
+      "started_at": "2026-05-27T19:00:05.075Z",
+      "duration_seconds": 1.394,
+      "node13_present": false,
+      "verdict": "fast_exit"
+    },
+    {
+      "execution_id": "71735",
+      "started_at": "2026-05-27T19:30:05.041Z",
+      "duration_seconds": 1.182,
+      "node13_present": false,
+      "verdict": "fast_exit"
+    }
+  ],
+  "pass_condition": {
+    "node": "Node 13 - Route to Client Folder",
+    "required_field": "routingReason",
+    "required_value": "matched_direct"
+  },
+  "overall_verdict": "NOT_PASS",
+  "conclusion": "No inspected post-call WF-11 execution produced routingReason matched_direct. The only real-processing execution in the window was Gould | AI Council, organizer tina@chiefaiofficer.com, routed path_z_metadata_only. Keep G-A criterion 2 open; fall back to induced-test or another organic teams@ recorded client meeting."
+}
