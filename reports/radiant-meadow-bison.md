@@ -1,14 +1,14 @@
 # Apply-Plan #2 — BQ DDL: `conference_transcripts` + `pinecone_query_audit` + `dsar_outbox`
 
 **Slug**: `radiant-meadow-bison` (apply-plan series #2 of 3 for verbatim-substrate-pivot Wave A apply)
-**Status**: draft v1 (pre-Codex-review; authored 2026-05-26 ~15:40 GMT+8 in parallel with sibling slug `velvet-harbor-falcon` via main-context dispatch)
+**Status**: draft v1 — Codex R1 complete (2026-05-27; 10 findings, 0 CRITICAL / 4 HIGH / 5 MEDIUM / 1 LOW; verdict READY-WITH-FIXES). Disposition in §9. v2 (post-fix) pending operator pickup of the 4 HIGH fixes before fire-prep. Authored 2026-05-26 ~15:40 GMT+8 in parallel with sibling slug `velvet-harbor-falcon` via main-context dispatch.
 **Branch**: `feature/wf-11-meet-recording-sync`
 **Authorization**: SOP Deviation #11 (verbatim-pivot, 2026-05-24) + ADR-0002 (substrate owns verbatim, Drive ephemeral) + ADR-0007 (counsel sign-off, 2026-05-26)
 **Sibling apply-plans**:
 - Apply-plan #1: [reports/brisk-clover-fjord.md](brisk-clover-fjord.md) (`conference_transcripts_quarantine` + `conference_doc_reachability_audit` — v2 shipped 18/18 Codex findings)
 - Apply-plan #3: `velvet-harbor-falcon` (verbatim backfill workflow build; authored in parallel)
 - Parent: [reports/apply-plan-verbatim-pivot-wave-a.md](apply-plan-verbatim-pivot-wave-a.md)
-**Codex review provenance**: TBD — Round 1 to be fired via direct `mcp__validate-plans-and-brainstorm-ideas__codex` invocation per MEMORY `feedback_claudex_review_scope_v1.md`
+**Codex review provenance**: Round 1 fired 2026-05-27 via direct `mcp__validate-plans-and-brainstorm-ideas__codex` (read-only sandbox) per MEMORY `feedback_claudex_review_scope_v1.md`. Thread ID `019e6833-24b8-7ed0-a2ac-de9506cd1b35`. Findings + disposition in §9.
 
 ---
 
@@ -357,11 +357,42 @@ The `dsar_outbox.target_chunk_ids` field is `ARRAY<STRING>` (per spec line 305) 
 
 ---
 
-## §9 — Codex findings disposition (populated post-Round-1)
+## §9 — Codex findings disposition (Round 1 complete)
 
-**TBD** — Round 1 to be invoked via `mcp__validate-plans-and-brainstorm-ideas__codex` post-authoring. Thread ID + finding count + disposition table will populate this section in v2 after Codex review fires.
+**Round 1**: fired 2026-05-27 via direct `mcp__validate-plans-and-brainstorm-ideas__codex` (read-only sandbox, approval-policy `never`). Thread ID `019e6833-24b8-7ed0-a2ac-de9506cd1b35`. Reviewer read `radiant-meadow-bison.md` + canonical schema spec in full; skimmed `brisk-clover-fjord.md` + CLAUDE.md gotchas. All 8 pre-seeded §8 probes engaged.
 
-Severity rubric will mirror brisk-clover-fjord §9 (CRITICAL / HIGH / MEDIUM / LOW). Acceptance criterion: ≥90% accept rate per brisk-clover-fjord precedent (18/18 = 100%).
+**Severity count**: 0 CRITICAL / 4 HIGH / 5 MEDIUM / 1 LOW.
+**Verdict**: READY-WITH-FIXES. Biggest blocker: draft canonical schema + missing exact-payload sandbox DDL receipt before production fire (findings R1-F2 + R1-F3).
+
+**Citation check (PASS)**: all three table line-range citations resolve and match the canonical spec (`conference_transcripts` 41–85, `pinecone_query_audit` 242–269, `dsar_outbox` 301–320), including partition + cluster specs. One drift surfaced — see R1-F1.
+
+### Disposition table
+
+| # | Sev | Finding (condensed) | Locus | Disposition | Required v2 action |
+|---|---|---|---|---|---|
+| R1-F1 | HIGH | Plan claims `CREATE TABLE IF NOT EXISTS` idempotency (§3 Step 5 line 156, §7 KI-2 line 278) but canonical DDL uses plain `CREATE TABLE` (spec 42/243/302). Re-fire after partial apply would fail on the existing table. | `radiant-meadow-bison.md:156,278` vs `conference-transcripts-bq-pinecone-schema.md:42,243,302` | **ACCEPT** | Wrap all 3 apply-payload DDLs as `CREATE TABLE IF NOT EXISTS` at Step 2.4 SQL-constant build (keep canonical spec as plain CREATE; the `IF NOT EXISTS` is an apply-payload-only transform), OR drop the idempotency claim and state re-fire rebuilds the invocation list from Step 1a. **Recommend the former** — preserves the partial-apply recovery story. |
+| R1-F2 | HIGH | Production fire allowed while canonical schema spec header is `draft — pending PR-2 review` (spec line 8). §2 row 1 marks schema-existence ✅ but only asks for SHA capture (line 289), not ratification. | `radiant-meadow-bison.md:54,289` vs `conference-transcripts-bq-pinecone-schema.md:8` | **ACCEPT** | Add a fire-blocking prerequisite: schema spec PR-2 ratified, OR explicit operator override "apply from draft schema SHA `<sha>` despite pending PR-2." Capture the override (if used) in the apply-result JSON + a one-line SOP Deviation note. |
+| R1-F3 | HIGH | No sandbox DDL syntax/application receipt for the *exact final payload* (incl. any `IF NOT EXISTS` amendment). First true BQ parser/runtime validation could be production → partial table creation on a syntax/location/type error. Canonical spec requires sandbox dry-run (spec 402) + syntax validation (spec 414); plan §2 only requires preflight receipts + IAM/quota. | `radiant-meadow-bison.md:60-70` vs `conference-transcripts-bq-pinecone-schema.md:402,414` | **ACCEPT** | Add fire-blocking receipt: run the exact final SQL (post-`IF NOT EXISTS` transform) via the same SA-JWT code path against a sandbox dataset or temp table names, confirm parse + create succeed, then DROP the sandbox tables. Gate Step 5 on this receipt GREEN. |
+| R1-F4 | HIGH | Consent fields nullable despite "required non-empty" compliance semantics (spec 112–119) — `participant_consent_status` + `participant_consent_map` are nullable in the DDL (spec 68–69). Future writers could insert transcript rows with no consent evidence → R7 P9 / DSAR audit gap. | `conference-transcripts-bq-pinecone-schema.md:68-69` vs `:112-119` | **ACCEPT (schema-spec change — escalate)** | Change DDL to `participant_consent_status STRING NOT NULL` + `participant_consent_map JSON NOT NULL`; keep app-side non-empty-object validation (BQ won't enforce JSON cardinality). **NOTE**: this is a *canonical schema spec* change, not just an apply-plan change — must land in `conference-transcripts-bq-pinecone-schema.md` under PR-2 and folds into R1-F2's ratification gate. Flag to operator: this is the highest-leverage fix (compliance-load-bearing). |
+| R1-F5 | MED | `pinecone_query_audit` clustering `requester_email, namespace` under-justified for forensic/event reads (by `result_class`, `event_type`, `related_record_id`). | `conference-transcripts-bq-pinecone-schema.md:267-268` | **ACCEPT (conditional)** | Before fire, EITHER attach the U18 query inventory proving `requester_email, namespace` is the dominant filter, OR amend clustering to e.g. `requester_email, result_class, event_type, related_record_id`. Defer to v2 schema decision; not independently blocking if U18 inventory is produced. |
+| R1-F6 | MED | Rollback §5 lacks DSAR in-flight negative check — `numRows==0` blocks DROP after a row exists but not an active DSAR/manual fulfillment path about to write. | `radiant-meadow-bison.md:217-229,243` | **ACCEPT** | Add §5 precondition 8: "no open DSAR ticket/workflow/manual fulfillment has entered cascade/delete phase, and no U17/U8b DSAR processor is active or queued." |
+| R1-F7 | MED | Parallel-apply audit-result JSONs are per-plan-isolated; concurrent #1+#2 fire can't be reconstructed as a coordinated window. | `radiant-meadow-bison.md:76-83,183-190,207` | **ACCEPT** | Add `sibling_apply_context` to apply-result JSON: sibling slug, state, operator/session, workflow ID, exec ID, apply-result path, or `deferred/not_fired`. |
+| R1-F8 | MED | BQ job-identity recovery incomplete for transport failure after submit — if the n8n/HTTP response is lost before job-ID capture, Step 6 can prove table existence but miss the required BQ job ID. | `radiant-meadow-bison.md:183-190` | **ACCEPT** | Use deterministic per-statement job IDs or labels (slug/table/attempt), add fallback `INFORMATION_SCHEMA.JOBS_BY_PROJECT` recovery query by label/time/SA. |
+| R1-F9 | MED | Dataset location recorded (§2 row 11) but not bound to query execution — DDL fails on location mismatch if `single_brain_audit` isn't in the scaffold's default query location. | `radiant-meadow-bison.md:64,109` | **ACCEPT** | Step 2/5 must set the BQ request `location` to the dataset location, OR prove the dataset is in the scaffold's default location; record either way in the result JSON. |
+| R1-F10 | LOW | Parallel clone contract should explicitly forbid UI cloning/editing of the scaffold (Step 5 line 142 says UI trigger "preferred" — an operator could misread UI as OK for clone/edit too). | `radiant-meadow-bison.md:103,142` | **ACCEPT** | Add one sentence: "MCP clone only; UI permitted only to trigger the already-cloned workflow ID after patch validation." |
+
+**Accept rate**: 10/10 (100%) — meets the ≥90% brisk-clover-fjord precedent. No findings rejected.
+
+### v2 fire-prep sequence implied by these fixes
+
+The 4 HIGH findings cluster into two operator-gated tracks that must clear **before** A2 fires (independent of the existing `/batch` Phase 2 + IAM/quota gates):
+
+1. **Schema ratification track (R1-F2 + R1-F4)**: the canonical schema spec must move off `draft — pending PR-2 review` AND get the consent-field NOT NULL fix, OR the operator issues an explicit draft-SHA override. R1-F4 is the load-bearing one — it's a compliance change, not a stylistic one.
+2. **Apply-payload safety track (R1-F1 + R1-F3)**: `IF NOT EXISTS` transform on the apply payload + a sandbox dry-run receipt of the exact final SQL. Both are apply-plan-internal (Claude-authorable in v2) and don't need operator authorization to *draft* — only to *fire*.
+
+The 5 MEDIUM + 1 LOW are all apply-plan-internal edits (Claude-authorable in v2). R1-F5 has a conditional dependency on the U18 query inventory.
+
+**v2 not yet authored** — this disposition is the Round-1 record. The actual v2 plan edits (applying these 10 fixes into §2/§3/§5/§7) are the next work unit, gated on operator decision re: the schema-ratification track (R1-F2/F4), since those touch the canonical spec, not just this plan.
 
 ---
 
