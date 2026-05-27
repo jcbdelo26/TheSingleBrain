@@ -1,10 +1,10 @@
-# Round 5 `matched_direct` Induced-Test Spec — G-A Criterion 2 Closure
+# Round 5 `matched_direct` Organic/Induced-Test Spec — G-A Criterion 2 Closure
 
 **Date authored**: 2026-05-15
 **Branch**: `feature/wf-11-meet-recording-sync`
-**Purpose**: deliberately fire WF-11 Node 13's `matched_direct` routing branch by constructing a synthetic test meeting that satisfies all its preconditions. Closes G-A criterion 2 (per Phase 10 §10.6 + Phase 11 §11.3.4) — the last remaining gate blocking G-B Layer-2 v1 apply.
+**Purpose**: verify WF-11 Node 13's `matched_direct` routing branch, preferably via organic production traffic, or by constructing a synthetic test meeting that satisfies all its preconditions. Closes G-A criterion 2 (per Phase 10 §10.6 + Phase 11 §11.3.4) — the last remaining gate blocking G-B Layer-2 v1 apply.
 
-**Status**: REVIEWED (R1 + R3 PASS, 2026-05-27) — fire-ready; pending Josh authorization + induced Meet to execute. R3 node-name gate re-confirmed against live WF-11; pre-fire R1 registry probe PASS (6 usable domain_keys); spec R1 query drift corrected (no `active` column).
+**Status**: REVIEWED (R1 + R3 PASS, 2026-05-27) — verification-ready. First check the organic Krez candidate from [SingleBrain_Handoff_2026_05_27_a1_fireprep_round5_organic_krez.md](../docs/SingleBrain_Handoff_2026_05_27_a1_fireprep_round5_organic_krez.md); if it was not recorded or did not produce `routingReason: "matched_direct"`, fall back to the induced Meet procedure below. R3 node-name gate re-confirmed against live WF-11; pre-fire R1 registry probe PASS (6 usable domain_keys); spec R1 query drift corrected (no `active` column).
 
 ---
 
@@ -12,9 +12,47 @@
 
 G-A criterion 2 requires ≥1 cumulative organic `matched_direct` fire to declare SATISFIED. Per EOW 2026-05-15 Step 2.10 probe, 3 long-duration WF-11 execs this week (`34418`/`34528`/`35454`) all routed `ghl_matched`, not `matched_direct`. CAIO's organic traffic pattern is predominantly client-organized recurring meetings (`tina@`, `ramona@` as organizers) — the `matched_direct` path requires `teams@chiefaiofficer.com` as organizer.
 
-Waiting for organic traffic to produce a `matched_direct` fire is non-deterministic (could be 1 week, could be 1 month). The induced-test is the forcing function: ~30 min wall-clock to manufacture the conditions deterministically.
+Waiting for organic traffic to produce a `matched_direct` fire is non-deterministic (could be 1 week, could be 1 month). The 2026-05-27 handoff identified one near-term exception: **Krez Group | Weekly AI Council Call (Wed 2026-05-27 11am PT / ~18:00Z)** is organically `matched_direct`-eligible if recorded, because WF-11 Node 8's group-calendar fallback can make `teams@chiefaiofficer.com` the effective organizer and `krezgroup.com` is already in `client_folder_registry`. Check that organic execution first. If it is absent or does not PASS, the induced-test remains the forcing function: ~30 min wall-clock to manufacture the conditions deterministically.
 
 This induced-test was conceptually scheduled in [EOW 2026-05-01 §9b line 182](../docs/SingleBrain_EOW_2026_05_01.md#L182) (Mon May 4 Priority 1) but the spec was never authored. Authoring now, post-Deviation-#10, because G-A criterion 2 is the SINGLE remaining blocker for the downstream chain.
+
+---
+
+## Organic Krez fast-path (check before induced test)
+
+This path mutates nothing. It only reads WF-11 executions after the Krez 11am-PT call window.
+
+1. List recent successful WF-11 executions:
+
+```
+mcp__n8n-direct__n8n_executions(action: list, workflowId: 'IVkTrwmXcpuGDu6J', status: success, limit: 20)
+```
+
+2. Look for the first post-call real-processing tick after the recording could have landed. The handoff expected ~18:30Z or ~19:00Z on 2026-05-27. Ignore empty fast-exit ticks around ~1.3s duration; inspect any execution whose duration is >2s and whose `startedAt` is after the call/recording window.
+
+3. Fetch only the discriminating nodes:
+
+```
+mcp__n8n-direct__n8n_executions(
+  action: get,
+  id: <exec_id>,
+  mode: filtered,
+  nodeNames: ['Node 13 - Route to Client Folder', 'BQ: Build ghl_matched Row'],
+  itemsLimit: 2
+)
+```
+
+**PASS condition**: `Node 13 - Route to Client Folder` output includes `routingReason: "matched_direct"`. `BQ: Build ghl_matched Row` is supporting evidence only; its `processing_status: "ghl_matched"` is shared by multiple matched routes and is not the discriminator.
+
+If PASS:
+- Update §12.4 G-A criterion 2 status row from `PENDING` to `SATISFIED` with exec ID, timestamp, organizer/effective-organizer basis, and matched domain `krezgroup.com` in [i-ll-be-attaching-you-sequential-meerkat.md](i-ll-be-attaching-you-sequential-meerkat.md).
+- Update Tracker row(s) that still carry G-A criterion 2 / Round 5 as an open prerequisite.
+- Do **not** run the induced test.
+
+If NOT PASS:
+- Keep G-A criterion 2 open.
+- Record the inspected exec ID(s) and observed routing reason.
+- Use the induced-test procedure below as the controlled fallback, with explicit Josh authorization.
 
 ---
 
@@ -215,6 +253,7 @@ If induced-test PASSES but Node 13 routing was unexpected (e.g., correct PASS bu
 ## Related artifacts
 
 - [docs/SingleBrain_SOP_Deviations.md Deviation #10](../docs/SingleBrain_SOP_Deviations.md) — Stage 2 ratification operator-authority override (unblocks criterion 3)
+- [docs/SingleBrain_Handoff_2026_05_27_a1_fireprep_round5_organic_krez.md](../docs/SingleBrain_Handoff_2026_05_27_a1_fireprep_round5_organic_krez.md) — organic Krez candidate and exact next wake-up action
 - [reports/phase1-cutover-spec-round5-amendment.md](../reports/phase1-cutover-spec-round5-amendment.md) — Round 5 Node 13 design (defines `matched_direct` preconditions)
 - [reports/i-ll-be-attaching-you-sequential-meerkat.md §12.4](../reports/i-ll-be-attaching-you-sequential-meerkat.md) — G-A criteria live tracker
 - [docs/SingleBrain_EOW_2026_05_15.md §8 Key Risk](../docs/SingleBrain_EOW_2026_05_15.md) — names this induced-test as the mitigation
