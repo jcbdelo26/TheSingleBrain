@@ -1285,6 +1285,12 @@ Reversal is operationally one-way for already-deleted Drive Docs — meetings wh
 
 **Honest-record caveat for future explorers**: CAIO outside/internal counsel did NOT separately re-review the `NOT NULL` edit in a distinct session — the rows-16/17 gate was originally scoped as a *counsel* eyes-on touch (the edit modifies the counsel-signed ADR-0007 artifact). The operator elected to treat the **client's** ingestion authorization as the satisfying acknowledgment instead. This is an operator-authority routing of the acknowledgment to the client rather than to counsel. If a future audit requires CAIO-counsel-specific eyes-on the schema tightening, that is a separate touch not closed by this client message. Recorded transparently so the substitution is visible, not silent.
 
+**Residual risk / compensating controls** (per this register's deviation-documentation discipline — this substitution overrides a counsel-scoped gate, so it carries the same documentation burden as a deviation):
+- **Residual risk**: the client ack authorizes data ingestion and consent enforcement, but does NOT constitute CAIO-counsel review of the schema-contract tightening of the ADR-0007-signed surface. A future audit could ask "did CAIO counsel review the move from nullable → NOT NULL on the consent fields?" — the honest answer is no, the client did.
+- **Compensating control 1**: the `NOT NULL` change *strengthens* consent enforcement (closes a silent-empty-consent gap) — it cannot weaken the State-A-approved posture, so the substitution direction is risk-reducing, not risk-adding.
+- **Compensating control 2**: the change is fully recorded here verbatim with party, modality, and date, so counsel can retroactively review at any time against a complete record.
+- **Re-trigger counsel review on**: (a) any future audit demand for counsel-specific eyes-on the schema tightening; (b) any counsel objection once they see this record; (c) ANY future edit that *weakens* the consent fields (e.g., reverting NOT NULL, broadening the enum, or relaxing the non-empty-map app-side check) — a weakening edit MUST go to counsel, not client.
+
 ### Architectural consequence of counsel State A
 
 State A is the cleanest counsel-state-machine output. It triggers the following substrate transitions:
