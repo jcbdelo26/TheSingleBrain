@@ -64,7 +64,7 @@ Per operator decisions on 2026-05-25 night (interactive Q&A captured in this ses
 
 | # | Prerequisite | Current state | Override path | Verification command |
 |---|---|---|---|---|
-| S1 | **`/batch` Phase 2 authorization OK** (operator written OK per Night3 Open Item #2) | ⛔ GATE OPEN | Append row to `docs/SingleBrain_SOP_Deviations.md` with operator-authority justification + compensating-controls clause; commit the deviation BEFORE the apply commit | Search SOP Deviations for `/batch Phase 2 OK` entry OR matching deviation row |
+| S1 | **`/batch` Phase 2 authorization OK** (operator written OK per Night3 Open Item #2) | ✅ SATISFIED (2026-05-27) — operator written OK ("Phase 2 OK — authorized for Wave A (A1–A6)") recorded verbatim in `docs/SingleBrain_SOP_Deviations.md` §11 § `/batch` Phase 2 authorization. Genuinely satisfied for the full chain (NOT deviation-overridden). Per-unit Tier-3 gates remain in force. | n/a — satisfied, not overridden | Search SOP Deviations for `/batch Phase 2 authorization` entry |
 
 **Why soft**: BQ-DDL applies (e.g., `brisk-clover-fjord` apply #1) are internal-only schema mutations with no `/batch` runtime dependency. n8n / Pinecone apply slices DO have batch-runtime coupling. Operator may override S1 for BQ-DDL-only slices with a documented deviation; cannot override for n8n/Pinecone slices.
 
