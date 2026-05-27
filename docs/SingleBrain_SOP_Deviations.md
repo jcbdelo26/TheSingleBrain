@@ -1307,3 +1307,23 @@ For future explorers: if a future counsel response comes in via the same oral-on
 - Counsel-signoff package (artifact counsel reviewed on call): [reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md](../reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md)
 
 **Status (post-counsel-State-A)**: COUNSEL_APPROVED_STATE_A. SOP Deviation #11 remains ACTIVE as the standing procedural override; reversal-path Phases 1–4 remain as the design contract that any future apply-plan reversal runbook inherits, now re-triggerable only by ADR-0002 § "What re-triggers this decision" conditions.
+
+### `/batch` Phase 2 authorization — Tier-2 S1 gate (2026-05-27)
+
+**Context**: The Wave A apply chain (A1–A6) Tier-2 soft prerequisite S1 (`reports/apply-plan-verbatim-pivot-wave-a.md` § Tier 2) — "`/batch` Phase 2 authorization OK (operator written OK per Night3 Open Item #2)" — was `⛔ GATE OPEN` carry-forward. It is the operator's written authorization to fire the Wave A apply slices.
+
+**Authorization received (verbatim)**:
+
+> "Phase 2 OK — authorized for Wave A (A1–A6). /co-validate after the batch"
+
+**Authorizing party**: Operator (Josh, `josh@chiefaiofficer.com`).
+**Modality**: written, issued via the `/batch` slash-command invocation 2026-05-27.
+**Scope**: full Wave A chain A1–A6 (clears S1 for the BQ-DDL slices A1/A2 AND the n8n/Pinecone slices A3/A4/A5/A6 — S1 is satisfied, NOT deviation-overridden).
+**Conditions / time-bounds**: none on S1 itself. Operator requested a `/co-validate` pass after recording.
+
+**What S1 ✅ does and does NOT clear** (honest scoping):
+- ✅ **Clears**: Tier-2 S1 for the entire chain. No SOP-deviation override row is needed — S1 is genuinely satisfied by operator written OK.
+- ❌ **Does NOT clear**: per-unit **Tier-3** gates, which remain in force per slice. A2 still needs fire-prep receipts (`sb-preflight-receipts` 9/9 + dataset/location/IAM/quota/sandbox-DDL probes, rows 8/11/12/13/14/15/18). A3 still needs Round 5 `matched_direct` induced-test + R3 validate_node + synthetic fire. A4 still needs its R1. S1 being open was never the *only* gate — it was the chain-wide soft gate; Tier-3 is per-unit and untouched by this authorization.
+- ❌ **Does NOT authorize a live fire in this turn**: this records the *authorization to proceed toward fire*; the actual live BQ/n8n/Pinecone mutation for each slice still requires its Tier-3 fire-prep to pass AND explicit per-apply operator go at fire time (the classifier guardrail on live shared-infra mutation remains in force).
+
+**Note on `/batch` mechanism**: the operator issued this via the `/batch` slash command, but Wave A is NOT a parallel-worktree-PR batch — the slices have hard dependency edges (A3 depends on A2's tables existing; A4 on both) and mutate live shared production infra (BQ/n8n/Pinecone), not code in isolated worktrees. The `/batch` generic parallel-agent workflow was therefore NOT executed; the message was consumed as the S1 operator authorization it carries. Wave A fires sequentially through each slice's own gated apply procedure, not as parallel background workers.
