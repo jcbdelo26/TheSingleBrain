@@ -1107,7 +1107,7 @@ The G-A criterion 3 SLIPPED flag in the Tracker (per commit `58701a6`) is now fl
 2. **The Stage 2 pre-ratification gate script remains the technical-correctness gate** ([scripts/stage2-pre-ratification-gate.sh](../scripts/stage2-pre-ratification-gate.sh), 290 lines, 6 assertion classes, commit `6c19ef8`). Stage 2 ratification's *technical* substance (commit-hash + 9 grep counters + runtime WF-11 topology fetch + manual canary + R3/R7 markers) is independently verifiable by running the script pre-apply. Operator-authority closes the *stakeholder ack* requirement, NOT the technical gate.
 3. **The AMENDED File B substantive content is unchanged** from the pre-Stage-2 state: F-1 archive_enforcement bundle (commits `fb598bf` + `4e283ee`), Layer-2 v1 8 ALTERs, Manual Operator SOP for Alias Addition, V-6 Cross-Tree ACL Probe spec, F-7 Registry-MergeRefresh harness, archive_action_audit table addition. This deviation only changes *how the ratification was captured*, not *what was ratified*. Implementation work (G-B Layer-2 v1 apply, G-C 120h soak, Wave 2 W2.1 apply, C1+C2 BuildConferenceLedgerRow extraction) proceeds against the same File B spec.
 4. **If Patricia or Ramona later contests any specific commitment in File B**, the operator-authority attestation can be retracted per-claim via SOP register update + revert of any apply commits already landed against the contested spec. Reversibility is per-claim, not all-or-nothing.
-5. **Natural-cadence checkpoint at first matched_direct fire**: when Round 5 `matched_direct` first fires (G-A criterion 2 closure — currently 🔒 PENDING per EOW 2026-05-15), Patricia + Ramona will observe the actual production behavior of WF-11 against the ratified File B design. Any stakeholder objection at that point still has revert paths available.
+5. **Natural-cadence checkpoint at first matched_direct fire**: when Round 5 `matched_direct` first fires, Patricia + Ramona will observe the actual production behavior of WF-11 against the ratified File B design. 2026-05-28 note: this checkpoint has now fired via WF-11 exec `71889`; any stakeholder objection at that point still has revert paths available.
 6. **Operator-authority Stage 2 closure is time-bound** to the current Single Brain engagement scope (Wave 2 + jazzy-dolphin deferred + Phase D Stage 2 Path D pilot). Does NOT pre-authorize future Stage-N closures for unrelated workstreams via the same shortcut.
 
 ### Reversibility
@@ -1329,7 +1329,72 @@ For future explorers: if a future counsel response comes in via the same oral-on
 
 **What S1 ✅ does and does NOT clear** (honest scoping):
 - ✅ **Clears**: Tier-2 S1 for the entire chain. No SOP-deviation override row is needed — S1 is genuinely satisfied by operator written OK.
-- ❌ **Does NOT clear**: per-unit **Tier-3** gates, which remain in force per slice. A2 still needs fire-prep receipts (`sb-preflight-receipts` 9/9 + dataset/location/IAM/quota/sandbox-DDL probes, rows 8/11/12/13/14/15/18). A3 still needs Round 5 `matched_direct` induced-test + R3 validate_node + synthetic fire. A4 still needs its R1. S1 being open was never the *only* gate — it was the chain-wide soft gate; Tier-3 is per-unit and untouched by this authorization.
+- ❌ **Does NOT clear**: per-unit **Tier-3** gates, which remain in force per slice. A2 still needs fire-prep receipts (`sb-preflight-receipts` 9/9 + dataset/location/IAM/quota/sandbox-DDL probes, rows 8/11/12/13/14/15/18). A3 still needs fresh receipts, R3 validate_node, and synthetic fire; Round 5 was still open when this authorization was recorded, then closed separately on 2026-05-28 via Deviation #12. A4 still needs its R1. S1 being open was never the *only* gate — it was the chain-wide soft gate; Tier-3 is per-unit and untouched by this authorization.
 - ❌ **Does NOT authorize a live fire in this turn**: this records the *authorization to proceed toward fire*; the actual live BQ/n8n/Pinecone mutation for each slice still requires its Tier-3 fire-prep to pass AND explicit per-apply operator go at fire time (the classifier guardrail on live shared-infra mutation remains in force).
 
 **Note on `/batch` mechanism**: the operator issued this via the `/batch` slash command, but Wave A is NOT a parallel-worktree-PR batch — the slices have hard dependency edges (A3 depends on A2's tables existing; A4 on both) and mutate live shared production infra (BQ/n8n/Pinecone), not code in isolated worktrees. The `/batch` generic parallel-agent workflow was therefore NOT executed; the message was consumed as the S1 operator authorization it carries. Wave A fires sequentially through each slice's own gated apply procedure, not as parallel background workers.
+
+---
+
+## Deviation #12 — Temporary `humanintheloop.ph` Registry Row for Round 5 `matched_direct` Repeat Induced Test (2026-05-28)
+
+### SOP section being deviated from
+
+Single Brain registry governance: `client_folder_registry` is intended to represent real client/domain routing state. Test-only domains should not be left in the live registry, and production verification should prefer organic traffic or pre-existing registered domains when feasible.
+
+### Prior recommendation
+
+The first-choice path was to verify the organic Krez candidate identified in `docs/SingleBrain_Handoff_2026_05_27_a1_fireprep_round5_organic_krez.md`, because `krezgroup.com` already existed in `client_folder_registry`. If the organic path did not pass, the induced-test fallback was allowed only with explicit operator authorization, a fresh Drive folder, a uniquely tagged bootstrap source, a prepared rollback workflow, and post-test cleanup receipts.
+
+### Trigger for override
+
+The organic Krez path did **not** produce `matched_direct`. Receipt `active/verification/round5-organic-krez-check-2026-05-27.json` inspected WF-11 ticks through 2026-05-27T19:30Z; the only real-processing post-call execution was Gould `path_z_metadata_only`. The operator did not have access to a current Gould addressee and asked whether `josh@humanintheloop.ph` could be used for a controlled induced test. `humanintheloop.ph` was not in the registry, so a plain booking would fail the `matched_direct` condition.
+
+### Override decision + who authorized
+
+**Who**: Josh (operator).
+**When**: 2026-05-28 local session / 2026-05-27 UTC execution window.
+**Authorization received (verbatim)**: "Approved: insert humanintheloop.ph registry row for 2026-05-28 repeat induced test"
+
+### Action taken
+
+One temporary row was inserted into `high-bee-492616-f4.single_brain_audit.client_folder_registry`:
+
+```sql
+domain_key = 'humanintheloop.ph'
+display_name = 'Human In The Loop'
+drive_folder_id = '16Uac_fGZjnEu6GvdEhYwWusDmBy5z-CG'
+bootstrap_source = 'induced_test_2026_05_28'
+archive_enforcement = NULL
+```
+
+Evidence:
+- Insert receipt: `active/verification/round5-humanintheloop-registry-insert-2026-05-28.json` (`job_Lie8htJhXOUUpk3uDr1Uc-rfEi4e`; post-verify row present).
+- PASS receipt: `active/verification/round5-humanintheloop-induced-test-pass-2026-05-28.json` — WF-11 exec `71889`, `Node 13 - Route to Client Folder`, `routingReason="matched_direct"`, matched email `josh@humanintheloop.ph`, BQ row builder `processing_status="ghl_matched"`.
+- Cleanup receipt: `active/verification/round5-humanintheloop-cleanup-2026-05-28.json` — rollback workflow `JPUUDPUjw2uYILb1`, delete predicate `domain_key = 'humanintheloop.ph' AND bootstrap_source = 'induced_test_2026_05_28'`, affected 1 row, post-verify 0 rows. Slack/Pinecone PM-review cleanup was operator-reported via Reject.
+
+### Compensating controls
+
+1. **Narrow row shape**: unique test-only `domain_key` plus `bootstrap_source='induced_test_2026_05_28'`; no generic domain and no existing client row overwritten.
+2. **Fresh Drive target**: folder ID `16Uac_fGZjnEu6GvdEhYwWusDmBy5z-CG` was created for this test and not reused from a prior trashed folder.
+3. **Rollback prepared before fire**: guarded delete workflow `JPUUDPUjw2uYILb1` existed before the test meeting was processed.
+4. **Empirical pass evidence captured before cleanup**: WF-11 exec `71889` is the routing evidence; BQ `processing_status` is supporting evidence only.
+5. **Post-test live-state cleanup**: temp registry row is deleted and post-verified 0 rows; PM-review record rejected; remaining Drive artifact cleanup is operator-side hygiene, not live registry state.
+
+### Residual risk
+
+- A test Drive folder and copied recording artifact may remain visible until manually trashed: folder `16Uac_fGZjnEu6GvdEhYwWusDmBy5z-CG`, copied file `1OSMgeb6FNZDU6GEyGoBXFoJnqQbZNQL3`.
+- `conference_ledger` retains the induced-test audit row, which is acceptable because it records a real WF-11 processing event and is needed for evidence.
+
+### Reversal path
+
+Already executed for registry state: `JPUUDPUjw2uYILb1` deleted the row and post-verified 0 rows. Remaining reversal is manual Drive trash of the test folder/file if still present; no additional BQ registry action is required unless a future probe finds `humanintheloop.ph` reinserted.
+
+### Review cadence
+
+No recurring review needed if the Drive artifacts are trashed. Re-open only if:
+- `humanintheloop.ph` appears again in `client_folder_registry` without a real-client onboarding decision.
+- The copied file or test folder is found later in a production client folder.
+- A future induced test proposes another temporary registry row; this Deviation #12 becomes the required template.
+
+**Status**: CLOSED_WITH_RESIDUAL_DRIVE_CLEANUP. G-A criterion 2 is satisfied; registry rollback complete.
