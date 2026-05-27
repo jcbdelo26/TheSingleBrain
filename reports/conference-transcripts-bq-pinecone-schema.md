@@ -7,6 +7,7 @@
 **Plan source**: [reports/we-want-to-plan-modular-lollipop.md](we-want-to-plan-modular-lollipop.md) § U8a (canonical plan, SHA `5a09548`)
 **Status**: RATIFIED_BY_OPERATOR_CLIENT_ACK (2026-05-27) — moved off `draft — pending PR-2 review` by operator `go` after Codex A2-R1 review. One substantive change landed: `participant_consent_status` + `participant_consent_map` → `NOT NULL` (Codex A2-R1-F4, closes the silent-empty-consent R7 P9 gap; enforces what the spec body at §participant_consent_map already mandated). **Acknowledgment gate CLOSED**: the consent-NOT-NULL tightening of the State-A-approved (ADR-0007) surface was acknowledged 2026-05-27 by the **client** (data-controller written ingestion authorization — "we approve access in ingesting our data. Proceed with A2"), which the operator (Josh) accepted as the satisfying sign-off for A2 prereq rows 16/17. **CAIO-counsel-specific re-review of the NOT NULL edit was NOT performed** — the originally-scoped counsel eyes-on touch was substituted by the client ack. See [docs/SingleBrain_SOP_Deviations.md §11 § Client acknowledgment (2026-05-27)](../docs/SingleBrain_SOP_Deviations.md) including its Residual-risk / compensating-controls note. Remaining A2 fire gates are operational only (fire-prep receipts; `/batch` Phase 2 S1 already satisfied).
 **ADR linkage**: [docs/adr/0002-substrate-owns-verbatim-drive-ephemeral.md](../docs/adr/0002-substrate-owns-verbatim-drive-ephemeral.md) (architectural reversal; §"Why Pinecone metadata.text is a defense-in-depth gap" — this spec implements **Path α (BQ-hydration)** per ADR's recommended default)
+**Post-ratification correctness fix (2026-05-27)**: `dsar_outbox.target_chunk_ids` + `target_conference_ids` changed from `ARRAY<STRING> NOT NULL` → `ARRAY<STRING>` (no NOT NULL). BigQuery rejects `NOT NULL` on ARRAY columns (HTTP 400 at DDL parse — arrays are inherently non-nullable; an absent array is `[]`, never NULL). Caught by the A2 full-canonical-DDL sandbox (`active/verification/preflight-receipts-radiant-meadow-bison-2026-05-27-095955-fulldll.json`); the representative-column sandbox had missed it. This is a correctness fix to a ratified artifact, NOT a semantic weakening — the constraint was an unenforceable no-op BQ won't even parse; non-emptiness remains an app-side invariant (same pattern as `participant_consent_map`). Same bug class as CLAUDE.md L101 (BQ ALTER ADD COLUMN DEFAULT rejection).
 
 ---
 
@@ -302,8 +303,8 @@ Other event types capture lifecycle:
 CREATE TABLE `high-bee-492616-f4.single_brain_audit.dsar_outbox` (
   dsar_outbox_id        STRING    NOT NULL,
   dsar_ticket_id        STRING    NOT NULL,
-  target_chunk_ids      ARRAY<STRING> NOT NULL,
-  target_conference_ids ARRAY<STRING> NOT NULL,
+  target_chunk_ids      ARRAY<STRING>,    -- BQ rejects ARRAY NOT NULL (arrays are inherently non-nullable; absent = empty []); non-emptiness enforced app-side per A2 full-DDL sandbox 2026-05-27
+  target_conference_ids ARRAY<STRING>,    -- BQ rejects ARRAY NOT NULL; non-emptiness enforced app-side (same as target_chunk_ids)
   outbox_status         STRING    NOT NULL,    -- enum: 'pinecone_delete_pending' | 'pinecone_delete_succeeded' | 'pinecone_delete_failed'
   pinecone_delete_fired_at  TIMESTAMP,
   pinecone_delete_succeeded_at TIMESTAMP,
