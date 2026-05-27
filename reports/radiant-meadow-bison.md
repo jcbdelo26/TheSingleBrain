@@ -77,9 +77,22 @@ Each row below MUST be satisfied at fire-time. Apply does NOT fire if any row is
 Two HIGH findings touch the **canonical schema spec** (`conference-transcripts-bq-pinecone-schema.md`), not just this apply-plan, so they require an operator decision before A2 fires:
 
 - **R1-F2 (draft-spec fire)**: the schema spec header is `draft — pending PR-2 review`. Firing A2 creates live tables from a schema that PR-2 could still change. **Decision needed**: ratify PR-2, OR issue an explicit override — "apply from draft schema SHA `<sha>` despite pending PR-2 review" — captured in the apply-result JSON + a one-line SOP Deviation note.
-- **R1-F4 (consent fields nullable, compliance-load-bearing)**: `participant_consent_status` + `participant_consent_map` are nullable in the DDL (spec 68-69) but the spec body says they are required-non-empty on every row (spec 112-119). As written, a future writer could insert a transcript row with no consent evidence — an R7 P9 / DSAR audit gap. **Decision needed**: change both to `NOT NULL` in the canonical spec, OR — if any A4/`velvet-harbor-falcon` backfill path must write historical rows whose `participant_consent_map` is not reconstructible — adopt a consent-unknown sentinel convention (`participant_consent_status='consent_unknown_backfill'` + a non-empty sentinel JSON) so `NOT NULL` holds without silently admitting empty consent. **Open question to operator**: does the backfill need to write consent-unmapped historical rows? (Determines clean-`NOT NULL` vs sentinel.)
+- **R1-F4 (consent fields nullable, compliance-load-bearing)**: `participant_consent_status` + `participant_consent_map` are nullable in the DDL (spec 68-69) but the spec body says they are required-non-empty on every row (spec 112-119). As written, a future writer could insert a transcript row with no consent evidence — an R7 P9 / DSAR audit gap.
 
-Both gates feed each other: the R1-F4 `NOT NULL` change IS a PR-2 schema edit, so resolving F4 and ratifying F2 can be the same action.
+  **Open question RESOLVED by the spec itself** (2026-05-27 Track-1 prep): the backfill-consent path is already specified. Spec line 119: *"Pre-Apr-2026 meetings backfilled by U9 have `participant_consent_status='deferred_review'` and route through U17 affirmative-US gate."* So the consent-unknown sentinel ALREADY EXISTS as a first-class enum value (`deferred_review`) — backfill rows are not consent-NULL, they are consent-`deferred_review` pending the U17 gate. No new sentinel convention needs inventing; the DDL just isn't *enforcing* what the spec body already mandates. (Note: A4/`velvet-harbor-falcon` does NOT currently mention consent at all — it must populate `participant_consent_status='deferred_review'` + a non-empty `participant_consent_map` sentinel for backfilled rows; flagged as an A4-side gap to fix when A4 reaches R1, separate from this A2 DDL.)
+
+  **Proposed canonical-spec edit (operator to ratify — NOT applied by Claude, since this is a counsel-signed contract)**:
+  ```sql
+  -- spec lines 68-69, change FROM:
+  participant_consent_status STRING,                   -- enum: 'all_consented' | 'mixed_consent' | 'deferred_review'
+  participant_consent_map    JSON,                     -- per-attendee consent state; required non-empty per R7 P9
+  -- TO:
+  participant_consent_status STRING NOT NULL,          -- enum: 'all_consented' | 'mixed_consent' | 'deferred_review' (backfill rows use 'deferred_review' per line 119)
+  participant_consent_map    JSON   NOT NULL,          -- per-attendee consent state; required non-empty per R7 P9 (backfill rows carry a non-empty sentinel map; BQ enforces NOT NULL, app-side enforces non-empty-object)
+  ```
+  BQ enforces `NOT NULL` at insert; it does NOT enforce JSON-object non-emptiness — so the producer (WF-11 X4) and the A4 backfill MUST keep their app-side non-empty-object validation. The `NOT NULL` closes the silent-empty-consent gap; the app-side check closes the empty-object gap. Together they make spec-line-119's mandate enforceable instead of advisory.
+
+Both gates feed each other: the R1-F4 `NOT NULL` change IS a PR-2 schema edit, so ratifying the proposed edit above resolves R1-F4 AND moves the spec off `draft — pending PR-2 review` (R1-F2) in one action. **What Claude needs from operator**: a go to apply the proposed 2-line edit to `conference-transcripts-bq-pinecone-schema.md` + mark its header ratified (or a draft-SHA override decision if you want to fire before PR-2 formally closes).
 
 ---
 
