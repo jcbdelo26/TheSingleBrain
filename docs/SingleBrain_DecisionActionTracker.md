@@ -525,6 +525,29 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 
 ---
 
+### 28. `client-slug-populate-pass-for-hermes-k2-historical`
+
+| Field | Value |
+|-------|-------|
+| **title** | Promoted Pinecone records lack `client_slug` — a populate-pass is a HARD prerequisite for Hermes K2 reads of reclaimed workshop history; A4 plan does not yet specify it |
+| **originating_event** | A4 Bucket-B read-only probes 2026-05-27T12:57Z (receipt `active/verification/a4-bucketb-probes-2026-05-27.json`). Live Pinecone `vectors/fetch` on `caio-engagements` sample records returned `has_client_slug=false` on all sampled records; WF-11 Node 17 forward-ingest metadata schema carries `sb_category`/`sensitivity`/`meeting_cluster_id`/`owning_department` but NO `client_slug`. Confirms the `we-want-to-plan-modular-lollipop.md` §U9 line 362 Lens-1 flag empirically (previously "NOT empirically confirmed"). |
+| **finding_class** | Substrate-authz gap. K2 enforcement keys on `client_slug` (MEMORY `feedback_client_slug_explicit_authz_K2.md`: `client_slug` is the only valid authz fact). Historical + current forward-ingest promoted records are `client_slug`-less. A4 reclaim writes NEW verbatim chunks (which CAN carry `client_slug`), but the EXISTING summary chunks in `caio-engagements` stay `client_slug`-less unless separately backfilled — so Hermes cannot K2-authorize reads of that history even after A4 completes. |
+| **deferral_reason** | NOT a Pre-build Gate failure — the populate-pass itself passes the gate (Q1 re-invoked per reclaim batch + existing corpus = YES; Q2 substrate-authz durable = YES; Q3 Hermes + any future K2 consumer = YES). It is deferred because it is **prerequisite-blocked**, not gate-failed: it has no live target until the A4 chain (A1+A2+A3 applied + Round 5 + S1) clears and the verbatim namespace exists. Authoring a full populate-pass spec now would be speculative design against unbuilt substrate (Karpathy: no speculative features). Captured here so the A4 builder + Hermes builder do not rediscover it. |
+| **scope_note** | Empirically the affected corpus is SMALL: A4 reclaim scope = 35 ledger rows (fewer distinct conferences). The summary-chunk corpus in `caio-engagements` is larger (1235 vectors) but includes non-Meet/non-ledger ingest; the populate-pass scope must be defined precisely (ledger-tracked promoted Meet records vs the full namespace) when A4 reaches design. |
+| **unblock_gate** | A4 (`velvet-harbor-falcon`) reaches design/fire-prep (i.e., A1+A2+A3 applied, Round 5 `matched_direct` landed, S1 satisfied) — OR Hermes Phase-1 build commits to reading historical workshop content (whichever comes first). At that point: (a) decide whether the populate-pass is an A4 S3-adjacent step or a standalone unit; (b) define corpus scope (ledger-promoted vs full namespace); (c) source `client_slug` from `client_scope_assignments` per the K2 canonical source. |
+| **owner** | josh |
+| **pre_build_gate_eval** | Q1 (worth answering >1×): **YES** — re-invoked per reclaim batch + the existing summary corpus. Q2 (changes as business changes): **YES** — substrate-level authz identity, durable. Q3 (≥1 future caller other than operator-of-the-moment): **YES** — Hermes is the named asker; any future K2 consumer is a 2nd. Gate verdict: **PASS** — this row is a prerequisite-blocked deferral, not a gate-fail deferral. |
+| **status** | pending |
+| **next_review_date** | 2026-08-27 (3-month — matches apply-plan slice cadence; the A4-chain unblock or a Hermes Phase-1 commit will surface it sooner via `/sb-closeout` Phase 3 grep) |
+| **last_review_at** | 2026-05-27 (row created from A4 Bucket-B probe findings, post-A2-ship session) |
+| **escalation_rule** | NO auto-alert (prerequisite-blocked; surfaces via A4 design start OR `/sb-closeout` Phase 3 grep on slugs mentioning `client_slug` / `populate` / `Hermes K2`) |
+| **observable_unblock_signals** | (1) A4 (`velvet-harbor-falcon`) status moves off `pre-stage v1`; (2) a commit to a Hermes spec/plan referencing reads of pre-A3 workshop history; (3) a `/sb-closeout` Phase 3 candidate whose summary mentions `client_slug` backfill or Hermes historical authz; (4) `caio-engagements-transcripts` namespace becomes non-empty (verbatim reclaim has begun) |
+| **load_bearing_anchor** | `active/verification/a4-bucketb-probes-2026-05-27.json` (LENS1_client_slug_presence verdict) + `docs/SingleBrain_A4_Backfill_Readiness_2026_05_27.md` §4a + `reports/velvet-harbor-falcon.md` §8 forward-flag (added same session) |
+| **sentra_anchor** | K2 rule (MEMORY `feedback_client_slug_explicit_authz_K2.md`) — `client_slug` is the only valid authz fact; this row is the historical-corpus counterpart of the forward-ingest gap |
+| **cross_references** | MEMORY `feedback_client_slug_explicit_authz_K2.md`; `reports/we-want-to-plan-modular-lollipop.md` §U9 line 362 (Lens-1 flag now closed); Tracker #19/#21 (forward-schema `client_slug` rows — distinct: those are Wave-3 lens-lift, this is historical-corpus populate); `reports/velvet-harbor-falcon.md` §8 |
+
+---
+
 ## Footer — enforcement cross-link
 
 Bi-weekly review enforcement is implemented in the `/sb-eow` skill — specifically `.claude/skills/sb-eow/SKILL.md` Step 2.10 (Round 5 alert convention). The skill is the canonical surface for surfacing rows where `next_review_date <= TODAY()` and for emitting `#single-brain-ops-alerts` escalations when the date passes without a status change.
