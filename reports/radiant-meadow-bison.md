@@ -1,7 +1,7 @@
 # Apply-Plan #2 — BQ DDL: `conference_transcripts` + `pinecone_query_audit` + `dsar_outbox`
 
 **Slug**: `radiant-meadow-bison` (apply-plan series #2 of 3 for verbatim-substrate-pivot Wave A apply)
-**Status**: draft v1 — Codex R1 complete (2026-05-27; 10 findings, 0 CRITICAL / 4 HIGH / 5 MEDIUM / 1 LOW; verdict READY-WITH-FIXES). Disposition in §9. v2 (post-fix) pending operator pickup of the 4 HIGH fixes before fire-prep. Authored 2026-05-26 ~15:40 GMT+8 in parallel with sibling slug `velvet-harbor-falcon` via main-context dispatch.
+**Status**: draft v2 — Codex R1 complete + 8 of 10 fixes folded in (2026-05-27). 8 Claude-authorable fixes applied: R1-F1 (`IF NOT EXISTS` payload transform §3 Step 2.4), R1-F3 (sandbox DDL receipt §3 Step 4a + prereq row 18), R1-F5 (clustering fire-gate conditional §7 KI-6), R1-F6 (DSAR in-flight rollback precondition §5.8), R1-F7 (sibling_apply_context §3 Step 7), R1-F8 (deterministic job-ID recovery §3 Step 5), R1-F9 (location binding §3 Step 4a/5), R1-F10 (MCP-clone-only §3 Step 5). **2 HIGH remain as Track-1 operator gates** (prereq rows 16 + 17): R1-F2 (draft-spec ratification) + R1-F4 (consent-field NOT NULL — compliance, touches canonical spec). Disposition in §9. NOT fire-ready until Track-1 resolved + fire-prep receipts. Authored 2026-05-26; v2 fixes 2026-05-27.
 **Branch**: `feature/wf-11-meet-recording-sync`
 **Authorization**: SOP Deviation #11 (verbatim-pivot, 2026-05-24) + ADR-0002 (substrate owns verbatim, Drive ephemeral) + ADR-0007 (counsel sign-off, 2026-05-26)
 **Sibling apply-plans**:
@@ -66,8 +66,20 @@ Each row below MUST be satisfied at fire-time. Apply does NOT fire if any row is
 | 13 | SA IAM supports `bigquery.jobs.create`, `bigquery.tables.get`, `bigquery.tables.list`, `bigquery.tables.create`, `bigquery.tables.delete` at `high-bee-492616-f4.single_brain_audit` | ⏳ TO VERIFY at fire-prep via `iam.testIamPermissions` REST call | SA IAM doc per CLAUDE.md DWD granted-scope list (BQ uses SA-IAM not DWD per CLAUDE.md vocabulary) |
 | 14 | BQ jobs quota / billing state green | ⏳ TO VERIFY at fire-prep via `projects.locations.regions.quotas.list` OR billing console | CLAUDE.md note re: BQ sandbox tier blocking |
 | 15 | **Apply-plan #1 (`brisk-clover-fjord`) state acknowledged** (per parallelism contract §1 closure) | ⏳ ACK at fire-prep — operator confirms whether #1 has fired, is firing concurrently, or is deferred. State affects rollback decision tree §5 precondition (1)+(2). | [reports/brisk-clover-fjord.md](brisk-clover-fjord.md) header `Status:` field |
+| 16 | **Canonical schema spec ratified OR explicit draft-SHA override** (Codex R1-F2) | ⛔ OPERATOR DECISION — schema spec header is `draft — pending PR-2 review`; see §Track-1 Operator Decision below | [reports/conference-transcripts-bq-pinecone-schema.md](conference-transcripts-bq-pinecone-schema.md) line 8 |
+| 17 | **Consent-field nullability resolved** (Codex R1-F4) — `participant_consent_status` + `participant_consent_map` `NOT NULL` (or consent-unknown sentinel convention if backfill needs it) landed in the canonical spec | ⛔ OPERATOR DECISION — compliance-load-bearing; touches canonical spec not just this plan; see §Track-1 Operator Decision below | [reports/conference-transcripts-bq-pinecone-schema.md](conference-transcripts-bq-pinecone-schema.md) lines 68-69 vs 112-119 |
+| 18 | **Exact-final-payload sandbox DDL receipt GREEN** (Codex R1-F3) — the post-`IF NOT EXISTS` SQL parses + creates against a sandbox dataset / temp table names via the same SA-JWT code path, then sandbox tables dropped | ⏳ TO RUN at fire-prep (Step 4a below) | §3 Step 4a; canonical spec sandbox-dry-run requirement lines 402 + 414 |
 
-**Apply does NOT fire until row 7 flips to ✅ (or is explicitly deviation-overridden for this BQ-DDL slice per SOP Deviation #11 § "BQ-DDL-only slice carve-out") AND rows 8 + 10 + 11 + 12 + 13 + 14 + 15 are verified.** Row 6 flipped to ✅ on 2026-05-26 per ADR-0007. Row 9 was ✅ at brisk-clover-fjord draft v2 — re-probe expected to remain ✅ at fire-prep.
+**Apply does NOT fire until row 7 flips to ✅ (or is explicitly deviation-overridden for this BQ-DDL slice per SOP Deviation #11 § "BQ-DDL-only slice carve-out") AND rows 8 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 17 + 18 are verified.** Row 6 flipped to ✅ on 2026-05-26 per ADR-0007. Row 9 was ✅ at brisk-clover-fjord draft v2 — re-probe expected to remain ✅ at fire-prep. **Rows 16 + 17 are Track-1 operator-decision gates added by Codex R1** (see the §Track-1 Operator Decision block immediately below); they are NOT Claude-resolvable.
+
+### Track-1 Operator Decision (Codex R1-F2 + R1-F4) — BLOCKS FIRE
+
+Two HIGH findings touch the **canonical schema spec** (`conference-transcripts-bq-pinecone-schema.md`), not just this apply-plan, so they require an operator decision before A2 fires:
+
+- **R1-F2 (draft-spec fire)**: the schema spec header is `draft — pending PR-2 review`. Firing A2 creates live tables from a schema that PR-2 could still change. **Decision needed**: ratify PR-2, OR issue an explicit override — "apply from draft schema SHA `<sha>` despite pending PR-2 review" — captured in the apply-result JSON + a one-line SOP Deviation note.
+- **R1-F4 (consent fields nullable, compliance-load-bearing)**: `participant_consent_status` + `participant_consent_map` are nullable in the DDL (spec 68-69) but the spec body says they are required-non-empty on every row (spec 112-119). As written, a future writer could insert a transcript row with no consent evidence — an R7 P9 / DSAR audit gap. **Decision needed**: change both to `NOT NULL` in the canonical spec, OR — if any A4/`velvet-harbor-falcon` backfill path must write historical rows whose `participant_consent_map` is not reconstructible — adopt a consent-unknown sentinel convention (`participant_consent_status='consent_unknown_backfill'` + a non-empty sentinel JSON) so `NOT NULL` holds without silently admitting empty consent. **Open question to operator**: does the backfill need to write consent-unmapped historical rows? (Determines clean-`NOT NULL` vs sentinel.)
+
+Both gates feed each other: the R1-F4 `NOT NULL` change IS a PR-2 schema edit, so resolving F4 and ratifying F2 can be the same action.
 
 ---
 
@@ -116,6 +128,8 @@ Capture probe results into `active/verification/preflight-tables-get-radiant-mea
    - `SQL_CONFERENCE_TRANSCRIPTS` — sourced from [reports/conference-transcripts-bq-pinecone-schema.md lines 41–85](conference-transcripts-bq-pinecone-schema.md) (CREATE TABLE statement, including `PARTITION BY meeting_date` and `CLUSTER BY client_slug, conference_id`)
    - `SQL_PINECONE_QUERY_AUDIT` — sourced from lines 242–269 (CREATE TABLE, `PARTITION BY DATE(query_at)`, `CLUSTER BY requester_email, namespace`)
    - `SQL_DSAR_OUTBOX` — sourced from lines 301–320 (CREATE TABLE, `PARTITION BY DATE(created_at)`, `CLUSTER BY outbox_status, dsar_ticket_id`)
+
+   **`IF NOT EXISTS` apply-payload transform (Codex R1-F1)**: the canonical spec writes plain `CREATE TABLE`, but the APPLY PAYLOAD must transform each of the 3 statements to `CREATE TABLE IF NOT EXISTS` — this is what makes the §5 / §7 KI-2 partial-apply recovery story true (re-fire after a partial failure no-ops the already-created tables instead of erroring). The transform is apply-payload-only: do NOT edit the canonical spec to add `IF NOT EXISTS` (the spec stays plain `CREATE TABLE`; the idempotency is an apply-time concern, not a schema-definition concern). Verify the transform is present on all 3 statements at Step 4 dry-run.
 5. Update the `runDDL` invocation list from prior 3-step to 3-step (same arity; different statements). Update return-value shape: `ddl_results: {step1, step2, step3}` where each entry holds `{table, jobId, durationMs, status}`.
 
 **No `DEFAULT NULL` clauses in any of the 3 DDLs** — confirmed by inspection of source spec lines (no `DEFAULT` keyword appears in any column definition for the 3 in-scope tables). CLAUDE.md L101 gotcha bypassed.
@@ -132,6 +146,18 @@ Per MEMORY `feedback_validate_node_pre_apply.md`: live MCP schema verification a
 
 **Only after dry-run is GREEN**: apply the patch to the clone (drop `validateOnly`, fire `update_partial_workflow` for real). Then `n8n_get_workflow` the clone and diff against the Step 2.2 last-known-good snapshot — expected mutation is SQL-payload + name only; flag any other diff.
 
+### Step 4a — Exact-final-payload sandbox DDL receipt (Codex R1-F3; FIRE-BLOCKING — prerequisite row 18)
+
+`n8n_update_partial_workflow validateOnly` confirms the n8n operation shape, NOT that BigQuery will parse + execute the SQL. The first true BQ parser/runtime validation must NOT be production (a syntax / type / location error mid-fire would partial-create tables). So before the real Step 5 fire, run the EXACT final SQL payload (post-`IF NOT EXISTS` transform) through the same SA-JWT code path against a sandbox:
+
+1. Build a sandbox variant of the 3 DDLs targeting temp table names in the same dataset (e.g., `conference_transcripts__sbx_YYYYMMDD`, `pinecone_query_audit__sbx_YYYYMMDD`, `dsar_outbox__sbx_YYYYMMDD`) — identical schema + partition + cluster specs, `IF NOT EXISTS` included.
+2. Fire via the cloned scaffold (or a throwaway sub-clone) — confirm all 3 sandbox `CREATE`s parse and return `status.state == DONE` with no `errorResult`.
+3. `tables.get` each sandbox table → HTTP 200, schema matches, `numRows == "0"`.
+4. **DROP all 3 sandbox tables** (same SA-JWT path) and confirm 404 on re-`tables.get`.
+5. Capture into `active/verification/preflight-sandbox-ddl-radiant-meadow-bison-YYYY-MM-DD.json`. **Halt Step 5 if any sandbox CREATE fails to parse/execute** — that is the production failure caught pre-production.
+
+**Location binding (Codex R1-F9)**: in BOTH the sandbox fire (Step 4a) and the real fire (Step 5), the BQ `jobs` request MUST set `configuration.query.location` (or the job-level `location`) equal to the `single_brain_audit` dataset location captured in §2 row 11 — OR explicitly prove the dataset is in the scaffold's default query location. A location mismatch fails the DDL. Record the resolved location in both receipt JSONs.
+
 ### Step 5 — Apply (activate + manual trigger + deactivate-as-finally; per H4 + H6 fixes inherited from brisk-clover-fjord)
 
 **Wrap the entire step in a try/finally pattern**:
@@ -139,13 +165,22 @@ Per MEMORY `feedback_validate_node_pre_apply.md`: live MCP schema verification a
 ```
 try:
   - Activate the clone
-  - Manual trigger via n8n UI (preferred) or MCP `n8n_test_workflow`
+  - Manual trigger via n8n UI (preferred) or MCP `n8n_test_workflow`. **Clone discipline (Codex R1-F10)**: the clone itself MUST be created via n8n MCP (`clone_workflow`), NOT the n8n UI; the UI is permitted ONLY to trigger the already-cloned + patch-validated workflow ID here. This forecloses the parallel-apply rename-collision race in §1 (concurrent #1+#2 fires).
   - For EACH of the 3 DDLs (executed as 3 separately named BQ jobs per H6 discipline):
+    - Submit with a DETERMINISTIC per-statement job ID or label (Codex R1-F8): e.g.
+      `jobReference.jobId = "radiant-meadow-bison-<table>-<YYYYMMDD>-<attempt>"` OR a
+      `configuration.labels` map `{plan:"radiant-meadow-bison", table:"<table>", attempt:"<n>"}`.
+      This makes the job recoverable if the n8n/HTTP response is lost after submit but before
+      capture.
     - Read exec output for that DDL invocation
     - Extract BigQuery `jobReference.jobId` from response (H3: jobs.insert is async)
     - Poll `jobs.get` until `status.state == DONE`, with 30s timeout per job
     - Assert `status.errorResult` is absent
     - Record per-statement success with jobId + duration
+    - **Transport-failure recovery (Codex R1-F8)**: if a job was submitted but its jobId was not
+      captured (lost response), recover via `INFORMATION_SCHEMA.JOBS_BY_PROJECT` filtered by the
+      deterministic label/job-ID prefix + time window + SA email BEFORE re-submitting — prevents
+      a duplicate job and closes the apply-result audit gap (criterion 8 requires the BQ job ID).
   - Partial-apply handling (KI-2):
     - If job 1 (`conference_transcripts`) succeeds + job 2 (`pinecone_query_audit`) fails:
       - Deactivate clone (finally)
@@ -184,10 +219,14 @@ Working-tree audit (run `git status --short` and fill brackets; M1 inheritance: 
 - operator identity (e.g., `askai@chiefaiofficer.com`)
 - n8n workflow ID (clone ID for `radiant-meadow-bison-DDL-apply-YYYY-MM-DD`)
 - n8n execution ID (from manual trigger fire)
-- 3 BigQuery job IDs (one per DDL)
+- 3 BigQuery job IDs (one per DDL) — deterministic per Step 5 R1-F8
 - SA email (`n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com`)
 - UTC start + end timestamps
 - git HEAD at fire time
+- resolved BQ dataset `location` (Codex R1-F9)
+- `sibling_apply_context` (Codex R1-F7): for concurrent/coordinated fire with apply-plan #1 (`brisk-clover-fjord`), record `{sibling_slug, sibling_state, sibling_operator_or_session, sibling_workflow_id, sibling_exec_id, sibling_apply_result_path}` — OR `{sibling_state: "deferred"|"not_fired"}` if #1 is not firing in this window. Lets the two per-plan apply-result JSONs reconstruct the coordinated live-fire window forensically.
+- sandbox DDL receipt path (Step 4a, Codex R1-F3): `active/verification/preflight-sandbox-ddl-radiant-meadow-bison-YYYY-MM-DD.json`
+- schema-spec SHA + ratification state (Track-1 R1-F2): the canonical-spec SHA pinned at fire-prep + whether it was PR-2-ratified or draft-SHA-overridden
 
 Per-file commit sequence (one commit per file per CLAUDE.md rule).
 
@@ -227,8 +266,9 @@ Rollback `DROP TABLE` is allowed ONLY IF the following preconditions ALL pass:
 5. `INFORMATION_SCHEMA.ROUTINES` scan shows zero stored procedures / UDFs referencing any of the 3 tables
 6. BigQuery scheduled-queries scan shows no scheduled queries reference any of the 3 tables (via `bigquerydatatransfer.googleapis.com` API)
 7. n8n workflow search via `n8n_list_workflows` + body grep shows no other workflow references the 3 table names
+8. **DSAR in-flight negative check (Codex R1-F6)** — `dsar_outbox` is specifically designed to capture in-flight DSAR state, so `numRows == "0"` (precondition 3) catches *written* rows but NOT a DSAR/manual-fulfillment path that is about to write. Confirm: no open DSAR ticket/workflow/manual fulfillment has entered the cascade/delete phase, AND no U17/U8b DSAR processor is active or queued. If any DSAR path is in-flight against this dataset, rollback ESCALATES to tombstone-first per SOP Deviation #11 reversal-path regardless of current `numRows`.
 
-**If ALL 7 preconditions pass** → execute rollback:
+**If ALL 8 preconditions pass** → execute rollback:
 
 ```sql
 DROP TABLE `high-bee-492616-f4.single_brain_audit.conference_transcripts`;
@@ -313,7 +353,7 @@ If a future operator decision provisions an actual `caio-engagements` BQ project
 
 Per spec lines 267–268: `PARTITION BY DATE(query_at) CLUSTER BY requester_email, namespace`. This choice optimizes for time-bounded operator-dashboard queries (Unit U18) + per-requester anomaly detection (denied_authz_mismatch rate alerts). If actual analyzer-read query patterns diverge (e.g., heavy `WHERE result_class='bypass_attempt'` scans across all-time), the clustering choice may be suboptimal.
 
-**Disposition**: surfaced for Codex R1 review. This apply-plan ships with the spec-author-chosen clustering; if Codex objects, defer to v2 revision before fire.
+**Disposition**: Codex R1 confirmed this as MEDIUM (R1-F5) — `requester_email, namespace` may scan more than needed for forensic/event reads filtering by `result_class`, `event_type`, or `related_record_id`. **Fire-gate conditional**: before A2 fires, EITHER (a) attach the U18 operator-dashboard query inventory proving `requester_email, namespace` is the dominant filter — keep clustering as-is; OR (b) amend the canonical spec clustering to a broader audit shape (e.g., `CLUSTER BY requester_email, result_class, event_type, related_record_id`). This is NOT independently blocking if (a) is produced; if neither (a) nor (b) is resolved by fire-prep, default to (a)'s inventory check. The choice rides with the Track-1 schema-ratification action (it's a canonical-spec clustering edit).
 
 ### KI-7: `dsar_outbox` schema dependency on U10 citation-resolver shape
 
@@ -392,7 +432,23 @@ The 4 HIGH findings cluster into two operator-gated tracks that must clear **bef
 
 The 5 MEDIUM + 1 LOW are all apply-plan-internal edits (Claude-authorable in v2). R1-F5 has a conditional dependency on the U18 query inventory.
 
-**v2 not yet authored** — this disposition is the Round-1 record. The actual v2 plan edits (applying these 10 fixes into §2/§3/§5/§7) are the next work unit, gated on operator decision re: the schema-ratification track (R1-F2/F4), since those touch the canonical spec, not just this plan.
+### v2 status (2026-05-27)
+
+**8 of 10 fixes folded into v2** (all Claude-authorable, no live mutation):
+- ✅ R1-F1 → §3 Step 2.4 `IF NOT EXISTS` apply-payload transform (canonical spec stays plain CREATE)
+- ✅ R1-F3 → §3 Step 4a sandbox DDL receipt (fire-blocking, prereq row 18) + `preflight-sandbox-ddl-*.json`
+- ✅ R1-F5 → §7 KI-6 fire-gate conditional (U18 inventory OR broader clustering)
+- ✅ R1-F6 → §5 rollback precondition 8 (DSAR in-flight negative check)
+- ✅ R1-F7 → §3 Step 7 `sibling_apply_context` in apply-result JSON
+- ✅ R1-F8 → §3 Step 5 deterministic job-ID + `JOBS_BY_PROJECT` transport-failure recovery
+- ✅ R1-F9 → §3 Step 4a/5 BQ `location` binding + recorded in receipts
+- ✅ R1-F10 → §3 Step 5 MCP-clone-only discipline
+
+**2 HIGH remain as Track-1 operator-decision gates** (§2 prereq rows 16 + 17 + the §Track-1 Operator Decision block) — NOT Claude-resolvable because they modify the canonical schema spec, not just this plan:
+- ⛔ R1-F2 (draft-spec fire) — ratify PR-2 OR explicit draft-SHA override
+- ⛔ R1-F4 (consent fields nullable, compliance-load-bearing) — `NOT NULL` in canonical spec, OR consent-unknown sentinel if A4 backfill needs unmapped historical rows. **Open question to operator**: does the backfill write consent-unmapped historical rows? (Determines clean-`NOT NULL` vs sentinel.)
+
+R1-F4's `NOT NULL` edit IS the PR-2 schema change, so resolving F4 + ratifying F2 can be one action. Once Track-1 lands (in the canonical spec), this plan's prereq rows 16+17 flip ✅ and A2 is gated only on the existing `/batch` Phase 2 OK + fire-prep receipts (rows 8/11/12/13/14/18).
 
 ---
 
