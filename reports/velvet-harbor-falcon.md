@@ -368,7 +368,7 @@ If operator decides to permanently remove the workflow:
 
 ---
 
-## §7 — Known issues + risks (LARGEST in Wave A — 15 items)
+## §7 — Known issues + risks (LARGEST in Wave A — 16 items)
 
 ### KI-1: SOP-Deviation gating on `/batch` Phase 2 (HARD; no override for n8n slices)
 
@@ -429,6 +429,10 @@ Per CLAUDE.md: "Subworkflow return value = last terminal node's output. Adding n
 ### KI-15: DPP discipline ADR pending (U9 §Provenance flag)
 
 U9 spec carries a [FLAG: DPP discipline citation pending ADR authoring — Default-to-Progress + P0-preempt scheduling is referenced 3× in §6, §10, §Provenance as if ADR-backed; ADR slot 0003 is actually about Non-Meet Verbatim Substrate Adapter Class Deferred]. Per CLAUDE.md ## Vocabulary Pre-build Gate Q3: if a 2nd caller surfaces for "DPP discipline" beyond U9 spec, author ADR-NNNN before A4 fire. Until then, "DPP discipline" remains spec-local guidance not promoted to substrate. **A4 author check**: A4 is the FIRST consumer of DPP discipline (it implements P0-PREEMPT in Bundle 4). Whether A4 itself counts as the 2nd asker depends on whether U9 spec is "1st caller" or "0th caller" (the originator). Operator decision required at fire-prep — surface as pre-flight question.
+
+### KI-16: `client_slug` ABSENT on promoted records — populate-pass required for Hermes K2 (empirical, Bucket-B 2026-05-27)
+
+A4 Bucket-B read-only probes (receipt `active/verification/a4-bucketb-probes-2026-05-27.json`) confirmed via live Pinecone `vectors/fetch` that promoted `caio-engagements` records carry NO `client_slug` metadata (WF-11 Node 17 forward-ingest emits `sb_category`/`sensitivity`/`meeting_cluster_id`/`owning_department` but never `client_slug`). Since K2 authz keys exclusively on `client_slug` (MEMORY `feedback_client_slug_explicit_authz_K2.md`), **Hermes cannot authorize reads of reclaimed workshop history until a populate-pass writes `client_slug` (sourced from `client_scope_assignments`) onto those records** — A4 reclaim's NEW verbatim chunks can carry it, but the EXISTING summary chunks stay `client_slug`-less unless separately backfilled. **A4 design decision**: specify whether the populate-pass is an A4 S3-adjacent step or a standalone unit, and define corpus scope (the 35 ledger-promoted Meet records vs the broader 1235-vector namespace). Tracked as DecisionActionTracker #28 (`client-slug-populate-pass-for-hermes-k2-historical`); also closes the `we-want-to-plan-modular-lollipop.md` §U9 line 362 Lens-1 flag. Empirical sizing: reclaim corpus is 35 ledger rows (fewer distinct conferences) with ZERO past-TTL erosion as of 2026-05-27 (first TTL fire ≈ 2026-10-13).
 
 ---
 
