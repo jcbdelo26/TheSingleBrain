@@ -1558,8 +1558,8 @@ This section aligns drift between Phase 10 (Sentra harmonization, Thread A) and 
 **SOP**:
 - Deviation #8 §A→§D timeline complete: §A matched_direct partial-acceptance → §B Phase B addendum (H2 confirmed dead-end) → §C recovery → §C4 heterogeneous-reviewer remediation lessons.
 
-**Pending / unchanged**:
-- Round 5 `matched_direct` **STILL PENDING first organic fire** (Deviation #8 §C2 closure criterion). Path Z fixed; matched_direct branch validated via code review + Codex co-validate; awaits live teams@-organized client meeting with registered-domain attendee.
+**Pending / unchanged at Phase 11 publication time**:
+- Round 5 `matched_direct` was still pending first organic fire at Phase 11 publication time. Supersession note 2026-05-28: criterion 2 is now satisfied via repeat induced-test PASS in WF-11 exec `71889`; see §12.4.
 - Stage 1 Drive Blueprint huddle (Mon 2026-05-11) outcome **UNVERIFIED** — handoff line 100 says "verify if happened today".
 - Layer-2 v1 Stage 2 ratification still pending; depends on Stage 1 commitments.
 
@@ -1761,11 +1761,11 @@ Until then, G-A blocks G-B (Layer-2 v1 apply Thu 2026-05-14) per Phase 11 §11.3
 | Criterion | Status | Evidence | Last update |
 |-----------|--------|----------|-------------|
 | (1) Stage 1 huddle outcome documented | ✅ **SATISFIED via operator-authority override** (Deviation #9) | 7/7 Stage-1 checkboxes flipped with inline operator-authority evidence-comments on 2026-05-13; commits `c5c56f4` (HB-1), `89ac391` (HB-2 timing), `0e4ea49` (HB-3), `2965aaf` (F-4), `aa0b222` (Q3), `8415f7d` (RQ-1), `9ac1431` (RQ-2-6), `a894ec7` (action-items routing); SOP Deviation #9 commit `4e19db5` | 2026-05-13 |
-| (2) Round 5 matched_direct empirical fire | ⏸ PENDING | confirmed via WF-11 exec 33320 inspection 2026-05-12; alert configured via /sb-eow §12.1; next emit Fri 2026-05-15 (tomorrow) | 2026-05-14 |
+| (2) Round 5 matched_direct empirical fire | ✅ **SATISFIED via repeat induced-test PASS** | Organic Krez fast-path did NOT pass (`active/verification/round5-organic-krez-check-2026-05-27.json`). Controlled repeat induced test PASSED in WF-11 exec `71889` at `2026-05-27T20:30:05Z`: Node 13 emitted `routingReason: "matched_direct"` for `josh@humanintheloop.ph`; BQ row builder emitted `processing_status: "ghl_matched"`. Temp registry row cleanup complete via `active/verification/round5-humanintheloop-cleanup-2026-05-28.json`. | 2026-05-28 |
 | (3) Stage 2 ratification meeting clean | ✅ **SATISFIED via operator-authority override** (Deviation #10) | Operator-authority closure 2026-05-15 ~02:30 PKT via verbatim attestation *"Consider Mon Stage 2 Approved. We have full authority for any approval ratification meeting."* PRE-RATIFICATION GATE empirically satisfied via commit `c371a0f` (cites `fb598bf` + 2026-05-07 claudex Round 1+2 amendments → File B = 8 ALTERs post-amendment); Stage 2 pre-ratification gate script `scripts/stage2-pre-ratification-gate.sh` available for pre-G-B technical-correctness re-verification; SOP Deviation #10 commit `248b00b` | 2026-05-15 |
 | **G-B** Layer-2 v1 apply clean | ⏸ **SLIPPED — NOT_APPLIED on Thu 2026-05-14** — empirical BQ INFORMATION_SCHEMA probe at 2026-05-14T10:52:42Z confirms zero of the 5 Layer-2 v1 columns (`match_method`, `match_confidence`, `alias_age_days`, `routing_alternatives`, `matched_alias_key`) exist in `single_brain_audit.conference_ledger`. Table has 20 columns (Phase-1 baseline + Round-5 `recording_file_id` only). | One-shot probe workflow `xqBFGZMxfBkvh4M9` cloned from `HCzIDsDc6gW9Q2AK` (Round5-BQLookup-Probe SA-JWT scaffold); read-only `bigquery.readonly` scope; full audit JSON at `active/verification/gb-verify-layer2v1-columns-2026-05-14.json` | 2026-05-14 |
 
-**G-A overall status**: 🟡 **PARTIAL — 2/3 SATISFIED** — criterion (1) ✅ SATISFIED via Deviation #9; criterion (3) ✅ SATISFIED via Deviation #10 (operator-authority override 2026-05-15); criterion (2) 🔒 PENDING — 0 cumulative `matched_direct` per /sb-eow 2026-05-15 Step 2.10 probe (3 long-duration WF-11 execs probed, all `ghl_matched`). G-B (downstream of G-A) remains ⏸ **EMPIRICALLY NOT_APPLIED 2026-05-14**, hard-gated now only on criterion (2) closure (induced-test available per EOW 2026-05-15 §8 Key Risk mitigation, ~30 min wall-clock + Josh authorization). Wave 2 W2.1 unblocked timeline depends on criterion (2) closure date.
+**G-A overall status**: ✅ **SATISFIED — 3/3 SATISFIED** — criterion (1) ✅ SATISFIED via Deviation #9; criterion (3) ✅ SATISFIED via Deviation #10 (operator-authority override 2026-05-15); criterion (2) ✅ SATISFIED via WF-11 exec `71889` repeat induced-test PASS (`routingReason: "matched_direct"`, `processing_status: "ghl_matched"`, evidence receipts under `active/verification/round5-humanintheloop-*.json`). Historical note: the G-B Layer-2 v1 apply is already ✅ COMPLETE 2026-05-24 per `active/verification/g-b-layer-2-v1-apply-result-2026-05-24.json`; the Round 5 closure now removes the stale G-A blocker from downstream A3/A4 planning surfaces.
 
 **Next stakeholder slot**: per handoff §Next Session Should Focus On item 5 + alignment plan §Fallback line 398, reschedule Stage 2 to Mon 2026-05-18 (or earlier per stakeholder availability). G-B Layer-2 v1 apply target slips from Thu 2026-05-14 → Thu 2026-05-21 if Mon 2026-05-18 ratification holds (5-business-day buffer between ratification and apply).
 
@@ -2036,15 +2036,15 @@ Total wall-clock: ~3.2 min (longest-running agent). Sequential would have been ~
 
 **Wave-1.5 chore** (W1.5.1 Boundary Register Row 11) — still PENDING; fires post-Layer-2-v1 apply (Thu 2026-05-14).
 
-**Wave 2** — gated on G-A (Stage 1 huddle verification + Round 5 matched_direct + Stage 2 ratification meeting) per Phase 11 §11.3.4. All G-A criteria remain ⏸ PENDING per §12.4 live tracker.
+**Wave 2** — gated on G-A (Stage 1 huddle verification + Round 5 matched_direct + Stage 2 ratification meeting) per Phase 11 §11.3.4. As of the 2026-05-28 SoT sync, §12.4 says G-A is ✅ SATISFIED 3/3; Round 5 criterion 2 closed via WF-11 exec `71889`.
 
 ### 14.5 — Next batch (post-Wave-1)
 
 Per plan §10.5 sequencing, next gates:
-- **G-A criterion 1**: operator pastes Slack ack evidence per §12.3.1 paste-and-commit template
-- **G-A criterion 2**: first organic `matched_direct` fire (next `/sb-eow` Friday emits cumulative count per /sb-eow §2.10)
-- **G-A criterion 3**: Stage 2 ratification meeting (Wed 2026-05-13)
-- **G-B**: Layer-2 v1 apply (Thu 2026-05-14)
+- **G-A criterion 1**: ✅ SATISFIED via operator-authority override (Deviation #9)
+- **G-A criterion 2**: ✅ SATISFIED via repeat induced-test PASS (WF-11 exec `71889`, 2026-05-27T20:30Z)
+- **G-A criterion 3**: ✅ SATISFIED via operator-authority override (Deviation #10)
+- **G-B**: ✅ COMPLETE 2026-05-24 per `active/verification/g-b-layer-2-v1-apply-result-2026-05-24.json`
 - **W1.5.1**: Boundary Register Row 11 (post-G-B)
 - **G-C**: Receipt #0 PASS (≥5 business days post-apply, ~Wed 2026-05-20)
 - **Wave 2**: 7 milestones W2.1 → W2.7 over week of 2026-05-20
