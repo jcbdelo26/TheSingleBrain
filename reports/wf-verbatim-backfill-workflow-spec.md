@@ -210,7 +210,7 @@ CREATE TABLE `caio-engagements.conference_doc_reachability_audit` (
   capabilities         JSON,                -- raw files.get capabilities object
   trashed              BOOL,
   probed_as            STRING   NOT NULL,   -- 'teams@...' or 'joshdelos@...'
-  disambiguated        BOOL     NOT NULL DEFAULT FALSE
+  disambiguated        BOOL     NOT NULL     -- default FALSE enforced application-side; BQ CREATE TABLE rejects DEFAULT clause (HTTP 400 "got keyword DEFAULT") — empirically confirmed 2026-05-27 brisk-clover-fjord fire-prep sandbox
 )
 PARTITION BY DATE(probed_at)
 CLUSTER BY conference_id, reachability_state;
