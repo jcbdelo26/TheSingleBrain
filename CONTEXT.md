@@ -63,6 +63,27 @@ Substrate identity/scope mapping table. Authoritative answer to "which client do
 
 ---
 
+## Hermes consumer terms
+
+Resolved 2026-05-27 during `/grill-with-docs` on `E:\HITL OPS\reports\hermes-plan-v2-rebased.md` (Hermes is the substrate's first external consumer agent; its read model must use the two chunk primitives precisely).
+
+### Hermes recall surface vs. citation surface
+Hermes reads the two chunk primitives for two DIFFERENT purposes — they are not interchangeable:
+- **Recall / dedupe surface = `summary_chunk`** (Pinecone `caio-engagements`). Hermes semantic-searches summary_chunks to FIND candidate workshop topics and to dedupe against prior-workshop near-neighbors. Cheap, paraphrased, sufficient for "what was discussed."
+- **Citation surface = `verbatim_chunk`** (Pinecone `caio-engagements-transcripts` → hydrated to `text` from BQ `conference_transcripts`, `content_hash`-validated). Hermes cites verbatim_chunks to ground each proposal in word-for-word evidence.
+
+**Why the distinction is load-bearing for Hermes**: a meeting may have a `summary_chunk` but NO `verbatim_chunk` (e.g., Krez Phase 1 markdown ingest, conf `53dd312108056fb1`; or any meeting before A3 forward-ingest / not yet A4-reclaimed). Such a meeting is *findable* (Hermes can propose a topic from the summary) but *not citable* (no verbatim to anchor) → renders `[citation unavailable: source_pre_dates_verbatim_substrate]`. This is the precise glossary expression of the plan's "M-canary summary-only vs M-verbatim" milestone split.
+
+### Hermes two-gate visibility invariant (resolved 2026-05-27)
+A conference is Hermes-readable IFF BOTH hold: (1) `conference_ledger.processing_status='promoted'` (PM-Review content-disclosure gate) AND (2) a non-deleted `hermes_authorization` row exists for it (`hermes_visibility` = `allowed_at IS NOT NULL`, the agent-visibility grant). `vw_conference_ledger_hermes` MUST enforce BOTH at query time (belt-and-suspenders), plus `deleted_at IS NULL`. **Rationale (deciding scenario):** a conference granted Hermes-visibility then DEMOTED (quarantine/DSAR/status-revert) without its auth row revoked must not leak; the view's query-time `promoted` re-check blocks it. The two gates are independent — content-disclosure (PM) and agent-visibility (authorization) are separate authorities that may be granted/revoked independently. **Candidate for an SB-side ADR** (the view filter + the demotion-cascade contract are load-bearing security boundaries a future reader might "simplify" by collapsing to one gate).
+
+### Hermes proposal / topic / citation
+- **proposal** — one Hermes output per `conference_id`: 0–3 `topic`s, identified by deterministic `proposal_id = sha256(conference_id || agent_version || prompt_hash)`. Lives in `hermes_proposal_lifecycle` (HITL OPS scope).
+- **topic** — a single suggested workshop subject within a proposal; each carries ≥1 `citation` and a per-topic approve/reject decision.
+- **citation** — a `verbatim_chunk` reference (`chunk_id` + `content_hash` + ≤200-char `evidence_quote`) resolved through `hermes_citation_resolver_map`. A `citation` is NOT a `summary_chunk` reference (summaries are paraphrase, not quotable).
+
+---
+
 ## Tier / Infrastructure
 
 ### Pinecone Builder tier ($20/mo flat)
