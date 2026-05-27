@@ -1,0 +1,104 @@
+{
+  "skill_version": "1.0",
+  "workflow_id": "9HBb8qpLat1hdVnL",
+  "workflow_symbolic_name": "radiant-meadow-bison (A2 apply via P2-DDL-Apply scaffold clone)",
+  "target_change_ref": "A2 — conference_transcripts + pinecone_query_audit + dsar_outbox BQ DDL (3 net-new additive tables) in high-bee-492616-f4.single_brain_audit",
+  "input_fingerprint": "not-computed — live BQ schema fetch (component 2 of the 3-part fingerprint) requires an authorized SA-JWT live fire; see blocked_receipts. Static components captured: scaffold JSON versionId=5799cc78-1dd0-432f-b178-7814762239bb (read-only n8n_get_workflow 2026-05-27); fixture active/verification/fixtures/verbatim-pivot-seed.json mtime 2026-05-24.",
+  "fired_at_utc": "2026-05-27T08:32:27Z",
+  "fired_by": "josh@humanintheloop.ph (claude-skill, read-only assessment mode)",
+  "run_mode": "READ-ONLY ASSESSMENT — no live BQ/n8n/Pinecone mutation or authorized live fire performed. BQ-surface receipts that require an authorized SA-JWT workflow fire are recorded BLOCKED, not silently passed, per the skill's degradation policy ('a BLOCKED receipt is louder than a passed one').",
+  "target_class_note": "A2 is a BQ-DDL-only apply. It does NOT deploy or mutate a production n8n workflow — it clones the INACTIVE scaffold 9HBb8qpLat1hdVnL at fire-time and runs 3 CREATE TABLE statements. Receipts that assume a live target workflow with $vars/Slack/downstream-consumer surfaces (#1, #6, #7) are structurally inapplicable and recorded SKIPPED with reason. Receipt #5 (Pinecone) is SKIPPED — A2 creates zero Pinecone records (namespace creation is a separate apply-unit per plan §1 out-of-scope).",
+  "receipts": [
+    {
+      "id": 0,
+      "name": "layer2-v1-soak",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "target not conference_ledger touching — A2 creates 3 net-new tables (conference_transcripts, pinecone_query_audit, dsar_outbox), none of which is conference_ledger. Receipt #0 fires only for conference_ledger post-Layer-2-v1 ALTERs."
+      }
+    },
+    {
+      "id": 1,
+      "name": "vars-actual-read",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "A2 has no live target-workflow $vars to read at assessment time. The clone-at-fire-time scaffold consumes $vars.SA_PEM_B64_1/2/3 — confirmed PRESENT in the scaffold jsCode via read-only n8n_get_workflow (versionId 5799cc78). Their LIVE BOUND VALUES (PEM decode success + token exchange) are exercised by Receipt #2's credential smoke, which is BLOCKED pending an authorized fire. No separate $vars-drift surface applies to a DDL-only apply.",
+        "static_confirmation": "$vars.SA_PEM_B64_1 + _2 + _3 base64-concat PEM pattern present; BQ_SCOPE=https://www.googleapis.com/auth/bigquery; TOKEN_URI=https://oauth2.googleapis.com/token; PROJECT_ID=high-bee-492616-f4; DATASET_ID=single_brain_audit — all match plan §0/§1/KI-4."
+      }
+    },
+    {
+      "id": 2,
+      "name": "credential-smoke",
+      "verdict": "BLOCKED_LIVE_FIRE_UNAUTHORIZED",
+      "detail": {
+        "summary": "SA-JWT BigQuery credential aliveness (PEM decode -> JWT mint -> token exchange -> 2xx) cannot be proven without firing the cloned scaffold against oauth2.googleapis.com — a live workflow activation+fire requiring explicit per-apply operator authorization (classifier guardrail). This is a READ-ONLY assessment.",
+        "static_confirmation": "Credential pattern statically valid: scaffold last successfully exchanged a BQ token on 2026-04-29 (P2-DDL-Apply exec 22714, per MEMORY feedback_sa_jwt_oneshot_workflow_pattern). SA email + scope + token endpoint unchanged since. No evidence of credential rotation; but live aliveness is unproven at assessment time.",
+        "remediation": "At authorized fire-prep: mint via a 1-node SA-JWT smoke clone (plan §2 row 12) — expect 2xx token within 5s. Maps to plan prereq row 12."
+      }
+    },
+    {
+      "id": 3,
+      "name": "bq-tables-get",
+      "verdict": "BLOCKED_LIVE_FIRE_UNAUTHORIZED",
+      "detail": {
+        "summary": "tables.get against the 3 target tables requires an authorized SA-JWT BQ fire. EXPECTED pre-state for a CREATE is 404/notFound on all 3 (they don't exist yet) — which the plan's Step 1a ADR-0006 existence probe treats as the GO signal (404 -> proceed). A 200 with non-matching schema would HALT. This is the desired-RED case, but it still needs the authorized live probe to confirm.",
+        "also_needs": "datasets.get on high-bee-492616-f4.single_brain_audit to confirm dataset exists + capture its LOCATION (plan prereq row 11 + Step 4a R1-F9 location binding). Dataset existence is strongly implied (it hosts the live conference_ledger), but location must be captured at fire-prep.",
+        "remediation": "At authorized fire-prep: run Step 1a 404-probe + datasets.get. Maps to plan prereq rows 11 + Step 1a."
+      }
+    },
+    {
+      "id": 4,
+      "name": "bq-insertall-dryrun",
+      "verdict": "BLOCKED_LIVE_FIRE_UNAUTHORIZED",
+      "detail": {
+        "summary": "The A2-equivalent of this receipt is the plan's Step 4a EXACT-FINAL-PAYLOAD SANDBOX DDL RECEIPT (R1-F3) — create the 3 DDLs against sandbox temp table names, confirm parse+execute, then DROP. That is the true BQ parser/runtime gate. It requires an authorized SA-JWT fire. NOTE: A2 does zero streaming inserts during apply (numRows must be 0 at exit), so the classic insertAll-DEFAULT-values gotcha does not apply to the apply itself — but the sandbox DDL dry-run is the load-bearing pre-fire check here.",
+        "remediation": "At authorized fire-prep: run plan §3 Step 4a sandbox DDL receipt. Maps to plan prereq row 18 (FIRE-BLOCKING)."
+      }
+    },
+    {
+      "id": 5,
+      "name": "pinecone-cycle",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "A2 creates zero Pinecone records. The Pinecone namespace caio-engagements-transcripts creation is explicitly out-of-scope per plan §1 (a separate apply-unit). The table pinecone_query_audit is a BQ audit-log table about Pinecone queries, not a Pinecone object. No Pinecone surface is touched by this apply."
+      }
+    },
+    {
+      "id": 6,
+      "name": "slack-callback-rt",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "A2 has no Slack interactive surface. The scaffold is Webhook -> Code -> Respond; no Slack message, no action_id, no callback. Structurally inapplicable to a DDL-only apply."
+      }
+    },
+    {
+      "id": 7,
+      "name": "downstream-consumer-dryrun",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "A2 creates empty tables with zero downstream consumers wired at apply time. By plan §6 blast-radius, no query/DML/workflow references the 3 tables yet (the WF-11 X1-X7 splice that will WRITE conference_transcripts is A3, out-of-scope here). The Krez camelCase contract-drift class has no surface until a producer/consumer exists — that check belongs to A3's preflight, not A2's.",
+        "forward_note": "When A3 preflight runs, Receipt #7 IS load-bearing: the WF-11 X4 producer must emit the exact conference_transcripts field shape (incl. NOT NULL participant_consent_status + non-empty participant_consent_map) the table now enforces."
+      }
+    },
+    {
+      "id": 8,
+      "name": "red-on-mutation-3probe",
+      "verdict": "BLOCKED_LIVE_FIRE_UNAUTHORIZED",
+      "detail": {
+        "summary": "Only the BQ probe of the 3-probe set applies (A2 mutates BQ control-plane only — no Slack DM, no Pinecone record). The BQ probe = confirm none of the 3 target tables already exist (RED = correct, mutation not yet applied; GREEN = a prior fire leaked, HALT). This is the same surface as Receipt #3's 404-probe and requires the same authorized SA-JWT fire. Slack-DM probe and Pinecone probe sub-checks are N/A (A2 produces neither).",
+        "operator_visibility_note": "A2 IS borderline operator-visible: the 3 tables become visible in INFORMATION_SCHEMA + any PM Review dashboard that lists dataset tables. But with numRows=0 at exit, no ROW-level operator-visible state mutates. Receipt #8 is recorded as fired-but-blocked rather than SKIPPED to preserve the RED-on-mutation discipline for the table-existence surface.",
+        "remediation": "Folded into Receipt #3's Step 1a 404-probe at authorized fire-prep."
+      }
+    }
+  ],
+  "overall_verdict": "BLOCKED",
+  "failed_receipts": [],
+  "blocked_receipts": [
+    {"receipt_id": 2, "verdict": "BLOCKED_LIVE_FIRE_UNAUTHORIZED", "detail": "SA-JWT BQ credential aliveness — needs authorized fire (plan row 12)"},
+    {"receipt_id": 3, "verdict": "BLOCKED_LIVE_FIRE_UNAUTHORIZED", "detail": "tables.get 404-probe + datasets.get location capture — needs authorized fire (plan rows 11 + Step 1a)"},
+    {"receipt_id": 4, "verdict": "BLOCKED_LIVE_FIRE_UNAUTHORIZED", "detail": "Step 4a sandbox DDL receipt — needs authorized fire (plan row 18, FIRE-BLOCKING)"},
+    {"receipt_id": 8, "verdict": "BLOCKED_LIVE_FIRE_UNAUTHORIZED", "detail": "BQ table-existence RED probe — folded into receipt #3"}
+  ],
+  "scaffold_drift_note_for_fire_prep": "The scaffold's BQ call uses the SYNCHRONOUS /queries endpoint (jobs.query), not async jobs.insert. Implications for the A2 plan: (a) jobReference.jobId returns synchronously, so the R1-F8 'lost response' transport-recovery path is less likely to trigger; (b) the R1-F8 DETERMINISTIC jobId recommendation CANNOT be set on /queries (it auto-generates jobId) — to honor R1-F8 the plan must either switch to jobs.insert with an explicit jobReference.jobId, OR use configuration.labels (which /queries via the jobs.query body does not directly support either). RECOMMEND: at fire-prep, decide whether R1-F8 determinism is worth switching the scaffold to jobs.insert, or accept synchronous /queries + INFORMATION_SCHEMA.JOBS_BY_PROJECT label-less recovery by timestamp+SA+statement-type. This is a plan-vs-scaffold drift to resolve before fire, surfaced by the read-only scaffold inspection.",
+  "summary": "0 FAIL / 4 BLOCKED (live-fire-unauthorized) / 4 SKIPPED (structurally inapplicable to DDL-only apply) / 1 SKIPPED (#0 not-ledger). Overall BLOCKED — NOT because anything failed, but because every live-BQ-surface probe requires an authorized SA-JWT workflow fire that a read-only assessment cannot perform. Static confirmations all GREEN: scaffold KI-4 invariants intact, fixture present, credential pattern unchanged, n8n MCP healthy."
+}
