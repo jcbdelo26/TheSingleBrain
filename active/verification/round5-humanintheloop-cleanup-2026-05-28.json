@@ -1,0 +1,38 @@
+{
+  "verification_id": "round5-humanintheloop-cleanup-2026-05-28",
+  "checked_at": "2026-05-27T20:40:00Z",
+  "purpose": "Cleanup after repeat Round 5 humanintheloop.ph induced matched_direct test.",
+  "pass_receipt": "active/verification/round5-humanintheloop-induced-test-pass-2026-05-28.json",
+  "slack_cleanup": {
+    "operator_reported": "rejected",
+    "screenshot_observed_record_id": "1JUyKbAibCuaweIGSB1BYDO-jZMofLKlA",
+    "method": "Slack PM Review Reject button",
+    "status": "reported_complete"
+  },
+  "registry_cleanup": {
+    "rollback_workflow_id": "JPUUDPUjw2uYILb1",
+    "rollback_workflow_name": "HumanInTheLoop-Registry-Delete-OneShot (2026-05-28)",
+    "webhook_path": "humanintheloop-registry-delete-2026-05-28",
+    "post_fire_active": false,
+    "delete_predicate": "domain_key = 'humanintheloop.ph' AND bootstrap_source = 'induced_test_2026_05_28'",
+    "pre_check_rows": [
+      {
+        "domain_key": "humanintheloop.ph",
+        "display_name": "Human In The Loop",
+        "drive_folder_id": "16Uac_fGZjnEu6GvdEhYwWusDmBy5z-CG",
+        "bootstrap_source": "induced_test_2026_05_28"
+      }
+    ],
+    "delete_job_id": "job_BzZjCSWITrfWSsyDPRgf66t7fB9W",
+    "dml_affected_row_count": "1",
+    "post_verify_job_id": "job_xWpUhaMYPrQLCtoOzu2s68ooHeTz",
+    "post_verify_rows": 0,
+    "status": "complete"
+  },
+  "remaining_operator_cleanup": [
+    "Trash the Drive test folder 16Uac_fGZjnEu6GvdEhYwWusDmBy5z-CG if not already trashed.",
+    "Trash copiedFileId 1OSMgeb6FNZDU6GEyGoBXFoJnqQbZNQL3 if visible outside the test folder and not already removed by folder cleanup."
+  ],
+  "overall_verdict": "REGISTRY_ROLLBACK_COMPLETE_SLACK_REJECT_REPORTED",
+  "conclusion": "The temporary humanintheloop.ph client_folder_registry row was deleted with the guarded 2026-05-28 predicate. Slack/Pinecone cleanup was reported complete by operator screenshot. Drive trash remains operator-side cleanup unless already done."
+}
