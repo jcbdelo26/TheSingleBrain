@@ -1,0 +1,71 @@
+{
+  "skill_version": "1.0",
+  "purpose": "A1 (brisk-clover-fjord) fire-prep — the A2-equivalent full-canonical-DDL validateOnly sandbox + live prerequisite probes (rows 11/12/13 + Step 1a tables.get 404). De-risks A1 to apply-ready WITHOUT firing the real apply. Per MEMORY feedback_full_ddl_sandbox_catches_array_notnull: the sandbox MUST run the EXACT FINAL DDL, not a representative variant.",
+  "apply_target": "brisk-clover-fjord (A1) — conference_transcripts_quarantine + conference_doc_reachability_audit DDL apply into high-bee-492616-f4.single_brain_audit",
+  "sandbox_workflow_id": "BggH7TUreYlC4FY9",
+  "sandbox_workflow_name": "brisk-clover-fjord-DDL-sandbox-2026-05-27 (validateOnly dryRun, one-shot)",
+  "scaffold_cloned_from": "9HBb8qpLat1hdVnL (P2-DDL-Apply, INACTIVE; KI-4 invariants ALL PASS)",
+  "fired_at_utc": "2026-05-27T13:58:09Z",
+  "fired_by": "askai@chiefaiofficer.com (authorized A1 fire-prep / read-only sandbox session)",
+  "git_head_at_fire": "3ec5bf0ff34f2bab88615186b976eb612d0e97c3",
+  "mode": "dryRun:true (validateOnly) — server-side parse+plan, ZERO table creation, ZERO residue (stricter than A2's CREATE+DROP round-trip; nothing is ever created so no DROP needed)",
+  "overall_verdict": "BLOCKED_DDL2_DEFAULT_CLAUSE_REJECT — actionable; fix identified + validated in-sandbox",
+  "headline": "DDL-1 (quarantine) validates clean. DDL-2 (reachability_audit) FAILS BigQuery CREATE TABLE parse: `disambiguated BOOL NOT NULL DEFAULT FALSE` -> HTTP 400 'Syntax error: Expected \")\" or \",\" but got keyword DEFAULT at [12:42]' (INVALID_ARGUMENT/invalidQuery). Same bug class as CLAUDE.md L101 (BQ rejects DEFAULT in DDL) and A2 dsar_outbox ARRAY-NOT-NULL. Fix VALIDATED in same fire: dropping `DEFAULT FALSE` (keeping `NOT NULL`) -> valid:true. Caught only by the full-DDL sandbox; passed Codex R1 18/18 + plan v2 review.",
+  "ki4_invariants": {
+    "scaffold_active": "false (INACTIVE) PASS",
+    "node_count": "3 (Webhook+Code+Respond) PASS",
+    "sa_email": "n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com PASS",
+    "bq_scope": "https://www.googleapis.com/auth/bigquery PASS",
+    "token_endpoint": "https://oauth2.googleapis.com/token PASS",
+    "bq_jobs_endpoint": ".../projects/${PROJECT_ID}/queries PASS",
+    "project_dataset": "high-bee-492616-f4 / single_brain_audit PASS",
+    "sa_pem_vars": "$vars.SA_PEM_B64_1/2/3 PASS",
+    "http_pattern": "helpers.httpRequest raw (not HTTP Request node) PASS"
+  },
+  "ddl_sandbox_results": {
+    "conference_transcripts_quarantine": {
+      "source": "reports/conference-transcripts-bq-pinecone-schema.md lines 341-355 (already substrate-qualified to single_brain_audit)",
+      "dryrun_valid": true,
+      "durationMs": 393,
+      "jobComplete": true,
+      "fieldCount_in_ddl": 11,
+      "note": "Parses + plans clean. No DEFAULT clauses, no ARRAY columns. Ready as-written."
+    },
+    "conference_doc_reachability_audit": {
+      "source": "reports/wf-verbatim-backfill-workflow-spec.md lines 202-216 — UNQUALIFIED caio-engagements.* in source; qualified to high-bee-492616-f4.single_brain_audit.* at sandbox time per apply-plan C1/KI-3 reconciliation (caio-engagements GCP project does NOT exist, HTTP 404 per 2026-05-25 probe)",
+      "dryrun_valid": false,
+      "httpCode": 400,
+      "bq_error": "Syntax error: Expected \")\" or \",\" but got keyword DEFAULT at [12:42]",
+      "bq_status": "INVALID_ARGUMENT / invalidQuery",
+      "offending_column": "disambiguated BOOL NOT NULL DEFAULT FALSE (DDL-2 source line 213)",
+      "durationMs": 215
+    },
+    "conference_doc_reachability_audit_FIX_no_default": {
+      "description": "DDL-2 with `DEFAULT FALSE` removed, `NOT NULL` retained — application-side enforces the default (reachability-audit writer always sets disambiguated)",
+      "dryrun_valid": true,
+      "durationMs": 348,
+      "jobComplete": true
+    }
+  },
+  "prerequisite_probes": {
+    "row11_datasets_get": {"httpCode": 200, "location": "US", "verdict": "PASS — dataset exists, location US (matches A2 tables)"},
+    "row12_sa_jwt_mint": {"verdict": "PASS — token exchange succeeded on all 3 fires (BigQuery scope JWT minted)"},
+    "row13_iam_by_use": {"verdict": "PASS_BY_USE — bigquery.jobs.create proven (dryRun jobs ran), bigquery.tables.get proven (404 reads returned), bigquery.datasets.get proven (200). tables.create/tables.delete NOT exercised by dryRun (would be exercised by real apply)."},
+    "step1a_tables_get_404": {
+      "quarantine": {"httpCode": 404, "reason": "notFound", "exists": false},
+      "reachability_audit": {"httpCode": 404, "reason": "notFound", "exists": false},
+      "verdict": "GO_both_404 — neither target table exists; safe to CREATE"
+    }
+  },
+  "rows_not_probed_this_session": {
+    "row8_sb_preflight_receipts_9receipt": "NOT RUN this session (operator chose Full A2-equivalent, not Full+receipts). Mandatory per plan §3 Step 1 before real apply.",
+    "row14_quota_billing": "NOT explicitly probed; A2 confirmed standard-tier billing green 2026-05-27 (same project) — inherit; DDL jobs are free anyway.",
+    "row7_batch_phase2": "SATISFIED 2026-05-27 (operator written OK for full Wave A A1-A6) per EOW 2026-05-15 §13 carry-forward gates.",
+    "row6_counsel": "SATISFIED 2026-05-26 (CAIO Council oral State A) per ADR-0007 / SOP §11.",
+    "row10_tracker18": "Reviewed via bulk-bump 2026-05-26 (next_review 2026-06-08)."
+  },
+  "residue_check": "ZERO. dryRun mode never creates anything (no CREATE, no DROP). Sandbox clone BggH7TUreYlC4FY9 DEACTIVATED post-fire (active:false confirmed). Left INACTIVE for console deletion alongside the other 4 INACTIVE clones.",
+  "fire_prep_status": "A1 fire-prep is BLOCKED on a one-line DDL-2 source fix (drop DEFAULT FALSE). Once fixed: DDL-1 + DDL-2-fixed both validate clean; credential alive; dataset exists US; both targets absent (404-GO); IAM proven-by-use for read+jobs. The DDL-2 fix is the A1 analog of A2's dsar_outbox fix (commit 4cd5658) — a post-spec correctness fix surfaced by the full-DDL sandbox.",
+  "required_fix_before_real_apply": "Edit reports/wf-verbatim-backfill-workflow-spec.md §9 line 213: change `disambiguated        BOOL     NOT NULL DEFAULT FALSE` to `disambiguated        BOOL     NOT NULL` (default enforced application-side). Mirror A2 disposition: post-ratification correctness fix, separate commit. Also re-confirm the same source's unqualified caio-engagements.* identifier is reconciled to single_brain_audit at apply time (KI-3 / C1) — the apply-plan already mandates this at Step 2.4.",
+  "next": "1) Fix DDL-2 source DEFAULT clause (1-line, separate commit). 2) (operator) re-fire this sandbox post-fix to confirm both DDLs GREEN (optional — fix already validated in-sandbox as d2fix). 3) (operator) authorize the REAL A1 apply in a fresh session: clone scaffold, swap 2 CREATE TABLE statements (location=US implied by dataset), 2-step runDDL, activate+trigger+deactivate, then tables.get HTTP 200 + numRows=0 + apply-result JSON. Per-apply operator go + row 8 sb-preflight-receipts run required."
+}
