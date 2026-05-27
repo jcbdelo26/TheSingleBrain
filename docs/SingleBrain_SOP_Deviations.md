@@ -1266,6 +1266,25 @@ Reversal is operationally one-way for already-deleted Drive Docs — meetings wh
 **Modality**: oral, after the counsel sign-off package was screen-shared during a live call. No written signature or signed PDF was provided. The signature line in `reports/counsel-signoff-package-verbatim-substrate-pivot-2026-05-24.md` § Sign-Off (lines 138–144) remains structurally unfilled by design — the call-share + oral-approve modality is the artifact, and that modality is documented here as the canonical record.
 **Source-of-truth**: this sub-section, plus the commit that lands it, IS the audit-resident counsel-ack receipt. There is no separate signed file at `active/verification/counsel-ack-*.{pdf,json}` because none was generated.
 
+### Client acknowledgment — A2 consent-NOT-NULL gate (2026-05-27)
+
+**Context**: Codex A2-R1 (2026-05-27) raised finding R1-F4 — `participant_consent_status` + `participant_consent_map` were nullable in the DDL despite the spec body mandating required-non-empty. The fix (`NOT NULL` on both, commit `42b040f`) tightened a surface inside the State-A-approved (ADR-0007) consent contract, so A2 prereq rows 16/17 (`reports/radiant-meadow-bison.md`) were held `🟡 operator-ratified, counsel-ack-pending` awaiting an eyes-on acknowledgment before A2 could fire.
+
+**Acknowledgment received (verbatim)**:
+
+> "Hey Josh,
+>
+> We acknowledge the needed receipts for single brain's database and we approve access in ingesting our data. Proceed with A2."
+
+**Acknowledging party**: Client (data-controller / data-subject authority for the ingested engagement data).
+**Modality**: written message to operator (Josh). No signed PDF; this sub-section + landing commit is the audit-resident receipt (same precedent as the 2026-05-26 oral counsel State A modality above).
+**Response date**: 2026-05-27.
+**Conditions / time-bounds**: none stated — unconditional "proceed with A2".
+
+**Operator decision (Josh, 2026-05-27)**: this client acknowledgment **satisfies the rows-16/17 acknowledgment gate** for A2. The operator accepts the client's written ingestion authorization as the authoritative sign-off for the consent-NOT-NULL tightening, on the reasoning that (a) the change strengthens consent enforcement in the client's favor rather than deviating from approved intent, and (b) the client is the relevant authority for whether their data is ingested under this consent contract. Rows 16/17 flip `🟡 → ✅` citing this message.
+
+**Honest-record caveat for future explorers**: CAIO outside/internal counsel did NOT separately re-review the `NOT NULL` edit in a distinct session — the rows-16/17 gate was originally scoped as a *counsel* eyes-on touch (the edit modifies the counsel-signed ADR-0007 artifact). The operator elected to treat the **client's** ingestion authorization as the satisfying acknowledgment instead. This is an operator-authority routing of the acknowledgment to the client rather than to counsel. If a future audit requires CAIO-counsel-specific eyes-on the schema tightening, that is a separate touch not closed by this client message. Recorded transparently so the substitution is visible, not silent.
+
 ### Architectural consequence of counsel State A
 
 State A is the cleanest counsel-state-machine output. It triggers the following substrate transitions:
