@@ -136,7 +136,7 @@ Applied amendments:
 - `reports/wf11-verbatim-ingest-amendment-spec.md` now defines X1-X7 as a post-route-convergence branch and sources `client_slug` from post-route `hermes_authorization.client_slug`.
 - `reports/we-want-to-plan-modular-lollipop.md` now supersedes the older "after Node 10" shorthand.
 
-Remaining gate: rerun `sb-preflight-receipts` A3. Expected result is Receipt #1 `FAIL_SPLICE_POINT_DRIFT` -> PASS, while existing independent blockers remain (`radiant-meadow-bison` apply, `/batch` Phase 2 OK, Round 5 `matched_direct` induced test).
+Remaining gate (updated 2026-05-28): rerun `sb-preflight-receipts` A3 against current v2/live infra. Receipt #1 already flipped `FAIL_SPLICE_POINT_DRIFT` -> PASS on the 2026-05-27 rerun; the independent blockers named in the original package have since moved: `radiant-meadow-bison` apply ✅ shipped 2026-05-27, `/batch` Phase 2 OK ✅ satisfied 2026-05-27, and Round 5 `matched_direct` ✅ passed in WF-11 exec `71889` on 2026-05-27T20:30Z. The live blocker is now fresh A3 receipt/R3/synthetic-test readiness, especially re-smoking the corrected Pinecone host/table/namespace state.
 
 ## §4 — Codex /co-validate prompt template
 
