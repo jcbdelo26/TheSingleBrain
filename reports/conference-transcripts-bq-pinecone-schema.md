@@ -5,7 +5,7 @@
 **Author**: Claude (Opus 4.7) under tier-merge runbook PR-2 dispatch
 **Type**: substrate-primitive-spec
 **Plan source**: [reports/we-want-to-plan-modular-lollipop.md](we-want-to-plan-modular-lollipop.md) § U8a (canonical plan, SHA `5a09548`)
-**Status**: draft — pending PR-2 review
+**Status**: operator-ratified pending counsel ack (2026-05-27) — moved off `draft — pending PR-2 review` by operator `go` after Codex A2-R1 review. One substantive change landed: `participant_consent_status` + `participant_consent_map` → `NOT NULL` (Codex A2-R1-F4, closes the silent-empty-consent R7 P9 gap; enforces what the spec body at §participant_consent_map already mandated). **Counsel ack required before A2 fires**: this tightens the State-A-approved (ADR-0007) consent surface from nullable to NOT NULL — it strengthens counsel's intent rather than deviating, but the modification to the signed artifact needs a counsel eyes-on touch. Until counsel acks, A2 prereq row 16/17 is `operator-ratified, counsel-ack-pending`, NOT fully green.
 **ADR linkage**: [docs/adr/0002-substrate-owns-verbatim-drive-ephemeral.md](../docs/adr/0002-substrate-owns-verbatim-drive-ephemeral.md) (architectural reversal; §"Why Pinecone metadata.text is a defense-in-depth gap" — this spec implements **Path α (BQ-hydration)** per ADR's recommended default)
 
 ---
@@ -65,8 +65,8 @@ CREATE TABLE `high-bee-492616-f4.single_brain_audit.conference_transcripts` (
   content_hash          STRING    NOT NULL,            -- SHA-256 of canonicalized JSON input (see canonicalization below)
 
   -- Privacy compliance (R7 P9-P13)
-  participant_consent_status STRING,                   -- enum: 'all_consented' | 'mixed_consent' | 'deferred_review'
-  participant_consent_map    JSON,                     -- per-attendee consent state; required non-empty per R7 P9
+  participant_consent_status STRING NOT NULL,          -- enum: 'all_consented' | 'mixed_consent' | 'deferred_review' (backfill rows use 'deferred_review' per below); NOT NULL per Codex A2-R1-F4 (2026-05-27) — closes silent-empty-consent gap
+  participant_consent_map    JSON   NOT NULL,          -- per-attendee consent state; required non-empty per R7 P9; NOT NULL per Codex A2-R1-F4 (BQ enforces null-ness; producer + U9 backfill MUST app-side-enforce non-empty-object, incl. a non-empty sentinel map for deferred_review rows)
 
   -- Provenance
   source_drive_id       STRING,                        -- Drive Doc fileId the chunk was extracted from
