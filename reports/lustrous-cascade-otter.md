@@ -6,7 +6,7 @@
 **Authorization**: SOP Deviation #11 (verbatim-pivot, 2026-05-24) + ADR-0002 (substrate owns verbatim, Drive ephemeral) + ADR-0007 (counsel State A pure-approve, 2026-05-26)
 **Sibling apply-plans**:
   - `brisk-clover-fjord` — apply #1, BQ DDL for `conference_transcripts_quarantine` + `conference_doc_reachability_audit` (v2 committed `a98b567`)
-  - `radiant-meadow-bison` — apply #2, BQ DDL for `conference_transcripts` + `pinecone_query_audit` + `dsar_outbox` (parallel sibling, in-flight)
+  - `radiant-meadow-bison` — apply #2, BQ DDL for `conference_transcripts` + `pinecone_query_audit` + `dsar_outbox` (shipped 2026-05-27)
   - `velvet-harbor-falcon` — apply #4, U9 backfill workflow build (parallel sibling, in-flight)
 **Codex review provenance**: 2026-05-27 Codex local `/co-validate` equivalent against `reports/a3-splice-point-drift-codex-disambiguation-package.md`; selected C2 post-route convergence splice.
 
@@ -14,7 +14,7 @@
 
 ## §0 — One-line summary
 
-Splice 7 net-new nodes (X1–X7) into the LIVE production workflow `WF-11` (workflow ID `IVkTrwmXcpuGDu6J`) as a parallel branch after route-context convergence, fanning out from `Node 13a - Mark Processed (matched)` and `Node 14b - Mark Processed (metadata-only)` while preserving both existing summary-path connections into `Node 16 - OpenAI Embedding`. This captures verbatim Meet transcripts into `high-bee-492616-f4.single_brain_audit.conference_transcripts` (BQ canonical) + `caio-engagements-transcripts` (Pinecone semantic cache) without altering the existing summary-ingest path. **Highest-blast-radius slice of Wave A** — first apply-unit that mutates a production workflow body. Apply is gated on apply-plan #2 (`radiant-meadow-bison`) having shipped (target tables must exist) AND the Round 5 `matched_direct` induced-test having executed (G-A criterion 2 SATISFIED, which is currently DRAFT-status BLOCKED).
+Splice 7 net-new nodes (X1–X7) into the LIVE production workflow `WF-11` (workflow ID `IVkTrwmXcpuGDu6J`) as a parallel branch after route-context convergence, fanning out from `Node 13a - Mark Processed (matched)` and `Node 14b - Mark Processed (metadata-only)` while preserving both existing summary-path connections into `Node 16 - OpenAI Embedding`. This captures verbatim Meet transcripts into `high-bee-492616-f4.single_brain_audit.conference_transcripts` (BQ canonical) + `caio-engagements-transcripts` (Pinecone semantic cache) without altering the existing summary-ingest path. **Highest-blast-radius slice of Wave A** — first apply-unit that mutates a production workflow body. The two previously external blockers have now cleared: apply-plan #2 (`radiant-meadow-bison`) shipped 2026-05-27, and Round 5 `matched_direct` PASS landed in WF-11 exec `71889` on 2026-05-27T20:30Z. A3 remains blocked on a fresh `sb-preflight-receipts` rerun, R3 `validate_node`/`tools_documentation`, synthetic-test workflow fire, and explicit per-apply operator go.
 
 ---
 
@@ -57,10 +57,10 @@ Each row below MUST be satisfied at fire-time. Apply does NOT fire if any row is
 | 5 | Counsel State A archival (dual-surface SOP + ADR) | ✅ SATISFIED — SOP §11 § Counsel response sub-section commit `d640407` + ADR-0007 commit `2a463d4` | [docs/adr/0007-counsel-signoff-verbatim-substrate-pivot.md](../docs/adr/0007-counsel-signoff-verbatim-substrate-pivot.md) |
 | 6 | Parent apply-plan Tier-1 H1 (C6/U11b fixtures) | ✅ SATISFIED | parent apply-plan `apply-plan-verbatim-pivot-wave-a.md` H1 row |
 | 7 | Parent apply-plan Tier-1 H2 (counsel ack) | ✅ SATISFIED | parent apply-plan H2 row (flipped at commit `624168d`) |
-| 8 | **Apply-plan #2 `radiant-meadow-bison` SHIPPED** (target tables exist) — HARD prerequisite, no override path | ⛔ BLOCKED — sibling apply-plan in-flight; not yet applied | `tables.get` REST probe against `conference_transcripts` returns HTTP 200 |
+| 8 | **Apply-plan #2 `radiant-meadow-bison` SHIPPED** (target tables exist) — HARD prerequisite, no override path | ✅ SATISFIED — A2 fired clean 2026-05-27; receipt `active/verification/radiant-meadow-bison-apply-result-2026-05-27.json` | `tables.get` REST probe against `conference_transcripts` returns HTTP 200 in the next A3 receipt rerun |
 | 9 | **Pinecone namespace `caio-engagements-transcripts` exists** (or provisioned by `radiant-meadow-bison`) | ⛔ TO VERIFY at fire-prep — flag if uncertain after #8 ships | Pinecone `describe_index_stats` returns namespace with `vectorCount >= 0` |
 | 10 | **`/batch` Phase 2 operator OK** — HARD-gated for n8n slices per parent §"Tier 2"; **NO SOP-deviation override allowed for A3** (n8n runtime-coupling) | ⛔ GATE OPEN | parent apply-plan S1 row + Night3 handoff Open Item #2 |
-| 11 | **Round 5 `matched_direct` induced-test EXECUTED + G-A criterion 2 SATISFIED** — **THE SINGLE LARGEST BLOCKER FOR A3** | ⛔ BLOCKED — spec is DRAFT (line 7 of [round5-matched-direct-induced-test.md](round5-matched-direct-induced-test.md)); never executed; G-A criterion 2 still 🔒 PENDING per `reports/i-ll-be-attaching-you-sequential-meerkat.md` §12.4 | [reports/round5-matched-direct-induced-test.md](round5-matched-direct-induced-test.md) |
+| 11 | **Round 5 `matched_direct` induced-test EXECUTED + G-A criterion 2 SATISFIED** | ✅ SATISFIED — organic Krez NOT_PASS; repeat induced-test PASS in WF-11 exec `71889` at `2026-05-27T20:30:05Z`; Node 13 `routingReason="matched_direct"`, BQ row builder `processing_status="ghl_matched"`; temp registry rollback complete | [reports/round5-matched-direct-induced-test.md](round5-matched-direct-induced-test.md) + `active/verification/round5-humanintheloop-induced-test-pass-2026-05-28.json` |
 | 12 | `sb-preflight-receipts` skill 9/9 PASS against `verbatim-pivot-seed.json` fixture | ⏳ TO RUN at fire-prep | [.claude/skills/sb-preflight-receipts/SKILL.md](../.claude/skills/sb-preflight-receipts/SKILL.md) |
 | 13 | **WF-11 current production state probed** via `n8n_get_workflow IVkTrwmXcpuGDu6J` (last-known-good snapshot captured to `active/verification/wf11-pre-X1X7-snapshot-YYYY-MM-DD.json`) | ⏳ TO RUN at fire-prep | n8n MCP |
 | 14 | **WF-11 splice points identified**: `Node 13a - Mark Processed (matched)` and `Node 14b - Mark Processed (metadata-only)` exist with current outbound connections to `Node 16 - OpenAI Embedding`; confirm names + IDs via Step 1a probe. This v2 row supersedes the failed v1 `Node 10 - Calendar Lookup` assertion caught by A3 Receipt #1. | ⏳ TO VERIFY at fire-prep | Last-known-good snapshot from row #13 |
@@ -76,10 +76,10 @@ Each row below MUST be satisfied at fire-time. Apply does NOT fire if any row is
 
 **Apply does NOT fire until rows 8 + 10 + 11 + 13 + 14 + 15 + 16 + 17 + 18 + 19 + 20 + 21 are all GREEN.** Rows 1–7 are pre-satisfied. Rows 22 + 23 are informational.
 
-**The 3 BLOCKERS in order of difficulty to clear**:
-1. Row 11 (Round 5 induced-test) — requires 25 min operator work + 20–50 min passive wait; spec exists but DRAFT; PASSES only if Node 13's `matched_direct` route fires correctly on a deliberately-induced test meeting.
-2. Row 8 (sibling apply #2 ships) — gated on sibling apply-plan's own fire-time; not independently clearable from this plan.
-3. Row 10 (`/batch` Phase 2 OK) — operator written OK; no SOP-deviation override.
+**Current blockers after 2026-05-28 Round 5 sync**:
+1. Row 12 / Step 1 receipt rerun — prior A3 receipt is stale because it predated A2 ship and Round 5 closure, and it used a stale Pinecone host in the smoke. Re-fire `sb-preflight-receipts` against current v2; expected checks include `conference_transcripts` table existence, canonical Pinecone host `single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io`, namespace state, and clean RED-on-mutation.
+2. Rows 13-21 — normal A3 fire-prep remains: live WF-11 snapshot, splice point existence, DWD/BQ/OpenAI/Pinecone credential smokes, R3 `validate_node`/`tools_documentation`, HTTP v4.4 JSON-body review, synthetic-test workflow fire.
+3. Explicit per-apply operator go — still required before mutating live WF-11.
 
 ---
 
@@ -325,13 +325,13 @@ Pinecone DSAR cascade per U7 §X4 DSAR-cascade rule: delete-by-metadata on `cont
 
 Per parent apply-plan `apply-plan-verbatim-pivot-wave-a.md` §Tier 2: BQ-DDL slices (apply-plans #1, #2) may override S1 with an SOP-deviation row; **n8n slices (A3 + A4) MAY NOT**. The runtime-coupling between WF-11 firing and `/batch` Phase 2 is real (Slack-notify Node 18b is part of the batch-review surface). Operator must provide written `/batch` Phase 2 OK before this apply fires.
 
-### KI-2: Round 5 `matched_direct` induced-test BLOCKER (most prominent)
+### KI-2: Round 5 `matched_direct` induced-test BLOCKER — CLOSED 2026-05-28
 
-Row #11 in §2 is the single largest blocker for A3. The induced-test spec (`reports/round5-matched-direct-induced-test.md`) is status `DRAFT` (line 7), pending R1+R3 review and Josh authorization to execute. G-A criterion 2 remains 🔒 PENDING per `reports/i-ll-be-attaching-you-sequential-meerkat.md` §12.4.
+Row #11 in §2 is no longer a blocker. The induced-test spec (`reports/round5-matched-direct-induced-test.md`) is COMPLETE: organic Krez candidate did NOT pass, then the repeat humanintheloop induced test passed in WF-11 exec `71889` with `routingReason="matched_direct"` and BQ `processing_status="ghl_matched"`. The temporary registry row was removed by guarded rollback (`active/verification/round5-humanintheloop-cleanup-2026-05-28.json`).
 
-**Why this blocks A3**: parent apply-plan A3 row explicitly lists Round 5 status as a Tier-3 per-unit gate. The reasoning: WF-11 Node 13's `matched_direct` routing branch is a precondition for the X1–X7 splice firing usefully — if Node 13 misroutes the call, X1 won't even attempt the Drive `verbatim_doc_id` lookup against the right context. Without empirical confirmation that Node 13 routes correctly for `teams@chiefaiofficer.com`-organized meetings, X1–X7 cannot be operator-trusted to produce K2-correct verbatim rows.
+**Why this used to block A3**: parent apply-plan A3 row explicitly lists Round 5 status as a Tier-3 per-unit gate. The reasoning: WF-11 Node 13's `matched_direct` routing branch is a precondition for the X1–X7 splice firing usefully — if Node 13 misroutes the call, X1 won't even attempt the Drive `verbatim_doc_id` lookup against the right context. That risk is now empirically retired for a teams@-organized registered-domain meeting.
 
-**Time-to-clear**: ~25 min operator work + 20–50 min passive wait per Round 5 spec §Estimated end-to-end time. Spec authoring/review is also required if R1+R3 review has not yet completed.
+**Residual cleanup**: Drive test folder `16Uac_fGZjnEu6GvdEhYwWusDmBy5z-CG` and copied file `1OSMgeb6FNZDU6GEyGoBXFoJnqQbZNQL3` should be trashed if still visible; this is cleanup hygiene, not an A3 blocker.
 
 ### KI-3: X1 race condition — Drive file visibility 30–120s propagation delay
 
@@ -363,7 +363,7 @@ Per CLAUDE.md: "Subworkflow return value = last terminal node's output". X7 is t
 
 ### KI-9: errorWorkflow coverage extension (Stage 1b dependency)
 
-Per CLAUDE.md "Health-monitoring ground truth": WF-11 currently lacks errorWorkflow coverage (Stage 1b was gated on Round 5 landing ≥1 `matched_direct` empirical fire — same gate as row #11). After A3 ships, X1–X7 uncaught errors will NOT route to Error Receiver `2cAM8nV2jR2krrMN`; they will be visible only via `n8n_executions` inspection. **Mitigation**: U7-defined per-node ledger-write error paths are the operator-visible failure surface; Stage 1b is a defense-in-depth follow-up.
+Per CLAUDE.md "Health-monitoring ground truth": WF-11 currently lacks errorWorkflow coverage. Stage 1b had been gated on Round 5 landing ≥1 `matched_direct` empirical fire; that gate is now satisfied by exec `71889`, so Stage 1b is eligible for a follow-up workstream. Until it lands, after A3 ships, X1–X7 uncaught errors will NOT route to Error Receiver `2cAM8nV2jR2krrMN`; they will be visible only via `n8n_executions` inspection. **Mitigation**: U7-defined per-node ledger-write error paths are the operator-visible failure surface; Stage 1b is a defense-in-depth follow-up.
 
 ### KI-10: Counsel State A applies bundle-wide
 
@@ -387,7 +387,7 @@ Round 1 — PENDING. Author will fire `mcp__validate-plans-and-brainstorm-ideas_
 - ✅ U7 spec exists (commit `7fdcf52`)
 - ✅ Parent apply-plan exists (commit `7090047`)
 - ✅ Sibling apply-plan #1 v2 exists (commit `a98b567`)
-- ⏳ Sibling apply-plan #2 (`radiant-meadow-bison`) — in-flight parallel
+- ✅ Sibling apply-plan #2 (`radiant-meadow-bison`) — shipped 2026-05-27
 - ⏳ Sibling apply-plan #4 (`velvet-harbor-falcon`) — in-flight parallel
 - ✅ C5 fixture exists (commit `9000c4b`)
 - ✅ Counsel State A archived (commits `d640407` + `2a463d4`)
@@ -425,7 +425,7 @@ Placeholder. Filled at v2 revision.
 - **U9 spec (sibling slice A4)**: [reports/wf-verbatim-backfill-workflow-spec.md](wf-verbatim-backfill-workflow-spec.md) (commit `28bf627`)
 - **Parent apply-plan**: [reports/apply-plan-verbatim-pivot-wave-a.md](apply-plan-verbatim-pivot-wave-a.md)
 - **Sibling apply-plan #1 (BQ DDL apply #1)**: [reports/brisk-clover-fjord.md](brisk-clover-fjord.md) (v2 at commit `a98b567`)
-- **Sibling apply-plan #2 (BQ DDL apply #2 — `radiant-meadow-bison`)**: in-flight parallel; reference path `reports/radiant-meadow-bison.md` (TBD slug confirmation)
+- **Sibling apply-plan #2 (BQ DDL apply #2 — `radiant-meadow-bison`)**: shipped 2026-05-27; receipt `active/verification/radiant-meadow-bison-apply-result-2026-05-27.json`
 - **Sibling apply-plan #4 (U9 backfill workflow build — `velvet-harbor-falcon`)**: in-flight parallel; reference path `reports/velvet-harbor-falcon.md` (TBD slug confirmation)
 - **Canonical BQ schema for X4 target**: [reports/conference-transcripts-bq-pinecone-schema.md](conference-transcripts-bq-pinecone-schema.md) lines 37–86 (`conference_transcripts` DDL)
 - **Round 5 induced-test spec (KI-2 blocker)**: [reports/round5-matched-direct-induced-test.md](round5-matched-direct-induced-test.md)
