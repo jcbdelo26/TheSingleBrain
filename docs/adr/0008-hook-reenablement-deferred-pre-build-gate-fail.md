@@ -10,6 +10,16 @@
 
 ---
 
+## Scope note (added 2026-05-30)
+
+**This ADR governs the `.claude/` Claude Code hook surface only.** Every scope sentence below anchors to `.claude/settings.json`, `.claude/hooks/`, or `.claude/audit.jsonl`; "Codex" appears only as a reviewer of the deferred plan. It does **not** directly govern the `.codex/` Codex CLI hook surface.
+
+The 2026-05-30 SoT-alignment assessment ran `scripts/sb_hook_posture_audit.py`, which flagged the five **enabled** `.codex/` lifecycle hooks (`SessionStart`/`PreToolUse`/`PostToolUse`/`Stop`/`UserPromptSubmit`, all `disable*Hook=false`) as DRIFT versus this ADR's Accepted status. That is a **governance-gap signal, not a literal violation** — the `.codex/` surface was never inside this ADR's scope.
+
+Disposition (operator decision, 2026-05-30): the `.codex/` hooks are the same *consumer-absent* posture this ADR's reasoning generalizes against (Slot 5 reason 3: "no hooks without consumers" — the lesson is scale-independent), but they are an **actively-managed Codex-side surface** (e.g. `.codex/config.toml` disabled the project-local `notify` hook for Ralphy-subprocess compatibility and added an `n8n_update_partial_workflow` approval gate on 2026-05-30). Pending a per-event Pre-build Gate run on the `.codex/` soundboard, the surface is **kept as a deliberate, logged exception** rather than disabled unilaterally — recorded in `docs/SingleBrain_SOP_Deviations.md` (Deviation entry "Codex-side lifecycle hooks kept enabled — ADR-0008 scope gap"). A future per-event gate run, or a 2nd asker, re-opens the decision; if no real audible/observability consumer is identified, the same defer/disable verdict as the `.claude/` surface should apply.
+
+---
+
 ## Context
 
 On 2026-05-26 a broken 27-event Python-soundboard Claude Code hook template (Shayan's `claude-code-best-practice` creator-template, accidentally imported via an early fork-to-wrong-remote mistake) was deleted from The Single Brain. The deletion removed `.claude/settings.json` and the entire `.claude/hooks/` tree; the workspace has run on `~/.claude/settings.json` user-level fallback since.
