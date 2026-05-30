@@ -1398,3 +1398,34 @@ No recurring review needed if the Drive artifacts are trashed. Re-open only if:
 - A future induced test proposes another temporary registry row; this Deviation #12 becomes the required template.
 
 **Status**: CLOSED_WITH_RESIDUAL_DRIVE_CLEANUP. G-A criterion 2 is satisfied; registry rollback complete.
+
+---
+
+## Deviation #13 — Codex-side `.codex/` Lifecycle Hooks Kept Enabled (ADR-0008 Scope Gap) (2026-05-30)
+
+### SOP section being deviated from
+The hook-posture discipline codified in [ADR-0008](adr/0008-hook-reenablement-deferred-pre-build-gate-fail.md) (hooks deferred pending a Pre-build Gate pass; "no hooks without consumers" — Slot 5 reason 3) and the Pre-build-Gate-applies-to-tooling rule (CLAUDE.md § Vocabulary; MEMORY `feedback_pre_build_gate_applies_to_tooling`).
+
+### Prior recommendation
+ADR-0008's reasoning generalizes against consumer-absent hook installs. A literal extension of that reasoning to the `.codex/` surface would defer/disable the five Codex-side lifecycle hooks until a per-event Pre-build Gate run identifies a real consumer.
+
+### Current state
+`.codex/hooks.json` configures and **enables** five Codex CLI lifecycle hooks (`SessionStart`/`PreToolUse`/`PostToolUse`/`Stop`/`UserPromptSubmit`; all `disable*Hook=false` in `.codex/hooks/config/hooks-config.json`), each shelling to `.codex/hooks/scripts/hooks.py`. `scripts/sb_hook_posture_audit.py` (added 2026-05-29) reports `status=DRIFT` with issue `CODEX_HOOKS_ENABLED_WHILE_ADR_0008_DEFERS_CLAUDE_HOOK_REENABLEMENT`. ADR-0008 is textually scoped to the `.claude/` surface only, so this is a **governance gap, not a literal violation**. The `.codex/` surface is actively managed: on 2026-05-30 `.codex/config.toml` disabled the project-local `notify` hook (rejected by Ralphy-launched Codex subprocesses) and added an `n8n_update_partial_workflow` `approval_mode=approve` gate.
+
+### Override decision
+**Who**: josh (operator decision, 2026-05-30 SoT-alignment assessment)
+**When**: 2026-05-30
+**Rationale**: The `.codex/` hooks are kept enabled as a **deliberate, logged exception** rather than disabled unilaterally, because (a) they are an actively-managed Codex-side surface distinct from the `.claude/` soundboard ADR-0008 deferred, and (b) a per-event Pre-build Gate run on each `.codex/` hook has not yet been performed to confirm consumer-absence. ADR-0008 received a Scope note (2026-05-30) clarifying it governs `.claude/` only and pointing here for the disposition.
+
+### Compensating controls
+- ADR-0008 Scope note (added 2026-05-30) makes the `.claude/`-only scope explicit and records this disposition, so the gap is substrate-honest rather than silent.
+- `scripts/sb_hook_posture_audit.py` continues to surface the DRIFT on every run, so the exception cannot rot unnoticed.
+- The `.codex/` surface is under active config management (the 2026-05-30 `notify`/approval-mode edits demonstrate it is maintained, not abandoned).
+
+### Reversal path
+Either (a) run the Pre-build Gate per-event on the five `.codex/` hooks; if any fails consumer-absence, set its `disable*Hook=true` in `.codex/hooks/config/hooks-config.json`; or (b) if a real audible/observability consumer is identified, promote the exception to a normal accepted posture and close this Deviation.
+
+### Review cadence
+Re-open on either trigger: (1) a 2nd asker requests Codex hook changes with new justification, or (2) the per-event Pre-build Gate run is performed. Otherwise revisit alongside ADR-0008's `next_review_date` (2026-08-27).
+
+**Status**: OPEN_DELIBERATE_EXCEPTION. No production/data risk; pending per-event Pre-build Gate run on the `.codex/` surface.
