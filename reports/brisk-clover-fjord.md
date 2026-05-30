@@ -1,7 +1,7 @@
 # Apply-Plan #1 — BQ DDL: `conference_transcripts_quarantine` + `conference_doc_reachability_audit`
 
 **Slug**: `brisk-clover-fjord` (apply-plan series #1 of 3 for verbatim-substrate-pivot Wave A apply)
-**Status**: pre-stage v2 (revised post-Codex review 2026-05-25 23:30 GMT+8; 18/18 findings accepted)
+**Status**: SHIPPED (2026-05-29) — real A1 DDL apply PASS; receipt `active/verification/brisk-clover-fjord-apply-result-2026-05-29.json`
 **Branch**: `feature/wf-11-meet-recording-sync`
 **Authorization**: SOP Deviation #11 (verbatim-pivot, 2026-05-24) + ADR-0002 (substrate owns verbatim, Drive ephemeral)
 **Sibling apply-plans**: TBD slug — U7 X1-X7 splice into WF-11; TBD slug — U9 backfill workflow build
@@ -54,7 +54,42 @@ Each row below MUST be satisfied at fire-time. Apply does NOT fire if any row is
 | 13 | **SA IAM supports `bigquery.jobs.create`, `bigquery.tables.get`, `bigquery.tables.list`, `bigquery.tables.create`, `bigquery.tables.delete` at `high-bee-492616-f4.single_brain_audit`** (per H2 fix #3) | ⏳ TO VERIFY at fire-prep via `iam.testIamPermissions` REST call | SA IAM doc per CLAUDE.md DWD granted-scope list (note: BQ uses SA-IAM not DWD per CLAUDE.md vocabulary) |
 | 14 | **BQ jobs quota / billing state green** (per H2 fix #4) | ⏳ TO VERIFY at fire-prep via `projects.locations.regions.quotas.list` OR billing console | CLAUDE.md note: "BigQuery sandbox tier blocks streaming entirely; verify the GCP project has billing linked (standard tier)" — applies to apply-plan #2/#3 streaming writes but billing-state probe is cheap |
 
-**Apply does NOT fire until row 7 flips to ✅ AND rows 8 + 10 + 11 + 12 + 13 + 14 are verified.** (Row 6 flipped to ✅ on 2026-05-26 per dual-surface archival above. Row 9 was ✅ at draft v2.)
+> **SUPERSEDED 2026-05-29 — see `## §2b`:** All prerequisite-gate rows above were satisfied before the real A1 fire (fresh preflight `active/verification/preflight-receipts-brisk-clover-fjord-2026-05-29-084741.json` PASS, exec `78035`; `/batch` Phase 2 S1 satisfied for Wave A per MEMORY `project_a2_governance_gates_closed_2026_05_27`). The ⛔/⏳ markers in this table are the *pre-fire* state, retained for audit lineage. A1 is **SHIPPED** — read `## §2b` for the apply result.
+
+**[Pre-fire gate, now satisfied]** Apply did NOT fire until row 7 flipped to ✅ AND rows 8 + 10 + 11 + 12 + 13 + 14 were verified. (Row 6 flipped to ✅ on 2026-05-26 per dual-surface archival above. Row 9 was ✅ at draft v2.) All were satisfied at the 2026-05-29 fire-prep.
+
+---
+
+## §2a — 2026-05-29 A1 evidence recovery
+
+Evidence recovery receipt: `active/verification/brisk-clover-fjord-a1-evidence-recovery-2026-05-29.json`.
+
+Recovered state:
+
+- No real A1 apply-result receipt exists under `active/verification/`.
+- n8n workflow inventory contains `brisk-clover-fjord-disambig-probe-2026-05-25` and `brisk-clover-fjord-DDL-sandbox-2026-05-27 (validateOnly dryRun, one-shot)`, both inactive.
+- n8n workflow inventory does **not** contain a `brisk-clover-fjord-DDL-apply-*` workflow.
+- The 2026-05-27 full-DDL fire-prep receipt blocked on `DEFAULT FALSE` in `conference_doc_reachability_audit`; the U9 source now carries the corrected `disambiguated BOOL NOT NULL` line with application-side defaulting documented.
+
+Historical disposition at recovery time: A1 was not shipped and could not satisfy A4. The required next action was a fresh, explicitly authorized real apply or equivalent live BigQuery proof for `conference_transcripts_quarantine` and `conference_doc_reachability_audit`.
+
+## §2b — 2026-05-29 A1 real apply result
+
+Real apply receipt: `active/verification/brisk-clover-fjord-apply-result-2026-05-29.json`.
+
+Fresh preflight receipt: `active/verification/preflight-receipts-brisk-clover-fjord-2026-05-29-084741.json`.
+
+Applied state:
+
+- n8n one-shot workflow `DwQR9QtzA8ILP4PH` (`brisk-clover-fjord-DDL-apply-2026-05-29`) executed preflight as exec `78035` and real apply as exec `78041`.
+- `conference_transcripts_quarantine` was created by BigQuery job `job_2IcL_0U9aNYvSMroS0IY6EduZp2l`.
+- `conference_doc_reachability_audit` was created by BigQuery job `job_0NSZHyXUaokoNh83OUNkDpOGyCFQ`.
+- Post-apply `tables.get` returned HTTP 200 for both target tables.
+- Both target tables have `numRows="0"`.
+- Both target tables match canonical schema, partitioning, and clustering.
+- The one-shot workflow clone was deactivated after fire.
+
+Disposition: A1 is shipped. A4 is no longer blocked on A1, but A4 remains NO-GO for live fire until its own fire-prep receipts, R3/clone validation, historical `client_slug` populate-pass disposition, and KI-15 DPP-ADR disposition are green.
 
 ---
 
