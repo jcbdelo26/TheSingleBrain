@@ -21,6 +21,7 @@ Maintained by [`/sb-closeout`](../.claude/skills/sb-closeout/SKILL.md) — drift
 | windswept-archive-alignment-memo-2026-05-22 | audit | Meeting-Recording Automation Alignment | active | Stage-2 alignment memo — PM pipeline (1CiiVHU70LtdM5qf) vs WF-11 co-tenancy finding; 6 new drifts (D13-D18) + 4 Stage-3 candidates + 3-approach recommendation + 4-probe reconciliation script | — |
 | windswept-archive-inventory-2026-05-22 | audit | Meeting-Recording Automation Alignment | active | Stage-1 codebase inventory across apps/infrastructure/services buckets; 12 drift signals + 9 open questions for Stage 2 alignment memo; precedes Google-Doc-vs-reality diff | — |
 | bundle-specification-v0-lessons | spec | Knowledge Layer | active | Bundle Spec v0 review chain — 43 findings + K2 simplification + Karpathy cut preserved from PLAN.md compression (~900→103 lines); pairs with project-root PLAN.md | — |
+| multica-readonly-mission-control-plan | plan | Multica Mission Control | active / review-gated | Canonical plan for self-hosted Multica as an automatic Single Brain projection: card sync, Multica write credential, and gated BigQuery-first sensitive transcript inspection; no daemon/local-directory/agent objects or substrate writes | — |
 | proceed-with-ideal-decision-keen-plum | plan | WF-11 induced-test prep | shipped | 7 spec/skill amendments closing R3 pre-flight drift on Round 5 induced-test spec + sb-eow auto-detect probe; commits 5f14f38 + fff1a27 + 0a1e92c | — |
 | a-peer-in-chiefaioffcer-golden-brook | audit | Governance / Peer-Review Reply | pre-stage | Codebase-grounded data-quality audit reply to Ramona's 2026-05-15 contamination-categories question; Tier-1/2/3 substrate mapping + named gap (W2.3 state_transitions deferred) | — |
 | head-of-operations-is-gleaming-globe | handoff-source | Drive Blueprint Alignment | active | Ramona Drive-organization blueprint × Single Brain alignment assessment; Layer-2 v1 spec + pre-ratification gate | — |
@@ -163,8 +164,8 @@ Each `sb-autonomous-loop` run emits a 9-file directory under `reports/autonomous
 
 ```
 ls reports/*.md | <slugs>
-INDEX.md row count            → 121 top-level `reports/*.md` (refreshed 2026-05-30 SoT-alignment; was stale at 113)
-Orphans (file ∉ INDEX)        → 0 (aux-index run-brief `20260529-0142-296a7` registered 2026-05-30)
+INDEX.md row count            → 122 top-level `reports/*.md` (refreshed 2026-06-01 Multica mission-control plan registration)
+Orphans (file ∉ INDEX)        → 0 (aux-index run-brief `20260529-0142-296a7` registered 2026-05-30; Multica report registered 2026-06-01)
 Stale rows (INDEX row ∉ file) → 0
 ```
 
