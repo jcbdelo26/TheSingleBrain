@@ -63,6 +63,20 @@ Substrate identity/scope mapping table. Authoritative answer to "which client do
 
 ---
 
+## Operations projection terms
+
+### `multica_operations_projection` (resolved 2026-06-01)
+A derived operations/control-plane projection of Single Brain state into Multica for coordination. It is read-only against Single Brain source-of-truth files and explicitly approved substrate surfaces, and may write generated cards into Multica. It may expose gate states, report paths, receipt references, and redacted operational summaries.
+
+**NOT substrate**: it is not canonical memory, not an authorization surface, not a retrieval backend, and not a replacement for Single Brain's handoff, Tracker, ADR, report, receipt, BigQuery, Pinecone, Drive, or n8n sources of truth.
+
+### `K2-aware transcript inspection projection` (resolved 2026-06-01)
+A gated sensitive mode of `multica_operations_projection` that may display client identifiers, sensitive identifiers, bounded transcript snippets, and source row references for internal AI Council Call review after Single Brain has authorized the requester and applied consent, DSAR/deleted-state, audit, and revocation controls. Full transcript text remains canonical in BigQuery; Multica is not a duplicate transcript warehouse.
+
+**NOT raw access**: self-hosting alone does not authorize transcript display. The projection must remain a controlled consumer of Single Brain substrate, not a bypass around K2 or privacy rails.
+
+---
+
 ## Hermes consumer terms
 
 Resolved 2026-05-27 during `/grill-with-docs` on `E:\HITL OPS\reports\hermes-plan-v2-rebased.md` (Hermes is the substrate's first external consumer agent; its read model must use the two chunk primitives precisely).
