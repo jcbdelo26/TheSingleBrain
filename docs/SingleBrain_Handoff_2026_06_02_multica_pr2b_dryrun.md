@@ -2,14 +2,14 @@
 
 **Supersedes:** [docs/SingleBrain_Handoff_2026_06_02_multica_projection_architecture.md](SingleBrain_Handoff_2026_06_02_multica_projection_architecture.md)
 **Session window:** 2026-06-02 16:25 -> 16:49 Asia/Shanghai
-**Branch:** main workspace `feature/wf-11-meet-recording-sync` remains dirty; clean PR worktree `E:\TheSingleBrain-hitl-multica-pr` is `codex/hitl-multica-projection-dry-run`
+**Branch:** main workspace `feature/wf-11-meet-recording-sync` remains dirty; GitHub PR #2 branch `codex/hitl-multica-projection-dry-run` remains open at `b600fd31fd9f5f27dc229ab6eff3272bdf0c3f4d`; the former local PR 2b worktree `E:\TheSingleBrain-hitl-multica-pr` has since been repurposed to `codex/airweave-sidecar-evaluation-governance`
 **Operator:** josh
 **Outcome:** The Multica PR 2b drift was aligned: PR #1 is merged, PR #2 is open as a draft dry-run/fake-adapter branch at `b600fd31fd9f5f27dc229ab6eff3272bdf0c3f4d`, and live Multica writes plus production substrate reads remain blocked behind later gates.
 
 ## Read First
 
 1. `https://github.com/Humanintheloop-ph/Single-Brain/pull/2` - current draft PR 2b state, branch head, review/check status, and PR body verification.
-2. `E:\TheSingleBrain-hitl-multica-pr` - clean PR 2b worktree; use this for PR #2 changes, not `E:\The Single Brain`.
+2. `https://github.com/Humanintheloop-ph/Single-Brain/pull/2` / branch `codex/hitl-multica-projection-dry-run` - recreate or checkout a clean PR 2b worktree before local edits; do not use `E:\TheSingleBrain-hitl-multica-pr` unless it is switched back from Airweave and verified clean.
 3. `reports/multica-readonly-mission-control-plan.md` - canonical Multica scope, PR split, live-write boundaries, and PR 3 credential gates.
 4. `docs/SingleBrain_Handoff_2026_06_02_multica_projection_architecture.md` - prior architecture decision that PR 2b must remain dry-run plus fake Adapter only.
 5. `reports/client-slug-populate-pass-runtime-receipt-criteria-2026-05-29.md` and Tracker row #28 - historical K2 populate-pass remains blocked and separate from Multica.
@@ -24,17 +24,17 @@ The earlier handoff said PR #1 still needed review and PR 2b was not implemented
 ### PR 2b Branch State
 
 - **Status:** COMPLETE.
-- **Artifact path:** `E:\TheSingleBrain-hitl-multica-pr`; GitHub PR #2.
+- **Artifact path:** GitHub PR #2 branch `codex/hitl-multica-projection-dry-run`.
 - **Evidence:** branch `codex/hitl-multica-projection-dry-run` pushed to `hitl/codex/hitl-multica-projection-dry-run`; head `b600fd31fd9f5f27dc229ab6eff3272bdf0c3f4d`.
 - **Notes:**
   - PR #2 is open and draft against `main`.
   - GitHub reports `mergeable="MERGEABLE"`, no comments, no reviews, and no status checks.
-  - The clean PR worktree status is `## codex/hitl-multica-projection-dry-run...hitl/codex/hitl-multica-projection-dry-run`.
+  - Final local verification found `E:\TheSingleBrain-hitl-multica-pr` on `codex/airweave-sidecar-evaluation-governance`; treat the PR 2b source as the remote PR branch until a fresh local worktree is created or checked out.
 
 ### Dry-Run Projection Implementation
 
 - **Status:** COMPLETE.
-- **Artifact path:** `config/multica_projection.yaml`, `scripts/sb_multica_projection.py`, `scripts/test_sb_multica_projection.py` in `E:\TheSingleBrain-hitl-multica-pr`.
+- **Artifact path:** `config/multica_projection.yaml`, `scripts/sb_multica_projection.py`, `scripts/test_sb_multica_projection.py` on PR #2 branch `codex/hitl-multica-projection-dry-run`.
 - **Evidence:** commits `bc82c76`, `22805f1`, `b30d24d`, `212b728`, and `b600fd3`.
 - **Notes:**
   - `config/multica_projection.yaml` is a non-secret template only.
@@ -70,6 +70,7 @@ The earlier handoff said PR #1 still needed review and PR 2b was not implemented
 | Private Multica docs PR #1 | MERGED | Merge commit `88aba614b1e925523464815f958f1abf4ce0090c` on `hitl/main` |
 | Multica PR #2 | OPEN DRAFT / MERGEABLE | `https://github.com/Humanintheloop-ph/Single-Brain/pull/2`, head `b600fd31fd9f5f27dc229ab6eff3272bdf0c3f4d` |
 | PR 2b implementation | COMPLETE / REVIEW-GATED | Config, script, and tests committed; 20 local tests pass |
+| Local PR 2b worktree | NEEDS RECREATE / CHECKOUT | `E:\TheSingleBrain-hitl-multica-pr` was later observed on Airweave branch; use GitHub PR #2 branch head `b600fd31fd9f5f27dc229ab6eff3272bdf0c3f4d` as the source |
 | PR 2b live-write | BLOCKED BY DESIGN | `LIVE_WRITE_BLOCKED_FAKE_ADAPTER_ONLY`; no real Multica adapter exists |
 | Multica deployment / PR 2a | NOT STARTED | No runbook, instance, workspace IDs, write target, or credential handling landed |
 | PR 3 sensitive substrate projection | NOT STARTED / GATED | ADR, R7/security review, credential inventory, and BigQuery-first path not started |
@@ -92,7 +93,7 @@ No runtime production data, credentials, substrate tables, Pinecone vectors, Dri
 
 ## Next Session Should Focus On
 
-1. Inspect PR #2 review/check state. Acceptance: `gh pr view 2 --repo Humanintheloop-ph/Single-Brain --json isDraft,mergeable,comments,reviews,statusCheckRollup,headRefOid` confirms whether new review feedback exists.
+1. Inspect PR #2 review/check state from any clean checkout. Acceptance: `gh pr view 2 --repo Humanintheloop-ph/Single-Brain --json isDraft,mergeable,comments,reviews,statusCheckRollup,headRefOid` confirms whether new review feedback exists and still reports head `b600fd31fd9f5f27dc229ab6eff3272bdf0c3f4d` or a newer intentional PR #2 head.
 2. Address only actionable PR #2 feedback that preserves dry-run/fake-only scope. Acceptance: branch remains free of real Multica credentials, real API calls, production substrate reads, n8n changes, and live-write enablement.
 3. Decide whether to mark PR #2 ready for review or keep it draft. Acceptance: Josh explicitly approves the state transition or leaves it draft with named requested changes.
 4. Keep PR 2a and PR 3 separate unless Josh expands scope. Acceptance: no deployment/credential/sensitive-substrate work appears in PR #2.
@@ -114,4 +115,4 @@ Readiness: next move is PR #2 review/ready decision, not PR 3 or A4/Hermes produ
 
 ## Next Wake-Up Action
 
-Run `gh pr view 2 --repo Humanintheloop-ph/Single-Brain --json isDraft,mergeable,comments,reviews,statusCheckRollup,headRefOid` from `E:\TheSingleBrain-hitl-multica-pr`, then inspect or address PR #2 feedback without expanding beyond dry-run/fake-only scope.
+Run `gh pr view 2 --repo Humanintheloop-ph/Single-Brain --json isDraft,mergeable,comments,reviews,statusCheckRollup,headRefOid` from any clean checkout, recreate or switch a local PR 2b worktree only after verifying it targets `codex/hitl-multica-projection-dry-run`, then inspect or address PR #2 feedback without expanding beyond dry-run/fake-only scope.
