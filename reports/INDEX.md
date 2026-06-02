@@ -164,8 +164,8 @@ Each `sb-autonomous-loop` run emits a 9-file directory under `reports/autonomous
 
 ```
 ls reports/*.md | <slugs>
-INDEX.md row count            → 121 top-level `reports/*.md` (refreshed 2026-05-30 SoT-alignment; was stale at 113)
-Orphans (file ∉ INDEX)        → 0 (aux-index run-brief `20260529-0142-296a7` registered 2026-05-30)
+INDEX.md row count            → 121 top-level `reports/*.md` (refreshed 2026-06-02 Supermemory/OpenAI Agents handoff ingestion)
+Orphans (file ∉ INDEX)        → 0 (aux-index run-brief `20260529-0142-296a7` registered 2026-05-30; Multica report registered 2026-06-01; no report file added for Supermemory setup)
 Stale rows (INDEX row ∉ file) → 0
 ```
 
