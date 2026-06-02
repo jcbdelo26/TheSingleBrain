@@ -65,6 +65,11 @@ Substrate identity/scope mapping table. Authoritative answer to "which client do
 
 ## Operations projection terms
 
+### `airweave_context_sidecar` (resolved 2026-06-02)
+A self-hosted, non-canonical Airweave deployment used to evaluate unified LLM-friendly retrieval across approved Single Brain and Multica-adjacent context sources. It may ingest only explicitly approved non-sensitive fixtures and later gated controlled views. It exists to measure retrieval quality, source coverage, latency, freshness, authorization behavior, DSAR/delete propagation, audit completeness, and prompt-injection boundaries against the existing Single Brain retrieval path.
+
+**NOT substrate**: it is not canonical memory, not K2 authority, not a source-of-truth surface, not a replacement for BigQuery, not a replacement for Pinecone, not a Multica execution surface, and not a production retrieval path until a later ADR supersedes ADR-0010.
+
 ### `multica_operations_projection` (resolved 2026-06-01)
 A derived operations/control-plane projection of Single Brain state into Multica for coordination. It is read-only against Single Brain source-of-truth files and explicitly approved substrate surfaces, and may write generated cards into Multica. It may expose gate states, report paths, receipt references, and redacted operational summaries.
 
