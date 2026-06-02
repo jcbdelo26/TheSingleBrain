@@ -94,6 +94,7 @@ Maintained by [`/sb-closeout`](../.claude/skills/sb-closeout/SKILL.md) — drift
 | create-a-skill-chain-kind-horizon-addendum-user-scope | spec | Concept-Synthesis Chain | shipped | User-scope relocation + context-discipline overlay (D2+D3-guard + S2 per-project config); extends create-a-skill-chain-kind-horizon | — |
 | concept-pack-dataeng-silver-platter | spec | Concept-Synthesis Chain | active | Concept Pack v2 from dataeng.txt — narrowed to 4 highest-fit concepts (Skill Sprawl, Data Dictionary, Decision-Tree Gate, Four-Axis Audit) + 2 lenses (anti-pattern-hunter + broadened gap-finder); operator-promoted to active via direct /concept-map invocation | — |
 | concept-map-dataeng-silver-platter | spec | Concept-Synthesis Chain | active | Stage 3 hypotheses from dataeng.txt — 11 findings across 5 user-scope skill clusters (skill-sprawl) + 4 data-dictionary gaps + 2 decision-tree-gate gaps; next: /improve-codebase-architecture for Stage 5 verification | — |
+| airweave-sidecar-evaluation-governance | plan | Unified Retrieval / Airweave Evaluation | active / governance-only | PR 1 governance boundary for self-hosted Airweave as a non-canonical sidecar evaluation layer; preserves BigQuery/Pinecone/K2/Multica source-of-truth boundaries and defines phased no-go gates before any production connector or replacement path | — |
 | brisk-clover-fjord | plan | Verbatim-Substrate-Pivot Wave A Apply | shipped 2026-05-29 | Apply-plan #1 of 4 — BQ DDL apply for `conference_transcripts_quarantine` + `conference_doc_reachability_audit`; SA-JWT one-shot workflow `DwQR9QtzA8ILP4PH`; preflight PASS `active/verification/preflight-receipts-brisk-clover-fjord-2026-05-29-084741.json`; real apply PASS `active/verification/brisk-clover-fjord-apply-result-2026-05-29.json`; jobs `job_2IcL_0U9aNYvSMroS0IY6EduZp2l` + `job_0NSZHyXUaokoNh83OUNkDpOGyCFQ`; both tables HTTP 200, schema match, partition/cluster match, `numRows=0`; A4 still requires its own fire-prep + populate-pass + KI-15 gates | — |
 | apply-plan-verbatim-pivot-wave-a | plan | Verbatim-Substrate-Pivot Wave A Apply | pre-stage | Cross-slice governance + three-tier prerequisite gate stack (H1 C6 spec / H2 counsel ack / S1 `/batch` Phase 2 OK) + 6 apply-slice rows (A1–A6) for Wave A; sibling/parent of brisk-clover-fjord; authored interactively per Night3 line 105 + ADR-0006 §Decision 1; Tier-1 H2 flipped ✅ at commit `624168d` (2026-05-26 counsel State A archival sequence d640407 → 2a463d4 → 624168d) | — |
 | radiant-meadow-bison | plan | Verbatim-Substrate-Pivot Wave A Apply | ✅ shipped 2026-05-27 | Apply-plan #2 of 4 — BQ DDL apply for `conference_transcripts` (main verbatim store, partitioned + clustered) + `pinecone_query_audit` (R7 P13 analyzer-read log) + `dsar_outbox` (U8b DSAR cascade per Codex PR-2 HIGH #4); SA-JWT one-shot pattern; FIRED clean (3 jobs, location US, numRows=0, field counts 24/15/14); receipt `active/verification/radiant-meadow-bison-apply-result-2026-05-27.json` | — |
@@ -164,8 +165,8 @@ Each `sb-autonomous-loop` run emits a 9-file directory under `reports/autonomous
 
 ```
 ls reports/*.md | <slugs>
-INDEX.md row count            → 122 top-level `reports/*.md` (refreshed 2026-06-01 Multica mission-control plan registration)
-Orphans (file ∉ INDEX)        → 0 (aux-index run-brief `20260529-0142-296a7` registered 2026-05-30; Multica report registered 2026-06-01)
+INDEX.md row count            → 123 top-level `reports/*.md` (refreshed 2026-06-02 Airweave sidecar governance registration)
+Orphans (file ∉ INDEX)        → 0 (aux-index run-brief `20260529-0142-296a7` registered 2026-05-30; Multica report registered 2026-06-01; Airweave sidecar report registered 2026-06-02)
 Stale rows (INDEX row ∉ file) → 0
 ```
 
