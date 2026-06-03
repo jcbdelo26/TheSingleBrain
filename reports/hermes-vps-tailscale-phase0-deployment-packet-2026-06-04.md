@@ -122,7 +122,7 @@ The Launch Ledger is the packet-local gate module. Its JSON rows are the stable 
     "allowed_surface": "A4 clone-only planning and receipt review.",
     "stop_line": "No A4 fire, A4 backfill, reclaim-history run, clone-to-live promotion, or A4 workflow mutation.",
     "exact_verification_command_or_query": "python scripts\\sb_a4_gate_evaluator.py --root . --json",
-    "evidence_path": "reports/a4-clone-only-prep-checklist-2026-05-29.md",
+    "evidence_path": "reports/velvet-harbor-falcon.md",
     "last_verified_timestamp": null,
     "expiry": "Re-run local gate evaluator before any A4 decision.",
     "dependency_order": [],
@@ -264,7 +264,7 @@ The Launch Ledger is the packet-local gate module. Its JSON rows are the stable 
 
 - `reports/hermes-phase0-hitl-ops-task-packet-2026-05-29.md` - Phase 0 docs/fixtures/helper/launch-ledger scope and Phase 1 stop lines.
 - `reports/single-brain-hermes-shortest-path-2026-05-29.md` - shortest path keeping Hermes Phase 0 until gates are green.
-- `reports/a4-clone-only-prep-checklist-2026-05-29.md` - A4 clone-only/no-live-fire stop line.
+- `reports/velvet-harbor-falcon.md` - live branch A4 source used by the local gate evaluator; A4 remains prep-only / NO-GO for fire.
 - `reports/INDEX.md` - current branch-level index records populate-pass as active/runtime NO-GO and preserves no-live-receipt status.
 - `reports/pinecone-k2-client-contract.md` - helper boundary and no raw Pinecone access.
 - `reports/hermes-citation-surface-migration-spec.md` - citation surface and transcript hydration constraints.

@@ -166,7 +166,7 @@ Each `sb-autonomous-loop` run emits a 9-file directory under `reports/autonomous
 
 ```
 ls reports/*.md | <slugs>
-INDEX.md row count            → 123 indexed report rows (refreshed 2026-06-04 Hostinger/Tailscale Phase 0 packet registration)
+INDEX.md row count            → 124 indexed report rows (refreshed 2026-06-04 Hostinger/Tailscale Phase 0 packet registration)
 Orphans (file ∉ INDEX)        → 0 top-level report artifacts excluding INDEX.md (Hostinger/Tailscale Phase 0 packet registered 2026-06-04)
 Stale rows (INDEX row ∉ file) → 4 pre-existing rows: `client-slug-populate-pass-historical-k2-spec`, `ralphy-single-brain-hermes-loop-tasks-2026-05-29`, `a4-clone-only-prep-checklist-2026-05-29`, `client-slug-populate-pass-runtime-receipt-criteria-2026-05-29`
 ```
