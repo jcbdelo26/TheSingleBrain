@@ -28,7 +28,7 @@ The Hostinger VPS may exist only as a private fixture harness for Single Brain /
 
 ## Launch Ledger Module
 
-The Launch Ledger is the packet-local gate module. Its JSON rows are the stable interface; the Markdown mirror below is the operator adapter. `last_verified_timestamp` may be `null` only when the row is not `GREEN`; a `GREEN` row must carry fresh evidence inside its `expiry`.
+The Launch Ledger is the packet-local gate module. Its JSON rows are the stable interface; the Markdown mirror below is the operator adapter. `last_verified_timestamp` may be `null` only when the row is not `GREEN`; a `GREEN` row must carry fresh evidence inside its `expiry`. `AWAITING_FIRST_VERIFICATION` is a fail-closed pre-verification status and must be treated as not met.
 
 ```json
 [
@@ -37,7 +37,7 @@ The Launch Ledger is the packet-local gate module. Its JSON rows are the stable 
     "owner": "Single Brain operator",
     "on_call_contact": "Single Brain operator",
     "repo_surface": "Single Brain",
-    "status": "READY_FOR_REVIEW",
+    "status": "AWAITING_FIRST_VERIFICATION",
     "phase_scope": "Phase 0 only",
     "allowed_surface": "Docs, synthetic fixtures, helper-contract tests, and Launch Ledger files only.",
     "stop_line": "Do not provision or use the VPS as a Hermes runtime or production substrate host.",
@@ -57,7 +57,7 @@ The Launch Ledger is the packet-local gate module. Its JSON rows are the stable 
     "owner": "Single Brain operator",
     "on_call_contact": "Single Brain operator",
     "repo_surface": "Single Brain",
-    "status": "READY_FOR_REVIEW",
+    "status": "AWAITING_FIRST_VERIFICATION",
     "phase_scope": "Phase 0 only",
     "allowed_surface": "Private operator access to the fixture harness.",
     "stop_line": "Tailscale access does not authorize production retrieval, workflow mutation, or Hermes Phase 1.",
@@ -239,8 +239,8 @@ The Launch Ledger is the packet-local gate module. Its JSON rows are the stable 
 
 | gate_id | status | allowed surface | stop line |
 |---|---|---|---|
-| `HOSTINGER_VPS_FIXTURE_HARNESS` | `READY_FOR_REVIEW` | Docs, synthetic fixtures, helper-contract tests, Launch Ledger files. | Do not use the VPS as Hermes runtime or production substrate host. |
-| `TAILSCALE_PRIVATE_ACCESS` | `READY_FOR_REVIEW` | Private operator access to fixture harness. | Tailscale access does not authorize production retrieval or workflow mutation. |
+| `HOSTINGER_VPS_FIXTURE_HARNESS` | `AWAITING_FIRST_VERIFICATION` | Docs, synthetic fixtures, helper-contract tests, Launch Ledger files. | Do not use the VPS as Hermes runtime or production substrate host. |
+| `TAILSCALE_PRIVATE_ACCESS` | `AWAITING_FIRST_VERIFICATION` | Private operator access to fixture harness. | Tailscale access does not authorize production retrieval or workflow mutation. |
 | `NO_PRODUCTION_SECRETS_ON_VPS` | `NO-GO` | Synthetic fixtures only. | No production substrate secrets or helper credentials on the VPS. |
 | `HERMES_PHASE1_NO_GO` | `NO-GO` | Docs/fixtures/helper planning. | No Hermes Phase 1 launch, smoke, promotion, analyzer activation, Slack posting, or production canary. |
 | `A4_NO_GO` | `NO-GO` | A4 clone-only planning. | No A4 fire, backfill, reclaim-history run, clone-to-live promotion, or workflow mutation. |
