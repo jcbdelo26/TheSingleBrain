@@ -1,0 +1,287 @@
+{
+  "skill_version": "1.0",
+  "workflow_id": "IVkTrwmXcpuGDu6J",
+  "workflow_symbolic_name": "WF-11",
+  "target_change_ref": "A3 v2 - lustrous-cascade-otter C2 post-route convergence splice",
+  "input_fingerprint": "BLOCKED_NOT_COMPUTED: live WF-11 graph was fetched, but the required BQ schema JSON, BQ scratch probe, Pinecone cycle, and RED-on-mutation probes could not be freshly executed from the available Codex tool surface",
+  "fired_at_utc": "2026-05-28T06:13:38Z",
+  "fired_by": "josh@humanintheloop.ph via Codex sb-preflight-receipts",
+  "receipt_run_class": "fresh A3 v2 receipt rerun; verification-only; no A3 apply attempted",
+  "tool_surface": {
+    "n8n_mcp": {
+      "available": true,
+      "apiUrl": "https://chiefaiofficer.app.n8n.cloud",
+      "mcpVersion": "2.56.0",
+      "health_status": "ok"
+    },
+    "n8n_direct": {
+      "available": false,
+      "note": "canonical mcp__n8n-direct tools named by the skill are not available in this Codex session; mcp__n8n read-only probes were used for WF-11 graph/execution evidence"
+    },
+    "bigquery_direct": {
+      "available": false,
+      "note": "no BigQuery MCP/direct live table probe tool is available in this session"
+    },
+    "pinecone_direct": {
+      "available": false,
+      "note": "no Pinecone MCP/direct live vector probe tool is available in this session"
+    },
+    "slack_sig_direct": {
+      "available": false,
+      "note": "no Slack signing-secret/callback probe tool is available in this session"
+    },
+    "tool_search": {
+      "query": "BigQuery Pinecone n8n-direct live tools",
+      "matches": 0
+    }
+  },
+  "scope_analysis": {
+    "target_plan": "reports/lustrous-cascade-otter.md",
+    "target_plan_version": "pre-stage v2",
+    "apply_class": "LIVE production n8n workflow mutation planned later: add X1-X7 verbatim branch to WF-11",
+    "this_run_mutated_live_workflow": false,
+    "this_run_created_probe_workflows": false,
+    "operator_visible_state_mutation": true,
+    "expected_splice_sources": [
+      "Node 13a - Mark Processed (matched)",
+      "Node 14b - Mark Processed (metadata-only)"
+    ],
+    "expected_target_tables": [
+      "high-bee-492616-f4.single_brain_audit.conference_transcripts"
+    ],
+    "expected_pinecone_namespace": "caio-engagements-transcripts",
+    "canonical_pinecone_host_from_plan": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io"
+  },
+  "live_n8n_evidence": {
+    "workflow_fetch": {
+      "method": "mcp__n8n__.n8n_get_workflow",
+      "mode": "structure + active",
+      "success": true,
+      "workflow_name": "WF-11: Meet Recording Sync",
+      "active": true,
+      "isArchived": false,
+      "nodeCount": 47,
+      "connectionCount": 46
+    },
+    "c2_splice_point_check": {
+      "verdict": "PASS",
+      "node_13a": {
+        "exists": true,
+        "id": "node13a",
+        "name": "Node 13a - Mark Processed (matched)",
+        "outbound_connections": [
+          "Node 16 - OpenAI Embedding",
+          "BQ: Build ghl_matched Row"
+        ],
+        "node_16_summary_edge_preserved": true
+      },
+      "node_14b": {
+        "exists": true,
+        "id": "1394dda6-73ba-443b-8035-f5ce16b16ee0",
+        "name": "Node 14b - Mark Processed (metadata-only)",
+        "outbound_connections": [
+          "Node 16 - OpenAI Embedding"
+        ],
+        "node_16_summary_edge_preserved": true
+      },
+      "x_node_collision_check": "PASS - no existing live nodes named X1, X2, X3, X4, X5, X6, or X7 were present in the fetched WF-11 graph"
+    },
+    "recent_execution_check": {
+      "method": "mcp__n8n__.n8n_executions action=list includeData=false",
+      "returned": 5,
+      "executions": [
+        {
+          "id": "73373",
+          "status": "success",
+          "startedAt": "2026-05-28T06:00:05.040Z",
+          "stoppedAt": "2026-05-28T06:00:06.265Z"
+        },
+        {
+          "id": "73297",
+          "status": "success",
+          "startedAt": "2026-05-28T05:30:05.040Z",
+          "stoppedAt": "2026-05-28T05:30:06.149Z"
+        },
+        {
+          "id": "73221",
+          "status": "success",
+          "startedAt": "2026-05-28T05:00:05.073Z",
+          "stoppedAt": "2026-05-28T05:00:06.380Z"
+        },
+        {
+          "id": "73141",
+          "status": "success",
+          "startedAt": "2026-05-28T04:30:05.057Z",
+          "stoppedAt": "2026-05-28T04:30:06.195Z"
+        },
+        {
+          "id": "73066",
+          "status": "success",
+          "startedAt": "2026-05-28T04:00:05.045Z",
+          "stoppedAt": "2026-05-28T04:00:06.352Z"
+        }
+      ]
+    },
+    "static_validation_observation": {
+      "method": "mcp__n8n__.n8n_validate_workflow",
+      "valid": false,
+      "summary": {
+        "totalNodes": 47,
+        "enabledNodes": 47,
+        "validConnections": 59,
+        "invalidConnections": 0,
+        "errorCount": 2,
+        "warningCount": 71
+      },
+      "errors": [
+        {
+          "node": "Node 4 - Filter Meet Events",
+          "message": "Cannot return primitive values directly"
+        },
+        {
+          "node": "Dedup External-Org Alert",
+          "message": "Node has onError: 'continueErrorOutput' but no error output connections in main[1]. Add error handler connections to main[1] or change onError to 'continueRegularOutput' or 'stopWorkflow'."
+        }
+      ],
+      "disposition": "Recorded as a fire-prep concern, not treated as Receipt #1 failure for this run because WF-11 is active and latest scheduled executions succeeded. A3 patch payload/R3 must account for these validator findings before any apply."
+    }
+  },
+  "receipts": [
+    {
+      "id": 0,
+      "name": "layer2-v1-soak",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "target is A3 WF-11 X1-X7 splice; not a conference_ledger Layer-2 v1 ALTER"
+      }
+    },
+    {
+      "id": 1,
+      "name": "vars-actual-read-plus-WF11-last-known-good",
+      "verdict": "PASS",
+      "detail": {
+        "summary": "Live WF-11 graph was fetched from n8n; workflow is active; C2 splice source nodes exist; existing Node 16 summary-path edges are preserved; no X1-X7 node-name collision was observed; latest five executions are success.",
+        "limitations": [
+          "Did not fetch execution node output that may contain live tokens or sensitive values.",
+          "Did not read every bound $vars value directly.",
+          "Static workflow validation currently reports 2 existing errors unrelated to A3 v2 node bodies; record before fire-prep."
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "name": "credential-smoke",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "summary": "Could not freshly smoke all A3 credentials.",
+        "blocked_tools": [
+          "direct GCP SA-JWT/BQ smoke",
+          "direct Drive DWD X1 smoke",
+          "direct OpenAI embeddings X5 smoke",
+          "direct Pinecone X6 smoke"
+        ],
+        "note": "Recent WF-11 executions succeeded, but that is not a substitute for A3 credential smoke because A3 introduces new X1-X7 credential paths and target namespace/table behavior."
+      }
+    },
+    {
+      "id": 3,
+      "name": "bq-tables-get",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "summary": "Could not run fresh BigQuery tables.get against A3 target tables.",
+        "required_probe": "Confirm conference_transcripts exists and its normalized schema matches the U8a/A2 canonical schema after radiant-meadow-bison shipped.",
+        "blocked_tool": "BigQuery live table probe"
+      }
+    },
+    {
+      "id": 4,
+      "name": "bq-insertall-dryrun",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "summary": "Could not run the BQ scratch insertAll dry-run with the verbatim-pivot fixture.",
+        "required_probe": "Insert synthetic conference_transcripts-shaped row into a scratch table and verify NOT NULL/schema behavior.",
+        "blocked_tool": "BigQuery live write/scratch probe"
+      }
+    },
+    {
+      "id": 5,
+      "name": "pinecone-cycle",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "summary": "Could not run fresh Pinecone fetch/upsert/query/delete cycle.",
+        "required_probe": "Use canonical host single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io and namespace caio-engagements-transcripts with A3-shaped metadata.",
+        "blocked_tool": "Pinecone live vector probe"
+      }
+    },
+    {
+      "id": 6,
+      "name": "slack-callback-rt",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "A3 X1-X7 verbatim branch does not add Slack interactive-message callbacks"
+      }
+    },
+    {
+      "id": 7,
+      "name": "downstream-consumer-dryrun",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "X7 is terminal in the A3 plan; downstream Hermes-class readers are post-apply consumers, not in-workflow consumers for this splice"
+      }
+    },
+    {
+      "id": 8,
+      "name": "red-on-mutation-3probe",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "summary": "Could not run RED-on-mutation probes for BQ/Pinecone target signatures.",
+        "required_probes": [
+          "BQ target table has no target-change signature before apply",
+          "Pinecone target namespace has no target-change signature before apply"
+        ],
+        "blocked_tools": [
+          "BigQuery live query probe",
+          "Pinecone live query/fetch probe"
+        ],
+        "slack_probe": "skipped by scope because A3 does not add Slack callbacks"
+      }
+    }
+  ],
+  "overall_verdict": "BLOCKED",
+  "summary": "1 fired receipt PASS (#1), 5 fired receipts BLOCKED_TOOL_UNAVAILABLE (#2,#3,#4,#5,#8), 3 receipts SKIPPED by scope (#0,#6,#7). No FAIL_* receipt was produced, but the apply phase remains blocked.",
+  "failed_receipts": [],
+  "blocked_receipts": [
+    {
+      "receipt_id": 2,
+      "name": "credential-smoke",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": "A3 credential smokes require direct/live GCP, Drive, OpenAI, and Pinecone probes unavailable here."
+    },
+    {
+      "receipt_id": 3,
+      "name": "bq-tables-get",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": "BigQuery tables.get could not be freshly executed."
+    },
+    {
+      "receipt_id": 4,
+      "name": "bq-insertall-dryrun",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": "BigQuery scratch insertAll dry-run could not be freshly executed."
+    },
+    {
+      "receipt_id": 5,
+      "name": "pinecone-cycle",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": "Pinecone fetch/upsert/query/delete cycle could not be freshly executed."
+    },
+    {
+      "receipt_id": 8,
+      "name": "red-on-mutation-3probe",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": "BQ/Pinecone RED-on-mutation probes could not be freshly executed."
+    }
+  ],
+  "apply_phase_status": "BLOCKED - do not proceed to A3 apply.",
+  "next_required_action": "Re-run sb-preflight-receipts WF-11 \"A3 v2 - lustrous-cascade-otter C2 post-route convergence splice\" from a live-tool-capable session with BigQuery and Pinecone probe surfaces available, or provide explicit authorization to create and execute temporary n8n probe workflows for the missing BQ/Pinecone receipt checks."
+}
