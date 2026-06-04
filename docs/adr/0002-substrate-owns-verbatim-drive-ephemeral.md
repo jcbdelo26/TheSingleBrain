@@ -24,7 +24,9 @@ Two-tier framing considered:
 
 ## Decision
 
-Single Brain substrate **owns the verbatim record** of every meeting it ingests, with `caio-engagements.conference_transcripts` as the indefinite-retention canonical store and Pinecone `caio-engagements-transcripts` as a re-indexable semantic cache. Drive is treated as ephemeral upstream and Drive-backed citation IDs are migrated to substrate-anchored chunk_ids via the Hermes citation-identity resolver (Unit U10).
+Single Brain substrate **owns the verbatim record** of every meeting it ingests, with `high-bee-492616-f4.single_brain_audit.conference_transcripts` as the indefinite-retention canonical store and Pinecone `caio-engagements-transcripts` as a re-indexable semantic cache. Drive is treated as ephemeral upstream and Drive-backed citation IDs are migrated to substrate-anchored chunk_ids via the Hermes citation-identity resolver (Unit U10).
+
+**2026-06-02 physical identifier correction**: earlier drafts used `caio-engagements.<table>` for BigQuery examples. `caio-engagements` is a Pinecone namespace, not a BigQuery project/dataset. Current physical BigQuery tables use project `high-bee-492616-f4`, dataset `single_brain_audit`.
 
 ---
 
