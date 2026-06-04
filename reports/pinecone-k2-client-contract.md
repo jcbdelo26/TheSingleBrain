@@ -14,6 +14,8 @@
 
 `pinecone_k2_client` is the canonical helper module wrapping ALL Pinecone reads + writes for the substrate. It enforces the K2 authorization rule at the application tier (per memory `feedback_client_slug_explicit_authz_K2.md`), implements Path α BQ-hydration of verbatim text (per ADR-0002 confidentiality framing), and emits structured audit rows to `pinecone_query_audit` (Unit U8a) for every operation.
 
+**BQ identifier discipline (2026-06-02 drift correction)**: `caio-engagements` is a Pinecone namespace, not a BigQuery project. Single Brain-owned BigQuery tables in this contract use `high-bee-492616-f4.single_brain_audit.<table>`. Hermes-owned authorization tables use `<AUTH_PROJECT>.<AUTH_DATASET>.<table>` until the HITL OPS apply-owner confirms placement and IAM boundary; `single_brain_audit` is only the candidate dataset for those grants.
+
 The helper exists as **two parallel implementations** governed by one canonical spec + one contract-test fixture set (Unit U11b) + one CI workflow (Unit U18 sibling commit):
 - **n8n Code-node JavaScript** — invoked from WF-11 X1-X7 amendment nodes + WF-Verbatim-Reclaim-Historical subworkflow
 - **HITL OPS runtime Python/Node** — invoked from Hermes citation contract + future Manager-surface / IC-surface agents
@@ -45,12 +47,14 @@ Verification path per `caller_origin`:
 
 | `caller_origin` | Authority source | Verification query |
 |---|---|---|
-| `hermes` | `caio-engagements.hermes_authorization` table | `SELECT 1 FROM hermes_authorization WHERE user_email = @caller_identity AND client_slug = @caller_client_slug AND deleted_at IS NULL` — must return ≥1 row |
-| `manager_surface` (future) | `caio-engagements.manager_authorization` table | `SELECT 1 FROM manager_authorization WHERE user_email = @caller_identity AND client_slug = @caller_client_slug AND deleted_at IS NULL` — must return ≥1 row (table DDL deferred until manager surface ships per Tracker entry) |
-| `ic_surface` (future) | `caio-engagements.ic_authorization` table | Equivalent pattern; deferred until IC surface ships |
-| `dr_runbook` | Service-principal ACL via JWT claim | `caller_identity` MUST match `dr-runbook-sa@caio-engagements.iam.gserviceaccount.com`; `caller_client_slug` must be `*` (wildcard for DR namespace-rebuild only) |
-| `dsar_processor` | Service-principal ACL via JWT claim | `caller_identity` MUST match `dsar-processor-sa@caio-engagements.iam.gserviceaccount.com`; `caller_client_slug` may be any valid slug (DSAR operates per-client) |
-| `system_other` | Per-workflow allowlist in `pinecone_k2_client_caller_allowlist` BQ table | DDL: `(caller_identity STRING PK, allowed_client_slugs ARRAY<STRING>, deleted_at TIMESTAMP)`; verify `@caller_client_slug IN UNNEST(allowed_client_slugs)` |
+| `hermes` | `<AUTH_PROJECT>.<AUTH_DATASET>.hermes_authorization` table | `SELECT 1 FROM hermes_authorization WHERE user_email = @caller_identity AND client_slug = @caller_client_slug AND deleted_at IS NULL` — must return ≥1 row |
+| `manager_surface` (future) | `<AUTH_PROJECT>.<AUTH_DATASET>.manager_authorization` table | `SELECT 1 FROM manager_authorization WHERE user_email = @caller_identity AND client_slug = @caller_client_slug AND deleted_at IS NULL` — must return ≥1 row (table DDL deferred until manager surface ships per Tracker entry) |
+| `ic_surface` (future) | `<AUTH_PROJECT>.<AUTH_DATASET>.ic_authorization` table | Equivalent pattern; deferred until IC surface ships |
+| `dr_runbook` | Service-principal ACL via JWT claim | `caller_identity` MUST match `<DR_RUNBOOK_SERVICE_ACCOUNT>`; `caller_client_slug` must be `*` (wildcard for DR namespace-rebuild only) |
+| `dsar_processor` | Service-principal ACL via JWT claim | `caller_identity` MUST match `<DSAR_PROCESSOR_SERVICE_ACCOUNT>`; `caller_client_slug` may be any valid slug (DSAR operates per-client) |
+| `system_other` | Per-workflow allowlist in `high-bee-492616-f4.single_brain_audit.pinecone_k2_client_caller_allowlist` BQ table | DDL: `(caller_identity STRING PK, allowed_client_slugs ARRAY<STRING>, deleted_at TIMESTAMP)`; verify `@caller_client_slug IN UNNEST(allowed_client_slugs)` |
+
+`<DR_RUNBOOK_SERVICE_ACCOUNT>` and `<DSAR_PROCESSOR_SERVICE_ACCOUNT>` MUST resolve to service accounts in `high-bee-492616-f4` or another explicitly selected GCP project. Do not use `@caio-engagements.iam.gserviceaccount.com`; that project does not exist.
 
 **Authority verification failure**: if any of the above returns 0 rows OR identity mismatch, the helper emits `result_class='denied_authz_mismatch'` with `event_type='caller_authority_verification_failed'` and returns empty array. From the caller's perspective, this is indistinguishable from a slug-mismatch deny (information-hiding).
 
@@ -79,7 +83,7 @@ The `client_slug` filter is non-optional. Caller-supplied `pinecone_params.filte
 3. **BQ client_scope_assignments lookup**: for each candidate's `conference_id`, lookup the active assignment:
    ```sql
    SELECT conference_id, client_slug, residency_override_status, assignment_basis, deleted_at
-   FROM `caio-engagements.client_scope_assignments`
+   FROM `high-bee-492616-f4.single_brain_audit.client_scope_assignments`
    WHERE conference_id IN UNNEST(@candidate_conf_ids)
      AND deleted_at IS NULL
      AND supersedes_assignment_id IS NULL
@@ -91,7 +95,7 @@ The `client_slug` filter is non-optional. Caller-supplied `pinecone_params.filte
 8. **BQ text hydration** (Path α core step): for surviving chunk_ids, batch-fetch `text` + utterance metadata + `participant_consent_map` + `content_hash`:
    ```sql
    SELECT chunk_id, text, speaker, start_ts_ms, end_ts_ms, participant_consent_map, content_hash, parent_utterance_id, utterance_chunk_seq
-   FROM `caio-engagements.conference_transcripts`
+   FROM `high-bee-492616-f4.single_brain_audit.conference_transcripts`
    WHERE chunk_id IN UNNEST(@surviving_chunk_ids)
      AND deleted_at IS NULL
    ```
@@ -114,8 +118,8 @@ For known chunk_ids (e.g., Hermes re-rendering a prior proposal's citation):
      csa.residency_override_status,
      csa.assignment_basis,
      csa.deleted_at AS assignment_deleted_at
-   FROM `caio-engagements.conference_transcripts` ct
-   LEFT JOIN `caio-engagements.client_scope_assignments` csa
+   FROM `high-bee-492616-f4.single_brain_audit.conference_transcripts` ct
+   LEFT JOIN `high-bee-492616-f4.single_brain_audit.client_scope_assignments` csa
      ON ct.conference_id = csa.conference_id
      AND csa.deleted_at IS NULL
      AND csa.supersedes_assignment_id IS NULL
@@ -139,9 +143,9 @@ Namespace-wide stats are inherently cross-client (vector counts span all client_
 
 Restricted to `caller_origin='dsar_processor'` (per HIGH #3 enum fix). Other origins receive `denied_authz_mismatch`.
 
-1. **Caller authority verification**: identity must match `dsar-processor-sa@caio-engagements.iam.gserviceaccount.com`.
+1. **Caller authority verification**: identity must match `<DSAR_PROCESSOR_SERVICE_ACCOUNT>`.
 2. **Pre-fire BQ check**: verify target chunk_ids have `conference_transcripts.deleted_at IS NOT NULL` AND their conference_id's `client_scope_assignments.deleted_at IS NOT NULL`. If any chunk_id fails the pre-check → emit `result_class='bypass_attempt'` + `event_type='dsar_pre_check_failed'`; refuse to delete from Pinecone. This prevents Pinecone-side state divergence from BQ.
-3. **DSAR outbox write** (Codex /claudex:review HIGH #4 fix — see U16 § DSAR contract amendment): write a row to `caio-engagements.dsar_outbox` with `status='pinecone_delete_pending'` BEFORE firing Pinecone delete.
+3. **DSAR outbox write** (Codex /claudex:review HIGH #4 fix — see U16 § DSAR contract amendment): write a row to `high-bee-492616-f4.single_brain_audit.dsar_outbox` with `status='pinecone_delete_pending'` BEFORE firing Pinecone delete.
 4. **Pinecone delete invocation**: invoke Pinecone `delete` with `filter={"chunk_id": {"$in": <target_chunk_ids>}}`. Capture HTTP status + Pinecone-side count.
 5. **Post-fire reconciliation**: invoke Pinecone `describe_index_stats` filtered by `client_slug` to verify the delta. If counts match expected → update DSAR outbox row to `status='pinecone_delete_succeeded'`; if mismatch → `status='pinecone_delete_failed'` + `requires_manual_reconciliation=TRUE` + P1 alert per Unit U18.
 6. **Audit emission**: one call-level row with `result_class='lookup_success'` + `event_type='dsar_cascade_fire'` + `related_record_id` (DSAR ticket ID) + `dsar_outbox_id`.
@@ -226,7 +230,7 @@ from substrate.pinecone_k2_client import PineconeK2Client
 client = PineconeK2Client(
     pinecone_api_key=os.environ["PINECONE_HERMES_READONLY_KEY"],
     bq_credentials=service_account_credentials(),
-    audit_table="caio-engagements.pinecone_query_audit",
+    audit_table="high-bee-492616-f4.single_brain_audit.pinecone_query_audit",
 )
 
 result = client.query(
@@ -265,7 +269,7 @@ DSAR fulfillment receipt (the operator-facing "DSAR completed for X" artifact) i
 
 `dsar_outbox` table DDL (lives in U8a § supporting tables, referenced here):
 ```sql
-CREATE TABLE `caio-engagements.dsar_outbox` (
+CREATE TABLE `high-bee-492616-f4.single_brain_audit.dsar_outbox` (
   dsar_outbox_id        STRING    NOT NULL,
   dsar_ticket_id        STRING    NOT NULL,
   target_chunk_ids      ARRAY<STRING> NOT NULL,
