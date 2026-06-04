@@ -1,0 +1,114 @@
+{
+  "artifact": "lustrous-cascade-otter-post-apply-runtime",
+  "created_at": "2026-05-28T22:23:17+08:00",
+  "probe_type": "live n8n read-only post-apply runtime verification",
+  "target_change_ref": "A3 v3 - lustrous-cascade-otter X0-X7 source-context enriched verbatim ingest branch",
+  "workflow": {
+    "id": "IVkTrwmXcpuGDu6J",
+    "name": "WF-11: Meet Recording Sync",
+    "active": true,
+    "updatedAt": "2026-05-28T12:59:44.118Z",
+    "activeVersionId": "f4a1d4f0-dce5-4575-b916-7e25df04289c",
+    "versionCreatedAt": "2026-05-28T12:59:44.120Z"
+  },
+  "basis": {
+    "apply_receipt": "active/verification/lustrous-cascade-otter-live-apply-2026-05-28-210136.json",
+    "apply_receipt_runtime_fire_performed": false,
+    "apply_receipt_next_action": "Monitor the next scheduled WF-11 execution or run a separately authorized post-apply runtime smoke if needed.",
+    "runtime_success_threshold": "A scheduled WF-11 execution or separately authorized smoke must exercise X0-X7 and produce the expected verbatim branch evidence before A3 runtime can be called proven."
+  },
+  "active_graph_assertions": {
+    "x0_x7_nodes_present": true,
+    "expected_source_fanouts_present": true,
+    "node_names": [
+      "X0 - Build Verbatim Source Context",
+      "X1 - Fetch Verbatim Transcript Doc",
+      "X2 - Parse Verbatim Zone",
+      "X3 - Chunk Verbatim Text",
+      "X4 - Merge Conference Transcripts",
+      "X5 - Embed Transcript Chunks",
+      "X6 - Upsert Transcript Vectors",
+      "X7 - Verbatim Reconcile and Status"
+    ],
+    "edges_checked_from_active_graph": [
+      "Node 13a - Mark Processed (matched) -> X0 - Build Verbatim Source Context",
+      "Node 14b - Mark Processed (metadata-only) -> X0 - Build Verbatim Source Context",
+      "X0 - Build Verbatim Source Context -> X1 - Fetch Verbatim Transcript Doc",
+      "X1 - Fetch Verbatim Transcript Doc -> X2 - Parse Verbatim Zone",
+      "X1 - Fetch Verbatim Transcript Doc error output -> X7 - Verbatim Reconcile and Status",
+      "X2 - Parse Verbatim Zone -> X3 - Chunk Verbatim Text",
+      "X3 - Chunk Verbatim Text -> X4 - Merge Conference Transcripts",
+      "X4 - Merge Conference Transcripts -> X5 - Embed Transcript Chunks",
+      "X5 - Embed Transcript Chunks -> X6 - Upsert Transcript Vectors",
+      "X6 - Upsert Transcript Vectors -> X7 - Verbatim Reconcile and Status"
+    ]
+  },
+  "post_apply_executions_observed": [
+    {
+      "execution_id": "74462",
+      "startedAt": "2026-05-28T13:00:05.055Z",
+      "stoppedAt": "2026-05-28T13:00:06.398Z",
+      "status": "success",
+      "mode": "trigger",
+      "nodes_executed_preview_count": 9,
+      "x0_x7_filtered_executed_nodes": 0,
+      "upstream_summary": {
+        "calendar_meet_items_after_filter": 5,
+        "recording_items_ready_for_processing": 0,
+        "node7_has_recordings_true_branch_items": 0,
+        "observed_skip_reason_sample": "all_already_processed"
+      }
+    },
+    {
+      "execution_id": "74540",
+      "startedAt": "2026-05-28T13:30:05.054Z",
+      "stoppedAt": "2026-05-28T13:30:06.265Z",
+      "status": "success",
+      "mode": "trigger",
+      "nodes_executed_preview_count": 9,
+      "x0_x7_filtered_executed_nodes": 0,
+      "upstream_summary": {
+        "calendar_meet_items_after_filter": 4,
+        "recording_items_ready_for_processing": 0,
+        "node7_has_recordings_true_branch_items": 0,
+        "observed_skip_reason_sample": "all_already_processed"
+      }
+    },
+    {
+      "execution_id": "74661",
+      "startedAt": "2026-05-28T14:00:05.056Z",
+      "stoppedAt": "2026-05-28T14:00:06.662Z",
+      "status": "success",
+      "mode": "trigger",
+      "nodes_executed_preview_count": 9,
+      "x0_x7_filtered_executed_nodes": 0,
+      "upstream_summary": {
+        "calendar_meet_items_after_filter": 4,
+        "recording_items_ready_for_processing": 0,
+        "node7_has_recordings_true_branch_items": 0,
+        "observed_skip_reason_sample": "all_already_processed"
+      }
+    }
+  ],
+  "pii_handling": {
+    "artifact_scrubbed": true,
+    "not_recorded": [
+      "meeting titles",
+      "participant emails",
+      "Drive file IDs",
+      "Google Docs IDs",
+      "raw node payloads"
+    ]
+  },
+  "verdict": {
+    "scheduled_wf11_post_apply_runs_exist": true,
+    "scheduled_wf11_post_apply_runs_status": "success",
+    "a3_active_graph_published": true,
+    "x0_x7_runtime_exercised": false,
+    "a3_runtime_success_proven": false,
+    "status": "RUNTIME_NOT_PROVEN",
+    "blocker": "Post-apply scheduled runs observed after the live A3 apply did not process a fresh recording item, so the X0-X7 branch did not execute.",
+    "production_gate": "Do not proceed to A4 or Hermes production work until a real post-apply WF-11 path exercises X0-X7, or the operator separately authorizes a post-apply smoke/canary that exercises the branch.",
+    "next_action": "Wait for a new organic recording ingestion after A3, or obtain explicit authorization for a targeted post-apply runtime smoke/canary; then capture X0-X7 node outputs, BQ conference_transcripts evidence, Pinecone caio-engagements-transcripts vector evidence, and X7 reconciliation."
+  }
+}
