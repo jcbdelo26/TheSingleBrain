@@ -1,0 +1,137 @@
+{
+  "schema_version": "2026-06-02.client-slug-populate-pass-no-write-preview",
+  "receipt_type": "client_slug_populate_pass_no_write_preview",
+  "target_namespace": "caio-engagements",
+  "overall_verdict": "BLOCKED",
+  "started_at_local": "2026-06-02T00:36:00+08:00",
+  "finished_at_local": "2026-06-02T00:41:19+08:00",
+  "operator_authorization_ref": {
+    "source": "Codex chat, 2026-06-02",
+    "operator_statement": "Proceed with recommendation",
+    "interpreted_as": "Authorization to continue the recommended historical client_slug no-write preview path only.",
+    "scope_limits": [
+      "No Pinecone metadata write",
+      "No BigQuery DDL or DML",
+      "No Drive mutation",
+      "No Slack mutation",
+      "No n8n workflow creation, update, activation, deletion, or fire",
+      "No Hermes production retrieval",
+      "No write-authorized proof"
+    ]
+  },
+  "criteria_source": "reports/client-slug-populate-pass-runtime-receipt-criteria-2026-05-29.md",
+  "sot_sources_read": [
+    "docs/SingleBrain_Handoff_2026_06_01_populate_preview_ki15_gatefix.md",
+    "docs/SingleBrain_DecisionActionTracker.md row #28",
+    "reports/client-slug-populate-pass-runtime-receipt-criteria-2026-05-29.md",
+    "reports/client-slug-populate-pass-historical-k2-spec.md",
+    "active/verification/contract-tests/historical-client-slug-populate-pass-fixtures.json",
+    "active/verification/client-slug-populate-pass-no-write-preview-2026-06-01-20260601214300.json"
+  ],
+  "git_head": "616da8792272c138d7bc6a7b964bb752a9d3184b",
+  "no_write_surface_audit": {
+    "bigquery_ddl_or_dml": "not_run",
+    "pinecone_upsert_update_delete": "not_run",
+    "drive_mutation": "not_run",
+    "slack_mutation": "not_run",
+    "n8n_workflow_mutation": "not_run",
+    "n8n_workflow_fire": "not_run",
+    "hermes_production_retrieval": "not_run"
+  },
+  "read_path_disposition": {
+    "interactive_bq_or_gcloud": "attempted_noninteractive_and_blocked",
+    "sa_jwt_read_only_helper": "not_run",
+    "sa_jwt_helper_reason": "The operator authorized continuation of the no-write preview, but did not choose the SA-JWT helper path or authorize n8n control-plane mutation/fire for this turn.",
+    "selected_next_path_required": "interactive bq reauth in operator shell or explicit SA-JWT read-only helper authorization"
+  },
+  "live_read_attempts": {
+    "gcloud_auth_list": {
+      "status": "PASS_READ_ONLY",
+      "active_account": "joshdelos@chiefaiofficer.com"
+    },
+    "gcloud_project": {
+      "status": "PASS_READ_ONLY",
+      "project": "high-bee-492616-f4"
+    },
+    "gcloud_print_access_token": {
+      "status": "BLOCKED",
+      "blocker": "gcloud Workspace credential requires reauthentication and cannot prompt during non-interactive execution",
+      "error_class": "BLOCKED_BIGQUERY_REAUTH_NONINTERACTIVE"
+    },
+    "bigquery_cli_candidate_count": {
+      "status": "BLOCKED",
+      "command_attempted": "bq query --nouse_legacy_sql --format=json SELECT COUNT(*) AS candidate_ledger_rows FROM high-bee-492616-f4.single_brain_audit.conference_ledger WHERE processing_status='promoted' AND recording_file_id IS NOT NULL",
+      "blocker": "bq could not refresh the active Workspace credential in a non-interactive shell",
+      "error_class": "BLOCKED_BIGQUERY_REAUTH_NONINTERACTIVE"
+    },
+    "pinecone_describe_index_stats": {
+      "status": "PASS_READ_ONLY",
+      "host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io",
+      "dimension": 1536,
+      "total_vector_count": 1362,
+      "namespaces": {
+        "caio-engagements": 1342,
+        "caio-pending-review": 19,
+        "caio-unmatched": 1
+      }
+    }
+  },
+  "counts": {
+    "candidate_ledger_rows": null,
+    "candidate_distinct_conferences": null,
+    "candidate_vectors_missing_client_slug": null,
+    "preexisting_client_slug_vectors": null,
+    "populated_vectors": 0,
+    "skipped_no_assignment": null,
+    "skipped_multiple_active_assignments": null,
+    "skipped_ambiguous_assignment": null,
+    "rejected_inferred_slug_source": null,
+    "prior_receipt_static_candidate_ledger_rows": 35,
+    "prior_receipt_static_candidate_source": "active/verification/a4-bucketb-probes-2026-05-27.json"
+  },
+  "k2_fixture_preview": {
+    "status": "PASS_STATIC_FIXTURE_REPLAY_ONLY",
+    "fixture_file": "active/verification/contract-tests/historical-client-slug-populate-pass-fixtures.json",
+    "fixture_cases": 5,
+    "pass_count": 5,
+    "fail_count": 0,
+    "outcomes": [
+      "populate_unique_assignment",
+      "skip_no_assignment",
+      "skip_multiple_active_assignments",
+      "populate_hermes_authorization_source",
+      "reject_inferred_slug_source"
+    ],
+    "limitation": "Static fixture replay proves the checked-in C11 policy matrix only. It does not prove live candidate counts or live assignment skip buckets because BigQuery live reads remain blocked."
+  },
+  "receipt_buckets": [
+    {
+      "bucket": "blocked_bigquery_reauth_noninteractive",
+      "count": null,
+      "action": "stop",
+      "write_surface": null
+    },
+    {
+      "bucket": "blocked_bigquery_read_path_not_selected",
+      "count": null,
+      "action": "stop",
+      "write_surface": null
+    }
+  ],
+  "blocking_reasons": [
+    "Live BigQuery candidate counts could not be read because gcloud/bq requires interactive reauthentication in this Codex shell.",
+    "Live client_scope_assignments skip buckets could not be read.",
+    "No local SA PEM material is available in the shell.",
+    "No SA-JWT read-only n8n helper was created, updated, activated, or fired because this turn did not explicitly choose and authorize that live n8n helper path."
+  ],
+  "unblock_requirements": [
+    "Either refresh BigQuery auth in an interactive operator shell and rerun the no-write preview, or explicitly authorize a bounded SA-JWT read-only helper for the preview.",
+    "Produce live candidate counts for processing_status='promoted' AND recording_file_id IS NOT NULL.",
+    "Fetch matching caio-engagements vector metadata and count vectors missing client_slug.",
+    "Join active client_scope_assignments to produce skip_no_assignment, skip_multiple_active_assignments, skip_ambiguous_assignment, and reject_inferred_slug_source counts.",
+    "Preserve no-write status and do not run a write-authorized proof without separate authorization."
+  ],
+  "write_authorized_proof_status": "NOT_AUTHORIZED",
+  "a4_fire_status": "NO_GO",
+  "hermes_phase_1_status": "NO_GO"
+}
