@@ -10,7 +10,8 @@
 **Post-week alignment addendum 2026-06-01**: The targeted A4 Pinecone query-reconciliation reproof is now green at `active/verification/a4-pinecone-query-reconciliation-reproof-2026-05-31-20260531070828.json`; validator returns PASS and proves immediate/delayed exact-vector query plus cleanup through the n8n-managed credential. A4 remains prep-only / NO-GO for fire until the historical `client_slug` populate-pass runtime receipt/disposition and KI-15 DPP-ADR disposition close.
 **Post-week alignment addendum 2026-06-02**: Multica moved from architecture-only to PR 2b draft implementation in the private repo. PR #1 is merged into `Humanintheloop-ph/Single-Brain:main` at `88aba614b1e925523464815f958f1abf4ce0090c`; PR #2 is open draft at head `b600fd31fd9f5f27dc229ab6eff3272bdf0c3f4d` with dry-run/fake-adapter-only config, script, and tests. Local verification in the clean PR worktree returned 20 passing `scripts/test_sb_*.py` tests, `DRY_RUN_READY` for dry-run mode, and expected `LIVE_WRITE_BLOCKED_FAKE_ADAPTER_ONLY` for live-write mode. No Multica credentials, deployment state, production substrate reads, n8n changes, or live Multica API calls are authorized or present.
 **Post-week tooling addendum 2026-06-02**: Supermemory + OpenAI Agents SDK setup was ingested from `C:\Users\ADMIN\AppData\Local\Temp\handoff-TSYIgK.md`. Local verification shows `openai-agents 0.17.4` and `supermemory 3.44.0` import successfully; `OPENAI_API_KEY` and `SUPERMEMORY_API_KEY` exist at Windows user scope, but this Codex process has not inherited them. No repository integration, credentials, Single Brain production data reads, n8n changes, substrate writes, Multica action, A4 fire, or Hermes production action was performed.
-**Post-week alignment addendum 2026-06-04**: Hermes authorization split DDL and `vw_conference_ledger_hermes` are now receipt-applied via bounded n8n helper lifecycles, and the historical `client_slug` no-write refresh preview is PASS at `active/verification/client-slug-populate-pass-no-write-refresh-2026-06-04-20260604024940.json`. The live read showed `client_scope_assignments`, `hermes_authorization`, and `hermes_conference_visibility` all at 0 rows, `vw_conference_ledger_hermes` at row_count 0, and all 33 returned first-pass Pinecone candidates classified as `skip_no_assignment`. Path A no-assignment/no-op runtime proof then passed at `active/verification/client-slug-populate-pass-runtime-2026-06-04.json` with zero Pinecone writes and final helper inactive. `reports/a4-fire-prep-validation-boundary-2026-06-04.md` now defines A4 fire-prep validation as the next safe boundary if Josh/HITL Ops accepts the no-op disposition; A4 live fire and Hermes Phase 1 remain NO-GO.
+**Post-week alignment addendum 2026-06-04**: Hermes authorization split DDL and `vw_conference_ledger_hermes` are now receipt-applied via bounded n8n helper lifecycles, and the historical `client_slug` no-write refresh preview is PASS at `active/verification/client-slug-populate-pass-no-write-refresh-2026-06-04-20260604024940.json`. The live read showed `client_scope_assignments`, `hermes_authorization`, and `hermes_conference_visibility` all at 0 rows, `vw_conference_ledger_hermes` at row_count 0, and all 33 returned first-pass Pinecone candidates classified as `skip_no_assignment`. Path A no-assignment/no-op runtime proof then passed at `active/verification/client-slug-populate-pass-runtime-2026-06-04.json` with zero Pinecone writes and final helper inactive. `reports/a4-fire-prep-validation-boundary-2026-06-04.md` then became the bounded A4 fire-prep validation boundary; the addendum below records that validation as PASS. A4 live fire and Hermes Phase 1 remain NO-GO.
+**Post-week alignment addendum 2026-06-04 A4 fire-prep**: The bounded A4 fire-prep validation boundary was exactly authorized and executed. Receipt `active/verification/a4-fire-prep-validation-2026-06-04.json` returned PASS: temporary helper `g3v4h5DYPkal86K6` ended inactive, no n8n execution data was saved, no final `wf-verbatim-backfill*` workflow existed, BigQuery tables/get plus scratch create/insert/count/drop cleanup passed, Drive DWD read-smokes under `teams@chiefaiofficer.com` and `joshdelos@chiefaiofficer.com` passed, OpenAI embedding passed, Pinecone synthetic vector describe/upsert/fetch/query/delete/post-delete passed, and ADR-0010 predicate verification passed. This validates the live A4 fire-prep surfaces but does not authorize live A4 apply, cron, real conference ingest, Hermes retrieval, or populate-pass writes; `scripts/sb_a4_gate_evaluator.py --root .` still reports A4/Hermes NO-GO.
 
 ---
 
@@ -41,7 +42,7 @@ This week shifted Single Brain from verbatim-substrate design into live Wave A i
 | WF-11 Meet Recording Sync | Active, X0-X7 live | Last receipt-backed graph check after smoke: active, 55 nodes, no temp smoke nodes |
 | BigQuery `conference_transcripts` | Live | A2 shipped; A3 smoke wrote and tombstoned one synthetic row |
 | Pinecone `caio-engagements-transcripts` | Live namespace | A3 smoke upsert/delete PASS; `metadata.text` forbidden and respected |
-| WF-Verbatim-Backfill / A4 | Prep-only / not built/applied | Workshop-history gate remains; Pinecone query reproof is green and Path A populate-pass runtime proof is PASS as zero-write no-op, but fresh A4 fire-prep receipts and explicit fire authorization are still required |
+| WF-Verbatim-Backfill / A4 | Prep-only / not built/applied | Workshop-history gate remains; Pinecone query reproof, Path A populate-pass runtime proof, and bounded A4 fire-prep validation are PASS, but explicit live fire/apply authorization is still required |
 | Hermes HITL Ops | Phase 0 only | Phase 1 production remains NO-GO |
 
 ---
@@ -80,7 +81,7 @@ This week shifted Single Brain from verbatim-substrate design into live Wave A i
 3. Done: A3 namespace/preflight/clone/live-apply/smoke receipt chain captured.
 4. Done: SoT sync patched A3 plan, U7 spec, Wave A parent plan, Tracker, INDEX, HITL Ops handoff, HITL Ops PLAN mirror, Hermes rebased plan, and whats-left plan.
 5. Done: A1 recovery proved the missing-evidence state, then real A1 apply shipped via `active/verification/brisk-clover-fjord-apply-result-2026-05-29.json`.
-6. Partially advanced / blocked: A4 fire-prep ran through a temporary n8n probe and then a targeted Pinecone reproof; Pinecone query reconciliation is now green, but A4 apply remains the workshop-history gate and is still NO-GO until fresh A4 fire-prep receipts and explicit fire authorization.
+6. Partially advanced / blocked: A4 fire-prep ran through a temporary n8n probe, targeted Pinecone reproof, and bounded 2026-06-04 validation receipt; Pinecone query reconciliation and fire-prep surfaces are now green, but A4 apply remains the workshop-history gate and is still NO-GO until explicit live fire/apply authorization.
 7. Advanced as Path A no-op: historical `client_slug` populate-pass has the boundary selected (standalone; ledger-promoted Meet first pass; `client_scope_assignments` / `hermes_authorization.client_slug` source; no inferred slug), no-write preview PASS, and runtime proof PASS with zero writes. It still needs Path B seed/write only if authoritative assignments appear.
 8. Deferred: Hermes Phase 1 gates remain open; Phase 0 fixture/helper work only.
 
@@ -96,7 +97,7 @@ The key risk is false acceleration from "A3 smoke green" to "Hermes production r
 
 ### 8a. Current Trajectory
 
-- Phase progress: Wave A has shipped A1, A2, and A3; A4 remains prep-only / NO-GO for fire after a green targeted Pinecone reproof and Path A populate-pass runtime proof because fresh A4 fire-prep receipts and explicit fire authorization are still open.
+- Phase progress: Wave A has shipped A1, A2, and A3; A4 remains prep-only / NO-GO for fire after a green targeted Pinecone reproof, Path A populate-pass runtime proof, and bounded A4 fire-prep validation PASS because explicit live fire/apply authorization is still open.
 - Multi-week arrow: A1/A2/A3 receipts -> Pinecone query-reconciliation re-proof -> Path A historical `client_slug` no-op runtime receipt -> A4 workshop-history fire-prep/apply decision -> Hermes M-canary/M-verbatim split.
 - Course correction: A3 runtime is no longer the immediate blocker after the targeted smoke; A4/Hermes blockers now dominate.
 
@@ -121,7 +122,7 @@ The key risk is false acceleration from "A3 smoke green" to "Hermes production r
 | A2 verbatim tables | 2026-05-27 | Done |
 | A3 forward-ingest live apply + smoke | 2026-05-28 | Done by authorized smoke |
 | Organic A3 production meeting observation | Traffic-dependent | Pending observation |
-| A4 workshop-history | After Path A no-op runtime proof, fresh A4 fire-prep receipts, and explicit fire authorization | Not ready |
+| A4 workshop-history | After explicit live fire/apply authorization; Path A no-op runtime proof and A4 fire-prep validation are PASS | Not ready |
 | Hermes Phase 0 | Now | Allowed |
 | Hermes Phase 1 | After launch ledger gates | NO-GO |
 
