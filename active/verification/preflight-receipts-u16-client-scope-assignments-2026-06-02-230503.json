@@ -1,0 +1,89 @@
+{
+  "receipt_type": "sb_preflight_receipts",
+  "generated_at_local": "2026-06-02T23:05:03+08:00",
+  "timezone": "Asia/Shanghai",
+  "workflow_or_unit": "U16 client_scope_assignments production DDL candidate",
+  "authorized_scope": "U16 sandbox/preflight sequence only",
+  "apply_authorization": "NOT_GRANTED",
+  "overall_verdict": "BLOCKED",
+  "apply_phase_status": "BLOCKED_FOR_PRODUCTION_APPLY",
+  "sandbox_receipt": "active/verification/u16-apply-dryrun-2026-06-02-230503.json",
+  "blocking_reasons": [
+    "The user explicitly authorized only sandbox/preflight work, not production apply.",
+    "n8n-direct MCP tools were not exposed in this Codex session, so SA-JWT helper workflow receipts could not be collected.",
+    "The required R1/R2/R3 production apply review sequence has not run for a concrete production payload in this turn."
+  ],
+  "receipt_set": [
+    {
+      "receipt": "#0",
+      "name": "Layer-2 v1 soak and workflow drift",
+      "status": "SKIPPED_NOT_APPLICABLE",
+      "evidence": "U16 is a BigQuery table DDL candidate. No WF-09, WF-10, WF-11, or WF-11b mutation was attempted."
+    },
+    {
+      "receipt": "#1",
+      "name": "Vars and scaffold invariants",
+      "status": "BLOCKED_TOOL_UNAVAILABLE",
+      "evidence": "n8n-direct MCP tools were not available to this Codex session after tool discovery, so workflow variable/scaffold invariants were not probed."
+    },
+    {
+      "receipt": "#2",
+      "name": "Credential smoke",
+      "status": "PARTIAL_PASS_LOCAL_BQ_ONLY",
+      "evidence": "Local bq CLI successfully showed conference_ledger and created/dropped the U16 sandbox table. SA-JWT helper workflow credential smoke was not run because n8n-direct was unavailable."
+    },
+    {
+      "receipt": "#3",
+      "name": "Target absence and control table",
+      "status": "PASS",
+      "evidence": "Production target high-bee-492616-f4.single_brain_audit.client_scope_assignments returned NOT_FOUND before and after the sequence; control table conference_ledger returned successfully with observed numRows=2834."
+    },
+    {
+      "receipt": "#4",
+      "name": "Sandbox DDL syntax validation",
+      "status": "PASS_SANDBOX_ONLY",
+      "evidence": "BigQuery accepted the U16 CREATE TABLE DDL in high-bee-492616-f4.single_brain_audit_sandbox with field_count=13, time_partitioning.field=assigned_at, clustering=[client_slug, conference_id], row_count=0. See active/verification/u16-apply-dryrun-2026-06-02-230503.json."
+    },
+    {
+      "receipt": "#5",
+      "name": "Pinecone probe",
+      "status": "SKIPPED_NOT_APPLICABLE",
+      "evidence": "The U16 sandbox/preflight sequence did not read or write Pinecone."
+    },
+    {
+      "receipt": "#6",
+      "name": "Slack destination probe",
+      "status": "SKIPPED_NOT_APPLICABLE",
+      "evidence": "The U16 sandbox/preflight sequence did not send or mutate Slack messages."
+    },
+    {
+      "receipt": "#7",
+      "name": "Downstream consumer probe",
+      "status": "SKIPPED_NO_DML",
+      "evidence": "No rows were inserted and no production table exists. Downstream consumers remain gated on a separately authorized production apply and populate-pass."
+    },
+    {
+      "receipt": "#8",
+      "name": "Red-on-mutation and no-production-write proof",
+      "status": "PASS",
+      "evidence": "The production target still returned NOT_FOUND after sandbox cleanup. No production DDL, production DML, Pinecone write, Drive mutation, Slack mutation, n8n mutation, Hermes retrieval, A4 fire, or populate-pass write was attempted."
+    }
+  ],
+  "remaining_requirements_before_production_apply": [
+    "Explicit operator authorization for production U16 DDL apply.",
+    "Fresh production preflight with n8n-direct/SA-JWT helper workflow access or an approved equivalent.",
+    "R1 code-mechanics review, R2 co-validation/staff-engineer review, and R3 concrete MCP payload pre-apply review.",
+    "Production apply-result receipt containing operator authorization, workflow execution/job identifiers, final bq show schema, partition/clustering proof, row count, and explicit no-DML/no-Pinecone/no-Hermes statements."
+  ],
+  "not_authorized_by_this_receipt": [
+    "production BigQuery DDL",
+    "production BigQuery DML",
+    "Pinecone metadata writes",
+    "Drive mutations",
+    "Slack mutations",
+    "n8n workflow mutations",
+    "Hermes production retrieval",
+    "A4 fire",
+    "historical client_slug populate-pass write"
+  ]
+}
