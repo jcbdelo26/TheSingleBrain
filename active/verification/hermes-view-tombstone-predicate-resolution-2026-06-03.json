@@ -1,0 +1,146 @@
+{
+  "artifact": "hermes-view-tombstone-predicate-resolution",
+  "review_packet": "reports/hermes-conference-ledger-view-migration-packet-2026-06-03.md",
+  "final_verdict": "TOMBSTONE_PREDICATE_RESOLUTION_PASS",
+  "created_at_local": "2026-06-03T22:57:52.5366696+08:00",
+  "decision": "Use latest_conference_ledger row selection ordered by last_updated_at, fail-closed non-promoted tie-break, promoted_at, discovered_at, execution_id; then require active row processing_status = promoted. Do not require conference_ledger.deleted_at because live schema has no such column.",
+  "project_id": "high-bee-492616-f4",
+  "dataset_id": "single_brain_audit",
+  "location": "US",
+  "service_account_email": "n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com",
+  "oauth_scope": "https://www.googleapis.com/auth/bigquery",
+  "helper": {
+    "workflow_id": "TUpayvJualJzThAN",
+    "workflow_name": "hermes-view-tombstone-resolution-r1-2026-06-03",
+    "created_inactive": true,
+    "created_at_utc": "2026-06-03T14:56:44.323Z",
+    "validation": {
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 3,
+      "warnings": [
+        "Webhook should always send a response, even on error.",
+        "Validator warning: use $helpers not helpers.",
+        "Validator warning: Code nodes can throw errors."
+      ]
+    },
+    "execution": {
+      "id": "99922",
+      "status": "success",
+      "mode": "webhook",
+      "started_at_utc": "2026-06-03T14:57:26.263Z",
+      "stopped_at_utc": "2026-06-03T14:57:29.729Z"
+    },
+    "final_active_state": false,
+    "final_inactive_confirmed_at_utc": "2026-06-03T14:57:38.133Z"
+  },
+  "blockers": [],
+  "create_view_sql_sha256": "048343bdcde463fbd0ac52c285607ab98e2c583447e2927a80612ccf4b1b1a8f",
+  "select_sql_sha256": "3bbd6059d630ee86d53505d053a00224061a9ace6aba7680462b23f7c95edbc7",
+  "table_state": {
+    "conference_ledger": {
+      "ok": true,
+      "http_code": 200,
+      "num_rows": "2884",
+      "field_count": 25,
+      "has_deleted_at": false
+    },
+    "hermes_conference_visibility": {
+      "ok": true,
+      "http_code": 200,
+      "num_rows": "0",
+      "field_count": 10
+    },
+    "client_scope_assignments": {
+      "ok": true,
+      "http_code": 200,
+      "num_rows": "0",
+      "field_count": 13
+    },
+    "vw_conference_ledger_hermes": {
+      "ok": false,
+      "http_code": 404,
+      "exists": false,
+      "expected_absent_404": true
+    }
+  },
+  "required_field_checks": {
+    "conference_ledger": [
+      {"field": "conference_id", "ok": true},
+      {"field": "processing_status", "ok": true},
+      {"field": "last_updated_at", "ok": true},
+      {"field": "promoted_at", "ok": true},
+      {"field": "discovered_at", "ok": true},
+      {"field": "execution_id", "ok": true},
+      {"field": "organizer_email", "ok": true},
+      {"field": "meeting_title", "ok": true},
+      {"field": "meeting_date", "ok": true},
+      {"field": "recording_file_id", "ok": true}
+    ],
+    "hermes_conference_visibility": [
+      {"field": "conference_id", "ok": true},
+      {"field": "allowed_at", "ok": true},
+      {"field": "deleted_at", "ok": true},
+      {"field": "allowed_call_type", "ok": true},
+      {"field": "allowed_by", "ok": true},
+      {"field": "authorization_source", "ok": true}
+    ],
+    "client_scope_assignments": [
+      {"field": "conference_id", "ok": true},
+      {"field": "client_slug", "ok": true},
+      {"field": "assigned_at", "ok": true},
+      {"field": "deleted_at", "ok": true},
+      {"field": "supersedes_assignment_id", "ok": true}
+    ]
+  },
+  "dry_run_select": {
+    "label": "dryRun:resolved_view_select",
+    "ok": true,
+    "http_code": 200,
+    "dry_run": true,
+    "duration_ms": 620,
+    "job_complete": true,
+    "total_bytes_processed": "423188",
+    "fields": [
+      {"name": "conference_id", "type": "STRING", "mode": "NULLABLE"},
+      {"name": "processing_status", "type": "STRING", "mode": "NULLABLE"},
+      {"name": "organizer_email", "type": "STRING", "mode": "NULLABLE"},
+      {"name": "meeting_title", "type": "STRING", "mode": "NULLABLE"},
+      {"name": "meeting_date", "type": "DATE", "mode": "NULLABLE"},
+      {"name": "recording_file_id", "type": "STRING", "mode": "NULLABLE"},
+      {"name": "client_slug", "type": "STRING", "mode": "NULLABLE"},
+      {"name": "active_assignment_count", "type": "INTEGER", "mode": "NULLABLE"},
+      {"name": "call_type", "type": "STRING", "mode": "NULLABLE"},
+      {"name": "allowed_at", "type": "TIMESTAMP", "mode": "NULLABLE"},
+      {"name": "allowed_by", "type": "STRING", "mode": "NULLABLE"},
+      {"name": "authorization_source", "type": "STRING", "mode": "NULLABLE"},
+      {"name": "hermes_visibility", "type": "STRING", "mode": "NULLABLE"}
+    ],
+    "errors": []
+  },
+  "resolved_sql": {
+    "ledger_tombstone_predicate": "latest_conference_ledger row must have processing_status = 'promoted'",
+    "latest_row_order": [
+      "last_updated_at DESC",
+      "CASE WHEN processing_status = 'promoted' THEN 0 ELSE 1 END DESC",
+      "promoted_at DESC",
+      "discovered_at DESC",
+      "execution_id DESC"
+    ],
+    "grant_tombstone_predicate": "hermes_conference_visibility.deleted_at IS NULL",
+    "assignment_active_predicate": "client_scope_assignments.deleted_at IS NULL AND supersedes_assignment_id IS NULL",
+    "transcript_tombstone_predicate": "conference_transcripts.deleted_at IS NULL remains enforced by transcript/citation hydration paths, not this ledger-only visibility view"
+  },
+  "no_mutation_statements": [
+    "No BigQuery DDL executed; revised view SQL was validated as SELECT only with dryRun=true.",
+    "No BigQuery DML executed.",
+    "No grant seeding executed.",
+    "No resolver-table DDL executed.",
+    "No Pinecone metadata write executed.",
+    "No Drive mutation executed.",
+    "No Slack mutation executed.",
+    "No A4 fire executed.",
+    "No Hermes production retrieval executed.",
+    "No historical client_slug populate-pass write executed."
+  ]
+}
