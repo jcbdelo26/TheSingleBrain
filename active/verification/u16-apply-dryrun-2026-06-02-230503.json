@@ -1,0 +1,171 @@
+{
+  "receipt_type": "u16_client_scope_assignments_apply_dryrun",
+  "generated_at_local": "2026-06-02T23:05:03+08:00",
+  "timezone": "Asia/Shanghai",
+  "project": "high-bee-492616-f4",
+  "authorized_scope": "U16 sandbox/preflight sequence only",
+  "apply_authorization": "NOT_GRANTED",
+  "overall_verdict": "PASS_SANDBOX_ONLY",
+  "production_target": "high-bee-492616-f4.single_brain_audit.client_scope_assignments",
+  "sandbox_target": "high-bee-492616-f4.single_brain_audit_sandbox.client_scope_assignments_u16_sandbox_20260602_230314",
+  "summary": {
+    "overall_verdict": "PASS_SANDBOX_ONLY",
+    "production_table_status_after_sequence": "NOT_FOUND",
+    "sandbox_table_status_after_cleanup": "NOT_FOUND",
+    "sandbox_dataset_status_after_sequence": "PRESENT",
+    "notes": [
+      "The sandbox dataset did not exist before this run and was created as single_brain_audit_sandbox.",
+      "The U16 table DDL was accepted in the sandbox dataset with the intended schema, assigned_at day partitioning, and client_slug/conference_id clustering.",
+      "The sandbox table was dropped after schema verification.",
+      "No production table was created and no production DML was run."
+    ]
+  },
+  "live_absence_control_checks": {
+    "production_absence_before_sequence": {
+      "command": "bq show --format=prettyjson high-bee-492616-f4:single_brain_audit.client_scope_assignments",
+      "status": "PASS_EXPECTED_NOT_FOUND",
+      "observed": "Not found: Table high-bee-492616-f4:single_brain_audit.client_scope_assignments"
+    },
+    "control_table_before_sequence": {
+      "command": "bq show --format=prettyjson high-bee-492616-f4:single_brain_audit.conference_ledger",
+      "status": "PASS",
+      "observed_table": "high-bee-492616-f4:single_brain_audit.conference_ledger",
+      "observed_num_rows": "2834",
+      "observed_partition_field": "discovered_at",
+      "observed_clustering_fields": [
+        "conference_id",
+        "processing_status"
+      ]
+    },
+    "production_absence_after_sequence": {
+      "command": "bq show --format=prettyjson high-bee-492616-f4:single_brain_audit.client_scope_assignments",
+      "status": "PASS_EXPECTED_NOT_FOUND",
+      "observed": "Not found: Table high-bee-492616-f4:single_brain_audit.client_scope_assignments"
+    }
+  },
+  "sandbox_dataset": {
+    "dataset": "high-bee-492616-f4:single_brain_audit_sandbox",
+    "status_before_sequence": "NOT_FOUND",
+    "create_command": "bq mk --location=US --dataset high-bee-492616-f4:single_brain_audit_sandbox",
+    "create_status": "PASS",
+    "status_after_sequence": "PRESENT",
+    "location": "US"
+  },
+  "ddl_attempts": [
+    {
+      "attempt": 1,
+      "status": "FAILED_BEFORE_TABLE_CREATE",
+      "job_id": "bqjob_r5c9b8060ce6d2792_0000019e88dca874_1",
+      "reason": "The initial multi-line PowerShell-to-bq invocation only reached BigQuery as the opening CREATE TABLE line and failed with Unexpected end of script.",
+      "post_attempt_table_show": "NOT_FOUND"
+    },
+    {
+      "attempt": 2,
+      "status": "PASS",
+      "job_id": "bqjob_r3ff100b9010d53c9_0000019e88dd35ae_1",
+      "method": "single-line StandardSQL CREATE TABLE preserving the U16 schema, partitioning, and clustering"
+    }
+  ],
+  "sandbox_schema_proof": {
+    "show_command": "bq show --format=prettyjson high-bee-492616-f4:single_brain_audit_sandbox.client_scope_assignments_u16_sandbox_20260602_230314",
+    "status": "PASS",
+    "field_count": 13,
+    "fields": [
+      {
+        "name": "assignment_id",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "conference_id",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "client_slug",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "assignment_source",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "assignment_basis",
+        "type": "STRING",
+        "mode": "NULLABLE"
+      },
+      {
+        "name": "assigned_at",
+        "type": "TIMESTAMP",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "assigned_by",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "deleted_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE"
+      },
+      {
+        "name": "supersedes_assignment_id",
+        "type": "STRING",
+        "mode": "NULLABLE"
+      },
+      {
+        "name": "residency_override_status",
+        "type": "STRING",
+        "mode": "NULLABLE"
+      },
+      {
+        "name": "residency_override_by",
+        "type": "STRING",
+        "mode": "NULLABLE"
+      },
+      {
+        "name": "residency_override_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE"
+      },
+      {
+        "name": "residency_override_reason",
+        "type": "STRING",
+        "mode": "NULLABLE"
+      }
+    ],
+    "time_partitioning": {
+      "type": "DAY",
+      "field": "assigned_at"
+    },
+    "partition_definition": {
+      "partitioned_column_field": "assigned_at"
+    },
+    "clustering_fields": [
+      "client_slug",
+      "conference_id"
+    ],
+    "row_count": "0"
+  },
+  "sandbox_cleanup": {
+    "drop_command": "DROP TABLE `high-bee-492616-f4.single_brain_audit_sandbox.client_scope_assignments_u16_sandbox_20260602_230314`",
+    "drop_status": "PASS",
+    "drop_job_id": "bqjob_rcf9c2db82bf70da_0000019e88ddba5d_1",
+    "post_drop_show_status": "PASS_EXPECTED_NOT_FOUND",
+    "post_cleanup_table_list_status": "EMPTY"
+  },
+  "not_authorized_by_this_receipt": [
+    "production BigQuery DDL",
+    "production BigQuery DML",
+    "Pinecone metadata writes",
+    "Drive mutations",
+    "Slack mutations",
+    "n8n workflow mutations",
+    "Hermes production retrieval",
+    "A4 fire",
+    "historical client_slug populate-pass write"
+  ]
+}
