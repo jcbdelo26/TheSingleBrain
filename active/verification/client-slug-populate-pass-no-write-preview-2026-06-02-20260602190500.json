@@ -1,0 +1,311 @@
+{
+  "schema_version": "2026-06-02.client-slug-populate-pass-no-write-preview",
+  "receipt_type": "client_slug_populate_pass_no_write_preview",
+  "target_namespace": "caio-engagements",
+  "operator_authorization_ref": {
+    "source": "Codex chat, 2026-06-02",
+    "operator_statement": "Help me refresh BigQuery auth in an interactive operator shell, explicitly provide/authorize a bounded pre-existing SA-JWT read-only helper path.",
+    "interpreted_as": "Authorization to unblock and continue the previously authorized historical client_slug no-write preview path only.",
+    "scope_limits": [
+      "No Pinecone metadata write",
+      "No BigQuery DDL or DML",
+      "No Drive mutation",
+      "No Slack mutation",
+      "No n8n workflow mutation",
+      "No Hermes production retrieval",
+      "No write-authorized proof"
+    ]
+  },
+  "criteria_source": "reports/client-slug-populate-pass-runtime-receipt-criteria-2026-05-29.md",
+  "git_head": "a04c1affa2fd2137966351bc1a964a528fdf9aeb",
+  "started_at_utc": "2026-06-02T10:44:00Z",
+  "finished_at_utc": "2026-06-02T11:05:00Z",
+  "overall_verdict": "BLOCKED",
+  "sot_sources_read": [
+    "docs/SingleBrain_Handoff_2026_06_02_supermemory_openai_agents_setup.md",
+    "docs/SingleBrain_DecisionActionTracker.md row #28",
+    "reports/INDEX.md",
+    "reports/client-slug-populate-pass-runtime-receipt-criteria-2026-05-29.md",
+    "reports/client-slug-populate-pass-historical-k2-spec.md",
+    "active/verification/contract-tests/historical-client-slug-populate-pass-fixtures.json",
+    "active/verification/client-slug-populate-pass-no-write-preview-2026-06-02-20260602183124.json",
+    "active/verification/bq-readonly-sa-jwt-helper-smoke-2026-06-02-184428.json"
+  ],
+  "criteria": [
+    {
+      "id": "C1",
+      "status": "PASS",
+      "summary": "Operator refreshed interactive BigQuery auth and authorized one bounded pre-existing SA-JWT read-only helper smoke; A4 fire, Hermes Phase 1, and write-authorized proof remain out of scope."
+    },
+    {
+      "id": "C2",
+      "status": "PASS",
+      "summary": "Latest handoff, Tracker row #28, reports/INDEX.md, criteria packet, historical K2 spec, fixtures, and prior blocked receipts were read at runtime; no newer source cancels the no-write preview."
+    },
+    {
+      "id": "C3",
+      "status": "PASS_WITH_NAMED_EXCLUSION",
+      "summary": "Candidate query was bounded to ledger-promoted rows with recording_file_id IS NOT NULL in caio-engagements. 32 existing target vectors were fetched by ledger-derived ID and all 32 lack client_slug; 3 ledger references point to one duplicated missing Pinecone ID and are excluded from write candidates until reconciled."
+    },
+    {
+      "id": "C4",
+      "status": "PASS",
+      "summary": "No full-namespace repair scan or mutation ran; Pinecone reads were limited to describe_index_stats and fetch of the 35 ledger-derived IDs."
+    },
+    {
+      "id": "C5",
+      "status": "BLOCKED_CANONICAL_ASSIGNMENT_TABLE_MISSING",
+      "summary": "high-bee-492616-f4.single_brain_audit.client_scope_assignments returned BigQuery 404, so canonical assignment-source counts are not computable."
+    },
+    {
+      "id": "C6",
+      "status": "BLOCKED_HERMES_AUTHORIZATION_TABLE_MISSING",
+      "summary": "high-bee-492616-f4.single_brain_audit.hermes_authorization returned BigQuery 404, so Hermes-origin normalization cannot be verified."
+    },
+    {
+      "id": "C7",
+      "status": "PASS_NO_WRITE",
+      "summary": "No inferred slug source was used and no writes occurred."
+    },
+    {
+      "id": "C8",
+      "status": "BLOCKED_CANONICAL_ASSIGNMENT_TABLE_MISSING",
+      "summary": "Live skip buckets cannot be produced without client_scope_assignments. The missing table is recorded as a blocker, not converted into inferred no-assignment skips."
+    },
+    {
+      "id": "C9",
+      "status": "NOT_APPLICABLE_NO_WRITE_PREVIEW",
+      "summary": "Pinecone write proof is explicitly out of scope for the no-write preview."
+    },
+    {
+      "id": "C10",
+      "status": "PASS",
+      "summary": "No BigQuery DDL/DML, Pinecone write, Drive mutation, Slack mutation, n8n workflow mutation, or Hermes production retrieval occurred. The only n8n execution was the separately authorized pre-existing read-only helper credential smoke."
+    },
+    {
+      "id": "C11",
+      "status": "PASS_STATIC_FIXTURE_ONLY",
+      "summary": "The checked-in C11 fixture assertion printed PASS; live assignment behavior remains blocked on missing canonical tables."
+    },
+    {
+      "id": "C12",
+      "status": "BLOCKED_NO_WRITE_PREVIEW_ONLY",
+      "summary": "No duplicate writes or overwrite behavior can be proven in a no-write preview while canonical assignment tables are absent."
+    },
+    {
+      "id": "C13",
+      "status": "BLOCKED",
+      "summary": "No-write preview now proves candidate counts and target-vector client_slug absence, but required skip buckets remain blocked on missing canonical assignment tables."
+    }
+  ],
+  "no_write_surface_audit": {
+    "bigquery_ddl_or_dml": "not_run",
+    "pinecone_upsert_update_delete": "not_run",
+    "drive_mutation": "not_run",
+    "slack_mutation": "not_run",
+    "n8n_workflow_mutation": "not_run",
+    "n8n_workflow_fire": "HCzIDsDc6gW9Q2AK credential smoke only; pre-existing active workflow, fixed read-only Gould SQL; execution 95061",
+    "hermes_production_retrieval": "not_run"
+  },
+  "live_read_attempts": {
+    "interactive_gcloud_auth": {
+      "status": "PASS",
+      "active_account": "joshdelos@chiefaiofficer.com",
+      "project": "high-bee-492616-f4",
+      "bq_select_1": [{"ok": "1"}]
+    },
+    "sa_jwt_read_only_helper_smoke": {
+      "status": "PASS",
+      "receipt": "active/verification/bq-readonly-sa-jwt-helper-smoke-2026-06-02-184428.json",
+      "workflow_id": "HCzIDsDc6gW9Q2AK",
+      "execution_id": "95061",
+      "scope": "https://www.googleapis.com/auth/bigquery.readonly"
+    },
+    "bigquery_candidate_count": {
+      "status": "PASS_READ_ONLY",
+      "query_boundary": "conference_ledger WHERE processing_status='promoted' AND recording_file_id IS NOT NULL",
+      "candidate_ledger_rows": 35,
+      "candidate_distinct_conferences": 18,
+      "candidate_pinecone_record_ids": 35,
+      "candidate_rows_in_target_namespace": 35,
+      "min_meeting_date": "2026-04-16",
+      "max_meeting_date": "2026-05-18"
+    },
+    "canonical_assignment_tables": {
+      "status": "BLOCKED_TABLES_MISSING",
+      "information_schema_matching_tables": ["conference_ledger"],
+      "client_scope_assignments_show": {
+        "status": "NOT_FOUND",
+        "exit_code": 2
+      },
+      "hermes_authorization_show": {
+        "status": "NOT_FOUND",
+        "exit_code": 2
+      }
+    },
+    "pinecone_describe_index_stats": {
+      "status": "PASS_READ_ONLY",
+      "host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io",
+      "dimension": 1536,
+      "metric": "cosine",
+      "total_vector_count": 1379,
+      "namespaces": {
+        "caio-engagements": 1357,
+        "caio-pending-review": 21,
+        "caio-unmatched": 1
+      }
+    },
+    "pinecone_bounded_fetch": {
+      "status": "PASS_READ_ONLY_WITH_NAMED_EXCLUSION",
+      "namespace": "caio-engagements",
+      "requested_ledger_record_references": 35,
+      "returned_unique_vectors": 32,
+      "missing_ledger_record_references": 3,
+      "missing_unique_vector_ids": 1,
+      "candidate_vectors_missing_client_slug": 32,
+      "preexisting_client_slug_vectors": 0,
+      "sample_missing_client_slug_ids": [
+        "manual_17OWfwgF5CtQf-q5oHDI9Nns35_yv-WwD_422d4bc2",
+        "manual_1DHHjEmQ3B2AgrHIZthrxeKOzaNCPEsS4_81ceca84",
+        "manual_1FfKrKSAKWJTmGxgj4_NDDAcXYSEsjdq4_99ffd5dd",
+        "manual_1IK6Bb3TjYy6agCug7amKYT75S-iJmtOn_a31da032",
+        "1MPQjIy9LO0kKXESu9HwqiU15rU0rXW3t",
+        "1ZPN8Y0ARZCuhJ3BIjCBnLPwa2btu8BHc",
+        "1-qwWU-2fSBXfAdUyqVYHT2nV-KnPjXJm",
+        "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+        "1-mKkvvdVQYUbstxCjhpUDd5dF6MJiSPe",
+        "1S7BNHdbWxR0NjoDss1Apt2mBtw4M1Erf"
+      ],
+      "metadata_key_shape_counts": [
+        {
+          "count": 12,
+          "keys": ["fileId", "ghlContactId", "ghlContactName", "ingested_at", "meeting_cluster_id", "meetingDate", "organizerEmail", "owning_department", "participant_emails", "sb_category", "sb_classification_source", "sb_promoted_at", "sb_reclassify_pending", "sensitivity", "source", "title"]
+        },
+        {
+          "count": 11,
+          "keys": ["fileId", "ingested_at", "meeting_cluster_id", "meetingDate", "organizerEmail", "owning_department", "participant_emails", "sb_category", "sb_classification_source", "sb_promoted_at", "sb_reclassify_pending", "sensitivity", "source", "title"]
+        },
+        {
+          "count": 4,
+          "keys": ["conference_id", "conferenceId", "content_hash", "domain_key", "file_id", "file_name", "meeting_cluster_id", "meeting_date", "meeting_title", "meetingDate", "organizer_email", "organizerEmail", "owning_department", "participant_emails", "participants", "raw_content_drive_url", "sb_category", "sb_classification_source", "sb_promoted_at", "sb_reclassify_pending", "sensitivity", "source_workflow", "summary_text", "title"]
+        },
+        {
+          "count": 3,
+          "keys": ["copiedFileId", "fileId", "ingested_at", "meeting_cluster_id", "meetingDate", "organizerEmail", "owning_department", "participant_emails", "sb_category", "sb_classification_source", "sb_promoted_at", "sb_reclassify_pending", "sensitivity", "source", "title"]
+        },
+        {
+          "count": 2,
+          "keys": ["fileId", "ingested_at", "meeting_cluster_id", "meetingDate", "organizerEmail", "owning_department", "participant_emails", "recovery_at", "recovery_source", "sb_category", "sb_classification_source", "sb_promoted_at", "sb_reclassify_pending", "sensitivity", "source", "title"]
+        }
+      ],
+      "note": "Only metadata keys and IDs are persisted in this receipt; vector values and metadata values were not persisted."
+    }
+  },
+  "counts": {
+    "candidate_ledger_rows": 35,
+    "candidate_distinct_conferences": 18,
+    "candidate_pinecone_record_ids": 35,
+    "candidate_rows_in_target_namespace": 35,
+    "candidate_vectors_missing_client_slug": 32,
+    "preexisting_client_slug_vectors": 0,
+    "missing_target_vector_ledger_references": 3,
+    "missing_target_vector_unique_ids": 1,
+    "populated_vectors": 0,
+    "skipped_no_assignment": null,
+    "skipped_multiple_active_assignments": null,
+    "skipped_ambiguous_assignment": null,
+    "rejected_inferred_slug_source": null,
+    "blocked_missing_canonical_assignment_table": 32
+  },
+  "receipt_buckets": [
+    {
+      "bucket": "blocked_canonical_assignment_table_missing",
+      "count": 32,
+      "action": "stop",
+      "write_surface": null,
+      "reason": "client_scope_assignments is the only authorized client_slug source and does not exist in live BigQuery."
+    },
+    {
+      "bucket": "blocked_hermes_authorization_table_missing",
+      "count": null,
+      "action": "stop",
+      "write_surface": null,
+      "reason": "hermes_authorization normalization surface does not exist in live BigQuery."
+    },
+    {
+      "bucket": "excluded_missing_target_vector",
+      "count": 3,
+      "unique_ids": 1,
+      "action": "exclude_from_write_candidate_until_reconciled",
+      "write_surface": null,
+      "sample": [
+        {
+          "conference_id": "vct-yvvp-wos",
+          "recording_file_id": "1f2l3iwNwYNuCFdEHw44yzaLzeLsaSjsH",
+          "ledger_references": 3
+        }
+      ]
+    }
+  ],
+  "k2_fixture_results": [
+    {
+      "id": "hist-cslug-001",
+      "outcome": "populate_unique_assignment",
+      "result": "PASS_STATIC",
+      "action": "populate",
+      "receipt_bucket": null
+    },
+    {
+      "id": "hist-cslug-002",
+      "outcome": "skip_no_assignment",
+      "result": "PASS_STATIC",
+      "action": "skip",
+      "receipt_bucket": "skip_no_assignment"
+    },
+    {
+      "id": "hist-cslug-003",
+      "outcome": "skip_multiple_active_assignments",
+      "result": "PASS_STATIC",
+      "action": "skip",
+      "receipt_bucket": "skip_multiple_active_assignments"
+    },
+    {
+      "id": "hist-cslug-004",
+      "outcome": "populate_hermes_authorization_source",
+      "result": "PASS_STATIC",
+      "action": "populate",
+      "receipt_bucket": null
+    },
+    {
+      "id": "hist-cslug-005",
+      "outcome": "reject_inferred_slug_source",
+      "result": "PASS_STATIC",
+      "action": "skip",
+      "receipt_bucket": "reject_inferred_slug_source"
+    }
+  ],
+  "k2_fixture_preview": {
+    "status": "PASS_STATIC_FIXTURE_REPLAY_ONLY",
+    "fixture_file": "active/verification/contract-tests/historical-client-slug-populate-pass-fixtures.json",
+    "fixture_cases": 5,
+    "pass_count": 5,
+    "fail_count": 0,
+    "assertion_output": "PASS",
+    "limitation": "Static fixture replay proves the checked-in C11 policy matrix only. It does not prove live assignment skip buckets because canonical assignment tables are absent."
+  },
+  "blocking_reasons": [
+    "client_scope_assignments is absent from high-bee-492616-f4.single_brain_audit, so no authorized client_slug source exists for the 32 existing in-scope vectors.",
+    "hermes_authorization is absent from high-bee-492616-f4.single_brain_audit, so Hermes-origin grant normalization cannot be verified.",
+    "One duplicated ledger target vector ID is missing from caio-engagements and must be reconciled or excluded before any write proof.",
+    "Write-authorized proof remains not authorized."
+  ],
+  "unblock_requirements": [
+    "Apply or otherwise provide the canonical client_scope_assignments surface before classifying live skip buckets.",
+    "Apply or otherwise provide hermes_authorization before validating Hermes-origin grant normalization.",
+    "Re-run the no-write preview after those tables exist to produce skip_no_assignment, skip_multiple_active_assignments, skip_ambiguous_assignment, and reject_inferred_slug_source counts.",
+    "Preserve no-write status and do not run a write-authorized proof without separate authorization."
+  ],
+  "write_authorized_proof_status": "NOT_AUTHORIZED",
+  "a4_fire_status": "NO_GO",
+  "hermes_phase_1_status": "NO_GO"
+}
