@@ -18,7 +18,7 @@ A Gemini-Notes-generated LLM summary (~500 tokens) of a Google Meet meeting, emb
 **Pending**: Charter lines 24, 48 should be amended to use `summary_chunk` terminology. Tracked as a sub-action of plan `we-want-to-plan-modular-lollipop` U2 (Charter §10.2 amendment).
 
 ### `verbatim_chunk` (NEW, planned per `we-want-to-plan-modular-lollipop`)
-A word-for-word slice of a Google Meet meeting's verbatim transcript (the Google-Doc transcript produced by Workspace's Automatic Transcription feature). Chunked at ~800 tokens with 100 overlap, preserving speaker labels. Embedded via OpenAI `text-embedding-3-small` and upserted to Pinecone namespace `caio-engagements-transcripts` (NEW). Canonical store is BigQuery table `caio-engagements.conference_transcripts` (NEW); Pinecone is denormalized retrievable projection for search.
+A word-for-word slice of a Google Meet meeting's verbatim transcript (the Google-Doc transcript produced by Workspace's Automatic Transcription feature). Chunked at ~800 tokens with 100 overlap, preserving speaker labels. Embedded via OpenAI `text-embedding-3-small` and upserted to Pinecone namespace `caio-engagements-transcripts` (NEW). Canonical store is BigQuery table `high-bee-492616-f4.single_brain_audit.conference_transcripts` (NEW); Pinecone is denormalized retrievable projection for search.
 
 **NOT a summary**: every word the meeting attendees said is preserved (subject to Apr-2026 in-meeting-consent-decline redaction).
 
@@ -63,6 +63,20 @@ Substrate identity/scope mapping table. Authoritative answer to "which client do
 
 ---
 
+## Operations projection terms
+
+### `multica_operations_projection` (resolved 2026-06-01)
+A derived operations/control-plane projection of Single Brain state into Multica for coordination. It is read-only against Single Brain source-of-truth files and explicitly approved substrate surfaces, and may write generated cards into Multica. It may expose gate states, report paths, receipt references, and redacted operational summaries.
+
+**NOT substrate**: it is not canonical memory, not an authorization surface, not a retrieval backend, and not a replacement for Single Brain's handoff, Tracker, ADR, report, receipt, BigQuery, Pinecone, Drive, or n8n sources of truth.
+
+### `K2-aware transcript inspection projection` (resolved 2026-06-01)
+A gated sensitive mode of `multica_operations_projection` that may display client identifiers, sensitive identifiers, bounded transcript snippets, and source row references for internal AI Council Call review after Single Brain has authorized the requester and applied consent, DSAR/deleted-state, audit, and revocation controls. Full transcript text remains canonical in BigQuery; Multica is not a duplicate transcript warehouse.
+
+**NOT raw access**: self-hosting alone does not authorize transcript display. The projection must remain a controlled consumer of Single Brain substrate, not a bypass around K2 or privacy rails.
+
+---
+
 ## Hermes consumer terms
 
 Resolved 2026-05-27 during `/grill-with-docs` on `E:\HITL OPS\reports\hermes-plan-v2-rebased.md` (Hermes is the substrate's first external consumer agent; its read model must use the two chunk primitives precisely).
@@ -74,8 +88,8 @@ Hermes reads the two chunk primitives for two DIFFERENT purposes — they are no
 
 **Why the distinction is load-bearing for Hermes**: a meeting may have a `summary_chunk` but NO `verbatim_chunk` (e.g., Krez Phase 1 markdown ingest, conf `53dd312108056fb1`; or any meeting before A3 forward-ingest / not yet A4-reclaimed). Such a meeting is *findable* (Hermes can propose a topic from the summary) but *not citable* (no verbatim to anchor) → renders `[citation unavailable: source_pre_dates_verbatim_substrate]`. This is the precise glossary expression of the plan's "M-canary summary-only vs M-verbatim" milestone split.
 
-### Hermes two-gate visibility invariant (resolved 2026-05-27)
-A conference is Hermes-readable IFF BOTH hold: (1) `conference_ledger.processing_status='promoted'` (PM-Review content-disclosure gate) AND (2) a non-deleted `hermes_authorization` row exists for it (`hermes_visibility` = `allowed_at IS NOT NULL`, the agent-visibility grant). `vw_conference_ledger_hermes` MUST enforce BOTH at query time (belt-and-suspenders), plus `deleted_at IS NULL`. **Rationale (deciding scenario):** a conference granted Hermes-visibility then DEMOTED (quarantine/DSAR/status-revert) without its auth row revoked must not leak; the view's query-time `promoted` re-check blocks it. The two gates are independent — content-disclosure (PM) and agent-visibility (authorization) are separate authorities that may be granted/revoked independently. **Candidate for an SB-side ADR** (the view filter + the demotion-cascade contract are load-bearing security boundaries a future reader might "simplify" by collapsing to one gate).
+### Hermes two-gate visibility invariant (resolved 2026-05-27; split/predicate corrected 2026-06-03)
+A conference is Hermes-readable IFF BOTH hold: (1) the latest `conference_ledger` row for the `conference_id` has `processing_status='promoted'` (PM-Review content-disclosure gate) AND (2) a non-deleted `hermes_conference_visibility` row exists for it (`hermes_visibility` = `allowed_at IS NOT NULL`, the agent-visibility grant). `vw_conference_ledger_hermes` MUST enforce BOTH at query time (belt-and-suspenders). Because live `conference_ledger` has no `deleted_at` column, ledger-side rollback/demotion is enforced by selecting the latest ledger row per `conference_id`, fail-closed toward non-promoted rows on timestamp ties, then requiring that active row to be `promoted` (ADR-0011). Grant-side deletion is enforced with `hermes_conference_visibility.deleted_at IS NULL`; assignment display state uses active `client_scope_assignments` rows only. **Rationale (deciding scenario):** a conference granted Hermes-visibility then DEMOTED (quarantine/DSAR/status-revert) without its visibility row revoked must not leak; the view's query-time latest-row `promoted` re-check blocks it. The two gates are independent — content-disclosure (PM) and agent-visibility (authorization) are separate authorities that may be granted/revoked independently.
 
 ### Hermes proposal / topic / citation
 - **proposal** — one Hermes output per `conference_id`: 0–3 `topic`s, identified by deterministic `proposal_id = sha256(conference_id || agent_version || prompt_hash)`. Lives in `hermes_proposal_lifecycle` (HITL OPS scope).
