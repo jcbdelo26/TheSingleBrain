@@ -1,0 +1,216 @@
+{
+  "artifact": "hermes-conference-ledger-view-apply-result",
+  "review_packet": "reports/hermes-conference-ledger-view-migration-packet-2026-06-03.md",
+  "r3_receipt": "active/verification/hermes-conference-ledger-view-r3-validation-2026-06-03.json",
+  "operator_authorization": "I authorize the bounded production BigQuery view DDL apply for Hermes conference ledger view on 2026-06-04. Scope is limited to creating or replacing `high-bee-492616-f4.single_brain_audit.vw_conference_ledger_hermes` with the exact CREATE OR REPLACE VIEW SQL in `reports/hermes-conference-ledger-view-migration-packet-2026-06-03.md`, SQL hash `048343bdcde463fbd0ac52c285607ab98e2c583447e2927a80612ccf4b1b1a8f`. No BigQuery DML, grant seeding, resolver-table DDL, Pinecone metadata write, Drive mutation, Slack mutation, A4 fire, Hermes production retrieval, historical client_slug populate-pass write, or n8n workflow mutation beyond the bounded one-shot apply helper lifecycle is authorized by this statement.",
+  "authorization_interpretation": "Bounded production BigQuery view DDL apply only, plus bounded one-shot n8n apply helper lifecycle. No BigQuery DML, grant seeding, resolver-table DDL, Pinecone metadata write, Drive mutation, Slack mutation, A4 fire, Hermes production retrieval, or historical client_slug populate-pass write authorized.",
+  "final_verdict": "VIEW_DDL_APPLY_PASS",
+  "apply_decision": "VIEW_CREATED_OR_REPLACED",
+  "created_at_local": "2026-06-04T01:54:24.6863107+08:00",
+  "helper": {
+    "workflow_id": "LnKCjfcraLV1dHQY",
+    "workflow_name": "hermes-view-ddl-apply-2026-06-04",
+    "created_inactive": true,
+    "created_at_utc": "2026-06-03T17:52:29.863Z",
+    "pre_create_validation": {
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 2,
+      "warnings": [
+        "Webhooks should always send a response, even on error.",
+        "Code nodes can throw errors - consider error handling."
+      ]
+    },
+    "created_workflow_validation": {
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 2,
+      "warnings": [
+        "Webhooks should always send a response, even on error.",
+        "Code nodes can throw errors - consider error handling."
+      ]
+    },
+    "validate_only_activation": {
+      "valid": true,
+      "operations_to_apply": 1
+    },
+    "activation": {
+      "applied": true,
+      "active_after_activation": true,
+      "operations_applied": 1
+    },
+    "execution": {
+      "id": "100464",
+      "status": "success",
+      "mode": "webhook",
+      "started_at_utc": "2026-06-03T17:53:11.877Z",
+      "stopped_at_utc": "2026-06-03T17:53:18.012Z",
+      "duration_ms": 6135
+    },
+    "deactivation": {
+      "applied": true,
+      "active_after_deactivation": false,
+      "operations_applied": 1
+    },
+    "final_active_state": false,
+    "final_inactive_confirmed_at_utc": "2026-06-03T17:53:34.239Z"
+  },
+  "blockers": [],
+  "project_id": "high-bee-492616-f4",
+  "dataset_id": "single_brain_audit",
+  "location": "US",
+  "target_view": "high-bee-492616-f4.single_brain_audit.vw_conference_ledger_hermes",
+  "service_account_email": "n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com",
+  "oauth_scope": "https://www.googleapis.com/auth/bigquery",
+  "create_view_sql_sha256": "048343bdcde463fbd0ac52c285607ab98e2c583447e2927a80612ccf4b1b1a8f",
+  "expected_create_view_sql_sha256": "048343bdcde463fbd0ac52c285607ab98e2c583447e2927a80612ccf4b1b1a8f",
+  "select_sql_sha256": "3bbd6059d630ee86d53505d053a00224061a9ace6aba7680462b23f7c95edbc7",
+  "preflight": {
+    "table_state": {
+      "conference_ledger": {
+        "ok": true,
+        "http_code": 200,
+        "num_rows": "2889",
+        "field_count": 25,
+        "has_deleted_at": false
+      },
+      "hermes_conference_visibility": {
+        "ok": true,
+        "http_code": 200,
+        "num_rows": "0",
+        "field_count": 10
+      },
+      "client_scope_assignments": {
+        "ok": true,
+        "http_code": 200,
+        "num_rows": "0",
+        "field_count": 13
+      },
+      "hermes_authorization": {
+        "ok": true,
+        "http_code": 200,
+        "num_rows": "0",
+        "field_count": 10
+      },
+      "vw_conference_ledger_hermes": {
+        "ok": false,
+        "http_code": 404,
+        "exists": false,
+        "type": null,
+        "expected_absent_404": true
+      }
+    },
+    "required_field_checks": {
+      "conference_ledger": [
+        {"field": "conference_id", "ok": true},
+        {"field": "processing_status", "ok": true},
+        {"field": "last_updated_at", "ok": true},
+        {"field": "promoted_at", "ok": true},
+        {"field": "discovered_at", "ok": true},
+        {"field": "execution_id", "ok": true},
+        {"field": "organizer_email", "ok": true},
+        {"field": "meeting_title", "ok": true},
+        {"field": "meeting_date", "ok": true},
+        {"field": "recording_file_id", "ok": true}
+      ],
+      "hermes_conference_visibility": [
+        {"field": "conference_id", "ok": true},
+        {"field": "allowed_at", "ok": true},
+        {"field": "deleted_at", "ok": true},
+        {"field": "allowed_call_type", "ok": true},
+        {"field": "allowed_by", "ok": true},
+        {"field": "authorization_source", "ok": true}
+      ],
+      "client_scope_assignments": [
+        {"field": "conference_id", "ok": true},
+        {"field": "client_slug", "ok": true},
+        {"field": "assigned_at", "ok": true},
+        {"field": "deleted_at", "ok": true},
+        {"field": "supersedes_assignment_id", "ok": true}
+      ],
+      "hermes_authorization": [
+        {"field": "user_email", "ok": true},
+        {"field": "client_slug", "ok": true},
+        {"field": "granted_at", "ok": true},
+        {"field": "deleted_at", "ok": true}
+      ]
+    },
+    "dry_run_create_view": {
+      "ok": true,
+      "http_code": 200,
+      "dry_run": true,
+      "job_complete": true,
+      "total_bytes_processed": "0",
+      "errors": []
+    }
+  },
+  "apply": {
+    "label": "apply:CREATE_OR_REPLACE_VIEW",
+    "ok": true,
+    "http_code": 200,
+    "dry_run": false,
+    "job_complete": true,
+    "job_reference": {
+      "project_id": "high-bee-492616-f4",
+      "job_id": "job_pFoFcEv6NXYUBLnmNMYcRctzyUFM",
+      "location": "US"
+    },
+    "job_id": "job_pFoFcEv6NXYUBLnmNMYcRctzyUFM",
+    "total_bytes_processed": "0",
+    "errors": [],
+    "job_status": {
+      "ok": true,
+      "state": "DONE",
+      "error_result": null,
+      "errors": []
+    }
+  },
+  "post_apply": {
+    "view": {
+      "ok": true,
+      "http_code": 200,
+      "exists": true,
+      "type": "VIEW",
+      "view_query_sha256": "3bbd6059d630ee86d53505d053a00224061a9ace6aba7680462b23f7c95edbc7",
+      "field_count": 13
+    },
+    "dry_read": {
+      "ok": true,
+      "http_code": 200,
+      "dry_run": true,
+      "job_complete": true,
+      "total_bytes_processed": "145308",
+      "errors": []
+    },
+    "read_only_count": {
+      "ok": true,
+      "http_code": 200,
+      "dry_run": false,
+      "job_complete": true,
+      "total_bytes_processed": "145308",
+      "row_count": "0",
+      "errors": []
+    }
+  },
+  "activation_gate": {
+    "view_ddl": "APPLIED",
+    "hermes_phase_1": "NO_GO",
+    "a4_fire": "NO_GO",
+    "historical_client_slug_populate_pass": "NO_GO",
+    "grant_seeding": "NOT_AUTHORIZED",
+    "resolver_table_ddl": "NOT_AUTHORIZED",
+    "pinecone_metadata_write": "NOT_AUTHORIZED"
+  },
+  "no_mutation_statements": [
+    "Only the authorized BigQuery CREATE OR REPLACE VIEW DDL was executed.",
+    "No BigQuery DML executed.",
+    "No grant seeding executed.",
+    "No resolver-table DDL executed.",
+    "No Pinecone metadata write executed.",
+    "No Drive mutation executed.",
+    "No Slack mutation executed.",
+    "No A4 fire executed.",
+    "No Hermes production retrieval executed.",
+    "No historical client_slug populate-pass write executed."
+  ]
+}
