@@ -1,0 +1,122 @@
+{
+  "receipt_type": "sb_preflight_receipts",
+  "generated_at_local": "2026-06-03T13:44:56+08:00",
+  "timezone": "Asia/Shanghai",
+  "git_head": "a04c1affa2fd2137966351bc1a964a528fdf9aeb",
+  "workflow_or_unit": "U16 client_scope_assignments production DDL candidate",
+  "triggering_user_request": "Proceed with next steps sequentially",
+  "authorized_scope_interpretation": "Sequential review and read-only preflight work only. No explicit production BigQuery DDL authorization was captured.",
+  "apply_authorization": "NOT_GRANTED",
+  "overall_verdict": "BLOCKED",
+  "apply_phase_status": "BLOCKED_FOR_PRODUCTION_APPLY",
+  "source_packet": "reports/u16-client-scope-assignments-production-review-packet-2026-06-03.md",
+  "candidate_table": "high-bee-492616-f4.single_brain_audit.client_scope_assignments",
+  "local_bq_cli_checks": [
+    {
+      "command": "bq --format=json show high-bee-492616-f4:single_brain_audit.client_scope_assignments",
+      "status": "BLOCKED_REAUTH",
+      "summary": "The bq CLI could not refresh Workspace credentials in this non-interactive shell; no fresh CLI absence proof was obtained."
+    },
+    {
+      "command": "bq --format=json show high-bee-492616-f4:single_brain_audit.hermes_authorization",
+      "status": "BLOCKED_REAUTH",
+      "summary": "The bq CLI could not refresh Workspace credentials in this non-interactive shell; no fresh CLI absence proof was obtained."
+    },
+    {
+      "command": "bq --format=json show high-bee-492616-f4:single_brain_audit.conference_ledger",
+      "status": "BLOCKED_REAUTH",
+      "summary": "The bq CLI could not refresh Workspace credentials in this non-interactive shell; no fresh CLI control-table proof was obtained."
+    }
+  ],
+  "n8n_readonly_credential_smoke": {
+    "workflow_id": "HCzIDsDc6gW9Q2AK",
+    "workflow_name": "Round5-BQLookup-Probe (one-shot, 2026-04-30)",
+    "execution_id": "98375",
+    "started_at_utc": "2026-06-03T05:44:55.219Z",
+    "stopped_at_utc": "2026-06-03T05:44:58.368Z",
+    "status": "PASS_READONLY_SMOKE",
+    "scope": "https://www.googleapis.com/auth/bigquery.readonly",
+    "evidence": {
+      "token_mint_ok": true,
+      "domain_alias_query_ok": true,
+      "client_folder_registry_query_ok": true,
+      "rows_returned": 1,
+      "fixed_fixture_domain": "gouldconstruction.com"
+    },
+    "limits": [
+      "This helper is a fixed read-only registry probe and does not query client_scope_assignments.",
+      "This helper does not validate the U16 production DDL payload.",
+      "This helper does not authorize or perform BigQuery DDL or DML."
+    ]
+  },
+  "n8n_validation_note": {
+    "workflow_id": "HCzIDsDc6gW9Q2AK",
+    "validation_profile": "runtime",
+    "valid": false,
+    "summary": "Runtime validation reported one webhook response-mode error and four warnings, even though the read-only execution succeeded. This is acceptable as credential-smoke evidence only and is not acceptable as R3 production-payload evidence."
+  },
+  "review_gates": [
+    {
+      "gate": "R1",
+      "name": "Code/schema mechanics review",
+      "status": "PASS_SOURCE_REVIEW_ONLY",
+      "evidence": [
+        "Candidate DDL in the packet matches reports/client-scope-assignments-substrate-primitive.md for the 13 fields and field modes.",
+        "Candidate DDL uses PARTITION BY DATE(assigned_at).",
+        "Candidate DDL uses CLUSTER BY client_slug, conference_id.",
+        "Candidate DDL does not include IF NOT EXISTS, DEFAULT NULL, inferred slug source, or bundled hermes_authorization/resolver DDL.",
+        "Sandbox proof from 2026-06-02 accepted the same shape and cleaned up the sandbox table."
+      ],
+      "limits": [
+        "R1 did not re-run sandbox DDL today because local bq CLI auth is blocked by non-interactive reauthentication."
+      ]
+    },
+    {
+      "gate": "R2",
+      "name": "Co-validation / staff-engineer challenge review",
+      "status": "PASS_BOUNDARY_REVIEW_ONLY",
+      "evidence": [
+        "Creating only client_scope_assignments is still the smallest independent next move because Tracker row #21 has canonical dataset placement and pending_apply status.",
+        "Missing hermes_authorization should not block U16 DDL itself; it blocks downstream populate-pass/Hermes readiness.",
+        "Packet stop lines prevent misleading green state for A4, Hermes Phase 1, Pinecone writes, BigQuery DML, Drive/Slack mutation, and historical client_slug write proof.",
+        "A U16 PASS would mean only an empty approved schema exists; no assignments or downstream readiness would be implied."
+      ],
+      "limits": [
+        "R2 pass does not grant production DDL authorization."
+      ]
+    },
+    {
+      "gate": "R3",
+      "name": "Concrete SA-JWT/n8n payload pre-apply review",
+      "status": "BLOCKED",
+      "blocking_reasons": [
+        "No concrete U16 production apply helper payload was available for inspection.",
+        "The available n8n tool surface allowed read/validate/test of existing workflows but not a bounded create/update of a U16 one-shot helper without explicit authorization.",
+        "The existing Round5 helper proves BigQuery readonly credential health only; it is not the U16 DDL or target-absence payload."
+      ],
+      "required_to_unblock": [
+        "Explicit operator authorization for the bounded U16 production DDL helper/apply scope.",
+        "Concrete one-shot workflow or approved equivalent payload preserving the full single-line StandardSQL CREATE TABLE string.",
+        "Live validation of payload serialization, service identity, execution lifecycle, BigQuery job ID capture, and final tables.get/bq show proof."
+      ]
+    }
+  ],
+  "blocking_reasons": [
+    "Explicit production DDL authorization text has not been captured.",
+    "Fresh CLI target absence/control proof could not be obtained because bq reauthentication failed non-interactively.",
+    "R3 is blocked because no concrete U16 production payload exists for inspection.",
+    "Production apply-result receipt requirements cannot be satisfied yet."
+  ],
+  "not_authorized_or_performed": [
+    "production BigQuery DDL",
+    "production BigQuery DML",
+    "Pinecone metadata write",
+    "Drive mutation",
+    "Slack mutation",
+    "production n8n workflow mutation",
+    "Hermes production retrieval",
+    "A4 fire",
+    "historical client_slug populate-pass write"
+  ],
+  "next_required_action": "Capture explicit U16 production BigQuery DDL authorization text, then run a bounded concrete-payload R3 review before any apply."
+}
