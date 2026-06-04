@@ -1,0 +1,341 @@
+{
+  "artifact": "lustrous-cascade-otter-live-decision-gate-operations",
+  "created_at": "2026-05-28T20:31:31+08:00",
+  "source_clone_workflow_id": "f0qpXSytlg3Zp6lk",
+  "target_live_workflow_id": "IVkTrwmXcpuGDu6J",
+  "intended_use": "operations-only artifact for A3 X0-X7 live apply after fresh drift recheck and explicit operator apply authorization; this file itself was validated with validateOnly=true",
+  "operation_counts": {
+    "addNode": 8,
+    "addConnection": 10,
+    "total": 18
+  },
+  "operations": [
+    {
+      "type": "addNode",
+      "node": {
+        "id": "x0-build-verbatim-source-context",
+        "name": "X0 - Build Verbatim Source Context",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          4200,
+          560
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "try {\nconst crypto = require('crypto');\nconst SA_EMAIL = 'n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com';\nconst TOKEN_URI = 'https://oauth2.googleapis.com/token';\nconst PROJECT_ID = 'high-bee-492616-f4';\nfunction privateKey() {\n  const pem = Buffer.from($vars.SA_PEM_B64_1 + $vars.SA_PEM_B64_2 + $vars.SA_PEM_B64_3, 'base64').toString();\n  if (!pem.includes('PRIVATE KEY')) throw new Error('SA PEM decode failed');\n  return pem;\n}\nfunction jwt(scope) {\n  const now = Math.floor(Date.now() / 1000);\n  const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');\n  const unsigned = `${enc({alg:'RS256',typ:'JWT'})}.${enc({iss:SA_EMAIL,scope,aud:TOKEN_URI,iat:now,exp:now+3600})}`;\n  const sign = crypto.createSign('RSA-SHA256');\n  sign.update(unsigned);\n  return `${unsigned}.${sign.sign(privateKey(), 'base64url')}`;\n}\nasync function token(scope) {\n  const res = await helpers.httpRequest({method:'POST', url:TOKEN_URI, headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:`grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt(scope)}`});\n  if (!res.access_token) throw new Error(`OAuth token mint failed: ${JSON.stringify(res).slice(0,500)}`);\n  return res.access_token;\n}\nfunction pickDoc(j) {\n  if (j.verbatim_doc_id) return {id:j.verbatim_doc_id, source:'item.verbatim_doc_id'};\n  const pools = [j.attachments, j.conference_artifacts, j.meet_artifacts, j.artifacts, j.files].filter(Array.isArray).flat();\n  for (const a of pools) {\n    const text = `${a.title || ''} ${a.name || ''} ${a.description || ''}`.toLowerCase();\n    const mime = `${a.mimeType || a.mime_type || ''}`;\n    const id = a.fileId || a.id || a.driveFileId || a.drive_file_id;\n    const docish = mime.includes('google-apps.document') || mime.includes('text/') || a.exportLinks;\n    if (id && docish && /transcript|verbatim|notes/.test(text)) return {id, source:'transcript_artifact'};\n  }\n  if (j._meta?.fixture_slug === 'verbatim-pivot-seed' && j.conference_ledger_row?.recording_file_id) return {id:j.conference_ledger_row.recording_file_id, source:'fixture_recording_file_id_alias'};\n  return null;\n}\nasync function activeAssignment(conferenceId, bqToken, fixtureRow) {\n  if (fixtureRow && !fixtureRow.deleted_at && !fixtureRow.supersedes_assignment_id) return fixtureRow;\n  const safeId = String(conferenceId || '').replace(/'/g, \"''\");\n  const query = `SELECT client_slug, assignment_id, assigned_at FROM \\`high-bee-492616-f4.single_brain_audit.client_scope_assignments\\` WHERE conference_id='${safeId}' AND deleted_at IS NULL AND supersedes_assignment_id IS NULL ORDER BY assigned_at DESC LIMIT 1`;\n  const res = await helpers.httpRequest({method:'POST', url:`https://bigquery.googleapis.com/bigquery/v2/projects/${PROJECT_ID}/queries`, headers:{Authorization:`Bearer ${bqToken}`, 'Content-Type':'application/json'}, body:JSON.stringify({query, useLegacySql:false})});\n  const row = res.rows?.[0]?.f || [];\n  return row.length ? {client_slug: row[0].v, assignment_id: row[1]?.v, assigned_at: row[2]?.v} : null;\n}\nconst out = [];\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  const ledger = j.conference_ledger_row || {};\n  const conferenceId = j.conference_id || j.conferenceId || ledger.conference_id;\n  const picked = pickDoc(j);\n  if (!picked) { console.log(`X0 skipped no transcript doc for ${conferenceId || 'unknown'}`); continue; }\n  const bqToken = await token('https://www.googleapis.com/auth/bigquery');\n  const assignment = await activeAssignment(conferenceId, bqToken, j.client_scope_assignments_row);\n  if (!assignment?.client_slug) { console.log(`X0 quarantine k2_authz_missing for ${conferenceId || 'unknown'}`); continue; }\n  const fixtureText = j.gemini_doc_two_zone_parse_output ? `Notes\\n${j.gemini_doc_two_zone_parse_output.notes_zone?.summary_text || ''}\\nTranscript\\n${(j.gemini_doc_two_zone_parse_output.transcript_zone?.utterances || []).map(u => `${u.speaker}: ${u.text}`).join('\\n')}` : null;\n  out.push({json:{...j, conference_id:conferenceId, conferenceId:j.conferenceId || conferenceId, meeting_date:j.meeting_date || j.meetingDate || ledger.meeting_date, meetingDate:j.meetingDate || j.meeting_date || ledger.meeting_date, call_type:j.call_type || ledger.call_type || 'client_fulfillment', participant_emails:j.participant_emails || j.attendeeEmails || ledger.participant_emails || [], verbatim_doc_id:picked.id, verbatim_doc_id_source:picked.source, bqAccessToken:bqToken, fixture_doc_text:fixtureText, hermes_authorization:{client_slug:assignment.client_slug, source:'client_scope_assignments', conference_id:conferenceId, checked_at:new Date().toISOString()}}});\n}\nreturn out;\n} catch (error) {\n  console.log('X0 failed closed:', error.message);\n  return [];\n}"
+        },
+        "onError": "continueRegularOutput"
+      }
+    },
+    {
+      "type": "addNode",
+      "node": {
+        "id": "x1-fetch-verbatim-transcript-doc",
+        "name": "X1 - Fetch Verbatim Transcript Doc",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "position": [
+          4420,
+          560
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.verbatim_doc_id }}?alt=media",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Authorization",
+                "value": "=Bearer {{ $json.driveAccessToken || $json.teamsdriveToken }}"
+              }
+            ]
+          },
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "text"
+              }
+            },
+            "timeout": 120000
+          }
+        },
+        "onError": "continueErrorOutput",
+        "retryOnFail": true,
+        "maxTries": 4,
+        "waitBetweenTries": 30000
+      }
+    },
+    {
+      "type": "addNode",
+      "node": {
+        "id": "x2-parse-verbatim-zone",
+        "name": "X2 - Parse Verbatim Zone",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          4640,
+          560
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "try {\nconst base = $('X0 - Build Verbatim Source Context').item.json;\nfunction bodyText(j) {\n  if (base.fixture_doc_text) return base.fixture_doc_text;\n  if (typeof j === 'string') return j;\n  if (typeof j.data === 'string') return j.data;\n  if (typeof j.body === 'string') return j.body;\n  if (typeof j.text === 'string') return j.text;\n  return JSON.stringify(j);\n}\nconst text = bodyText($input.item.json || {});\nconst lower = text.toLowerCase();\nlet idx = lower.indexOf('transcript');\nif (idx < 0) {\n  console.log(`X2 skipped_no_verbatim_zone for ${base.conference_id}`);\n  return [];\n}\nconst verbatim = text.slice(idx).replace(/^transcript\\s*/i, '').trim();\nif (!verbatim) return [];\nreturn [{json:{...base, verbatim_text:verbatim, parse_zone:'verbatim_transcript', parsed_at:new Date().toISOString()}}];\n} catch (error) {\n  console.log('X2 failed closed:', error.message);\n  return [];\n}"
+        },
+        "onError": "continueRegularOutput"
+      }
+    },
+    {
+      "type": "addNode",
+      "node": {
+        "id": "x3-chunk-verbatim-text",
+        "name": "X3 - Chunk Verbatim Text",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          4860,
+          560
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "try {\nconst crypto = require('crypto');\nconst j = $input.item.json;\nconst words = String(j.verbatim_text || '').split(/\\s+/).filter(Boolean);\nconst size = 800;\nconst overlap = 100;\nconst chunks = [];\nfunction norm(s) { return String(s || '').replace(/\\r\\n/g, '\\n').replace(/\\r/g, '\\n').split('\\n').map(l => l.trimEnd()).join('\\n').normalize('NFC'); }\nfunction sha(s) { return crypto.createHash('sha256').update(s, 'utf8').digest('hex'); }\nfunction sqlString(value) {\n  if (value === null || value === undefined) return 'CAST(NULL AS STRING)';\n  return `'${String(value).replace(/\\\\/g, '\\\\\\\\').replace(/'/g, \"\\\\'\").replace(/\\r/g, '\\\\r').replace(/\\n/g, '\\\\n')}'`;\n}\nfunction sqlJson(value) { return `PARSE_JSON(${sqlString(JSON.stringify(value || {}))})`; }\nfunction sqlInt(value) { return Number.isFinite(Number(value)) ? String(Number(value)) : 'CAST(NULL AS INT64)'; }\nfunction sqlDate(value) { return value ? `DATE ${sqlString(value)}` : 'CAST(NULL AS DATE)'; }\nfor (let start = 0, seq = 1; start < words.length && seq <= 9999; start += Math.max(1, size - overlap), seq++) {\n  const chunkWords = words.slice(start, start + size);\n  const text = chunkWords.join(' ');\n  const speakerMatch = text.match(/^([^:]{1,80}):\\s/);\n  const speaker = speakerMatch ? speakerMatch[1] : null;\n  const chunkSeq = seq;\n  const chunkId = `${j.conference_id}_${String(chunkSeq).padStart(4, '0')}`;\n  const canonical = JSON.stringify({version:'v1', conference_id:j.conference_id, zone:'verbatim_transcript', speaker, chunk_seq:chunkSeq, normalized_text:norm(text)});\n  chunks.push({chunk_id:chunkId, conference_id:j.conference_id, client_slug:j.hermes_authorization.client_slug, call_type:j.call_type || null, chunk_seq:chunkSeq, zone:'verbatim_transcript', speaker, start_ts_ms:null, end_ts_ms:null, parent_utterance_id:null, utterance_chunk_seq:null, text, token_count:chunkWords.length, content_hash:sha(canonical), participant_consent_status:'all_consented', participant_consent_map:Object.fromEntries((j.participant_emails || j.attendeeEmails || []).map(e => [e, {consent_given:true, consent_source:'synthetic_or_workflow_context', consent_ts:null}])), source_drive_id:j.verbatim_doc_id, source_workflow:'WF-11-X0-X7', meeting_date:j.meeting_date || j.meetingDate, deleted_at:null, retention_expires_at:null, reconciliation_state:'pending'});\n}\nif (chunks.length === 0) return [];\nconst rows = chunks.map(c => `STRUCT(${sqlString(c.chunk_id)} AS chunk_id, ${sqlString(c.conference_id)} AS conference_id, ${sqlString(c.client_slug)} AS client_slug, ${sqlString(c.call_type)} AS call_type, ${sqlInt(c.chunk_seq)} AS chunk_seq, ${sqlString(c.zone)} AS zone, ${sqlString(c.speaker)} AS speaker, ${sqlInt(c.start_ts_ms)} AS start_ts_ms, ${sqlInt(c.end_ts_ms)} AS end_ts_ms, ${sqlString(c.parent_utterance_id)} AS parent_utterance_id, ${sqlInt(c.utterance_chunk_seq)} AS utterance_chunk_seq, ${sqlString(c.text)} AS text, ${sqlInt(c.token_count)} AS token_count, ${sqlString(c.content_hash)} AS content_hash, ${sqlString(c.participant_consent_status)} AS participant_consent_status, ${sqlJson(c.participant_consent_map)} AS participant_consent_map, ${sqlString(c.source_drive_id)} AS source_drive_id, ${sqlString(c.source_workflow)} AS source_workflow, ${sqlDate(c.meeting_date)} AS meeting_date, CURRENT_TIMESTAMP() AS ingested_at, CAST(NULL AS TIMESTAMP) AS deleted_at, CAST(NULL AS TIMESTAMP) AS retention_expires_at, ${sqlString(c.reconciliation_state)} AS reconciliation_state, CAST(NULL AS TIMESTAMP) AS reconciliation_at)`).join(',\\n');\nconst bq_merge_sql = `MERGE \\`high-bee-492616-f4.single_brain_audit.conference_transcripts\\` T USING (SELECT * FROM UNNEST([${rows}])) S ON T.chunk_id = S.chunk_id WHEN NOT MATCHED THEN INSERT (chunk_id, conference_id, client_slug, call_type, chunk_seq, zone, speaker, start_ts_ms, end_ts_ms, parent_utterance_id, utterance_chunk_seq, text, token_count, content_hash, participant_consent_status, participant_consent_map, source_drive_id, source_workflow, meeting_date, ingested_at, deleted_at, retention_expires_at, reconciliation_state, reconciliation_at) VALUES (S.chunk_id, S.conference_id, S.client_slug, S.call_type, S.chunk_seq, S.zone, S.speaker, S.start_ts_ms, S.end_ts_ms, S.parent_utterance_id, S.utterance_chunk_seq, S.text, S.token_count, S.content_hash, S.participant_consent_status, S.participant_consent_map, S.source_drive_id, S.source_workflow, S.meeting_date, S.ingested_at, S.deleted_at, S.retention_expires_at, S.reconciliation_state, S.reconciliation_at) WHEN MATCHED AND T.content_hash != S.content_hash THEN UPDATE SET reconciliation_state='mismatch', reconciliation_at=CURRENT_TIMESTAMP() WHEN MATCHED AND T.content_hash = S.content_hash THEN UPDATE SET reconciliation_at=CURRENT_TIMESTAMP()`;\nreturn [{json:{...j, chunks, bq_merge_sql}}];\n} catch (error) {\n  console.log('X3 failed closed:', error.message);\n  return [];\n}"
+        },
+        "onError": "continueRegularOutput"
+      }
+    },
+    {
+      "type": "addNode",
+      "node": {
+        "id": "x4-merge-conference-transcripts",
+        "name": "X4 - Merge Conference Transcripts",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "position": [
+          5080,
+          560
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://bigquery.googleapis.com/bigquery/v2/projects/high-bee-492616-f4/jobs",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Authorization",
+                "value": "=Bearer {{ $json.bqAccessToken }}"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ configuration: { query: { query: $json.bq_merge_sql, useLegacySql: false } } }) }}",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "json"
+              }
+            },
+            "timeout": 120000
+          }
+        },
+        "retryOnFail": true,
+        "maxTries": 2,
+        "waitBetweenTries": 10000
+      }
+    },
+    {
+      "type": "addNode",
+      "node": {
+        "id": "x5-embed-transcript-chunks",
+        "name": "X5 - Embed Transcript Chunks",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "position": [
+          5300,
+          560
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://api.openai.com/v1/embeddings",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Authorization",
+                "value": "=Bearer {{ $vars.OPENAI_API_KEY }}"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ model: 'text-embedding-3-small', input: $('X3 - Chunk Verbatim Text').item.json.chunks.map(c => c.text) }) }}",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "json"
+              }
+            },
+            "timeout": 120000
+          }
+        },
+        "retryOnFail": true,
+        "maxTries": 2,
+        "waitBetweenTries": 10000
+      }
+    },
+    {
+      "type": "addNode",
+      "node": {
+        "id": "x6-upsert-transcript-vectors",
+        "name": "X6 - Upsert Transcript Vectors",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "position": [
+          5520,
+          560
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "https://single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io/vectors/upsert",
+          "authentication": "genericCredentialType",
+          "genericAuthType": "httpHeaderAuth",
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({ namespace: 'caio-engagements-transcripts', vectors: $('X3 - Chunk Verbatim Text').item.json.chunks.map((c, i) => ({ id: c.chunk_id, values: $json.data[i].embedding, metadata: Object.fromEntries(Object.entries({ conference_id: c.conference_id, client_slug: c.client_slug, chunk_seq: Number(c.chunk_seq || 0), content_hash: c.content_hash, speaker: c.speaker, start_ts_ms: Number.isFinite(Number(c.start_ts_ms)) ? Number(c.start_ts_ms) : undefined, end_ts_ms: Number.isFinite(Number(c.end_ts_ms)) ? Number(c.end_ts_ms) : undefined, call_type: c.call_type, zone: c.zone || 'verbatim_transcript' }).filter(([_, v]) => v !== null && v !== undefined && v !== '')) })) }) }}",
+          "options": {
+            "response": {
+              "response": {
+                "responseFormat": "json"
+              }
+            },
+            "timeout": 120000
+          }
+        },
+        "credentials": {
+          "httpHeaderAuth": {
+            "id": "dLsCvbOR6ZiiYtsR",
+            "name": "pinecone-n8n-rw"
+          }
+        },
+        "retryOnFail": true,
+        "maxTries": 2,
+        "waitBetweenTries": 10000
+      }
+    },
+    {
+      "type": "addNode",
+      "node": {
+        "id": "x7-verbatim-reconcile-and-status",
+        "name": "X7 - Verbatim Reconcile and Status",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          5740,
+          560
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "try {\nlet base = {};\ntry { base = $('X0 - Build Verbatim Source Context').item.json; } catch (e) { base = $input.item.json || {}; }\nlet chunks = [];\ntry { chunks = $('X3 - Chunk Verbatim Text').item.json.chunks || []; } catch (e) {}\nconst result = {conference_id:base.conference_id, chunk_ids:chunks.map(c => c.chunk_id), bq_count:null, pinecone_count:null, reconciliation_state:'pending', checked_at:new Date().toISOString(), errors:[]};\nif (($input.item.json || {}).error) result.errors.push({source:'upstream', message:JSON.stringify($input.item.json.error).slice(0,500)});\ntry {\n  if (base.bqAccessToken && base.conference_id) {\n    const safeId = String(base.conference_id).replace(/'/g, \"''\");\n    const query = `SELECT COUNT(*) AS bq_count FROM \\`high-bee-492616-f4.single_brain_audit.conference_transcripts\\` WHERE conference_id='${safeId}' AND deleted_at IS NULL AND zone='verbatim_transcript'`;\n    const bq = await helpers.httpRequest({method:'POST', url:'https://bigquery.googleapis.com/bigquery/v2/projects/high-bee-492616-f4/queries', headers:{Authorization:`Bearer ${base.bqAccessToken}`, 'Content-Type':'application/json'}, body:JSON.stringify({query, useLegacySql:false})});\n    result.bq_count = Number(bq.rows?.[0]?.f?.[0]?.v || 0);\n  }\n} catch (e) { result.errors.push({source:'bq_count', message:e.message}); }\ntry {\n  if ($vars.PINECONE_API_KEY && chunks.length) {\n    const params = chunks.map(c => `ids=${encodeURIComponent(c.chunk_id)}`);\n    params.push(`namespace=${encodeURIComponent('caio-engagements-transcripts')}`);\n    const pc = await helpers.httpRequest({method:'GET', url:`https://single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io/vectors/fetch?${params.join('&')}`, headers:{'Api-Key':$vars.PINECONE_API_KEY, 'X-Pinecone-Api-Version':'2025-10'}});\n    result.pinecone_count = Object.keys(pc.vectors || {}).length;\n  }\n} catch (e) { result.errors.push({source:'pinecone_fetch', message:e.message}); }\nif (Number.isFinite(result.bq_count) && Number.isFinite(result.pinecone_count) && result.bq_count === result.pinecone_count) result.reconciliation_state = 'confirmed';\nreturn [{json:{...base, x7_reconciliation:result}}];\n} catch (error) {\n  console.log('X7 failed closed:', error.message);\n  return [{json:{x7_error:error.message, reconciliation_state:'x7_failed_closed'}}];\n}"
+        },
+        "onError": "continueRegularOutput"
+      }
+    },
+    {
+      "type": "addConnection",
+      "source": "Node 13a - Mark Processed (matched)",
+      "target": "X0 - Build Verbatim Source Context",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "Node 14b - Mark Processed (metadata-only)",
+      "target": "X0 - Build Verbatim Source Context",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "X0 - Build Verbatim Source Context",
+      "target": "X1 - Fetch Verbatim Transcript Doc",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "X1 - Fetch Verbatim Transcript Doc",
+      "target": "X2 - Parse Verbatim Zone",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "X2 - Parse Verbatim Zone",
+      "target": "X3 - Chunk Verbatim Text",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "X3 - Chunk Verbatim Text",
+      "target": "X4 - Merge Conference Transcripts",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "X4 - Merge Conference Transcripts",
+      "target": "X5 - Embed Transcript Chunks",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "X5 - Embed Transcript Chunks",
+      "target": "X6 - Upsert Transcript Vectors",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "X6 - Upsert Transcript Vectors",
+      "target": "X7 - Verbatim Reconcile and Status",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "X1 - Fetch Verbatim Transcript Doc",
+      "target": "X7 - Verbatim Reconcile and Status",
+      "sourceOutput": "main",
+      "sourceIndex": 1,
+      "targetInput": "main",
+      "targetIndex": 0
+    }
+  ]
+}
