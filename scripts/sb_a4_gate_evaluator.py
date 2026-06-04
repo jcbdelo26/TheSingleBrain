@@ -89,7 +89,7 @@ def evaluate(root: Path) -> A4GateEvaluation:
 
     stop_lines: list[str] = []
     for gate in gates:
-        if real_a1_apply_passed and gate.gate == "A1_EVIDENCE_RECOVERY_RECEIPT":
+        if real_a1_apply_passed and gate.gate in {"A1_APPLY_PROOF", "A1_EVIDENCE_RECOVERY_RECEIPT"}:
             continue
         if gate.status in BLOCKING_STATUSES:
             stop_lines.append(f"{gate.gate}:{gate.status}")
@@ -103,6 +103,7 @@ def evaluate(root: Path) -> A4GateEvaluation:
             "A4_FIRE",
             "A1_REAL_APPLY_RECEIPT",
         }
+        and not (real_a1_apply_passed and gate.gate == "A1_APPLY_PROOF")
         and gate.status in BLOCKING_STATUSES
     ]
     populate_blockers = [
