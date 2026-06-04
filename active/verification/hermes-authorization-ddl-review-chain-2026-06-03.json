@@ -1,0 +1,162 @@
+{
+  "receipt_type": "hermes_authorization_ddl_review_chain",
+  "schema_version": "2026-06-03.hermes-authorization-ddl-review-chain.v1",
+  "created_at_local": "2026-06-03T20:49:06+08:00",
+  "source_packet": "reports/hermes-authorization-ddl-apply-packet-2026-06-03.md",
+  "placement_decision_packet": "reports/hermes-authorization-placement-schema-review-packet-2026-06-03.md",
+  "production_mutation_performed": false,
+  "n8n_mutation_performed": false,
+  "bigquery_ddl_executed": false,
+  "bigquery_dml_executed": false,
+  "pinecone_write_executed": false,
+  "a4_fire_executed": false,
+  "hermes_production_retrieval_executed": false,
+  "historical_client_slug_populate_pass_executed": false,
+  "r1_schema_mechanics": {
+    "verdict": "PASS",
+    "review_scope": [
+      "exact DDL table names",
+      "field names and modes",
+      "partitioning and clustering",
+      "DEFAULT/IF NOT EXISTS exclusion",
+      "caller-to-client vs conference-visibility separation",
+      "scope exclusion for view DDL, resolver DDL, grants, DML, Pinecone, A4, Hermes retrieval, and populate-pass writes"
+    ],
+    "findings": [],
+    "accepted_residuals": [
+      "Retention policy is represented by soft-delete columns and packet-level legal-hold/DSAR stop lines, not by table expiration. This matches the placement decision and is not a DDL blocker.",
+      "BigQuery does not enforce logical uniqueness for authorization_id, visibility_id, or active grants in this packet. Future grant-seeding and view/helper packets must preserve de-duplication semantics."
+    ],
+    "evidence": {
+      "hermes_authorization": {
+        "field_count": 10,
+        "required_fields": [
+          "authorization_id",
+          "user_email",
+          "client_slug",
+          "granted_at",
+          "granted_by",
+          "grant_source"
+        ],
+        "nullable_fields": [
+          "rationale",
+          "deleted_at",
+          "deleted_by",
+          "deletion_reason"
+        ],
+        "partition": {
+          "type": "DAY",
+          "field": "granted_at"
+        },
+        "cluster": [
+          "client_slug",
+          "user_email"
+        ]
+      },
+      "hermes_conference_visibility": {
+        "field_count": 10,
+        "required_fields": [
+          "visibility_id",
+          "conference_id",
+          "allowed_at",
+          "allowed_by",
+          "allowed_call_type",
+          "authorization_source"
+        ],
+        "nullable_fields": [
+          "rationale",
+          "deleted_at",
+          "deleted_by",
+          "deletion_reason"
+        ],
+        "partition": {
+          "type": "DAY",
+          "field": "allowed_at"
+        },
+        "cluster": [
+          "conference_id",
+          "allowed_call_type"
+        ]
+      }
+    }
+  },
+  "r2_staff_engineer_boundary": {
+    "verdict": "PASS_WITH_RESIDUALS",
+    "highest_risk_findings": [
+      {
+        "id": "R2-F1",
+        "severity": "RESIDUAL",
+        "finding": "A green DDL receipt would create empty infrastructure only. It must not be interpreted as Hermes Phase 1 readiness.",
+        "disposition": "ACCEPTED_NON_BLOCKING",
+        "control": "Packet stop lines and downstream-state section keep view migration, helper implementation, grant seeding, populate-pass writes, A4 fire, and Hermes retrieval red."
+      },
+      {
+        "id": "R2-F2",
+        "severity": "RESIDUAL",
+        "finding": "The archived view used hermes_authorization as a conference-visibility table; after this split, that view must migrate to hermes_conference_visibility.",
+        "disposition": "ACCEPTED_NON_BLOCKING",
+        "control": "View migration is explicitly deferred to a separate packet after table DDL exists."
+      },
+      {
+        "id": "R2-F3",
+        "severity": "RESIDUAL",
+        "finding": "The helper boundary is not implemented by these tables. Caller-supplied slug trust remains blocked until helper/security-view work lands separately.",
+        "disposition": "ACCEPTED_NON_BLOCKING",
+        "control": "The DDL packet creates only empty tables and keeps helper/view/populate-pass gates red."
+      }
+    ],
+    "activation_gate": "Proceed only to R3 helper-payload validation; do not request production DDL authorization until concrete helper lifecycle validation and fresh live absence/shape preflight are complete."
+  },
+  "r3_concrete_payload_review": {
+    "verdict": "DRAFT_VALIDATED_BLOCKED_PRE_DEPLOY",
+    "source_scaffold_workflow_id": "9HBb8qpLat1hdVnL",
+    "source_scaffold_name": "P2-DDL-Apply (one-shot, 2026-04-29)",
+    "reference_successful_helper_workflow_id": "exZzbIkLGuYLh6Yl",
+    "reference_successful_helper_name": "u16-client-scope-assignments-DDL-apply-2026-06-03",
+    "draft_helper_shape": {
+      "nodes": [
+        "Webhook Trigger",
+        "Hermes Authorization Split DDL Apply",
+        "Respond to Webhook"
+      ],
+      "connection_shape": "Webhook Trigger -> Hermes Authorization Split DDL Apply -> Respond to Webhook",
+      "mode_contract": [
+        "preflight",
+        "apply"
+      ],
+      "apply_confirm_token": "APPLY_HERMES_AUTHORIZATION_SPLIT_2026_06_03",
+      "apply_requires_exact_authorization_text": true
+    },
+    "draft_preflight_checks": [
+      "datasets.get high-bee-492616-f4.single_brain_audit",
+      "tables.get client_scope_assignments",
+      "tables.get conference_ledger",
+      "tables.get hermes_authorization expecting 404/absent or halt for shape comparison",
+      "tables.get hermes_conference_visibility expecting 404/absent or halt for shape comparison",
+      "dry-run StandardSQL for both CREATE TABLE statements"
+    ],
+    "draft_apply_checks": [
+      "refuse apply unless preflight passes immediately in the same execution",
+      "execute hermes_authorization DDL as its own BigQuery job",
+      "execute hermes_conference_visibility DDL as its own BigQuery job",
+      "poll jobs.get until DONE",
+      "fetch final table shapes, partitions, clustering, and numRows",
+      "emit explicit no-DML/no-grants/no-view/no-resolver/no-Pinecone/no-Drive/no-Slack/no-A4/no-Hermes/no-populate-pass statements"
+    ],
+    "n8n_validation": {
+      "tools_documentation_validate_node_read": true,
+      "tools_documentation_validate_workflow_read": true,
+      "tools_documentation_update_partial_workflow_read": true,
+      "webhook_node_validation": "PASS_WITH_WARNING_ON_ERROR_RESPONSE",
+      "code_node_validation": "PASS_WITH_WARNINGS",
+      "respond_node_validation": "PASS",
+      "code_node_warnings": [
+        "Static validator suggested $helpers instead of helpers. Existing successful U16 helper used helpers.httpRequest, so this is treated as a static-warning residual, not a blocker.",
+        "Static validator suggested explicit Code-node error handling. The draft preserves throw-on-blocker semantics so webhook responses fail closed."
+      ]
+    },
+    "blocking_reason": "R3 cannot fully PASS until the operator explicitly authorizes the bounded one-shot helper lifecycle, because creating or patching an n8n helper is itself a production n8n artifact mutation. No helper was created, no validateOnly patch was run against a clone, no live absence/shape preflight execution was fired, and no final deactivation proof exists.",
+    "next_required_authorization_text": "I authorize Codex to create or clone an inactive bounded one-shot n8n helper for R3 validation of the Hermes authorization split DDL packet on 2026-06-03. Scope is limited to the helper lifecycle needed for reports/hermes-authorization-ddl-apply-packet-2026-06-03.md R3: clone/build the helper, run validateOnly patch validation, run read-only preflight for high-bee-492616-f4.single_brain_audit.hermes_authorization and high-bee-492616-f4.single_brain_audit.hermes_conference_visibility plus client_scope_assignments and conference_ledger checks, then deactivate/confirm inactive. This does not authorize BigQuery DDL apply, BigQuery DML, grant seeding, view DDL, resolver-table DDL, Pinecone metadata write, Drive mutation, Slack mutation, A4 fire, Hermes production retrieval, or historical client_slug populate-pass write."
+  },
+  "overall_verdict": "R1_PASS_R2_PASS_R3_BLOCKED_ON_EXPLICIT_HELPER_LIFECYCLE_AUTHORIZATION"
+}
