@@ -1,10 +1,10 @@
 # sb-autonomous-loop Candidate Registry
 
 **Source plan**: `reports/we-want-to-plan-modular-lollipop.md` (16-PR verbatim-substrate-pivot)  
-**Last updated**: 2026-05-25  
+**Last updated**: 2026-05-29
 **Cross-checked**: `git ls-files reports/*.md` vs `reports/INDEX.md` — 4 already-authored units excluded (U8a, U8b, U10, U16)  
 **Denylist exclusions**: UG (U1–U4), U12 — touch hardcoded denylist paths; operator must run manually  
-**Eligible candidates**: 10 (C1–C10)
+**Candidate rows**: 11 (C1–C11). C10 is currently repair-required because ADR slot 0003 is occupied; C11 is the active A4/Hermes `client_slug` populate-pass design-gate candidate added after the 2026-05-29 A1/A4 handoff.
 
 ---
 
@@ -216,24 +216,53 @@ last-run:
 
 ```
 target: reports/operator-on-call-degraded-mode-recovery-runbook.md
-last-run:
+last-run: BLOCKED_REGISTRY_REPAIR_REQUIRED 2026-05-29 — ADR slot 0003 is occupied by docs/adr/0003-non-meet-verbatim-substrate-adapter-class-deferred.md; choose a free ADR slot before this candidate can run.
 ```
 
 **Acceptance signal**: 
 - `reports/operator-on-call-degraded-mode-recovery-runbook.md` exists AND `grep -c "degraded\|DPP\|P0\|on-call\|recovery" reports/operator-on-call-degraded-mode-recovery-runbook.md` returns ≥5
-- `docs/adr/0003-default-to-progress-p0-preempt-scheduling-discipline.md` exists
+- `docs/adr/<FREE_SLOT>-default-to-progress-p0-preempt-scheduling-discipline.md` exists
 - `.github/workflows/k2-contract-test.yml` exists AND `grep "k2\|client_slug\|contract" .github/workflows/k2-contract-test.yml` returns ≥1 match
 
 **File allowlist**:
 - `reports/operator-on-call-degraded-mode-recovery-runbook.md`
-- `docs/adr/0003-default-to-progress-p0-preempt-scheduling-discipline.md`
+- `docs/adr/<FREE_SLOT>-default-to-progress-p0-preempt-scheduling-discipline.md`
 - `.github/workflows/k2-contract-test.yml`
 
 **4-criterion eval**:
-1. ✅ Bounded blast radius — 3 new files; no denylist path (ADR slot 0003 confirmed available on branch as of 2026-05-25 — verify with `ls docs/adr/` before run)
+1. ❌ Bounded blast radius currently fails by shape drift — 3-file pattern is bounded, but the declared ADR path is stale because ADR slot 0003 is occupied as of 2026-05-29
 2. ✅ Acceptance signal exists — 3 structural assertions, all verifiable
-3. ✅ Decision-free interior — DPP discipline defined in we-want-to-plan-modular-lollipop.md §U18; ADR 0003 documents an already-agreed design; no mid-flight policy calls
+3. ❌ Decision-free interior currently fails until a free ADR slot is selected and the row is amended; DPP discipline itself remains defined in we-want-to-plan-modular-lollipop.md §U18
 4. ✅ Operator-gated only at boundaries
+
+**Status**: ❌ not eligible for G1 until the ADR slot and acceptance signal are repaired.
+
+---
+
+### C11 — A4/Hermes Historical `client_slug` Populate-Pass Spec + Fixtures (NEW)
+
+```
+target: reports/client-slug-populate-pass-historical-k2-spec.md
+last-run: 2026-05-29 run 20260529-0142-296a7 — approved dry-run rollout; candidate-declared signal PASS; worktree `E:\The Single Brain\.scratch\worktrees\20260529-0142-296a7`
+```
+
+**Acceptance signal** (fails hard; added after `/co-validate` review of discovery run `20260529-0142-296a7`):
+
+```
+python -c "import json, pathlib; spec=pathlib.Path('reports/client-slug-populate-pass-historical-k2-spec.md'); fixture=pathlib.Path('active/verification/contract-tests/historical-client-slug-populate-pass-fixtures.json'); assert spec.exists(), 'missing populate-pass spec'; assert fixture.exists(), 'missing populate-pass fixture'; text=spec.read_text(encoding='utf-8'); terms=['client_scope_assignments','hermes_authorization.client_slug','ledger-promoted','skip','no inferred','caio-engagements','client_slug']; missing=[t for t in terms if t not in text]; assert not missing, f'missing spec terms: {missing}'; data=json.loads(fixture.read_text(encoding='utf-8')); cases=data.get('test_cases', []); outcomes={c.get('outcome') for c in cases}; required={'populate_unique_assignment','skip_no_assignment','skip_multiple_active_assignments','populate_hermes_authorization_source','reject_inferred_slug_source'}; assert required.issubset(outcomes), f'missing outcomes: {sorted(required-outcomes)}'; print('PASS')"
+```
+
+**File allowlist**:
+- `reports/client-slug-populate-pass-historical-k2-spec.md`
+- `active/verification/contract-tests/historical-client-slug-populate-pass-fixtures.json`
+
+**4-criterion eval**:
+1. ✅ Bounded blast radius — two new non-denylist files; `reports/INDEX.md` registration is explicitly out-of-loop because INDEX is denylisted
+2. ✅ Acceptance signal exists — one Python assertion command verifies file existence, required spec terms, and fixture outcome coverage
+3. ✅ Decision-free interior — latest handoff + Tracker row #28 fix the scope: standalone populate-pass; first-pass ledger-promoted Meet records; source only `client_scope_assignments` / `hermes_authorization.client_slug`; no inferred slug; skip bucket for ambiguous records
+4. ✅ Operator-gated only at boundaries — G1 selects this candidate; G4 decides whether to roll out the dry-run diff
+
+**Closeout follow-up**: because this candidate creates a new `reports/*.md`, run `/sb-closeout` or a manual SoT sync after G4 approval to register `reports/client-slug-populate-pass-historical-k2-spec.md` in `reports/INDEX.md`. Do not include `reports/INDEX.md` in this loop's file allowlist.
 
 ---
 
@@ -265,7 +294,7 @@ These files exist on `feature/wf-11-meet-recording-sync` and must NOT be re-nomi
 
 > **Discipline source**: [docs/adr/0006-loop-candidate-registry-signal-vs-target-discipline.md](../docs/adr/0006-loop-candidate-registry-signal-vs-target-discipline.md) §Decision component 1 (target-existence probe) + component 2 (schema-vs-instruction reconciliation). Steps 1 and 1a are the registry-layer enforcement clause for that ADR.
 
-1. **Target-existence probe (per-candidate)** — for EACH C1–C10 candidate, run `git ls-files <target>` against the exact path in that candidate's `target:` field (NOT just `reports/*.md` — many targets live under `.claude/agents/`, `docs/`, `active/verification/fixtures/`, etc.). If the file already exists in HEAD, the candidate is either already-authored (exclude from this run) OR the acceptance signal must be re-audited against the *current* file shape before G1 (per ADR-0006 originating instance: C5/U11a signal asserted `records[]` shape but committed fixture had `conference_transcripts_chunks[]` shape).
+1. **Target-existence probe (per-candidate)** — for EACH C1–C11 candidate, run `git ls-files <target>` against the exact path in that candidate's `target:` field (NOT just `reports/*.md` — many targets live under `.claude/agents/`, `docs/`, `active/verification/fixtures/`, etc.). If the file already exists in HEAD, the candidate is either already-authored (exclude from this run) OR the acceptance signal must be re-audited against the *current* file shape before G1 (per ADR-0006 originating instance: C5/U11a signal asserted `records[]` shape but committed fixture had `conference_transcripts_chunks[]` shape).
 1a. **Acceptance-signal self-test (per existing target)** — for each candidate whose target now exists, run that candidate's acceptance-signal `grep` command against the live file and record the count alongside the row's `last-run:` field. If the grep would FAIL against the current file shape, the signal needs amendment BEFORE the loop fires (substrate-truth-aware shape, not predicted-future shape).
 2. `ls docs/adr/` — verify ADR slot 0003 still available before running C10
 3. `ls active/verification/fixtures/ active/verification/contract-tests/` — verify C5/C6 target dirs exist (create with `mkdir -p` if absent)
