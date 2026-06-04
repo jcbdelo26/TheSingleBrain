@@ -14,7 +14,7 @@ ChiefAIOfficer's "Single Brain" substrate platform is reversing a 2026-05-07 arc
 
 To preserve meeting verbatim transcripts as substrate-owned content, the plan introduces:
 
-1. A new BigQuery table `caio-engagements.conference_transcripts` storing word-for-word verbatim chunks
+1. A new BigQuery table `high-bee-492616-f4.single_brain_audit.conference_transcripts` storing word-for-word verbatim chunks
 2. A new Pinecone vector namespace `caio-engagements-transcripts` providing semantic retrieval over those chunks
 3. A new substrate primitive `client_scope_assignments` mapping conferences to authorization clients
 
