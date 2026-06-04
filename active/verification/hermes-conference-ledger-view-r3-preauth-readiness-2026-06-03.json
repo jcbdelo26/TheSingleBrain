@@ -1,0 +1,91 @@
+{
+  "artifact": "hermes-conference-ledger-view-r3-preauth-readiness",
+  "review_packet": "reports/hermes-conference-ledger-view-migration-packet-2026-06-03.md",
+  "prior_r2_receipt": "active/verification/hermes-conference-ledger-view-r2-security-review-2026-06-03.json",
+  "final_verdict": "R3_HELPER_AUTH_REQUIRED",
+  "r3_decision": "BLOCKED_PENDING_EXPLICIT_BOUNDED_N8N_HELPER_AUTHORIZATION",
+  "created_at_local": "2026-06-03T23:20:18.4859784+08:00",
+  "exact_sql": {
+    "source": "reports/hermes-conference-ledger-view-migration-packet-2026-06-03.md fenced sql block",
+    "chars": 1624,
+    "sha256": "048343bdcde463fbd0ac52c285607ab98e2c583447e2927a80612ccf4b1b1a8f",
+    "first_line": "CREATE OR REPLACE VIEW",
+    "last_line": "  AND hcv.deleted_at IS NULL;"
+  },
+  "local_cli_dry_run_attempt": {
+    "tool": "bq query --dry_run --use_legacy_sql=false",
+    "project_id": "high-bee-492616-f4",
+    "location": "US",
+    "ok": false,
+    "reason": "Workspace reauthentication failed in non-interactive shell; cannot prompt during non-interactive execution.",
+    "mutation": "none"
+  },
+  "n8n_existing_helper_probe": {
+    "workflow_id": "TUpayvJualJzThAN",
+    "workflow_name": "hermes-view-tombstone-resolution-r1-2026-06-03",
+    "active": false,
+    "static_validation": {
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 3,
+      "warnings": [
+        "Webhooks should always send a response, even on error.",
+        "Use $helpers not helpers.",
+        "Code nodes can throw errors."
+      ]
+    },
+    "last_execution_id": "99922",
+    "last_execution_status": "success",
+    "test_trigger_attempt": {
+      "ok": false,
+      "error": "Workflow must be active to trigger via this method.",
+      "mutation": "none"
+    },
+    "r3_limit": "Existing helper validates the SELECT body and records the create-view SQL hash, but it does not dry-run the exact CREATE OR REPLACE VIEW DDL required for R3."
+  },
+  "required_next_authorization": {
+    "type": "bounded R3 n8n helper lifecycle",
+    "minimum_scope": [
+      "clone or create one inactive one-shot n8n helper for Hermes view R3 validation",
+      "run validateOnly/static validation for the helper payload",
+      "activate only long enough for a guarded read-only validation fire if webhook execution requires activation",
+      "run read-only BigQuery preflight against conference_ledger, hermes_conference_visibility, client_scope_assignments, hermes_authorization, and vw_conference_ledger_hermes",
+      "dry-run validate the exact CREATE OR REPLACE VIEW SQL with sha256 048343bdcde463fbd0ac52c285607ab98e2c583447e2927a80612ccf4b1b1a8f",
+      "deactivate and confirm final active state false",
+      "emit R3 JSON receipt under active/verification"
+    ],
+    "explicit_exclusions": [
+      "BigQuery DDL apply",
+      "BigQuery DML",
+      "grant seeding",
+      "resolver-table DDL",
+      "Pinecone metadata write",
+      "Drive mutation",
+      "Slack mutation",
+      "A4 fire",
+      "Hermes production retrieval",
+      "historical client_slug populate-pass write"
+    ]
+  },
+  "activation_gate": {
+    "r1": "resolved by ADR-0011 and dry-run SELECT receipt",
+    "r2": "PASS",
+    "r3": "PENDING_HELPER_AUTHORIZATION",
+    "production_view_ddl": "BLOCKED",
+    "hermes_phase_1": "NO_GO",
+    "a4_fire": "NO_GO"
+  },
+  "no_mutation_statements": [
+    "No BigQuery DDL executed.",
+    "No BigQuery DML executed.",
+    "No grant seeding executed.",
+    "No resolver-table DDL executed.",
+    "No Pinecone metadata write executed.",
+    "No Drive mutation executed.",
+    "No Slack mutation executed.",
+    "No n8n workflow creation, update, activation, deactivation, or deletion executed.",
+    "No A4 fire executed.",
+    "No Hermes production retrieval executed.",
+    "No historical client_slug populate-pass write executed."
+  ]
+}
