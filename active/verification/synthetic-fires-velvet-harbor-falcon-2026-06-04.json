@@ -1,0 +1,144 @@
+{
+  "receipt_type": "a4_l2_synthetic_runtime_validation",
+  "slug": "velvet-harbor-falcon",
+  "workflow_unit": "A4",
+  "created_at_utc": "2026-06-04T15:13:54.0365309Z",
+  "created_at_local": "2026-06-04T23:13:54+08:00",
+  "created_at_timezone": "Asia/Shanghai",
+  "overall_verdict": "BLOCKED_PRE_FIRE",
+  "a4_l2_verdict": "BLOCKED",
+  "a4_fire_verdict": "NO-GO",
+  "live_apply_verdict": "NOT_AUTHORIZED_NOT_RUN",
+  "scope": "A4-L2 synthetic runtime validation for final inactive workflow PUwt5g6Vu1O1lWKS / wf-verbatim-backfill-2026-06-04 only.",
+  "authorization": {
+    "operator_authorized_at": "2026-06-04",
+    "authorization_summary": "Codex may validate the final workflow inactive before activation; temporarily activate it only for guarded synthetic single, batch, and reclaim_historical fires with synthetic identifiers and fixture data; keep cron disabled; capture n8n execution evidence; verify synthetic BigQuery/Pinecone reconciliation and explicitly named cleanup for synthetic artifacts only; deactivate immediately; emit this receipt; confirm final inactive.",
+    "forbidden_and_not_performed": [
+      "real conference ingest",
+      "cron enablement",
+      "production batch or reclaim_historical run",
+      "BigQuery DML outside explicitly named synthetic validation/cleanup",
+      "Pinecone production write outside explicitly named synthetic validation/cleanup",
+      "Drive mutation",
+      "Slack mutation",
+      "Hermes production retrieval",
+      "historical client_slug populate-pass write",
+      "final workflow left active",
+      "full namespace scan"
+    ]
+  },
+  "git_context": {
+    "branch": "feature/wf-11-meet-recording-sync",
+    "head_at_gate": "5e92ca73ca210a5ac9231b5574e6af7ae4aa29e1"
+  },
+  "target_workflow": {
+    "workflow_id": "PUwt5g6Vu1O1lWKS",
+    "workflow_name": "wf-verbatim-backfill-2026-06-04",
+    "active_before": false,
+    "published_active_version_before": false,
+    "active_version_probe": {
+      "tool": "n8n_get_workflow",
+      "mode": "active",
+      "success": false,
+      "code": "NO_ACTIVE_VERSION",
+      "interpretation": "The workflow is inactive and has never been activated. A4-L2 would be the first publish/activation boundary."
+    },
+    "execution_records_before": 0,
+    "settings_before": {
+      "executionOrder": "v1",
+      "saveDataErrorExecution": "none",
+      "saveDataSuccessExecution": "none",
+      "saveManualExecutions": false
+    },
+    "disabled_schedule_nodes_before": [
+      "A4-TRG - Hourly Schedule Disabled",
+      "A4-TRG - P0 15m Schedule Disabled"
+    ],
+    "validation_before_fire": {
+      "tool": "n8n_validate_workflow",
+      "profile": "runtime",
+      "valid": true,
+      "total_nodes": 20,
+      "enabled_nodes": 18,
+      "trigger_nodes": 3,
+      "valid_connections": 22,
+      "invalid_connections": 0,
+      "expressions_validated": 11,
+      "error_count": 0,
+      "warning_count": 22
+    }
+  },
+  "pre_fire_static_contract_check": {
+    "verdict": "BLOCKED",
+    "reason": "The final A4-L1 workflow does not contain the previously proven clone no-write harness, and the A4-L2 authorization does not authorize patching the final workflow or creating/activating an auxiliary cleanup helper.",
+    "findings": [
+      {
+        "id": "x1_fixture_bypass_absent",
+        "severity": "BLOCKER",
+        "detail": "X1 - Fetch Verbatim Transcript Doc is a Drive HTTP Request node. A4-00 can carry synthetic_transcript_text, but the graph still reaches X1 before X2 can consume that fixture text. The final workflow has no X1 no-write Code shim and no pre-existing synthetic Drive transcript fixture file was identified inside the authorized boundary."
+      },
+      {
+        "id": "substrate_write_cleanup_not_pre_staged",
+        "severity": "BLOCKER",
+        "detail": "A true A4-L2 fire with no_write=false can write synthetic rows to BigQuery conference_transcripts and vectors to Pinecone caio-engagements-transcripts, but the final workflow has no cleanup branch and the current authorization is scoped to the final workflow, not to creating or activating an auxiliary cleanup workflow."
+      },
+      {
+        "id": "clone_hardening_not_in_final_graph",
+        "severity": "BLOCKER",
+        "detail": "Prior green no-write synthetic evidence at active/verification/velvet-harbor-falcon-no-write-synthetic-fires-2026-05-30-004726.json depended on inactive-clone hardening: X1 fixture-text shim, X4/X5/X6 no-write shims, X7 green_no_write_fixture handling, and A4-S1 synthetic inventory guard. Those changes are not present in final workflow PUwt5g6Vu1O1lWKS."
+      },
+      {
+        "id": "scope_patch_gap",
+        "severity": "BLOCKER",
+        "detail": "Applying the clone hardening to the final workflow would be a production n8n workflow mutation beyond the A4-L2 activation/fire/cleanup boundary. It requires separate explicit operator authorization."
+      }
+    ]
+  },
+  "fires": [
+    {
+      "mode": "single",
+      "status": "NOT_RUN",
+      "reason": "Blocked before activation by pre_fire_static_contract_check."
+    },
+    {
+      "mode": "batch",
+      "status": "NOT_RUN",
+      "reason": "Blocked before activation by pre_fire_static_contract_check."
+    },
+    {
+      "mode": "reclaim_historical",
+      "status": "NOT_RUN",
+      "reason": "Blocked before activation by pre_fire_static_contract_check."
+    }
+  ],
+  "actions_not_taken": [
+    "workflow activation",
+    "webhook fire",
+    "cron enablement",
+    "BigQuery DML",
+    "Pinecone write/upsert/delete",
+    "Drive content read",
+    "Drive mutation",
+    "Slack mutation",
+    "Hermes retrieval",
+    "historical client_slug populate-pass write",
+    "final workflow patch"
+  ],
+  "post_boundary_state": {
+    "final_workflow_active": false,
+    "final_workflow_left_inactive": true,
+    "execution_records_created_by_this_boundary": 0,
+    "local_sot_after_probe": {
+      "A1_APPLY_PROOF": "SHIPPED",
+      "A4_FIRE": "NO-GO",
+      "CLIENT_SLUG_POPULATE_PASS": "PASS",
+      "HERMES_PHASE_0": "GO_DOCS_ONLY",
+      "HERMES_PHASE_1": "NO-GO"
+    }
+  },
+  "recommended_next_boundary": {
+    "name": "A4-L2a inactive final harness hardening or A4-L2b true synthetic write cleanup helper",
+    "recommendation": "Authorize the narrower A4-L2a inactive final harness-hardening patch first, using the already proven clone hardening as the source pattern, then re-run no-write synthetic fires. A later A4-L2b should separately authorize true synthetic BigQuery/Pinecone writes plus an explicit cleanup mechanism before any substrate-write fire.",
+    "operator_authorization_required": true
+  }
+}
