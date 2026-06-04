@@ -10,7 +10,7 @@
 
 ## Context
 
-ADR-0002 (substrate owns verbatim; Drive is ephemeral) made the architectural decision to hold verbatim meeting transcripts in BQ `caio-engagements.conference_transcripts` indefinitely-capable, with a per-row tombstone + content-hash legal-hold mechanism. The retention class was deliberately *not* pre-decided by ADR-0002 (line 49+): the durable canonical store exists architecturally, but the retention policy that governs whether each record class actually retains indefinitely was deferred to a Unit U17 counsel-state-machine output.
+ADR-0002 (substrate owns verbatim; Drive is ephemeral) made the architectural decision to hold verbatim meeting transcripts in BQ `high-bee-492616-f4.single_brain_audit.conference_transcripts` indefinitely-capable, with a per-row tombstone + content-hash legal-hold mechanism. The retention class was deliberately *not* pre-decided by ADR-0002 (line 49+): the durable canonical store exists architecturally, but the retention policy that governs whether each record class actually retains indefinitely was deferred to a Unit U17 counsel-state-machine output. See ADR-0002's 2026-06-02 physical identifier correction for the `caio-engagements` namespace-vs-BigQuery distinction.
 
 SOP Deviation #11 captured the substrate-side procedural override (v5 pivot reversal) and named counsel sign-off as a Compensating Control #3 — the deferred-release gate that holds non-US-classified conferences in quarantine until counsel issues a state-A or state-C/D/E approval.
 
