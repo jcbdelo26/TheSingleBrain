@@ -1,0 +1,199 @@
+{
+  "artifact": "lustrous-cascade-otter-real-drive-runtime-harness",
+  "created_at": "2026-05-28T19:24:00+08:00",
+  "scope": {
+    "plan_slug": "lustrous-cascade-otter",
+    "target": "A3 clone-only runtime validation",
+    "clone_workflow_id": "f0qpXSytlg3Zp6lk",
+    "clone_workflow_name": "lustrous-cascade-otter-WF-11-clone-2026-05-28-161322",
+    "live_wf11_id": "IVkTrwmXcpuGDu6J",
+    "live_wf11_mutated": false,
+    "live_wf11_checked_after_clone_run": {
+      "name": "WF-11: Meet Recording Sync",
+      "active": true,
+      "updatedAt": "2026-05-12T14:03:05.956Z"
+    }
+  },
+  "safety_controls": {
+    "clone_left_active": false,
+    "clone_schedule_trigger_disabled": true,
+    "temporary_harness_removed_after_run": true,
+    "saved_execution_records_deleted": [
+      "74182",
+      "74188",
+      "74210"
+    ],
+    "post_cleanup_execution_list_returned": 0,
+    "webhook_response_scrubbed": true,
+    "secret_material_recorded_in_this_artifact": false,
+    "stop_rule": "Stop before any live WF-11 apply."
+  },
+  "clone_harness_patch": {
+    "initial_real_drive_harness_operations_applied": 12,
+    "json_body_and_orphan_cleanup_fix_operations_applied": 4,
+    "normalizer_patch_validate_only": {
+      "valid": true,
+      "operationsToApply": 8
+    },
+    "normalizer_patch_apply": {
+      "success": true,
+      "operationsApplied": 8,
+      "result_node_count": 61
+    },
+    "temporary_harness_cleanup": {
+      "validateOnly": {
+        "valid": true,
+        "operationsToApply": 9
+      },
+      "apply": {
+        "success": true,
+        "operationsApplied": 9,
+        "result_node_count": 55
+      }
+    }
+  },
+  "runtime_attempts": [
+    {
+      "execution_id": "74182",
+      "status": "error",
+      "result": "FAIL",
+      "summary": "Real temporary Drive fixture was created and X0 through X3 ran, but X4 failed before the HTTP call because jsonBody used literal =JSON.stringify(...) rather than an n8n expression-wrapped JSON string.",
+      "last_confirmed_nodes": [
+        "X0 - Build Verbatim Source Context",
+        "A3 TEMP - Attach Drive Token",
+        "X1 - Fetch Verbatim Transcript Doc",
+        "X2 - Parse Verbatim Zone",
+        "X3 - Chunk Verbatim Text"
+      ],
+      "failure_node": "X4 - Merge Conference Transcripts",
+      "failure_observed": "The value in the JSON Body field is not valid JSON",
+      "temporary_drive_file_id": "1QM9fLMM1lsNDqe3hKTJAIlGm_1Y-6bNm",
+      "cleanup_followup": "Execution record deleted; orphan Drive file ID added to preflight cleanup in the create-fixture node."
+    },
+    {
+      "execution_id": "74188",
+      "status": "error",
+      "result": "FAIL",
+      "summary": "Real temporary Drive fetch and X0 through X5 executed. X4 submitted a BigQuery job whose status.errorResult reported invalid SQL; X6 then failed because Pinecone rejected null metadata values.",
+      "last_confirmed_nodes": [
+        "X0 - Build Verbatim Source Context",
+        "A3 TEMP - Attach Drive Token",
+        "X1 - Fetch Verbatim Transcript Doc",
+        "X2 - Parse Verbatim Zone",
+        "X3 - Chunk Verbatim Text",
+        "X4 - Merge Conference Transcripts",
+        "X5 - Embed Transcript Chunks"
+      ],
+      "failure_nodes": [
+        "X4 - Merge Conference Transcripts",
+        "X6 - Upsert Transcript Vectors"
+      ],
+      "failure_observed": [
+        "BigQuery invalidQuery: concatenated string literals must be separated by whitespace or comments",
+        "Pinecone metadata value must not be null"
+      ],
+      "temporary_drive_file_id": "1XWthQ3qwpIyrhZbic9OVMT9SiIR2iiUl",
+      "conference_id": "fixture_conf_a1b2c3d4e5f6_real_drive_20260528111457",
+      "chunk_id": "fixture_conf_a1b2c3d4e5f6_real_drive_20260528111457_0001",
+      "cleanup_followup": "Execution record deleted; orphan Drive file ID added to preflight cleanup in the create-fixture node."
+    },
+    {
+      "execution_id": "74210",
+      "status": "success",
+      "result": "PASS_WITH_RECONCILIATION_NOT_CONFIRMED",
+      "webhook_status": 200,
+      "runtime_duration_ms": 14141,
+      "fixture": {
+        "conference_id": "fixture_conf_a1b2c3d4e5f6_real_drive_20260528112243",
+        "client_slug": "fixture_acme_corp_synthetic",
+        "temp_drive_file_id": "17nJGjMe1wnDgnopLCxs-emMlg4mNYvV8",
+        "temp_drive_file_name": "A3 synthetic transcript real-drive 20260528112243.txt"
+      },
+      "assertions": [
+        {
+          "assertion": "X0 resolves real temporary Drive verbatim_doc_id",
+          "verdict": "PASS"
+        },
+        {
+          "assertion": "X0 populates canonical K2 client slug from fixture client_scope_assignments row",
+          "verdict": "PASS",
+          "observed_client_slug": "fixture_acme_corp_synthetic",
+          "source": "client_scope_assignments"
+        },
+        {
+          "assertion": "X1 fetches non-empty Drive transcript bytes with Drive-scoped token",
+          "verdict": "PASS",
+          "observed_text_length": 744,
+          "has_transcript_marker": true
+        },
+        {
+          "assertion": "X2 parses verbatim zone",
+          "verdict": "PASS"
+        },
+        {
+          "assertion": "X3 produces transcript chunks",
+          "verdict": "PASS",
+          "chunk_count": 1,
+          "chunk_ids": [
+            "fixture_conf_a1b2c3d4e5f6_real_drive_20260528112243_0001"
+          ]
+        },
+        {
+          "assertion": "X4 BigQuery merge returns a job without status.errorResult",
+          "verdict": "PASS",
+          "job_id": "job_vl2JMPhO1eZblCLv3D5f_OYux7o9",
+          "state_at_response": "RUNNING",
+          "errorResult": null
+        },
+        {
+          "assertion": "X5 returns embeddings",
+          "verdict": "PASS",
+          "embedding_count": 1
+        },
+        {
+          "assertion": "X6 upserts Pinecone vectors",
+          "verdict": "PASS",
+          "upsertedCount": 1
+        },
+        {
+          "assertion": "X7 confirms BQ/Pinecone parity",
+          "verdict": "NOT_CONFIRMED",
+          "observed": {
+            "reconciliation_state": "pending",
+            "bq_count": 1,
+            "pinecone_count": 0,
+            "chunk_ids": [
+              "fixture_conf_a1b2c3d4e5f6_real_drive_20260528112243_0001"
+            ]
+          }
+        }
+      ],
+      "cleanup": {
+        "drive_delete": "PASS",
+        "bq_tombstone": "PASS",
+        "pinecone_delete": "PASS",
+        "errors": []
+      },
+      "execution_record_deleted": true
+    }
+  ],
+  "post_run_clone_state": {
+    "active": false,
+    "schedule_trigger_disabled": true,
+    "nodeCount": 55,
+    "connectionCount": 53,
+    "temporary_harness_nodes_present": false,
+    "restored_connections": [
+      "X0 - Build Verbatim Source Context -> X1 - Fetch Verbatim Transcript Doc",
+      "X3 - Chunk Verbatim Text -> X4 - Merge Conference Transcripts"
+    ]
+  },
+  "validation_outcome": {
+    "a3_runtime_validation": "PARTIAL_PASS",
+    "x0_through_x6": "PASS",
+    "x7_reconciliation": "NOT_CONFIRMED",
+    "blocking_observation": "Pinecone upsert returned upsertedCount=1, but X7 reconciliation observed pinecone_count=0 while bq_count=1 for the same synthetic chunk.",
+    "live_apply_ready": false,
+    "recommended_next_gate": "Investigate and rerun clone-only X7 reconciliation against the caio-engagements-transcripts namespace before any live WF-11 apply."
+  }
+}
