@@ -107,6 +107,7 @@ Maintained by [`/sb-closeout`](../.claude/skills/sb-closeout/SKILL.md) — drift
 | a4-clone-only-prep-checklist-2026-05-29 | spec | Verbatim-Substrate-Pivot Wave A Apply / Hermes | active / clone-only prep | Docs-only A4 clone-prep checklist: keeps `velvet-harbor-falcon` prep-only, lists Bucket-C/R3/resolver/reconciliation/LU3 quota constraints, and preserves the no live A4 fire stop line | — |
 | client-slug-populate-pass-runtime-receipt-criteria-2026-05-29 | spec | Verbatim-Substrate-Pivot Wave A Apply / Hermes | active / runtime receipt criteria | Docs-only runtime receipt criteria for future historical `client_slug` populate-pass: ledger-promoted corpus, `client_scope_assignments` authority, `hermes_authorization.client_slug` normalization, explicit skip buckets, K2 verification, and no Pinecone metadata write without separate authorization | — |
 | hermes-phase0-hitl-ops-task-packet-2026-05-29 | spec | Verbatim-Substrate-Pivot Wave A Apply / Hermes | active / Phase 0 consumption packet | Single Brain-side HITL Ops consumption packet for Phase 0 docs/fixtures/helper/launch-ledger planning; includes read-only analyzer, `pinecone_k2_client`, U11b fixture, consent/identity, producer, and Phase 1 NO-GO boundaries; does not execute HITL Ops tasks | — |
+| hermes-vps-tailscale-phase0-deployment-packet-2026-06-04 | spec | Verbatim-Substrate-Pivot Wave A Apply / Hermes | active / Phase 0 infrastructure packet | Review-only Hostinger VPS + Tailscale fixture-harness packet with packet-local Launch Ledger module; keeps Hermes Phase 1, A4, grant seeding, Pinecone writes, BigQuery DML, transcript retrieval, and Slack/Drive/n8n mutation explicitly NO-GO | — |
 | a3-splice-point-drift-codex-disambiguation-package | handoff-source | Verbatim-Substrate-Pivot Wave A Apply | decision-applied | Codex /co-validate routing package (cross-doc bridge between A3 v1 + receipts + ADR-0006) — A3 (lustrous-cascade-otter) splice-point drift discovered by `sb-preflight-receipts` 2026-05-26T09:24Z; C2 post-route convergence selected 2026-05-27; A3/U7/parent plan amended; receipt/clone/live-apply/targeted-smoke chain closed by 2026-05-28 receipts; 12th in-session ADR-0006 asker; Tracker row #26 | — |
 | we-want-to-plan-modular-lollipop | plan | Verbatim-Substrate-Pivot | active | Canonical verbatim-substrate-pivot plan: BQ-owned verbatim, Pinecone cache, K2 authz, U7/U8/U9/U10/U14/U16/U17/U18 work units; apply pending Wave A gates | — |
 | conference-transcripts-bq-pinecone-schema | spec | Verbatim-Substrate-Pivot PR-2 | pre-stage | U8a substrate schema spec for `conference_transcripts` BQ canonical store plus Pinecone transcript projection; draft pending PR-2 review | — |
@@ -165,9 +166,9 @@ Each `sb-autonomous-loop` run emits a 9-file directory under `reports/autonomous
 
 ```
 ls reports/*.md | <slugs>
-INDEX.md row count            → 123 top-level `reports/*.md` (refreshed 2026-06-02 Airweave sidecar governance registration)
-Orphans (file ∉ INDEX)        → 0 (aux-index run-brief `20260529-0142-296a7` registered 2026-05-30; Multica report registered 2026-06-01; Airweave sidecar report registered 2026-06-02)
-Stale rows (INDEX row ∉ file) → 0
+INDEX.md row count            → 124 indexed report rows (refreshed 2026-06-04 Hostinger/Tailscale Phase 0 packet registration)
+Orphans (file ∉ INDEX)        → 0 top-level report artifacts excluding INDEX.md (Hostinger/Tailscale Phase 0 packet registered 2026-06-04)
+Stale rows (INDEX row ∉ file) → 4 pre-existing rows: `client-slug-populate-pass-historical-k2-spec`, `ralphy-single-brain-hermes-loop-tasks-2026-05-29`, `a4-clone-only-prep-checklist-2026-05-29`, `client-slug-populate-pass-runtime-receipt-criteria-2026-05-29`
 ```
 
 If either drift count is non-zero, the closeout's Phase 4 (Report) surfaces the diff as a confirmation block.

@@ -86,6 +86,11 @@ A gated sensitive mode of `multica_operations_projection` that may display clien
 
 Resolved 2026-05-27 during `/grill-with-docs` on `E:\HITL OPS\reports\hermes-plan-v2-rebased.md` (Hermes is the substrate's first external consumer agent; its read model must use the two chunk primitives precisely).
 
+### Launch Ledger (resolved 2026-06-04)
+Machine-checkable activation-gate module for Hermes and adjacent infrastructure rollout decisions. Each gate row records owner, on-call contact, exact read-only verification command or query, evidence path, freshness, dependency order, rollback contact, rollback action, decision authority, and on-call action. A gate without fresh evidence remains not met.
+
+**NOT `conference_ledger`**: Launch Ledger is not a meeting/content table, not a visibility grant, not a client authorization source, and not a runtime retrieval surface. It is the operator-facing gate record that prevents Phase 0 fixture work from silently becoming Hermes Phase 1, A4, grant seeding, Pinecone writes, BigQuery DML, transcript retrieval, or production workflow mutation.
+
 ### Hermes recall surface vs. citation surface
 Hermes reads the two chunk primitives for two DIFFERENT purposes — they are not interchangeable:
 - **Recall / dedupe surface = `summary_chunk`** (Pinecone `caio-engagements`). Hermes semantic-searches summary_chunks to FIND candidate workshop topics and to dedupe against prior-workshop near-neighbors. Cheap, paraphrased, sufficient for "what was discussed."
