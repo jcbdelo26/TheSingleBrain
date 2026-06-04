@@ -4,7 +4,7 @@
 **Created**: 2026-05-26 17:28 GMT+8
 **Branch**: `feature/wf-11-meet-recording-sync`
 **Trigger**: `sb-preflight-receipts` A3 fire 2026-05-26T09:24Z surfaced FAIL_SPLICE_POINT_DRIFT on Receipt #1
-**Status**: decision applied 2026-05-27 (C2 selected; A3/U7/parent plan amended; receipt rerun pending)
+**Status**: decision applied 2026-05-27; closed by A3 receipt/clone/live-apply/targeted-smoke chain on 2026-05-28
 **Type**: routing package + Codex prompt template
 **Workstream**: Verbatim-Substrate-Pivot Wave A Apply (A3 amendment cycle)
 
@@ -12,7 +12,7 @@
 
 ## §0 — One-line summary
 
-`reports/lustrous-cascade-otter.md` (A3 apply-plan, draft v1, commit `f5e5ed6`) and its base spec `reports/wf11-verbatim-ingest-amendment-spec.md` (U7, commit `7fdcf52`) both referenced the X1 input source as **`Node 10 - Calendar Lookup`** — a node that does not exist in live production WF-11 (`IVkTrwmXcpuGDu6J`, 47 nodes). Live WF-11's Node 10 is named **`Node 10 - Copy to Teams Drive`** (HTTP Request, Drive `files.copy`). The actual calendar lookup happens at `Node 3 - Calendar Events`. Codex disambiguation selected C2 post-route convergence on 2026-05-27; A3 v2 still needs receipt rerun before apply-readiness.
+`reports/lustrous-cascade-otter.md` (A3 apply-plan, draft v1, commit `f5e5ed6`) and its base spec `reports/wf11-verbatim-ingest-amendment-spec.md` (U7, commit `7fdcf52`) both referenced the X1 input source as **`Node 10 - Calendar Lookup`** — a node that does not exist in live production WF-11 (`IVkTrwmXcpuGDu6J`, 47 nodes). Live WF-11's Node 10 is named **`Node 10 - Copy to Teams Drive`** (HTTP Request, Drive `files.copy`). The actual calendar lookup happens at `Node 3 - Calendar Events`. Codex disambiguation selected C2 post-route convergence on 2026-05-27; A3 v3 later added X0 source-context enrichment and was closed by the 2026-05-28 receipt/clone/live-apply/targeted-smoke chain.
 
 ## §1 — Scope of the drift (verified at A3 preflight time)
 
