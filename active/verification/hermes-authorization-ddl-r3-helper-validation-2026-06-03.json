@@ -1,0 +1,203 @@
+{
+  "receipt_type": "hermes_authorization_ddl_r3_helper_validation",
+  "schema_version": "2026-06-03.hermes-authorization-ddl-r3-helper-validation.v1",
+  "created_at_local": "2026-06-03T21:23:01.9268870+08:00",
+  "created_at_utc": "2026-06-03T13:23:01.9268870Z",
+  "operator_authorization_text": "I authorize Codex to create or clone an inactive bounded one-shot n8n helper for R3 validation of the Hermes authorization split DDL packet on 2026-06-03. Scope is limited to the helper lifecycle needed for reports/hermes-authorization-ddl-apply-packet-2026-06-03.md R3: clone/build the helper, run validateOnly patch validation, run read-only preflight for high-bee-492616-f4.single_brain_audit.hermes_authorization and high-bee-492616-f4.single_brain_audit.hermes_conference_visibility plus client_scope_assignments and conference_ledger checks, then deactivate/confirm inactive. This does not authorize BigQuery DDL apply, BigQuery DML, grant seeding, view DDL, resolver-table DDL, Pinecone metadata write, Drive mutation, Slack mutation, A4 fire, Hermes production retrieval, or historical client_slug populate-pass write.",
+  "source_packet": "reports/hermes-authorization-ddl-apply-packet-2026-06-03.md",
+  "workflow": {
+    "id": "gt6JsfTFrZIofn3s",
+    "name": "hermes-authorization-split-DDL-r3-helper-2026-06-03",
+    "created_inactive": true,
+    "final_active_state": false,
+    "final_is_archived": false,
+    "created_at_utc": "2026-06-03T13:21:15.274Z",
+    "updated_at_utc_after_deactivation": "2026-06-03T13:22:44.209Z",
+    "node_count": 3,
+    "connection_count": 2,
+    "nodes": [
+      "Webhook Trigger",
+      "Hermes Authorization Split DDL R3 Preflight",
+      "Respond to Webhook"
+    ],
+    "connections": [
+      "Webhook Trigger -> Hermes Authorization Split DDL R3 Preflight",
+      "Hermes Authorization Split DDL R3 Preflight -> Respond to Webhook"
+    ],
+    "webhook_path": "hermes-authorization-ddl-r3-2026-06-03"
+  },
+  "workflow_creation": {
+    "first_create_attempt": {
+      "success": false,
+      "reason": "create payload omitted Respond to Webhook node; n8n validation rejected the workflow before mutation"
+    },
+    "second_create_attempt": {
+      "success": true,
+      "workflow_id": "gt6JsfTFrZIofn3s",
+      "active": false
+    },
+    "webhook_error_handling_patch": {
+      "applied": true,
+      "operation": "updateNode Webhook Trigger onError=continueRegularOutput",
+      "workflow_active_after_patch": false
+    }
+  },
+  "validation": {
+    "pre_create_validate_workflow": {
+      "valid": true,
+      "total_nodes": 3,
+      "valid_connections": 2,
+      "error_count": 0,
+      "warning_count": 3,
+      "warnings": [
+        "Webhook should always send a response, even on error",
+        "Static validator suggests $helpers rather than helpers",
+        "Code node can throw errors"
+      ]
+    },
+    "created_workflow_validate_by_id": {
+      "valid": true,
+      "total_nodes": 3,
+      "valid_connections": 2,
+      "error_count": 0,
+      "warning_count": 3,
+      "warnings": [
+        "Webhook should always send a response, even on error",
+        "Static validator suggests $helpers rather than helpers",
+        "Code node can throw errors"
+      ],
+      "warning_disposition": "Accepted for R3. The webhook has onError=continueRegularOutput; throw-on-blocker keeps preflight fail-closed; helpers.httpRequest matches the previously successful U16 one-shot helper pattern."
+    },
+    "validate_only_patch_check": {
+      "success": true,
+      "valid": true,
+      "operations_to_apply": 1,
+      "operation": "patchNodeField parameters.jsCode sentinel APPLY_HERMES_AUTHORIZATION_SPLIT_2026_06_03 without applying changes"
+    }
+  },
+  "preflight_execution": {
+    "workflow_id": "gt6JsfTFrZIofn3s",
+    "execution_id": "99599",
+    "execution_status": "success",
+    "execution_mode": "webhook",
+    "started_at_utc": "2026-06-03T13:22:27.877Z",
+    "stopped_at_utc": "2026-06-03T13:22:32.184Z",
+    "duration_ms": 4307,
+    "payload": {
+      "mode": "preflight"
+    },
+    "final_verdict": "PREFLIGHT_PASS",
+    "helper_reported_started_at_utc": "2026-06-03T13:22:29.515Z",
+    "helper_reported_ended_at_utc": "2026-06-03T13:22:32.125Z",
+    "service_account_email": "n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com",
+    "dataset_get": {
+      "project_id": "high-bee-492616-f4",
+      "dataset_id": "single_brain_audit",
+      "ok": true,
+      "httpCode": 200,
+      "location": "US"
+    },
+    "client_scope_assignments": {
+      "ok": true,
+      "httpCode": 200,
+      "numRows": "0"
+    },
+    "conference_ledger": {
+      "ok": true,
+      "httpCode": 200,
+      "numRows": "2881"
+    },
+    "target_before": [
+      {
+        "table": "hermes_authorization",
+        "httpCode": 404,
+        "expected_absent_404": true
+      },
+      {
+        "table": "hermes_conference_visibility",
+        "httpCode": 404,
+        "expected_absent_404": true
+      }
+    ],
+    "dry_runs": [
+      {
+        "label": "dryRun:hermes_authorization_create_table",
+        "ok": true,
+        "httpCode": 200,
+        "dryRun": true,
+        "jobComplete": true,
+        "jobId": null,
+        "location": "US",
+        "durationMs": 473
+      },
+      {
+        "label": "dryRun:hermes_conference_visibility_create_table",
+        "ok": true,
+        "httpCode": 200,
+        "dryRun": true,
+        "jobComplete": true,
+        "jobId": null,
+        "location": "US",
+        "durationMs": 417
+      }
+    ],
+    "preflight_pass": true,
+    "apply": {
+      "skipped": true,
+      "results": []
+    }
+  },
+  "target_tables": [
+    {
+      "table": "high-bee-492616-f4.single_brain_audit.hermes_authorization",
+      "ddl_sha256": "aa2941369839b073609e8418e8df10b1fabe57716e68ab60aa053ab516dbe9d4",
+      "field_count": 10,
+      "partition": {
+        "type": "DAY",
+        "field": "granted_at"
+      },
+      "cluster": [
+        "client_slug",
+        "user_email"
+      ]
+    },
+    {
+      "table": "high-bee-492616-f4.single_brain_audit.hermes_conference_visibility",
+      "ddl_sha256": "ec2d88879aab6c1c830817d299c46a31daea1f66bc1300b249589814fd0653d7",
+      "field_count": 10,
+      "partition": {
+        "type": "DAY",
+        "field": "allowed_at"
+      },
+      "cluster": [
+        "conference_id",
+        "allowed_call_type"
+      ]
+    }
+  ],
+  "explicit_non_actions": {
+    "bigquery_ddl_apply_executed": false,
+    "bigquery_dml_executed": false,
+    "grant_seeding_executed": false,
+    "view_ddl_executed": false,
+    "resolver_table_ddl_executed": false,
+    "pinecone_metadata_write_executed": false,
+    "drive_mutation_executed": false,
+    "slack_mutation_executed": false,
+    "a4_fire_executed": false,
+    "hermes_production_retrieval_executed": false,
+    "historical_client_slug_populate_pass_write_executed": false
+  },
+  "post_run_gate_check": {
+    "command": "python scripts\\sb_a4_gate_evaluator.py --root .",
+    "a4_fire": "NO-GO",
+    "hermes_phase_1": "NO-GO",
+    "stops": [
+      "A4_FIRE:NO-GO",
+      "CLIENT_SLUG_POPULATE_PASS:NO-GO",
+      "HERMES_PHASE_1:NO-GO",
+      "CLIENT_SLUG_POPULATE_PASS_RECEIPT:UNKNOWN"
+    ]
+  },
+  "overall_verdict": "R3_PREFLIGHT_PASS_DDL_APPLY_NOT_AUTHORIZED"
+}
