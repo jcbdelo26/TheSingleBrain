@@ -1,0 +1,210 @@
+{
+  "receipt_type": "a4_clone_no_write_synthetic_fires",
+  "slug": "velvet-harbor-falcon",
+  "workflow_unit": "A4",
+  "generated_at_local": "2026-05-30T00:47:26+08:00",
+  "generated_at_timezone": "Asia/Shanghai",
+  "overall_verdict": "A4_NO_GO_CLONE_NOWRITE_SYNTHETIC_GREEN",
+  "final_verdict": "CLONE_NOWRITE_SYNTHETIC_FIRES_PASS",
+  "a4_fire_verdict": "NO-GO",
+  "live_apply_verdict": "NOT_AUTHORIZED_NOT_RUN",
+  "historical_client_slug_populate_pass_verdict": "NOT_AUTHORIZED_NOT_RUN",
+  "scope": "Separately authorized clone-only temporary activation of QL6Ey3GVzywrpwCO for no-write synthetic fires across single, batch, and reclaim_historical modes. No live A4 apply, no final wf-verbatim-backfill workflow, no schedule/cron enablement, no historical client_slug populate-pass write, and no Hermes production work.",
+  "source_anchors": {
+    "latest_handoff": "docs/SingleBrain_Handoff_2026_05_29_a1_applied.md",
+    "a4_plan": "reports/velvet-harbor-falcon.md",
+    "a4_clone_checklist": "reports/a4-clone-only-prep-checklist-2026-05-29.md",
+    "prior_hardening_receipt": "active/verification/velvet-harbor-falcon-clone-harness-hardening-2026-05-30-003315.json"
+  },
+  "target_clone": {
+    "workflow_id": "QL6Ey3GVzywrpwCO",
+    "workflow_name": "velvet-harbor-falcon-A4-clone-validation-20260529-091226",
+    "webhook_path": "a4-verbatim-backfill-validation",
+    "active_before": false,
+    "active_during_fires": true,
+    "active_after": false,
+    "is_archived_after": false,
+    "node_count": 20,
+    "updated_at_after": "2026-05-29T16:46:49.914Z"
+  },
+  "pre_fire_patch": {
+    "reason": "The batch and reclaim_historical routes still reached A4-S1 as a BigQuery HTTP Request node. That would violate the no-write/no-runtime-call harness goal. The inactive clone was patched so A4-S1 becomes a Code-node no-write inventory shim for synthetic fixtures.",
+    "validate_only": {
+      "tool": "n8n_update_partial_workflow",
+      "valid": true,
+      "operations_to_apply": 1
+    },
+    "applied": {
+      "tool": "n8n_update_partial_workflow",
+      "operations_applied": 1,
+      "active_after_patch": false,
+      "node_count": 20
+    },
+    "behavior": {
+      "synthetic_fixture_or_no_write": "returns rows=[] with s1_inventory_status=skipped_no_write_fixture and bq_inventory_read_attempted=false",
+      "non_no_write": "blocks with bq_inventory_read_requires_separate_authorization"
+    }
+  },
+  "pre_fire_validation": {
+    "tool": "n8n_validate_workflow",
+    "profile": "runtime",
+    "valid": true,
+    "total_nodes": 20,
+    "enabled_nodes": 18,
+    "trigger_nodes": 3,
+    "valid_connections": 22,
+    "invalid_connections": 0,
+    "expressions_validated": 4,
+    "error_count": 0,
+    "warning_count": 21,
+    "warning_disposition": "No static blocker remained. The Use $helpers not helpers warnings are retained as known validator/runtime mismatch warnings; prior runtime evidence showed helpers.httpRequest is valid in this n8n environment."
+  },
+  "fire_inputs_common": {
+    "synthetic_fixture": true,
+    "no_write": true,
+    "mint_tokens": false,
+    "client_scope_assignments": "exactly one active synthetic assignment was sent in each mode",
+    "hermes_authorization": "client_slug was sent explicitly as hermes_authorization.client_slug in each mode",
+    "client_slug": "caio-internal-synthetic",
+    "token_expectation": "No OAuth token minting and no raw token fields in webhook response."
+  },
+  "fires": [
+    {
+      "mode": "single",
+      "conference_id": "SYNTHETIC_VHF_SINGLE_20260530_0047",
+      "http_status": 200,
+      "n8n_test_workflow_success": true,
+      "duration_ms": 765,
+      "response": {
+        "ok": true,
+        "mode": "single",
+        "conference_id": "SYNTHETIC_VHF_SINGLE_20260530_0047",
+        "no_write": true,
+        "synthetic_fixture": true,
+        "reconciliation_state": "green_no_write_fixture",
+        "chunk_count": 1,
+        "chunk_ids": [
+          "SYNTHETIC_VHF_SINGLE_20260530_0047_0000"
+        ],
+        "bq_count": 1,
+        "pinecone_count": 1,
+        "receipt_path": "active/verification/reclaim-receipts/SYNTHETIC_VHF_SINGLE_20260530_0047-2026-05-29.json",
+        "token_fields_in_response": false,
+        "errors": []
+      }
+    },
+    {
+      "mode": "batch",
+      "conference_id": "SYNTHETIC_VHF_BATCH_20260530_0047",
+      "http_status": 200,
+      "n8n_test_workflow_success": true,
+      "duration_ms": 1129,
+      "response": {
+        "ok": true,
+        "mode": "batch",
+        "conference_id": "SYNTHETIC_VHF_BATCH_20260530_0047",
+        "no_write": true,
+        "synthetic_fixture": true,
+        "reconciliation_state": "green_no_write_fixture",
+        "chunk_count": 1,
+        "chunk_ids": [
+          "SYNTHETIC_VHF_BATCH_20260530_0047_0000"
+        ],
+        "bq_count": 1,
+        "pinecone_count": 1,
+        "receipt_path": "active/verification/reclaim-receipts/SYNTHETIC_VHF_BATCH_20260530_0047-2026-05-29.json",
+        "token_fields_in_response": false,
+        "errors": []
+      }
+    },
+    {
+      "mode": "reclaim_historical",
+      "conference_id": "SYNTHETIC_VHF_RECLAIM_20260530_0047",
+      "http_status": 200,
+      "n8n_test_workflow_success": true,
+      "duration_ms": 700,
+      "response": {
+        "ok": true,
+        "mode": "reclaim_historical",
+        "conference_id": "SYNTHETIC_VHF_RECLAIM_20260530_0047",
+        "no_write": true,
+        "synthetic_fixture": true,
+        "reconciliation_state": "green_no_write_fixture",
+        "chunk_count": 1,
+        "chunk_ids": [
+          "SYNTHETIC_VHF_RECLAIM_20260530_0047_0000"
+        ],
+        "bq_count": 1,
+        "pinecone_count": 1,
+        "receipt_path": "active/verification/reclaim-receipts/SYNTHETIC_VHF_RECLAIM_20260530_0047-2026-05-29.json",
+        "token_fields_in_response": false,
+        "errors": []
+      }
+    }
+  ],
+  "post_fire_validation": {
+    "tool": "n8n_validate_workflow",
+    "profile": "runtime",
+    "valid": true,
+    "total_nodes": 20,
+    "enabled_nodes": 18,
+    "trigger_nodes": 3,
+    "valid_connections": 22,
+    "invalid_connections": 0,
+    "expressions_validated": 4,
+    "error_count": 0,
+    "warning_count": 21
+  },
+  "execution_retention_guardrail": {
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saved_executions_after_fire": [
+      "78412",
+      "78408",
+      "78405",
+      "78404"
+    ],
+    "new_execution_records_saved_for_this_run": false,
+    "note": "The n8n executions list after the fires still showed only the four 2026-05-29 executions. The 2026-05-30 no-write fires returned successful webhook responses but were not retained as saved execution records because success execution-data saving is disabled."
+  },
+  "final_workflow_name_probe": {
+    "pattern": "wf-verbatim-backfill*",
+    "workflow_count_scanned": 124,
+    "match_count": 0,
+    "matches": []
+  },
+  "proven_by_this_receipt": [
+    "Temporary activation and deactivation of clone QL6Ey3GVzywrpwCO worked.",
+    "All three webhook modes returned HTTP 200.",
+    "All three modes returned ok=true.",
+    "All three modes produced non-empty chunk_ids.",
+    "All three modes returned reconciliation_state=green_no_write_fixture.",
+    "All three modes preserved no_write=true and synthetic_fixture=true in the response.",
+    "All three modes returned bq_count and pinecone_count equal to chunk_count.",
+    "All three responses reported token_fields_in_response=false.",
+    "The batch and reclaim_historical paths can traverse A4-S1 through S5 without a BigQuery inventory read in no-write synthetic mode.",
+    "The final production workflow name probe remained clean: no wf-verbatim-backfill* workflow exists."
+  ],
+  "not_proven_by_this_receipt": [
+    "No real Drive transcript hydration occurred.",
+    "No BigQuery write occurred.",
+    "No BigQuery read is proven for A4 fire-prep because the no-write S1 shim intentionally skipped the inventory read.",
+    "No OpenAI embedding call occurred.",
+    "No Pinecone vector upsert occurred.",
+    "No real BQ/Pinecone count reconciliation was proven; counts are deterministic no-write fixture counts.",
+    "No A4 sb-preflight-receipts 9/9 gate ran.",
+    "No final wf-verbatim-backfill* workflow was created or activated.",
+    "No live A4 apply ran.",
+    "No historical client_slug populate-pass write ran.",
+    "No Hermes Phase 1 production readiness is claimed."
+  ],
+  "stop_lines_preserved": [
+    "A4 remains prep-only and NO-GO for live fire.",
+    "Do not create or activate a final wf-verbatim-backfill* workflow without separate live A4 apply authorization.",
+    "Do not run the historical client_slug populate-pass write without separate authorization.",
+    "Do not claim Hermes Phase 1 production readiness from this clone-only receipt.",
+    "Existing prior execution records 78405, 78408, and 78412 may still contain saved OAuth-token execution data from the earlier 2026-05-29 synthetic-fire run; delete them only with separate cleanup authorization."
+  ],
+  "next_required_action": "A4 clone-only no-write runtime harness is now green. The next decision is whether to authorize cleanup deletion of prior token-bearing execution records 78405, 78408, and 78412, or proceed to A4 fire-prep receipts/design gates. This receipt does not authorize live A4 apply, BQ/Pinecone write smoke, final workflow creation, or the historical client_slug populate-pass."
+}
