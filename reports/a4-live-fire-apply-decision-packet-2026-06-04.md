@@ -1,6 +1,6 @@
 # A4 Live Fire / Apply Decision Packet - 2026-06-04
 
-**Status:** A4-L1 AUTHORIZATION READY / OPERATOR AUTHORIZATION REQUIRED / NO LIVE A4 FIRE AUTHORIZED.
+**Status:** A4-L1 PASS / A4-L2 OPERATOR AUTHORIZATION REQUIRED / NO LIVE A4 FIRE AUTHORIZED.
 
 **Standing safe approval source:** `reports/safe-remaining-boundaries-standing-approval-2026-06-04.md` authorizes this docs-only packet draft. It does not authorize execution.
 
@@ -13,7 +13,8 @@
 - A3 `lustrous-cascade-otter` live apply and targeted smoke are green by `active/verification/lustrous-cascade-otter-live-apply-2026-05-28-210136.json` and `active/verification/lustrous-cascade-otter-post-apply-smoke-2026-05-28-234156.json`.
 - Historical `client_slug` Path A no-assignment/no-op runtime proof is PASS at `active/verification/client-slug-populate-pass-runtime-2026-06-04.json`; this proved zero Pinecone writes and does not repair existing historical summary vectors.
 - A4 fire-prep validation is PASS at `active/verification/a4-fire-prep-validation-2026-06-04.json`; this proved helper lifecycle, n8n collision/source checks, BigQuery tables/get plus scratch lifecycle, Drive DWD read-smokes, OpenAI embedding, Pinecone synthetic-vector lifecycle, and ADR-0010 predicate verification.
-- Final `wf-verbatim-backfill*` workflow creation, activation, cron enablement, real conference ingest, Hermes retrieval, and populate-pass writes remain unauthorized.
+- Final inactive workflow `wf-verbatim-backfill-2026-06-04` now exists as n8n workflow `PUwt5g6Vu1O1lWKS` by A4-L1 receipt `active/verification/a4-l1-final-workflow-build-2026-06-04.json`.
+- Workflow activation, webhook fire, cron enablement, real conference ingest, Hermes retrieval, and populate-pass writes remain unauthorized.
 
 ## Final Gate Review
 
@@ -29,8 +30,39 @@ Result:
 - Required upstream receipts exist and the Path A/A4 receipts parse.
 - `scripts/sb_a4_gate_evaluator.py --root .` still stops on A4/Hermes NO-GO by design.
 
-A4-L1 is ready to present for explicit operator authorization. It is not
-authorized until the operator provides the exact A4-L1 authorization text.
+A4-L1 was explicitly authorized on 2026-06-04 and completed as an inactive
+build/validation boundary. A4-L2 is not authorized until the operator provides
+separate exact authorization for the synthetic runtime gate.
+
+## A4-L1 Execution Result
+
+`active/verification/a4-l1-final-workflow-build-2026-06-04.json` records the
+A4-L1 final workflow build/inactive validation result.
+
+Result:
+
+- Pre-create n8n list covered 132 workflows over 2 pages and found zero
+  `wf-verbatim-backfill*` matches.
+- Final workflow `wf-verbatim-backfill-2026-06-04` was cloned from scaffold
+  `9HBb8qpLat1hdVnL`, restored to a true scaffold-body baseline, patched with
+  the A4 graph, and left inactive as workflow `PUwt5g6Vu1O1lWKS`.
+- R3 static validation is captured at
+  `active/verification/r3-validate-node-velvet-harbor-falcon-2026-06-04.json`;
+  all validated node patterns passed, with warnings documented.
+- `n8n_update_partial_workflow validateOnly` returned `valid=true` and
+  `operationsToApply=22`; the patch then applied 22 operations to the inactive
+  final workflow.
+- A one-operation warning fix for `A4-01 - Mode Dispatch` validated and
+  applied while the final workflow remained inactive.
+- Post-apply workflow validation returned `valid=true`, `errorCount=0`,
+  `warningCount=22`, `nodeCount=20`, `triggerNodes=3`, and
+  `invalidConnections=0`.
+- The final workflow has success/error/manual execution saving disabled and
+  returned zero execution records.
+
+A4-L1 does not prove runtime behavior. A4-L2 must separately prove synthetic
+`single`, `batch`, and `reclaim_historical` fires before any real fire can be
+considered.
 
 ## Target Procedure Source
 
@@ -52,16 +84,19 @@ Authoritative implementation anchors:
 
 Purpose: create and patch the final workflow while keeping it inactive.
 
-Allowed only after explicit operator authorization:
+Completed under explicit operator authorization:
 
-- Re-run target-existence probes for `wf-verbatim-backfill*`, source scaffold, WF-11 X1-X7, target BigQuery tables, and Pinecone namespace.
-- Clone scaffold `9HBb8qpLat1hdVnL` to final name `wf-verbatim-backfill-YYYY-MM-DD`.
-- Keep final workflow inactive.
-- Build the A4 patch payload from `reports/velvet-harbor-falcon.md` Step 4.
-- Run R3 `validate_node` / `tools_documentation` checks.
-- Run `validateOnly: true` against the inactive final workflow.
-- If validateOnly passes and authorization allows it, apply the patch to the inactive final workflow.
-- Emit receipts under `active/verification/`.
+- Re-ran target-existence probes for `wf-verbatim-backfill*`, source scaffold,
+  WF-11 X1-X7, and carried forward current BigQuery/Pinecone target evidence
+  from the bounded fire-prep receipt.
+- Cloned scaffold `9HBb8qpLat1hdVnL` to final name
+  `wf-verbatim-backfill-2026-06-04`.
+- Kept final workflow inactive.
+- Built and validateOnly-checked the A4 patch payload from
+  `reports/velvet-harbor-falcon.md` Step 4.
+- Ran R3 `validate_node` / `tools_documentation` checks.
+- Applied the patch only after green validateOnly.
+- Emitted receipts under `active/verification/`.
 
 Forbidden in A4-L1:
 
@@ -137,16 +172,16 @@ Forbidden in A4-L4:
 
 ## Recommended Next Authorization
 
-Do not authorize A4-L1 through A4-L4 as a single blanket approval. The lowest-risk next operator authorization is A4-L1 only. The final gate review above is green for presenting that authorization request.
+Do not authorize A4-L2 through A4-L4 as a single blanket approval. The lowest-risk next operator authorization is A4-L2 only, after reviewing the A4-L1 receipts and the remaining runtime warnings.
 
-Suggested A4-L1 authorization text:
+Suggested A4-L2 authorization text:
 
 ```text
-I authorize Codex to run A4-L1 final workflow build/inactive validation on 2026-06-04.
+I authorize Codex to run A4-L2 synthetic runtime validation for wf-verbatim-backfill-2026-06-04 on 2026-06-04.
 
-Scope is limited to `reports/a4-live-fire-apply-decision-packet-2026-06-04.md` A4-L1 and `reports/velvet-harbor-falcon.md` Steps 1a through 6. Codex may re-run read-only target-existence probes; clone inactive scaffold `9HBb8qpLat1hdVnL` to final workflow name `wf-verbatim-backfill-2026-06-04`; keep the final workflow inactive; build the A4 patch payload; run R3 validate_node/tools_documentation checks; run validateOnly against the inactive final workflow; apply the patch to the inactive final workflow only if validateOnly is green; emit receipts under `active/verification/`; and confirm final workflow inactive.
+Scope is limited to `reports/a4-live-fire-apply-decision-packet-2026-06-04.md` A4-L2 and final inactive workflow `PUwt5g6Vu1O1lWKS` (`wf-verbatim-backfill-2026-06-04`). Codex may validate the final workflow inactive before activation; temporarily activate it only long enough to run guarded synthetic `single`, `batch`, and `reclaim_historical` fires with synthetic identifiers and fixture data; keep cron disabled; capture n8n execution evidence; verify synthetic BigQuery/Pinecone reconciliation and any explicitly named cleanup; deactivate the workflow immediately after the bounded fires; emit `active/verification/synthetic-fires-velvet-harbor-falcon-2026-06-04.json`; and confirm final workflow inactive.
 
-No workflow activation, webhook fire, cron enablement, real conference ingest, production `batch` or `reclaim_historical` run, BigQuery DML outside explicitly named validation scratch if any, Pinecone production write/upsert/delete, Drive file content read, Drive mutation, Slack mutation, Hermes production retrieval, historical `client_slug` populate-pass write, final workflow left active, or full namespace scan is authorized.
+No real conference ingest, cron enablement, production `batch` or `reclaim_historical` run, BigQuery DML outside explicitly named synthetic validation/cleanup, Pinecone production write outside explicitly named synthetic validation/cleanup, Drive mutation, Slack mutation, Hermes production retrieval, historical `client_slug` populate-pass write, final workflow left active, or full namespace scan is authorized.
 ```
 
 ## Stop Lines
