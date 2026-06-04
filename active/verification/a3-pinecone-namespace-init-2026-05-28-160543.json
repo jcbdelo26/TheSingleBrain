@@ -1,0 +1,43 @@
+{
+  "receipt_type": "A3 Pinecone target namespace initialization probe",
+  "target_namespace": "caio-engagements-transcripts",
+  "fired_at_utc": "2026-05-28T08:05:43Z",
+  "fired_by": "Codex via user-authorized temporary n8n probe workflow",
+  "probe_workflow_id": "YtvEob3YI6NMUp0D",
+  "probe_workflow_name": "A3-Pinecone-Target-Namespace-Init-Probe (2026-05-28, one-shot)",
+  "probe_scope": {
+    "creates_namespace_if_absent": true,
+    "writes_vectors": false,
+    "deletes_vectors": false,
+    "mutates_wf11": false,
+    "api_version": "2026-04",
+    "temporary_probe_deactivated_after_fire": true
+  },
+  "create_namespace": {
+    "verdict": "PASS_OR_ALREADY_EXISTS",
+    "name": "caio-engagements-transcripts",
+    "record_count": "0"
+  },
+  "describe_namespace": {
+    "verdict": "PASS",
+    "name": "caio-engagements-transcripts",
+    "record_count": "0",
+    "schema_field_count": 13,
+    "missing_filterable_fields": []
+  },
+  "describe_index_stats": {
+    "verdict": "PASS",
+    "dimension": 1536,
+    "totalVectorCount": 1276,
+    "target_present_in_stats": false,
+    "target_vector_count_in_stats": null,
+    "namespaces": [
+      "caio-unmatched",
+      "caio-engagements",
+      "caio-pending-review"
+    ],
+    "interpretation": "Pinecone describe_index_stats omits the newly-created zero-record namespace; namespace existence is verified by GET /namespaces/caio-engagements-transcripts."
+  },
+  "overall_verdict": "PASS",
+  "next_step": "rerun A3 sb-preflight-receipts"
+}
