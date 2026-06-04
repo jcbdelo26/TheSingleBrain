@@ -1,0 +1,295 @@
+{
+  "receipt_type": "sb_preflight_receipts",
+  "schema_version": "2026-05-30.a4.preflight-probe",
+  "skill_version": "1.0",
+  "generated_at_utc": "2026-05-30T06:46:51Z",
+  "generated_at_local": "2026-05-30T14:46:51+08:00",
+  "slug": "velvet-harbor-falcon",
+  "workflow_unit": "A4",
+  "workflow_symbolic_name": "A4-velvet-harbor-falcon",
+  "target_change_ref": "A4 WF-Verbatim-Backfill fire-prep live-surface probe only",
+  "receipt_run_class": "A4 fire-prep verification-only; no live A4 apply attempted",
+  "authorization": {
+    "operator_message": "Proceed A4-specific temporary n8n preflight probe.",
+    "authorized_probe": true,
+    "explicit_non_authorizations_preserved": [
+      "no live A4 apply",
+      "no final wf-verbatim-backfill workflow creation or activation",
+      "no Schedule Trigger or cron enablement",
+      "no historical client_slug populate-pass write",
+      "no Hermes Phase 1 production work"
+    ]
+  },
+  "source_anchors": {
+    "latest_handoff": "docs/SingleBrain_Handoff_2026_05_29_a1_applied.md",
+    "a4_plan": "reports/velvet-harbor-falcon.md",
+    "a4_clone_checklist": "reports/a4-clone-only-prep-checklist-2026-05-29.md",
+    "prior_cleanup_gate": "active/verification/velvet-harbor-falcon-cleanup-and-fire-prep-gate-2026-05-30-062517.json"
+  },
+  "tooling_context": {
+    "n8n_access_path": {
+      "verdict": "PASS_WITH_IPV4_FORCE",
+      "detail": "Direct n8n API and webhook calls were made over IPv4 because prior n8n MCP calls returned NO_RESPONSE from this session."
+    },
+    "temporary_workflow": {
+      "workflow_id": "YXkeyATMOklPcRvw",
+      "workflow_name": "A4-Preflight-Completion-Probe (20260530064626, temporary one-shot)",
+      "webhook_path": "a4-preflight-completion-probe-20260530064626",
+      "created": true,
+      "activated": true,
+      "webhook_status": 200,
+      "deactivated_after_fire": true,
+      "workflow_deleted": true,
+      "execution_cleanup": [],
+      "execution_data_retention": {
+        "saveDataSuccessExecution": "none",
+        "saveDataErrorExecution": "none",
+        "saveManualExecutions": false
+      }
+    }
+  },
+  "probe_workflow_scope": {
+    "created_temporary_workflow": true,
+    "final_workflow_created": false,
+    "live_a4_apply_attempted": false,
+    "historical_client_slug_populate_pass_ran": false,
+    "bq_scratch_tables_created_and_dropped": [
+      "conference_transcripts__a4pf_20260530064632",
+      "conference_transcripts_quarantine__a4pf_20260530064632",
+      "conference_doc_reachability_audit__a4pf_20260530064632",
+      "pinecone_query_audit__a4pf_20260530064632"
+    ],
+    "pinecone_target_namespace": "caio-engagements-transcripts",
+    "pinecone_synthetic_id": "a4-preflight-20260530064632",
+    "pinecone_target_vector_deleted": true,
+    "saved_execution_data_setting": "none"
+  },
+  "receipts": [
+    {
+      "id": 0,
+      "name": "layer2_soak",
+      "verdict": "SKIPPED_NOT_APPLICABLE",
+      "detail": "A4 probe is fire-prep verification only; no Layer-2 soak was requested or run."
+    },
+    {
+      "id": 1,
+      "name": "vars_and_scaffold_state",
+      "verdict": "PASS",
+      "detail": "SA_PEM_B64_1, SA_PEM_B64_2, and SA_PEM_B64_3 decoded inside the n8n temporary workflow."
+    },
+    {
+      "id": 2,
+      "name": "credential_smoke",
+      "verdict": "PASS",
+      "bigquery_sa_jwt": {
+        "verdict": "PASS",
+        "scope": "https://www.googleapis.com/auth/bigquery",
+        "token_length": 1024
+      },
+      "drive_dwd": [
+        {
+          "subject": "teams@chiefaiofficer.com",
+          "verdict": "PASS",
+          "operation": "files.get",
+          "file_id_hash": "a1bf937eca6fa112",
+          "file_name_hash": "c62f54601012d011",
+          "mime_type": "video/mp4",
+          "trashed": false,
+          "modified_time": "2026-05-18T21:54:36.329Z",
+          "capabilities": {
+            "canDownload": true,
+            "canEdit": true,
+            "canReadRevisions": true
+          }
+        },
+        {
+          "subject": "joshdelos@chiefaiofficer.com",
+          "verdict": "PASS",
+          "operation": "files.get",
+          "file_id_hash": "a1bf937eca6fa112",
+          "file_name_hash": "c62f54601012d011",
+          "mime_type": "video/mp4",
+          "trashed": false,
+          "modified_time": "2026-05-18T21:54:36.329Z",
+          "capabilities": {
+            "canDownload": true,
+            "canEdit": true,
+            "canReadRevisions": true
+          }
+        }
+      ],
+      "openai_embedding": {
+        "verdict": "PASS",
+        "model": "text-embedding-3-small",
+        "embedding_length": 1536
+      },
+      "pinecone_stats": {
+        "verdict": "PASS",
+        "dimension": 1536,
+        "total_vector_count": 1324
+      }
+    },
+    {
+      "id": 3,
+      "name": "bigquery_tables_get",
+      "verdict": "PASS",
+      "tables": [
+        {
+          "table": "conference_transcripts",
+          "num_rows": 5,
+          "field_count": 24,
+          "partition_field": "meeting_date",
+          "clustering_fields": [
+            "client_slug",
+            "conference_id"
+          ],
+          "schema_hash": "b91eded447efb6709bdcc168b07e086fb8bde04de10be369cc98027d3ed1208a"
+        },
+        {
+          "table": "conference_transcripts_quarantine",
+          "num_rows": 0,
+          "field_count": 11,
+          "partition_field": "attempted_at",
+          "clustering_fields": [
+            "status",
+            "conference_id"
+          ],
+          "schema_hash": "2425d9b160405bb92158fda3a2db8b48e9bcab4d65814dec1ea66f1b7be7de9b"
+        },
+        {
+          "table": "conference_doc_reachability_audit",
+          "num_rows": 0,
+          "field_count": 11,
+          "partition_field": "probed_at",
+          "clustering_fields": [
+            "conference_id",
+            "reachability_state"
+          ],
+          "schema_hash": "f98b024b6fc398c6f2705baeb4dc1bccf33ab4cdfb6c11752ec7314b6acb17cf"
+        },
+        {
+          "table": "pinecone_query_audit",
+          "num_rows": 0,
+          "field_count": 15,
+          "partition_field": "query_at",
+          "clustering_fields": [
+            "requester_email",
+            "namespace"
+          ],
+          "schema_hash": "1a1219152b92e970373ea80bb24194f3ee2cf9969a70c3c6f590dbf3984ec2c0"
+        },
+        {
+          "table": "conference_ledger",
+          "num_rows": 2708,
+          "field_count": 25,
+          "partition_field": "discovered_at",
+          "clustering_fields": [
+            "conference_id",
+            "processing_status"
+          ],
+          "schema_hash": "4f834de871194e9d3ac4cb7c72cc9c16e5c0d6347d35a35dccdc11d667b9c612"
+        }
+      ],
+      "read_smoke_candidate": {
+        "conference_id": "bzv-txrn-nvi",
+        "recording_file_id_hash": "a1bf937eca6fa112",
+        "meeting_date": "2026-05-18",
+        "selection_source": "conference_ledger promoted row with non-null recording_file_id"
+      }
+    },
+    {
+      "id": 4,
+      "name": "bigquery_insertall_dry_run",
+      "verdict": "PASS",
+      "detail": "Scratch copies of the four A4 target/audit tables were created, received one insertAll row each with no insertErrors, counted one row, dropped, and confirmed gone.",
+      "scratch_tables": [
+        {
+          "source_table": "conference_transcripts",
+          "scratch_table": "conference_transcripts__a4pf_20260530064632",
+          "insert_errors": [],
+          "row_count": 1,
+          "post_drop": "CONFIRMED_GONE"
+        },
+        {
+          "source_table": "conference_transcripts_quarantine",
+          "scratch_table": "conference_transcripts_quarantine__a4pf_20260530064632",
+          "insert_errors": [],
+          "row_count": 1,
+          "post_drop": "CONFIRMED_GONE"
+        },
+        {
+          "source_table": "conference_doc_reachability_audit",
+          "scratch_table": "conference_doc_reachability_audit__a4pf_20260530064632",
+          "insert_errors": [],
+          "row_count": 1,
+          "post_drop": "CONFIRMED_GONE"
+        },
+        {
+          "source_table": "pinecone_query_audit",
+          "scratch_table": "pinecone_query_audit__a4pf_20260530064632",
+          "insert_errors": [],
+          "row_count": 1,
+          "post_drop": "CONFIRMED_GONE"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "pinecone_target_cycle",
+      "verdict": "FAIL_PINECONE_CYCLE",
+      "target_namespace": "caio-engagements-transcripts",
+      "target_namespace_describe": {
+        "verdict": "PASS",
+        "present": true
+      },
+      "target_vector_count_before": 0,
+      "upsert_pass": true,
+      "fetch_pass": true,
+      "query_pass": false,
+      "delete_pass": true,
+      "post_delete_pass": true,
+      "stats_namespaces_seen": [
+        "caio-engagements",
+        "caio-pending-review",
+        "caio-unmatched"
+      ],
+      "interpretation": "n8n-managed Pinecone credential can upsert, fetch, delete, and verify post-delete cleanup in the target namespace, but the immediate query leg did not return the synthetic vector. A4 fire-prep remains failed until query behavior is separately explained and re-proven."
+    },
+    {
+      "id": 6,
+      "name": "slack_or_mutation_side_effects",
+      "verdict": "SKIPPED_NOT_AUTHORIZED",
+      "detail": "Slack mutation was not part of the A4 preflight probe authorization."
+    },
+    {
+      "id": 7,
+      "name": "downstream_consumer",
+      "verdict": "SKIPPED_NOT_AUTHORIZED",
+      "detail": "No Hermes, K2, or production downstream consumer was invoked."
+    },
+    {
+      "id": 8,
+      "name": "red_on_mutation",
+      "verdict": "PASS",
+      "detail": "No final A4 workflow was created, no live A4 apply ran, all BQ scratch tables were dropped, and the Pinecone synthetic vector was absent after delete.",
+      "bq_residual_scratch_table_count": 0,
+      "pinecone_post_delete_verified": true
+    }
+  ],
+  "summary": {
+    "pass": 5,
+    "skipped": 3,
+    "blocked": 0,
+    "fail": 1,
+    "failed_receipts": [
+      {
+        "id": 5,
+        "name": "pinecone_target_cycle",
+        "reason": "Immediate Pinecone query leg did not return the synthetic vector after successful upsert/fetch."
+      }
+    ]
+  },
+  "a4_fire_verdict": "NOT_AUTHORIZED",
+  "apply_phase_status": "FAIL - do not proceed to A4 apply",
+  "overall_verdict": "FAIL"
+}
