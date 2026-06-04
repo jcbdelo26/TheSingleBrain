@@ -1,0 +1,214 @@
+{
+  "skill_version": "1.0",
+  "workflow_id": "IVkTrwmXcpuGDu6J",
+  "workflow_symbolic_name": "WF-11",
+  "target_change_ref": "A3 v2 - lustrous-cascade-otter C2 post-route convergence splice",
+  "input_fingerprint": "4cbbc25ad2039959d8eacc7d9e45e3663c282bbe735d9e2f8b1eb3eda1a53f9c",
+  "fired_at_utc": "2026-05-28T07:43:29Z",
+  "fired_by": "Codex via authorized temporary n8n probe workflow",
+  "receipt_run_class": "A3 v2 preflight completion; verification-only; no A3 apply attempted",
+  "probe_workflow_id": "lfP5P4902k6nCNza",
+  "probe_workflow_name": "A3-Preflight-Completion-Probe (2026-05-28, one-shot)",
+  "probe_workflow_scope": {
+    "created_temporary_workflow": true,
+    "mutated_wf11": false,
+    "bq_scratch_table_created_and_dropped": "conference_transcripts__a3pf_20260528074321",
+    "pinecone_scratch_namespace": "a3-preflight-scratch",
+    "pinecone_target_vectors_written": false,
+    "temporary_probe_deactivated_after_fire": true
+  },
+  "receipts": [
+    {
+      "id": 0,
+      "name": "layer2-v1-soak",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "target is A3 WF-11 X1-X7 splice; not a conference_ledger Layer-2 v1 ALTER"
+      }
+    },
+    {
+      "id": 1,
+      "name": "vars-actual-read-plus-WF11-last-known-good",
+      "verdict": "PASS",
+      "detail": {
+        "source": "carried forward from 2026-05-28 receipt live n8n evidence",
+        "c2_splice_sources": [
+          "Node 13a - Mark Processed (matched)",
+          "Node 14b - Mark Processed (metadata-only)"
+        ],
+        "wf11_mutated_by_this_probe": false
+      }
+    },
+    {
+      "id": 2,
+      "name": "credential-smoke",
+      "verdict": "PASS",
+      "detail": {
+        "bq_sa_jwt": {
+          "verdict": "PASS",
+          "scope": "https://www.googleapis.com/auth/bigquery",
+          "tokenLength": 1024
+        },
+        "drive_dwd": {
+          "verdict": "PASS_TOKEN_MINT",
+          "scope": "https://www.googleapis.com/auth/drive",
+          "impersonate": "teams@chiefaiofficer.com",
+          "tokenLength": 296
+        },
+        "drive_about_get": {
+          "verdict": "PASS",
+          "user_email": "teams@chiefaiofficer.com",
+          "display_name": "CAIO Teams"
+        },
+        "openai_embedding": {
+          "verdict": "PASS",
+          "model": "text-embedding-3-small",
+          "embedding_length": 1536,
+          "error": null
+        },
+        "pinecone_stats": {
+          "verdict": "PASS",
+          "dimension": 1536,
+          "totalVectorCount": 1276,
+          "error": null
+        },
+        "pinecone_scratch_cycle": {
+          "verdict": "PASS",
+          "namespace": "a3-preflight-scratch",
+          "id": "a3-preflight-20260528074324",
+          "upsertPass": true,
+          "fetchPass": true,
+          "queryPass": true,
+          "deletePass": true,
+          "postDeletePass": true,
+          "scratchVectorCountBefore": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "bq-tables-get",
+      "verdict": "PASS",
+      "detail": {
+        "verdict": "PASS",
+        "table_ref": "high-bee-492616-f4.single_brain_audit.conference_transcripts",
+        "numRows": "0",
+        "fieldCount": 24,
+        "partitionField": "meeting_date",
+        "clusterFields": [
+          "client_slug",
+          "conference_id"
+        ],
+        "schema_hash": "b14263729c831b376defe9689a499b40241223c6027f3e985de3681343e82893",
+        "mismatches": []
+      }
+    },
+    {
+      "id": 4,
+      "name": "bq-insertall-dryrun",
+      "verdict": "PASS",
+      "detail": {
+        "verdict": "PASS",
+        "scratch_table": "conference_transcripts__a3pf_20260528074321",
+        "create": {
+          "ok": true,
+          "jobComplete": true,
+          "jobId": "job_2Z6REtniTlBCVUqEb6IFJKAEL3dU"
+        },
+        "insert": {
+          "ok": true,
+          "insertErrors": []
+        },
+        "count": {
+          "ok": true,
+          "rowCount": 1
+        },
+        "drop": {
+          "ok": true
+        },
+        "post_drop": "CONFIRMED_GONE"
+      }
+    },
+    {
+      "id": 5,
+      "name": "pinecone-cycle",
+      "verdict": "BLOCKED_TARGET_NAMESPACE_ABSENT",
+      "detail": {
+        "target_namespace": "caio-engagements-transcripts",
+        "target_present": false,
+        "target_vector_count": 0,
+        "scratch_cycle_pass": true,
+        "scratch_namespace": "a3-preflight-scratch",
+        "synthetic_id": "a3-preflight-20260528074324",
+        "stats_namespaces": [
+          "caio-engagements",
+          "caio-pending-review",
+          "caio-unmatched"
+        ],
+        "interpretation": "target namespace absent in describe_index_stats; write credential works via scratch namespace, but A3 target namespace readiness remains blocked"
+      }
+    },
+    {
+      "id": 6,
+      "name": "slack-callback-rt",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "A3 X1-X7 verbatim branch does not add Slack interactive callbacks"
+      }
+    },
+    {
+      "id": 7,
+      "name": "downstream-consumer-dryrun",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "X7 is terminal in A3 plan; downstream Hermes-class consumers are post-apply readers"
+      }
+    },
+    {
+      "id": 8,
+      "name": "red-on-mutation-3probe",
+      "verdict": "PASS",
+      "detail": {
+        "bq": {
+          "verdict": "RED_PASS",
+          "count": 0
+        },
+        "pinecone": {
+          "verdict": "RED_PASS",
+          "target_namespace": "caio-engagements-transcripts",
+          "target_present": false,
+          "target_vector_count": 0
+        },
+        "slack": {
+          "verdict": "SKIPPED_BY_SCOPE"
+        }
+      }
+    }
+  ],
+  "overall_verdict": "BLOCKED",
+  "summary": "5 PASS, 3 SKIPPED, 1 BLOCKED, 0 FAIL",
+  "failed_receipts": [],
+  "blocked_receipts": [
+    {
+      "receipt_id": 5,
+      "name": "pinecone-cycle",
+      "verdict": "BLOCKED_TARGET_NAMESPACE_ABSENT",
+      "detail": "target namespace absent in describe_index_stats; write credential works via scratch namespace, but A3 target namespace readiness remains blocked"
+    }
+  ],
+  "apply_phase_status": "BLOCKED - do not proceed to A3 apply",
+  "raw_probe_refs": {
+    "bq_drive_summary": {
+      "r3": "PASS",
+      "r4": "PASS",
+      "bq_red": "RED_PASS"
+    },
+    "pinecone_summary": {
+      "targetPresent": false,
+      "targetVectorCount": 0,
+      "scratchCyclePass": true,
+      "statsDimension": 1536
+    },
+    "openai_embedding_ok": true
+  }
+}
