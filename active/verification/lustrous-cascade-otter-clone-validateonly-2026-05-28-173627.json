@@ -1,0 +1,201 @@
+{
+  "artifact": "lustrous-cascade-otter-clone-validateonly",
+  "timestamp_local": "2026-05-28T17:36:27+08:00",
+  "target_change_ref": "A3 v3 - lustrous-cascade-otter X0-X7 source-context enriched verbatim ingest branch",
+  "operator_constraint": "finish A3 clone-only validation prep; build final X0-X7 payload with Code-node warning fixes; run validateOnly=true against clone f0qpXSytlg3Zp6lk; stop before any live WF-11 apply",
+  "workflow_ids": {
+    "live_wf11": "IVkTrwmXcpuGDu6J",
+    "clone": "f0qpXSytlg3Zp6lk",
+    "clone_name": "lustrous-cascade-otter-WF-11-clone-2026-05-28-161322"
+  },
+  "n8n_tool_surface": {
+    "health_check": "PASS",
+    "api_url": "https://chiefaiofficer.app.n8n.cloud",
+    "mcp_version": "2.56.0",
+    "tools_used": [
+      "n8n_health_check",
+      "n8n_get_workflow",
+      "get_node",
+      "tools_documentation",
+      "n8n_update_partial_workflow"
+    ]
+  },
+  "clone_precheck": {
+    "active": false,
+    "node_count": 47,
+    "connection_count": 46,
+    "x0_x7_nodes_present_before_validateOnly": false,
+    "existing_summary_path_connections_observed": [
+      "Node 13a - Mark Processed (matched) -> Node 16 - OpenAI Embedding",
+      "Node 13a - Mark Processed (matched) -> BQ: Build ghl_matched Row",
+      "Node 14b - Mark Processed (metadata-only) -> Node 16 - OpenAI Embedding"
+    ]
+  },
+  "payload_manifest": {
+    "validateOnly": true,
+    "continueOnError": false,
+    "intent": "A3 clone-only validateOnly dry-run for X0-X7 verbatim ingest branch; do not mutate clone or live WF-11",
+    "operations_total": 18,
+    "operation_counts": {
+      "addNode": 8,
+      "addConnection": 10
+    },
+    "add_nodes": [
+      {
+        "name": "X0 - Build Verbatim Source Context",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "onError": "continueRegularOutput",
+        "warning_fixes": [
+          "explicit try/catch",
+          "node-level onError=continueRegularOutput"
+        ],
+        "contract": [
+          "derive verbatim_doc_id before X1",
+          "query active client_scope_assignments by conference_id",
+          "populate hermes_authorization.client_slug from client_scope_assignments.client_slug",
+          "skip before X1 when verbatim_doc_id is missing",
+          "quarantine before X1/X4/X6 when client_scope_assignments has no active row"
+        ]
+      },
+      {
+        "name": "X1 - Fetch Verbatim Transcript Doc",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "onError": "continueErrorOutput",
+        "contract": [
+          "GET Drive files.get alt=media",
+          "text response format",
+          "error output connected to X7"
+        ]
+      },
+      {
+        "name": "X2 - Parse Verbatim Zone",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "onError": "continueRegularOutput",
+        "warning_fixes": [
+          "explicit try/catch",
+          "node-level onError=continueRegularOutput"
+        ]
+      },
+      {
+        "name": "X3 - Chunk Verbatim Text",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "onError": "continueRegularOutput",
+        "warning_fixes": [
+          "explicit try/catch",
+          "node-level onError=continueRegularOutput"
+        ],
+        "contract": [
+          "approximately 800-word chunks",
+          "approximately 100-word overlap",
+          "content_hash computed from chunk text"
+        ]
+      },
+      {
+        "name": "X4 - Merge Conference Transcripts",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "contract": [
+          "POST BigQuery jobs.insert",
+          "MERGE high-bee-492616-f4.single_brain_audit.conference_transcripts",
+          "specifyBody=json",
+          "jsonBody expression-wrapped stringified JSON"
+        ]
+      },
+      {
+        "name": "X5 - Embed Transcript Chunks",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "contract": [
+          "POST OpenAI embeddings",
+          "model text-embedding-3-small",
+          "specifyBody=json",
+          "jsonBody expression-wrapped stringified JSON"
+        ]
+      },
+      {
+        "name": "X6 - Upsert Transcript Vectors",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "contract": [
+          "POST https://single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io/vectors/upsert",
+          "namespace caio-engagements-transcripts",
+          "metadata excludes text",
+          "client_slug sourced from hermes_authorization.client_slug",
+          "specifyBody=json",
+          "jsonBody expression-wrapped stringified JSON"
+        ]
+      },
+      {
+        "name": "X7 - Verbatim Reconcile and Status",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "onError": "continueRegularOutput",
+        "warning_fixes": [
+          "explicit try/catch",
+          "node-level onError=continueRegularOutput"
+        ]
+      }
+    ],
+    "add_connections": [
+      "Node 13a - Mark Processed (matched) -> X0 - Build Verbatim Source Context",
+      "Node 14b - Mark Processed (metadata-only) -> X0 - Build Verbatim Source Context",
+      "X0 - Build Verbatim Source Context -> X1 - Fetch Verbatim Transcript Doc",
+      "X1 - Fetch Verbatim Transcript Doc -> X2 - Parse Verbatim Zone",
+      "X2 - Parse Verbatim Zone -> X3 - Chunk Verbatim Text",
+      "X3 - Chunk Verbatim Text -> X4 - Merge Conference Transcripts",
+      "X4 - Merge Conference Transcripts -> X5 - Embed Transcript Chunks",
+      "X5 - Embed Transcript Chunks -> X6 - Upsert Transcript Vectors",
+      "X6 - Upsert Transcript Vectors -> X7 - Verbatim Reconcile and Status",
+      "X1 - Fetch Verbatim Transcript Doc error output -> X7 - Verbatim Reconcile and Status"
+    ]
+  },
+  "source_context_contract": {
+    "verbatim_doc_id_source_order": [
+      "existing item.verbatim_doc_id",
+      "transcript-shaped Drive or Meet artifact from live item context",
+      "fixture-only alias from conference_ledger_row.recording_file_id"
+    ],
+    "k2_client_slug_source": "high-bee-492616-f4.single_brain_audit.client_scope_assignments.client_slug where conference_id matches and deleted_at IS NULL and supersedes_assignment_id IS NULL",
+    "k2_output_field": "hermes_authorization.client_slug",
+    "forbidden_fallbacks": [
+      "domain_key",
+      "canonical_domain_key",
+      "folderName",
+      "raw item-level client_slug without active client_scope_assignments backing"
+    ]
+  },
+  "validateOnly_result": {
+    "success": true,
+    "message": "Validation successful. Operations are valid but not applied.",
+    "valid": true,
+    "operationsToApply": 18,
+    "details": {}
+  },
+  "post_validate_state": {
+    "clone": {
+      "active": false,
+      "updatedAt_before": "2026-05-28T08:13:24.415Z",
+      "updatedAt_after": "2026-05-28T08:13:24.415Z",
+      "node_count_after": 47,
+      "connection_count_after": 46,
+      "x0_x7_nodes_present_after_validateOnly": false,
+      "mutated": false
+    },
+    "live_wf11": {
+      "active": true,
+      "updatedAt_after": "2026-05-12T14:03:05.956Z",
+      "mutated": false
+    }
+  },
+  "limitations": [
+    "validateOnly confirms patch schema and operation validity only; it does not execute Code-node JavaScript, BigQuery jobs, OpenAI embeddings, or Pinecone upsert behavior",
+    "synthetic-test fire against the clone remains required before any apply-readiness claim",
+    "live WF-11 was not updated or validated as an apply target"
+  ],
+  "stop_point": "STOPPED after clone validateOnly=true. No clone apply and no live WF-11 apply were performed.",
+  "next_gate": "With explicit operator approval only: apply the same X0-X7 payload to the inactive clone f0qpXSytlg3Zp6lk, then run the clone synthetic-test fire. Do not mutate live WF-11 without a separate explicit per-apply authorization."
+}
