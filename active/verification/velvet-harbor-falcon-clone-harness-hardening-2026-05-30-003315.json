@@ -1,0 +1,120 @@
+{
+  "receipt_type": "a4_clone_harness_hardening",
+  "slug": "velvet-harbor-falcon",
+  "workflow_unit": "A4",
+  "generated_at_local": "2026-05-30T00:33:15+08:00",
+  "generated_at_timezone": "Asia/Shanghai",
+  "overall_verdict": "A4_NO_GO_CLONE_HARNESS_HARDENED",
+  "final_verdict": "A4_CLONE_HARNESS_HARDENED_NO_FIRE_STATIC_VALID_PASS",
+  "a4_fire_verdict": "NO-GO",
+  "live_apply_verdict": "NOT_AUTHORIZED_NOT_RUN",
+  "clone_activation_verdict": "NOT_AUTHORIZED_NOT_RUN",
+  "historical_client_slug_populate_pass_verdict": "NOT_AUTHORIZED_NOT_RUN",
+  "scope": "Inactive clone-only harness hardening. No clone activation, no workflow execution, no live A4 apply, no BigQuery/Pinecone/Drive/OpenAI/Slack runtime call, and no historical client_slug populate-pass write.",
+  "source_anchors": {
+    "latest_handoff": "docs/SingleBrain_Handoff_2026_05_29_a1_applied.md",
+    "a4_plan": "reports/velvet-harbor-falcon.md",
+    "a4_clone_checklist": "reports/a4-clone-only-prep-checklist-2026-05-29.md",
+    "prior_synthetic_fire_receipt": "active/verification/velvet-harbor-falcon-synthetic-fires-2026-05-29-190553.json"
+  },
+  "target_clone": {
+    "workflow_id": "QL6Ey3GVzywrpwCO",
+    "workflow_name": "velvet-harbor-falcon-A4-clone-validation-20260529-091226",
+    "active_after": false,
+    "is_archived_after": false,
+    "node_count": 20,
+    "updated_at_after": "2026-05-29T16:33:15.723Z"
+  },
+  "pre_apply_validate_only": {
+    "tool": "n8n_update_partial_workflow",
+    "valid": true,
+    "operations_to_apply": 11
+  },
+  "applied_operations": [
+    {
+      "operation_set": "clone harness hardening",
+      "operations_applied": 11,
+      "result": "saved",
+      "active_after": false,
+      "changes": [
+        "Set saveDataSuccessExecution=none, saveDataErrorExecution=none, and saveManualExecutions=false on the inactive clone.",
+        "A4-00 now defaults synthetic_fixture runs to no_write mode, can skip token minting, and emits token_ref metadata instead of raw OAuth token fields when token minting is explicitly requested.",
+        "A4-00 scrubber now preserves hermes_authorization as the K2 grant surface while still redacting access_token, id_token, refresh_token, assertion, private-key, SA PEM, bearer, and raw authorization header fields.",
+        "X0 now accepts fixture-text-backed synthetic transcript docs without requiring a real Drive doc id.",
+        "X1 is now a Code-node harness shim that uses fixture text directly in no_write mode and reads Drive tokens only from workflow static-data token_ref when real Drive fetch is explicitly used later.",
+        "X2 parses direct fixture text or fetched Drive text and records fixture_harness metadata.",
+        "X4, X5, and X6 are Code-node no_write shims for synthetic fixtures: they skip BigQuery writes, OpenAI embedding calls, and Pinecone upserts while carrying deterministic counts forward.",
+        "X7 now returns green_no_write_fixture when non-empty chunks are produced and no_write BQ/Pinecone counts align; it strips chunk text before downstream response/receipt nodes.",
+        "A4-S5 deletes any token_ref cache entry after the terminal receipt contract is built.",
+        "A4-99 response now exposes only scrubbed status, chunk_count, chunk_ids, counts, and receipt_path; it does not expose tokens or transcript text."
+      ]
+    },
+    {
+      "operation_set": "post-apply correctness fix",
+      "operations_applied": 1,
+      "result": "saved",
+      "active_after": false,
+      "changes": [
+        "Fixed A4-00 token mint lexical scope so optional mint_tokens=true can use the decoded SA private key.",
+        "Narrowed sensitive-key scrubbing so hermes_authorization.client_slug is not redacted."
+      ]
+    }
+  ],
+  "post_patch_validation": {
+    "tool": "n8n_validate_workflow",
+    "profile": "runtime",
+    "valid": true,
+    "total_nodes": 20,
+    "enabled_nodes": 18,
+    "trigger_nodes": 3,
+    "valid_connections": 22,
+    "invalid_connections": 0,
+    "expressions_validated": 7,
+    "error_count": 0,
+    "warning_count": 20,
+    "warning_disposition": "No static blocker remains. The Use $helpers not helpers warnings are false positives for this environment based on the prior runtime receipt; helpers.httpRequest is retained where runtime calls are still present. Runtime proof still requires separately authorized temporary clone activation."
+  },
+  "execution_guardrail": {
+    "executions_after_patch": [
+      "78412",
+      "78408",
+      "78405",
+      "78404"
+    ],
+    "new_execution_created_this_run": false,
+    "note": "Execution list after hardening still contains only the four 2026-05-29 clone synthetic-fire executions from the prior authorized run."
+  },
+  "final_workflow_name_probe": {
+    "pattern": "wf-verbatim-backfill*",
+    "workflow_count_scanned": 124,
+    "match_count": 0,
+    "matches": []
+  },
+  "what_is_now_prepared_for_future_authorization": [
+    "A future separately authorized clone activation can send synthetic_fixture=true and no_write=true with explicit client_scope_assignments and hermes_authorization.client_slug.",
+    "The future no_write synthetic fire should produce non-empty chunk_ids without BigQuery writes, Pinecone upserts, OpenAI embedding calls, or raw token fields in item JSON.",
+    "The future response should be scrubbed and include chunk_count, chunk_ids, bq_count, pinecone_count, and green_no_write_fixture when the no_write path works."
+  ],
+  "not_proven_by_this_receipt": [
+    "No clone activation occurred.",
+    "No clone execution or synthetic fire occurred.",
+    "No real Drive transcript hydration occurred.",
+    "No BigQuery merge write occurred.",
+    "No OpenAI embedding call occurred.",
+    "No Pinecone vector upsert occurred.",
+    "No X7 runtime reconciliation was proven after hardening.",
+    "No A4 sb-preflight-receipts 9/9 gate ran.",
+    "No final wf-verbatim-backfill* workflow exists.",
+    "No live A4 apply ran.",
+    "No historical client_slug populate-pass write ran.",
+    "No Hermes Phase 1 production readiness is claimed."
+  ],
+  "stop_lines_preserved": [
+    "A4 remains prep-only and NO-GO for live fire.",
+    "Do not reactivate or test-fire the A4 clone without separate explicit authorization.",
+    "Do not create or activate a final wf-verbatim-backfill* workflow without separate live A4 apply authorization.",
+    "Do not run the historical client_slug populate-pass write without separate authorization.",
+    "Existing prior execution records 78405, 78408, and 78412 may still contain saved OAuth-token execution data; delete them only with separate cleanup authorization."
+  ],
+  "next_required_action": "If the operator authorizes the next gate, temporarily activate clone QL6Ey3GVzywrpwCO and run only no_write synthetic fires for single, batch, and reclaim_historical. Required future PASS signal: HTTP 200, n8n success, scrubbed response, non-empty chunk_ids, no raw tokens, no transcript text in response, no BigQuery/Pinecone writes, and green_no_write_fixture for each mode. This still does not authorize live A4 apply or the historical client_slug populate-pass write."
+}
