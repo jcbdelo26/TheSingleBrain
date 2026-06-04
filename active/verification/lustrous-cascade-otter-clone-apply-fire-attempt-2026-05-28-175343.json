@@ -1,0 +1,152 @@
+{
+  "artifact": "lustrous-cascade-otter-clone-apply-fire-attempt",
+  "timestamp_local": "2026-05-28T17:53:43+08:00",
+  "target_change_ref": "A3 v3 - lustrous-cascade-otter X0-X7 clone-only apply plus synthetic-fire attempt",
+  "operator_authorization": "User said 'Proceed' after prior stop point identified the next gate as clone apply plus synthetic fire only; live WF-11 apply remained explicitly out of scope.",
+  "workflow_ids": {
+    "live_wf11": "IVkTrwmXcpuGDu6J",
+    "clone": "f0qpXSytlg3Zp6lk",
+    "clone_name": "lustrous-cascade-otter-WF-11-clone-2026-05-28-161322"
+  },
+  "live_wf11": {
+    "mutated": false,
+    "active": true,
+    "updatedAt_after": "2026-05-12T14:03:05.956Z"
+  },
+  "clone_apply": {
+    "pre_apply_validateOnly": {
+      "success": true,
+      "valid": true,
+      "operationsToApply": 18
+    },
+    "apply_result": {
+      "success": true,
+      "saved": true,
+      "operationsApplied": 18,
+      "nodeCount_after_initial_apply": 55,
+      "active_after_initial_apply": false
+    },
+    "expected_diff": {
+      "addNode": 8,
+      "addConnection": 10,
+      "nodes": [
+        "X0 - Build Verbatim Source Context",
+        "X1 - Fetch Verbatim Transcript Doc",
+        "X2 - Parse Verbatim Zone",
+        "X3 - Chunk Verbatim Text",
+        "X4 - Merge Conference Transcripts",
+        "X5 - Embed Transcript Chunks",
+        "X6 - Upsert Transcript Vectors",
+        "X7 - Verbatim Reconcile and Status"
+      ],
+      "fan_out_sources": [
+        "Node 13a - Mark Processed (matched)",
+        "Node 14b - Mark Processed (metadata-only)"
+      ],
+      "summary_path_preserved": true
+    }
+  },
+  "post_apply_fixes": {
+    "reason": "Strict workflow validation found clone-only X-node follow-up issues that validateOnly did not catch.",
+    "fixes_applied": [
+      {
+        "operation": "updateNode",
+        "nodes": [
+          "X4 - Merge Conference Transcripts",
+          "X5 - Embed Transcript Chunks",
+          "X6 - Upsert Transcript Vectors"
+        ],
+        "change": "replace complex moustache-wrapped jsonBody expressions with plain n8n expression strings"
+      },
+      {
+        "operation": "updateNode",
+        "nodes": [
+          "X4 - Merge Conference Transcripts",
+          "X6 - Upsert Transcript Vectors"
+        ],
+        "change": "replace object-literal-heavy jsonBody expressions with strict-validator-safe Function expressions"
+      },
+      {
+        "operation": "removeConnection + addConnection",
+        "nodes": [
+          "X1 - Fetch Verbatim Transcript Doc",
+          "X7 - Verbatim Reconcile and Status"
+        ],
+        "change": "move X1 continueErrorOutput route from the MCP error connection key to main output index 1"
+      }
+    ],
+    "fix_operations_validateOnly": [
+      {
+        "success": true,
+        "operationsToApply": 3
+      },
+      {
+        "success": true,
+        "operationsToApply": 2
+      },
+      {
+        "success": true,
+        "operationsToApply": 2
+      }
+    ],
+    "fix_operations_applied": 7
+  },
+  "strict_workflow_validation_after_fixes": {
+    "tool": "n8n_validate_workflow",
+    "profile": "strict",
+    "valid": false,
+    "totalNodes": 55,
+    "enabledNodes": 55,
+    "triggerNodes": 1,
+    "validConnections": 69,
+    "invalidConnections": 0,
+    "expressionsValidated": 36,
+    "errorCount": 2,
+    "warningCount": 86,
+    "remaining_errors": [
+      {
+        "node": "Node 4 - Filter Meet Events",
+        "message": "Cannot return primitive values directly",
+        "status": "pre-existing workflow validator finding"
+      },
+      {
+        "node": "Dedup External-Org Alert",
+        "message": "Node has onError: 'continueErrorOutput' but no error output connections in main[1]",
+        "status": "pre-existing workflow validator finding"
+      }
+    ],
+    "new_x_node_errors_remaining": [],
+    "notes": [
+      "X4 and X6 jsonBody expression errors were cleared.",
+      "X1 continueErrorOutput route validation error was cleared.",
+      "The workflow remains strict-validation false because of two older WF-11 validation findings outside the A3 X0-X7 change surface."
+    ]
+  },
+  "synthetic_fire_attempt": {
+    "tool": "n8n_test_workflow",
+    "triggerType": "webhook",
+    "workflow_executed": false,
+    "success": false,
+    "error": "Workflow does not have a webhook trigger",
+    "details": {
+      "requestedTrigger": "webhook",
+      "detectedTrigger": "none",
+      "hint": "Workflow has no externally-triggerable triggers (webhook, form, or chat)."
+    },
+    "reason_for_not_activating_clone": "Clone has the original WF-11 Schedule Trigger. Activating it without an externally-triggerable synthetic harness would risk schedule-driven production-like traffic rather than the C5 fixture payload.",
+    "executions_after_attempt": {
+      "returned": 0,
+      "executions": []
+    },
+    "cleanup_required": false
+  },
+  "clone_final_state": {
+    "active": false,
+    "updatedAt_after": "2026-05-28T09:52:42.631Z",
+    "nodeCount": 55,
+    "mutated": true,
+    "mutation_scope": "inactive clone only"
+  },
+  "stop_point": "STOPPED after clone apply, clone-only validation fixes, and controlled synthetic-fire attempt. No live WF-11 apply was performed.",
+  "next_gate": "To complete runtime synthetic validation, use n8n UI manual test mode on the inactive clone or explicitly authorize a temporary webhook/manual synthetic harness. Do not activate the schedule-triggered clone for uncontrolled polling, and do not mutate live WF-11 without a separate explicit per-apply authorization."
+}
