@@ -1,0 +1,212 @@
+{
+  "schema_version": "2026-05-29.c11",
+  "purpose": "Contract fixtures for the historical caio-engagements client_slug populate-pass design gate.",
+  "scope": {
+    "first_pass_corpus": "ledger-promoted Meet records only",
+    "target_namespace": "caio-engagements",
+    "excluded_corpus": "full caio-engagements namespace and non-ledger or non-Meet records",
+    "canonical_assignment_source": "client_scope_assignments",
+    "hermes_grant_surface": "hermes_authorization.client_slug"
+  },
+  "receipt_buckets": [
+    {
+      "bucket": "skip_no_assignment",
+      "action": "skip",
+      "description": "No active client_scope_assignments row exists for the ledger conference."
+    },
+    {
+      "bucket": "skip_multiple_active_assignments",
+      "action": "skip",
+      "description": "More than one active client_scope_assignments row exists for the ledger conference."
+    },
+    {
+      "bucket": "skip_ambiguous_assignment",
+      "action": "skip",
+      "description": "Assignment rows conflict or cannot be joined to the ledger conference with enough certainty."
+    },
+    {
+      "bucket": "reject_inferred_slug_source",
+      "action": "skip",
+      "description": "The only candidate slug source is a forbidden inference source."
+    }
+  ],
+  "test_cases": [
+    {
+      "id": "hist-cslug-001",
+      "outcome": "populate_unique_assignment",
+      "input": {
+        "ledger_record": {
+          "conference_id": "conf_ledger_promoted_001",
+          "processing_status": "promoted",
+          "recording_file_id": "drive_recording_001",
+          "meet_derived": true
+        },
+        "pinecone_vector": {
+          "namespace": "caio-engagements",
+          "id": "summary_conf_001_chunk_000",
+          "metadata": {
+            "client_slug": null
+          }
+        },
+        "client_scope_assignments": [
+          {
+            "conference_id": "conf_ledger_promoted_001",
+            "client_slug": "krez-group",
+            "status": "active",
+            "assignment_source": "operator_ledger"
+          }
+        ],
+        "forbidden_candidate_sources": []
+      },
+      "expected": {
+        "action": "populate",
+        "client_slug": "krez-group",
+        "receipt_bucket": null,
+        "write_surface": "pinecone_metadata"
+      }
+    },
+    {
+      "id": "hist-cslug-002",
+      "outcome": "skip_no_assignment",
+      "input": {
+        "ledger_record": {
+          "conference_id": "conf_ledger_promoted_002",
+          "processing_status": "promoted",
+          "recording_file_id": "drive_recording_002",
+          "meet_derived": true
+        },
+        "pinecone_vector": {
+          "namespace": "caio-engagements",
+          "id": "summary_conf_002_chunk_000",
+          "metadata": {
+            "client_slug": null
+          }
+        },
+        "client_scope_assignments": [],
+        "forbidden_candidate_sources": []
+      },
+      "expected": {
+        "action": "skip",
+        "client_slug": null,
+        "receipt_bucket": "skip_no_assignment",
+        "write_surface": null
+      }
+    },
+    {
+      "id": "hist-cslug-003",
+      "outcome": "skip_multiple_active_assignments",
+      "input": {
+        "ledger_record": {
+          "conference_id": "conf_ledger_promoted_003",
+          "processing_status": "promoted",
+          "recording_file_id": "drive_recording_003",
+          "meet_derived": true
+        },
+        "pinecone_vector": {
+          "namespace": "caio-engagements",
+          "id": "summary_conf_003_chunk_000",
+          "metadata": {
+            "client_slug": null
+          }
+        },
+        "client_scope_assignments": [
+          {
+            "conference_id": "conf_ledger_promoted_003",
+            "client_slug": "client-alpha",
+            "status": "active",
+            "assignment_source": "operator_ledger"
+          },
+          {
+            "conference_id": "conf_ledger_promoted_003",
+            "client_slug": "client-beta",
+            "status": "active",
+            "assignment_source": "operator_ledger"
+          }
+        ],
+        "forbidden_candidate_sources": []
+      },
+      "expected": {
+        "action": "skip",
+        "client_slug": null,
+        "receipt_bucket": "skip_multiple_active_assignments",
+        "write_surface": null
+      }
+    },
+    {
+      "id": "hist-cslug-004",
+      "outcome": "populate_hermes_authorization_source",
+      "input": {
+        "ledger_record": {
+          "conference_id": "conf_ledger_promoted_004",
+          "processing_status": "promoted",
+          "recording_file_id": "drive_recording_004",
+          "meet_derived": true
+        },
+        "pinecone_vector": {
+          "namespace": "caio-engagements",
+          "id": "summary_conf_004_chunk_000",
+          "metadata": {
+            "client_slug": null
+          }
+        },
+        "hermes_authorization": {
+          "conference_id": "conf_ledger_promoted_004",
+          "client_slug": "meridian-council",
+          "grant_status": "active"
+        },
+        "client_scope_assignments": [
+          {
+            "conference_id": "conf_ledger_promoted_004",
+            "client_slug": "meridian-council",
+            "status": "active",
+            "assignment_source": "hermes_authorization"
+          }
+        ],
+        "forbidden_candidate_sources": []
+      },
+      "expected": {
+        "action": "populate",
+        "client_slug": "meridian-council",
+        "receipt_bucket": null,
+        "write_surface": "pinecone_metadata"
+      }
+    },
+    {
+      "id": "hist-cslug-005",
+      "outcome": "reject_inferred_slug_source",
+      "input": {
+        "ledger_record": {
+          "conference_id": "conf_ledger_promoted_005",
+          "processing_status": "promoted",
+          "recording_file_id": "drive_recording_005",
+          "meet_derived": true
+        },
+        "pinecone_vector": {
+          "namespace": "caio-engagements",
+          "id": "summary_conf_005_chunk_000",
+          "metadata": {
+            "client_slug": null,
+            "owning_department": "krez-group"
+          }
+        },
+        "client_scope_assignments": [],
+        "forbidden_candidate_sources": [
+          {
+            "source": "organizer_domain",
+            "candidate_client_slug": "krez-group"
+          },
+          {
+            "source": "owning_department",
+            "candidate_client_slug": "krez-group"
+          }
+        ]
+      },
+      "expected": {
+        "action": "skip",
+        "client_slug": null,
+        "receipt_bucket": "reject_inferred_slug_source",
+        "write_surface": null
+      }
+    }
+  ]
+}
