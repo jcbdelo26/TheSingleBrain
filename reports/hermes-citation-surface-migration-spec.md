@@ -37,6 +37,8 @@ Per `E:\HITL OPS\PLAN.md:259` modification:
 - **R7 P9-P13 runtime checks**: before any verbatim retrieval surface, Hermes verifies `participant_consent_map` presence, `deleted_at IS NULL`, `vw_conference_ledger_hermes` filter integrity. Per Unit U5.
 - **Slack-card `evidence_quote` ≤200-char enforcement**: central truncation in the resolver layer, NOT in the Slack-card rendering tier. Prevents drift between truncation logic across consumer surfaces.
 
+**BQ identifier discipline (2026-06-02 drift correction)**: `caio-engagements` is a Pinecone namespace, not a BigQuery project. Single Brain-owned base tables use `high-bee-492616-f4.single_brain_audit.<table>`. Hermes authorization and resolver-map tables are apply-owner/TBD for final dataset placement; `high-bee-492616-f4.single_brain_audit` is the candidate, but the apply-owner must confirm IAM, retention, and ownership before DDL fires.
+
 ---
 
 ## Citation-identity resolver layer (the load-bearing addition per Codex F7)
@@ -58,7 +60,7 @@ The breaking surface in Hermes migration is **citation identity**, not just surf
 ### Resolver storage: `hermes_citation_resolver_map` BQ table
 
 ```sql
-CREATE TABLE `caio-engagements.hermes_citation_resolver_map` (
+CREATE TABLE `<RESOLVER_PROJECT>.<RESOLVER_DATASET>.hermes_citation_resolver_map` (
   -- Identity
   resolution_id         STRING    NOT NULL,            -- UUID
   legacy_drive_url      STRING,                        -- the Drive URL Hermes audit records cite
@@ -112,7 +114,7 @@ Per `/grill-with-docs` Q13 resolution + Codex /claudex:review PR-2 HIGH #5 fix (
 **Materialized denominator cohort**: at U9 backfill start, snapshot the eligible conferences into a stable BQ table:
 
 ```sql
-CREATE TABLE `caio-engagements.hermes_citation_cutover_baseline` (
+CREATE TABLE `<RESOLVER_PROJECT>.<RESOLVER_DATASET>.hermes_citation_cutover_baseline` (
   baseline_id           STRING    NOT NULL,
   baseline_at           TIMESTAMP NOT NULL,        -- moment of snapshot
   conference_id         STRING    NOT NULL,
@@ -135,12 +137,12 @@ The baseline snapshot is written ONCE at U9 backfill start; it does NOT mutate a
 ```sql
 WITH cohort AS (
   SELECT conference_id
-  FROM `caio-engagements.hermes_citation_cutover_baseline`
+  FROM `<RESOLVER_PROJECT>.<RESOLVER_DATASET>.hermes_citation_cutover_baseline`
   WHERE cohort_membership = 'p1_drive_extant_at_baseline'
 ),
 ingested AS (
   SELECT DISTINCT conference_id
-  FROM `caio-engagements.conference_transcripts`
+  FROM `high-bee-492616-f4.single_brain_audit.conference_transcripts`
   WHERE deleted_at IS NULL
 )
 SELECT
@@ -174,7 +176,7 @@ SELECT
 
 **Attestation receipt**: writes to `hermes_citation_resolver_map_cutover_log` BQ table (existing DDL plus new fields):
 ```sql
-CREATE TABLE `caio-engagements.hermes_citation_resolver_map_cutover_log` (
+CREATE TABLE `<RESOLVER_PROJECT>.<RESOLVER_DATASET>.hermes_citation_resolver_map_cutover_log` (
   attestation_id        STRING    NOT NULL,
   phase_transition      STRING    NOT NULL,    -- enum: 'alpha_to_beta' | 'beta_to_gamma' | 'beta_to_alpha_revert' | 'gamma_to_beta_revert'
   baseline_id           STRING    NOT NULL,    -- which cohort baseline this attestation references
@@ -230,7 +232,7 @@ Pre-Apr-2026 meetings backfilled by U9 do NOT have in-meeting decline flags (the
 Per Codex Security lens finding (during 6-Lens review): `hermes_authorization` currently lacks `client_slug` column. Required modification (lands in HITL OPS repo):
 
 ```sql
-ALTER TABLE `caio-engagements.hermes_authorization`
+ALTER TABLE `<AUTH_PROJECT>.<AUTH_DATASET>.hermes_authorization`
 ADD COLUMN client_slug STRING NOT NULL;  -- no DEFAULT clause per CLAUDE.md L101
 ```
 
