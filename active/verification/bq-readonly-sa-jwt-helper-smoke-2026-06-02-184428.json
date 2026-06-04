@@ -1,0 +1,66 @@
+{
+  "schema_version": "2026-06-02.bq-readonly-sa-jwt-helper-smoke",
+  "receipt_type": "bq_readonly_sa_jwt_helper_smoke",
+  "created_at": "2026-06-02T18:44:28+08:00",
+  "operator_authorization": {
+    "source": "chat request",
+    "summary": "Operator asked Codex to help refresh BigQuery auth in an interactive operator shell and explicitly provide/authorize a bounded pre-existing SA-JWT read-only helper path.",
+    "authorized_surface": "one fire of pre-existing n8n workflow HCzIDsDc6gW9Q2AK only"
+  },
+  "helper": {
+    "workflow_id": "HCzIDsDc6gW9Q2AK",
+    "workflow_name": "Round5-BQLookup-Probe (one-shot, 2026-04-30)",
+    "execution_id": "95061",
+    "trigger_mode": "webhook",
+    "webhook_path": "round5-bqlookup-probe-2026-04-30",
+    "pre_existing": true,
+    "workflow_edited": false,
+    "workflow_created": false,
+    "workflow_deleted": false,
+    "scope": "https://www.googleapis.com/auth/bigquery.readonly",
+    "sql_boundary": "Fixed hardcoded parameterized Gould domain_alias/client_folder_registry lookups; no arbitrary SQL input accepted."
+  },
+  "results": {
+    "status": 200,
+    "overall_pass": true,
+    "started_at_utc": "2026-06-02T10:44:27Z",
+    "finished_at_utc": "2026-06-02T10:44:28Z",
+    "step1_mint": {
+      "ok": true,
+      "duration_ms": 50,
+      "token_length": 1024,
+      "expires_in": 3599
+    },
+    "step2_alias_lookup": {
+      "ok": true,
+      "duration_ms": 848,
+      "job_complete": true,
+      "rows_returned": 0,
+      "expected_empty": true
+    },
+    "step3_registry_lookup": {
+      "ok": true,
+      "duration_ms": 552,
+      "job_complete": true,
+      "rows_returned": 1,
+      "returned_folder_id": "146eRyf7ixMwmwkKlwfmHJgpsQjUqkwP8",
+      "returned_display_name": "Gouldconstruction",
+      "folder_id_matches_expected": true
+    }
+  },
+  "boundaries": {
+    "bigquery_ddl": false,
+    "bigquery_dml": false,
+    "pinecone_read": false,
+    "pinecone_write": false,
+    "drive_mutation": false,
+    "slack_message": false,
+    "hermes_production_retrieval": false,
+    "client_slug_preview_counts_produced": false
+  },
+  "interpretation": {
+    "bigquery_sa_iam_readonly_path": "HEALTHY",
+    "interactive_gcloud_bq_auth": "STILL_BLOCKED_IN_CODEX_NON_INTERACTIVE_SHELL",
+    "client_slug_populate_pass_no_write_preview": "STILL_BLOCKED_PENDING_INTERACTIVE_BQ_AUTH_OR_NEW_BOUNDED_CLIENT_SLUG_SPECIFIC_READ_ONLY_HELPER"
+  }
+}
