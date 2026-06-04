@@ -1,0 +1,168 @@
+{
+  "skill_version": "1.0",
+  "artifact": "preflight-receipts-brisk-clover-fjord-2026-05-29-084741",
+  "apply_target": "brisk-clover-fjord A1 real DDL apply",
+  "workflow_id": "DwQR9QtzA8ILP4PH",
+  "workflow_name": "brisk-clover-fjord-DDL-apply-2026-05-29",
+  "execution_id": "78035",
+  "execution_mode": "webhook",
+  "fired_at_utc": "2026-05-29T08:47:38.297Z",
+  "stopped_at_utc": "2026-05-29T08:47:41.430Z",
+  "fired_by": "Codex via operator-authorized A1 real-apply session",
+  "mode": "preflight",
+  "overall_verdict": "PASS",
+  "apply_phase_status": "UNBLOCKED_FOR_A1_APPLY_ONLY",
+  "scope_limits": [
+    "A1 real DDL apply only",
+    "No A4 live fire-prep or apply",
+    "No historical client_slug populate-pass write",
+    "No Hermes Phase 1 production execution"
+  ],
+  "workflow_validation": {
+    "validateOnly_patch_valid": true,
+    "validateOnly_operationsToApply": 1,
+    "post_patch_workflow_valid": true,
+    "error_count": 0,
+    "warning_count": 3,
+    "warnings": [
+      "Webhook should always send a response, even on error",
+      "Validator recommends $helpers spelling, but existing Single Brain SA-JWT scaffold uses helpers.httpRequest successfully",
+      "Code nodes can throw errors"
+    ]
+  },
+  "credential_surface": {
+    "service_account_email": "n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com",
+    "scope": "https://www.googleapis.com/auth/bigquery",
+    "token_endpoint": "https://oauth2.googleapis.com/token",
+    "token_mint": {
+      "ok": true,
+      "token_length": 1024
+    }
+  },
+  "bigquery_target": {
+    "project_id": "high-bee-492616-f4",
+    "dataset_id": "single_brain_audit",
+    "datasets_get": {
+      "ok": true,
+      "httpCode": 200,
+      "location": "US"
+    }
+  },
+  "receipts": [
+    {
+      "id": 0,
+      "name": "layer2-v1-soak",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "A1 creates two net-new audit-support tables; target does not touch conference_ledger Layer-2 v1 soak surface"
+      }
+    },
+    {
+      "id": 1,
+      "name": "vars-actual-read-plus-scaffold-invariants",
+      "verdict": "PASS",
+      "detail": {
+        "source_scaffold_id": "9HBb8qpLat1hdVnL",
+        "node_shape": "Webhook + Code + Respond",
+        "sa_pem_vars": "SA_PEM_B64_1/2/3 referenced and token mint succeeded; secret values not returned",
+        "project_dataset": "high-bee-492616-f4 / single_brain_audit",
+        "http_pattern": "helpers.httpRequest raw, matching the existing SA-JWT scaffold pattern"
+      }
+    },
+    {
+      "id": 2,
+      "name": "credential-smoke",
+      "verdict": "PASS",
+      "detail": {
+        "bq_sa_jwt": "PASS",
+        "token_length": 1024,
+        "dataset_get_httpCode": 200
+      }
+    },
+    {
+      "id": 3,
+      "name": "bq-tables-get-target-absence",
+      "verdict": "PASS_EXPECTED_404",
+      "detail": {
+        "conference_transcripts_quarantine": {
+          "httpCode": 404,
+          "expected_absent_404": true,
+          "error": "Request failed with status code 404"
+        },
+        "conference_doc_reachability_audit": {
+          "httpCode": 404,
+          "expected_absent_404": true,
+          "error": "Request failed with status code 404"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "bq-create-ddl-dryrun",
+      "verdict": "PASS",
+      "detail": {
+        "conference_transcripts_quarantine": {
+          "ok": true,
+          "httpCode": 200,
+          "jobComplete": true,
+          "location": "US",
+          "durationMs": 426,
+          "source": "reports/conference-transcripts-bq-pinecone-schema.md lines 335-356"
+        },
+        "conference_doc_reachability_audit": {
+          "ok": true,
+          "httpCode": 200,
+          "jobComplete": true,
+          "location": "US",
+          "durationMs": 391,
+          "source": "reports/wf-verbatim-backfill-workflow-spec.md lines 199-218; target qualified to high-bee-492616-f4.single_brain_audit"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "pinecone-cycle",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "A1 DDL apply performs no Pinecone read/write"
+      }
+    },
+    {
+      "id": 6,
+      "name": "slack-callback-rt",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "A1 DDL apply adds no Slack callback surface"
+      }
+    },
+    {
+      "id": 7,
+      "name": "downstream-consumer-dryrun",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "A1 creates empty support tables only; A4 and Hermes consumers remain blocked until post-apply proof"
+      }
+    },
+    {
+      "id": 8,
+      "name": "red-on-mutation-3probe",
+      "verdict": "PASS",
+      "detail": {
+        "bq": {
+          "verdict": "RED_PASS",
+          "reason": "Both target tables absent before apply"
+        },
+        "pinecone": {
+          "verdict": "SKIPPED_BY_SCOPE"
+        },
+        "slack": {
+          "verdict": "SKIPPED_BY_SCOPE"
+        }
+      }
+    }
+  ],
+  "failed_receipts": [],
+  "blocked_receipts": [],
+  "summary": "6 PASS/PASS_EXPECTED_404, 3 SKIPPED, 0 FAIL, 0 BLOCKED",
+  "next": "Run the guarded A1 apply mode on workflow DwQR9QtzA8ILP4PH, then capture post-apply tables.get evidence and deactivate the clone."
+}
