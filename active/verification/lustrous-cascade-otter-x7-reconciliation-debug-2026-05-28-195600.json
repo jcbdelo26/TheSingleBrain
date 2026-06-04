@@ -1,0 +1,245 @@
+{
+  "artifact": "lustrous-cascade-otter-x7-reconciliation-debug",
+  "created_at": "2026-05-28T19:56:00+08:00",
+  "scope": {
+    "plan_slug": "lustrous-cascade-otter",
+    "target": "A3 clone-only X7 reconciliation debug",
+    "clone_workflow_id": "f0qpXSytlg3Zp6lk",
+    "clone_workflow_name": "lustrous-cascade-otter-WF-11-clone-2026-05-28-161322",
+    "live_wf11_id": "IVkTrwmXcpuGDu6J",
+    "live_wf11_mutated": false,
+    "live_wf11_checked_after_debug": {
+      "name": "WF-11: Meet Recording Sync",
+      "active": true,
+      "updatedAt": "2026-05-12T14:03:05.956Z"
+    }
+  },
+  "diagnosis": {
+    "loop": "Temporary clone-only webhook harness creates a real Drive text transcript fixture, routes through X0-X7, probes Pinecone fetch timing between X6 and X7, returns only scrubbed response data, and cleans up Drive, BQ, and Pinecone artifacts.",
+    "ranked_hypotheses": [
+      {
+        "rank": 1,
+        "hypothesis": "X7 is fetching too soon after Pinecone upsert.",
+        "prediction": "Delayed fetch attempts after X6 should eventually return the just-upserted vector."
+      },
+      {
+        "rank": 2,
+        "hypothesis": "X7 uses the wrong Pinecone fetch API shape.",
+        "prediction": "A fetch call matching current Pinecone data-plane docs should return the vector while the existing X7 call returns zero."
+      },
+      {
+        "rank": 3,
+        "hypothesis": "X6 and X7 use different Pinecone auth/index/namespace surfaces.",
+        "prediction": "The probe would show auth errors or a namespace/index mismatch despite X6 success."
+      },
+      {
+        "rank": 4,
+        "hypothesis": "The vector ID passed to X7 differs from the ID upserted by X6.",
+        "prediction": "The probe would show different X3 chunk IDs than X6 vector IDs."
+      }
+    ],
+    "root_cause": "CONFIRMED: X7 used POST /vectors/fetch with a JSON body. The current Pinecone fetch API is GET /vectors/fetch with repeated ids query parameters plus namespace, and the version header.",
+    "official_reference": {
+      "url": "https://docs.pinecone.io/reference/api/2025-10/data-plane/fetch",
+      "observed_contract": "GET /vectors/fetch?ids=id-1&namespace=example-namespace with Api-Key and X-Pinecone-Api-Version headers"
+    }
+  },
+  "clone_patches": {
+    "pre_debug_repair": {
+      "operationsApplied": 2,
+      "changes": [
+        "X5 jsonBody restored from stale A3 TEMP normalizer reference to X3 chunks.",
+        "X6 jsonBody restored from stale A3 TEMP normalizer reference to X3 chunks and now strips null/undefined/empty-string metadata before Pinecone upsert."
+      ]
+    },
+    "temporary_debug_harness": {
+      "validateOnly": {
+        "valid": true,
+        "operationsToApply": 14
+      },
+      "apply": {
+        "success": true,
+        "operationsApplied": 14,
+        "result_node_count": 60
+      }
+    },
+    "x7_fetch_shape_patch": {
+      "validateOnly": {
+        "valid": true,
+        "operationsToApply": 2
+      },
+      "apply": {
+        "success": true,
+        "operationsApplied": 2,
+        "changes": [
+          "A3 TEMP Pinecone probe changed from POST body fetch to GET query-param fetch with X-Pinecone-Api-Version=2025-10.",
+          "X7 Pinecone fetch changed from POST body fetch to GET query-param fetch with X-Pinecone-Api-Version=2025-10."
+        ]
+      }
+    },
+    "temporary_debug_harness_cleanup": {
+      "validateOnly": {
+        "valid": true,
+        "operationsToApply": 7
+      },
+      "apply": {
+        "success": true,
+        "operationsApplied": 7,
+        "result_node_count": 55
+      }
+    }
+  },
+  "runtime_attempts": [
+    {
+      "execution_id": "74280",
+      "status": "success",
+      "result": "REPRODUCED_FETCH_MISS_AFTER_UPSERT",
+      "execution_record_deleted": true,
+      "fixture": {
+        "conference_id": "fixture_conf_x7_debug_20260528114915",
+        "client_slug": "fixture_acme_corp_synthetic",
+        "temp_drive_file_id": "1M1DQ4ZeEtXFgs_sqe_DKx_DhCkkCV3Qx",
+        "temp_drive_file_name": "A3 X7 reconciliation debug transcript 20260528114915.txt"
+      },
+      "x_path": {
+        "chunk_ids": [
+          "fixture_conf_x7_debug_20260528114915_0001"
+        ],
+        "x4_job_id": "job_zOu3as2LINeNt7VgK44rV9wtDc76",
+        "x4_state_at_response": "RUNNING",
+        "x4_error_result": null,
+        "x6_upsertedCount": 1,
+        "x7_bq_count": 1,
+        "x7_pinecone_count": 0,
+        "x7_reconciliation_state": "pending",
+        "x7_errors": []
+      },
+      "pinecone_probe": {
+        "fetch_method": "POST_json_body_legacy_shape",
+        "namespace": "caio-engagements-transcripts",
+        "id_count": 1,
+        "attempts": [
+          {
+            "delay_ms": 0,
+            "ok": true,
+            "count": 0
+          },
+          {
+            "delay_ms": 1000,
+            "ok": true,
+            "count": 0
+          },
+          {
+            "delay_ms": 3000,
+            "ok": true,
+            "count": 0
+          },
+          {
+            "delay_ms": 7000,
+            "ok": true,
+            "count": 0
+          }
+        ],
+        "first_full_match_after_ms": null
+      },
+      "cleanup": {
+        "drive_delete": "PASS",
+        "bq_tombstone": "PASS",
+        "pinecone_delete": "PASS",
+        "errors": []
+      }
+    },
+    {
+      "execution_id": "74286",
+      "status": "success",
+      "result": "PASS_X7_CONFIRMED",
+      "execution_record_deleted": true,
+      "fixture": {
+        "conference_id": "fixture_conf_x7_debug_20260528115153",
+        "client_slug": "fixture_acme_corp_synthetic",
+        "temp_drive_file_id": "14ypWlVQbp5ElJ6cYVKxFVeKrQgeeBXWA",
+        "temp_drive_file_name": "A3 X7 reconciliation debug transcript 20260528115153.txt"
+      },
+      "x_path": {
+        "chunk_ids": [
+          "fixture_conf_x7_debug_20260528115153_0001"
+        ],
+        "x4_job_id": "job_MI2dC-2zxDpODULpcLL0MlmzuPis",
+        "x4_state_at_response": "RUNNING",
+        "x4_error_result": null,
+        "x6_upsertedCount": 1,
+        "x7_bq_count": 1,
+        "x7_pinecone_count": 1,
+        "x7_reconciliation_state": "confirmed",
+        "x7_errors": []
+      },
+      "pinecone_probe": {
+        "fetch_method": "GET_query_params_2025_10",
+        "namespace": "caio-engagements-transcripts",
+        "id_count": 1,
+        "attempts": [
+          {
+            "delay_ms": 0,
+            "ok": true,
+            "count": 1,
+            "found_ids": [
+              "fixture_conf_x7_debug_20260528115153_0001"
+            ]
+          },
+          {
+            "delay_ms": 1000,
+            "ok": true,
+            "count": 1,
+            "found_ids": [
+              "fixture_conf_x7_debug_20260528115153_0001"
+            ]
+          },
+          {
+            "delay_ms": 3000,
+            "ok": true,
+            "count": 1,
+            "found_ids": [
+              "fixture_conf_x7_debug_20260528115153_0001"
+            ]
+          }
+        ],
+        "first_full_match_after_ms": 0
+      },
+      "cleanup": {
+        "drive_delete": "PASS",
+        "bq_tombstone": "PASS",
+        "pinecone_delete": "PASS",
+        "errors": []
+      }
+    }
+  ],
+  "post_run_clone_state": {
+    "active": false,
+    "schedule_trigger_disabled": true,
+    "nodeCount": 55,
+    "temporary_harness_nodes_present": false,
+    "saved_execution_records_remaining": 0,
+    "x6_connection_restored": "X6 - Upsert Transcript Vectors -> X7 - Verbatim Reconcile and Status",
+    "x5_expression_uses_x3_chunks": true,
+    "x6_expression_uses_x3_chunks_and_strips_null_metadata": true,
+    "x7_uses_pinecone_get_fetch": true,
+    "x7_sets_x_pinecone_api_version_header": true
+  },
+  "validation_outcome": {
+    "x7_reconciliation_debug": "PASS_AFTER_CLONE_PATCH",
+    "blocking_observation_resolved": true,
+    "confirmed_fix_for_final_a3_payload": "Use Pinecone GET /vectors/fetch with ids query parameters, namespace query parameter, Api-Key header, and X-Pinecone-Api-Version header in X7.",
+    "not_full_live_apply_authorization": true,
+    "remaining_a3_caveat": "This run isolated X7. The earlier quote-sensitive X3 BigQuery SQL escaping issue must still be folded into the final clone payload before declaring A3 live-apply-ready.",
+    "recommended_next_gate": "Revise the A3 payload/docs with the X7 GET fetch fix, X6 null-metadata scrub, and X3 SQL escaping fix; then rerun a full real-Drive clone runtime validation before any live WF-11 apply."
+  },
+  "security_controls": {
+    "webhook_responses_scrubbed": true,
+    "secret_material_recorded_in_this_artifact": false,
+    "saved_execution_records_deleted": [
+      "74280",
+      "74286"
+    ],
+    "stop_rule": "No live WF-11 apply."
+  }
+}
