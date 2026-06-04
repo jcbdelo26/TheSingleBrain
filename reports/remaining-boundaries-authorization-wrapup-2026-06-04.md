@@ -1,6 +1,6 @@
 # Remaining Boundaries And Authorization Wrap-Up - 2026-06-04
 
-**Status:** PATH A RUNTIME PROOF PASS / A4 FIRE-PREP AUTHORIZATION REQUIRED / NO LIVE A4 FIRE AUTHORIZED.
+**Status:** PATH A RUNTIME PROOF PASS / A4 FIRE-PREP VALIDATION PASS / SAFE DOCS-READONLY BOUNDARIES APPROVED / NO LIVE A4 FIRE AUTHORIZED.
 
 **Goal:** Collapse the remaining A4/Hermes historical `client_slug` work into
 one sequenced control goal while preserving separate authorization boundaries
@@ -8,9 +8,11 @@ for each production-risk surface.
 
 This packet does not authorize BigQuery DML, BigQuery DDL, Pinecone metadata
 write, Drive mutation, Slack mutation, A4 fire, Hermes production retrieval, or
-n8n mutation beyond an explicitly scoped helper lifecycle. The immediate A4
-fire-prep validation scope is now narrowed in
-`reports/a4-fire-prep-validation-boundary-2026-06-04.md`.
+n8n mutation beyond an explicitly scoped helper lifecycle. The A4 fire-prep
+validation scope in `reports/a4-fire-prep-validation-boundary-2026-06-04.md`
+has now passed; the remaining safe standing approval is docs-only/read-only and
+is recorded in
+`reports/safe-remaining-boundaries-standing-approval-2026-06-04.md`.
 
 ## Operator Disposition
 
@@ -18,9 +20,16 @@ fire-prep validation scope is now narrowed in
 
 The separately authorized Path A runtime proof completed and emitted
 `active/verification/client-slug-populate-pass-runtime-2026-06-04.json` with
-`overall_verdict="PASS"`. The next live boundary is A4 fire-prep validation
-authorization if Josh/HITL Ops accepts proceeding with the no-op disposition.
-This is not live A4 fire authorization.
+`overall_verdict="PASS"`. The separately authorized A4 fire-prep validation
+then completed and emitted
+`active/verification/a4-fire-prep-validation-2026-06-04.json` with
+`overall_verdict="PASS"`. This is not live A4 fire authorization.
+
+**2026-06-04:** Josh approved all safe remaining boundaries and instructed
+Codex to loop back for any explicit operator authorization. This is recorded in
+`reports/safe-remaining-boundaries-standing-approval-2026-06-04.md`; it
+authorizes docs-only/read-only planning and packet drafting, not production
+mutation or live execution.
 
 ## Current Proven State
 
@@ -198,9 +207,10 @@ these is true:
 - the operator explicitly defers the populate-pass as non-blocking for A4, with
   a written risk acceptance.
 
-The current A4 fire-prep packet is
-`reports/a4-fire-prep-validation-boundary-2026-06-04.md`. Use its exact
-authorization text for any future helper lifecycle.
+The A4 fire-prep packet
+`reports/a4-fire-prep-validation-boundary-2026-06-04.md` passed on
+2026-06-04. The current docs-only live-fire decision draft is
+`reports/a4-live-fire-apply-decision-packet-2026-06-04.md`.
 
 Earlier generic A4 authorization text:
 
@@ -212,8 +222,9 @@ No live A4 apply, final wf-verbatim-backfill workflow activation, cron enablemen
 ```
 
 Live A4 fire requires a later authorization that names the final workflow/helper,
-receipt prerequisites, and exact production mutation surface. This packet does
-not provide that text because the prerequisite state is not yet known.
+receipt prerequisites, and exact production mutation surface. The live-fire
+decision draft now splits that surface into A4-L1 through A4-L4 and recommends
+operator authorization for A4-L1 only as the next execution boundary.
 
 ## Hermes Phase 1 Boundary
 
@@ -233,22 +244,22 @@ must not be bundled with seed DML, populate-pass writes, or A4 fire.
 
 Do not seed, write, fire A4, or start Hermes Phase 1 yet.
 
-Path A is complete as a no-op runtime proof. The next safe authorization, if
-Josh/HITL Ops wants to continue toward A4, is the A4 fire-prep validation
-boundary in `reports/a4-fire-prep-validation-boundary-2026-06-04.md`. This
-does not authorize live A4 fire.
+Path A is complete as a no-op runtime proof, and A4 fire-prep validation is
+complete as a PASS receipt. The next safe work is docs-only/read-only packet
+drafting under
+`reports/safe-remaining-boundaries-standing-approval-2026-06-04.md`; the next
+execution boundary is an explicit operator decision on A4-L1 in
+`reports/a4-live-fire-apply-decision-packet-2026-06-04.md`.
 
 If the business state changes and authoritative client assignments become
 available, switch back to Path B with a seed manifest before any Pinecone write.
 
-Ask Josh/HITL Ops for one explicit next boundary:
+Ask Josh/HITL Ops for one explicit next execution boundary:
 
-1. **A4 fire-prep validation:** run only the bounded A4 fire-prep receipt and
-   helper lifecycle named in
-   `reports/a4-fire-prep-validation-boundary-2026-06-04.md`, with no live A4
-   apply.
+1. **A4-L1 build/inactive validation:** create and patch the final workflow
+   inactive only, if the operator authorizes the exact A4-L1 text.
 2. **Seed:** provide a seed manifest for `client_scope_assignments`, then run
-   Path B.
+   Path B under separate DML authorization.
 3. **Defer:** stop this workstream with A4/Hermes still blocked.
 
 Given current evidence, Path B is only useful if an authoritative seed manifest
@@ -258,6 +269,8 @@ current zero-assignment state.
 ## Stop Lines
 
 - Do not treat this one-goal wrap-up as blanket production authorization.
+- Do not treat the safe standing approval as authorization for n8n mutation,
+  A4-L1/L2/L3/L4, seed DML, Pinecone writes, or Hermes Phase 1.
 - Do not cross BigQuery DML, Pinecone write, A4 fire, or Hermes Phase 1 with a
   single combined authorization.
 - Do not infer `client_slug` from non-authoritative metadata.
