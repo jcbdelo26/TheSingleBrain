@@ -1,0 +1,269 @@
+{
+  "schema_version": "2026-06-02.client-slug-populate-pass-no-write-preview",
+  "receipt_type": "client_slug_populate_pass_no_write_preview",
+  "target_namespace": "caio-engagements",
+  "operator_authorization_ref": {
+    "source": "Codex chat, 2026-06-02",
+    "operator_statement": "Proceed",
+    "interpreted_as": "Authorization to proceed with the sb-assess recommended historical client_slug no-write preview path only.",
+    "scope_limits": [
+      "No Pinecone metadata write",
+      "No BigQuery DDL or DML",
+      "No Drive mutation",
+      "No Slack mutation",
+      "No n8n workflow creation, update, activation, deletion, or fire",
+      "No Hermes production retrieval",
+      "No write-authorized proof"
+    ]
+  },
+  "criteria_source": "reports/client-slug-populate-pass-runtime-receipt-criteria-2026-05-29.md",
+  "git_head": "a04c1affa2fd2137966351bc1a964a528fdf9aeb",
+  "started_at_utc": "2026-06-02T10:25:00Z",
+  "finished_at_utc": "2026-06-02T10:31:24Z",
+  "overall_verdict": "BLOCKED",
+  "sot_sources_read": [
+    "docs/SingleBrain_Handoff_2026_06_02_supermemory_openai_agents_setup.md",
+    "docs/SingleBrain_DecisionActionTracker.md row #28",
+    "reports/INDEX.md",
+    "reports/client-slug-populate-pass-runtime-receipt-criteria-2026-05-29.md",
+    "reports/client-slug-populate-pass-historical-k2-spec.md",
+    "active/verification/contract-tests/historical-client-slug-populate-pass-fixtures.json",
+    "active/verification/client-slug-populate-pass-no-write-preview-2026-06-01-20260601214300.json",
+    "active/verification/client-slug-populate-pass-no-write-preview-2026-06-02-20260602004119.json"
+  ],
+  "criteria": [
+    {
+      "id": "C1",
+      "status": "PASS",
+      "summary": "Operator authorized a no-write preview continuation only; A4 fire, Hermes Phase 1, and write-authorized proof remain out of scope."
+    },
+    {
+      "id": "C2",
+      "status": "PASS",
+      "summary": "Latest handoff, Tracker row #28, reports/INDEX.md, criteria packet, historical K2 spec, fixtures, and prior blocked receipts were read at runtime; no newer source cancels the no-write preview."
+    },
+    {
+      "id": "C3",
+      "status": "BLOCKED",
+      "summary": "Live BigQuery candidate query could not run because the active Workspace credential requires non-interactive reauthentication."
+    },
+    {
+      "id": "C4",
+      "status": "PASS_NO_WRITE",
+      "summary": "No full-namespace repair scan or mutation ran; only Pinecone describe_index_stats was read."
+    },
+    {
+      "id": "C5",
+      "status": "BLOCKED",
+      "summary": "Live client_scope_assignments rows could not be read, so canonical assignment-source counts are not proven."
+    },
+    {
+      "id": "C6",
+      "status": "BLOCKED",
+      "summary": "Live hermes_authorization-to-client_scope_assignments normalization could not be verified because BigQuery reads were blocked."
+    },
+    {
+      "id": "C7",
+      "status": "PASS_NO_WRITE",
+      "summary": "No inferred slug source was used and no writes occurred."
+    },
+    {
+      "id": "C8",
+      "status": "BLOCKED",
+      "summary": "Live skip bucket counts could not be computed because assignment reads were blocked."
+    },
+    {
+      "id": "C9",
+      "status": "NOT_APPLICABLE_NO_WRITE_PREVIEW",
+      "summary": "Pinecone write proof is explicitly out of scope for the no-write preview."
+    },
+    {
+      "id": "C10",
+      "status": "PASS",
+      "summary": "No BigQuery DDL/DML, Drive mutation, Slack mutation, n8n mutation/fire, or Hermes production retrieval occurred."
+    },
+    {
+      "id": "C11",
+      "status": "PASS_STATIC_FIXTURE_ONLY",
+      "summary": "The five checked-in C11 fixture cases replayed as expected; live assignment behavior remains blocked on BigQuery auth."
+    },
+    {
+      "id": "C12",
+      "status": "BLOCKED",
+      "summary": "No live idempotency preview can be claimed without live candidate and assignment counts."
+    },
+    {
+      "id": "C13",
+      "status": "BLOCKED",
+      "summary": "The required no-write preview is still incomplete because live candidate counts and skip buckets are not proven."
+    }
+  ],
+  "no_write_surface_audit": {
+    "bigquery_ddl_or_dml": "not_run",
+    "pinecone_upsert_update_delete": "not_run",
+    "drive_mutation": "not_run",
+    "slack_mutation": "not_run",
+    "n8n_workflow_mutation": "not_run",
+    "n8n_workflow_fire": "not_run",
+    "hermes_production_retrieval": "not_run"
+  },
+  "read_path_disposition": {
+    "interactive_bq_or_gcloud": "attempted_noninteractive_and_blocked",
+    "application_default_credentials": "not_available",
+    "process_service_account_material": "not_present",
+    "sa_jwt_read_only_helper": "not_run",
+    "sa_jwt_helper_reason": "No pre-existing SA/ADC path was available in this shell, and no n8n helper workflow was created, updated, activated, or fired."
+  },
+  "live_read_attempts": {
+    "gcloud_auth_list": {
+      "status": "PASS_READ_ONLY",
+      "active_account": "joshdelos@chiefaiofficer.com"
+    },
+    "gcloud_project": {
+      "status": "PASS_READ_ONLY",
+      "project": "high-bee-492616-f4"
+    },
+    "gcloud_print_access_token": {
+      "status": "BLOCKED",
+      "error_class": "BLOCKED_BIGQUERY_REAUTH_NONINTERACTIVE",
+      "blocker": "gcloud Workspace credential requires reauthentication and cannot prompt during non-interactive execution."
+    },
+    "bigquery_cli_candidate_count": {
+      "status": "BLOCKED",
+      "command_attempted": "bq query --nouse_legacy_sql --format=json SELECT COUNT(*) AS candidate_ledger_rows FROM high-bee-492616-f4.single_brain_audit.conference_ledger WHERE processing_status='promoted' AND recording_file_id IS NOT NULL",
+      "error_class": "BLOCKED_BIGQUERY_REAUTH_NONINTERACTIVE",
+      "blocker": "bq could not refresh the active Workspace credential in a non-interactive shell."
+    },
+    "gcloud_adc_print_access_token": {
+      "status": "BLOCKED",
+      "error_class": "ADC_NOT_FOUND",
+      "blocker": "Application Default Credentials were not found; Compute Engine metadata server was unavailable."
+    },
+    "environment_auth_probe": {
+      "status": "NO_SERVICE_ACCOUNT_MATERIAL",
+      "google_application_credentials_process": false,
+      "google_application_credentials_user": false,
+      "sa_pem_b64_process": false,
+      "sa_pem_b64_user": false,
+      "sa_pem_b64_parts_process": false,
+      "sa_pem_b64_parts_user": false,
+      "pinecone_api_key_process": true
+    },
+    "pinecone_describe_index_stats": {
+      "status": "PASS_READ_ONLY",
+      "host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io",
+      "dimension": 1536,
+      "total_vector_count": 1379,
+      "namespaces": {
+        "caio-engagements": 1357,
+        "caio-pending-review": 21,
+        "caio-unmatched": 1
+      }
+    }
+  },
+  "counts": {
+    "candidate_ledger_rows": null,
+    "candidate_distinct_conferences": null,
+    "candidate_vectors_missing_client_slug": null,
+    "preexisting_client_slug_vectors": null,
+    "populated_vectors": 0,
+    "skipped_no_assignment": null,
+    "skipped_multiple_active_assignments": null,
+    "skipped_ambiguous_assignment": null,
+    "rejected_inferred_slug_source": null,
+    "prior_receipt_static_candidate_ledger_rows": 35,
+    "prior_receipt_static_candidate_source": "active/verification/a4-bucketb-probes-2026-05-27.json"
+  },
+  "receipt_buckets": [
+    {
+      "bucket": "blocked_bigquery_reauth_noninteractive",
+      "count": null,
+      "action": "stop",
+      "write_surface": null
+    },
+    {
+      "bucket": "blocked_adc_not_found",
+      "count": null,
+      "action": "stop",
+      "write_surface": null
+    },
+    {
+      "bucket": "blocked_live_assignment_buckets_unproven",
+      "count": null,
+      "action": "stop",
+      "write_surface": null
+    }
+  ],
+  "k2_fixture_results": [
+    {
+      "id": "hist-cslug-001",
+      "outcome": "populate_unique_assignment",
+      "result": "PASS_STATIC",
+      "action": "populate",
+      "receipt_bucket": null
+    },
+    {
+      "id": "hist-cslug-002",
+      "outcome": "skip_no_assignment",
+      "result": "PASS_STATIC",
+      "action": "skip",
+      "receipt_bucket": "skip_no_assignment"
+    },
+    {
+      "id": "hist-cslug-003",
+      "outcome": "skip_multiple_active_assignments",
+      "result": "PASS_STATIC",
+      "action": "skip",
+      "receipt_bucket": "skip_multiple_active_assignments"
+    },
+    {
+      "id": "hist-cslug-004",
+      "outcome": "populate_hermes_authorization_source",
+      "result": "PASS_STATIC",
+      "action": "populate",
+      "receipt_bucket": null
+    },
+    {
+      "id": "hist-cslug-005",
+      "outcome": "reject_inferred_slug_source",
+      "result": "PASS_STATIC",
+      "action": "skip",
+      "receipt_bucket": "reject_inferred_slug_source"
+    }
+  ],
+  "k2_fixture_preview": {
+    "status": "PASS_STATIC_FIXTURE_REPLAY_ONLY",
+    "fixture_file": "active/verification/contract-tests/historical-client-slug-populate-pass-fixtures.json",
+    "fixture_cases": 5,
+    "pass_count": 5,
+    "fail_count": 0,
+    "limitation": "Static fixture replay proves the checked-in C11 policy matrix only. It does not prove live candidate counts or live assignment skip buckets because BigQuery live reads remain blocked."
+  },
+  "gate_evaluator_after_probe": {
+    "A4_FIRE": "NO-GO",
+    "HERMES_PHASE_1": "NO-GO",
+    "stops": [
+      "A4_FIRE:NO-GO",
+      "CLIENT_SLUG_POPULATE_PASS:NO-GO",
+      "HERMES_PHASE_1:NO-GO",
+      "CLIENT_SLUG_POPULATE_PASS_RECEIPT:UNKNOWN"
+    ]
+  },
+  "blocking_reasons": [
+    "Live BigQuery candidate counts could not be read because gcloud/bq requires interactive reauthentication in this Codex shell.",
+    "Application Default Credentials are not available.",
+    "No service-account PEM or GOOGLE_APPLICATION_CREDENTIALS path is present in process or user environment.",
+    "Live client_scope_assignments skip buckets could not be read.",
+    "No SA-JWT read-only n8n helper was created, updated, activated, or fired."
+  ],
+  "unblock_requirements": [
+    "Refresh BigQuery auth in an interactive operator shell, or provide/authorize a bounded pre-existing SA-JWT read-only helper path for the preview.",
+    "Produce live candidate counts for processing_status='promoted' AND recording_file_id IS NOT NULL.",
+    "Fetch matching caio-engagements vector metadata and count vectors missing client_slug without scanning or mutating the full namespace.",
+    "Join active client_scope_assignments to produce skip_no_assignment, skip_multiple_active_assignments, skip_ambiguous_assignment, and reject_inferred_slug_source counts.",
+    "Preserve no-write status and do not run a write-authorized proof without separate authorization."
+  ],
+  "write_authorized_proof_status": "NOT_AUTHORIZED",
+  "a4_fire_status": "NO_GO",
+  "hermes_phase_1_status": "NO_GO"
+}
