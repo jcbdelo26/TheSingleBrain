@@ -1,0 +1,140 @@
+{
+  "artifact": "lustrous-cascade-otter-synthetic-harness-result",
+  "timestamp_local": "2026-05-28T18:13:45+08:00",
+  "target_change_ref": "A3 v3 - clone-only temporary webhook runtime harness",
+  "operator_authorization": "User said 'Proceed with next step' after the prior receipt identified explicit authorization for a temporary webhook/manual synthetic harness as the next gate.",
+  "workflow_ids": {
+    "live_wf11": "IVkTrwmXcpuGDu6J",
+    "clone": "f0qpXSytlg3Zp6lk",
+    "clone_name": "lustrous-cascade-otter-WF-11-clone-2026-05-28-161322"
+  },
+  "live_wf11": {
+    "mutated": false,
+    "active": true,
+    "updatedAt_after": "2026-05-12T14:03:05.956Z"
+  },
+  "temporary_harness": {
+    "applied_to": "inactive clone only",
+    "operations_validateOnly": {
+      "success": true,
+      "valid": true,
+      "operationsToApply": 5
+    },
+    "operations_applied": [
+      "disableNode Schedule Trigger",
+      "addNode A3 TEMP - Synthetic Fixture Webhook",
+      "addNode A3 TEMP - Unwrap Fixture Payload",
+      "addConnection A3 TEMP - Synthetic Fixture Webhook -> A3 TEMP - Unwrap Fixture Payload",
+      "addConnection A3 TEMP - Unwrap Fixture Payload -> X0 - Build Verbatim Source Context"
+    ],
+    "activation": {
+      "first_inactive_webhook_attempt": {
+        "success": false,
+        "error": "Workflow must be active to trigger via this method"
+      },
+      "activate_after_schedule_disabled": {
+        "success": true,
+        "nodeCount": 57
+      }
+    }
+  },
+  "synthetic_fire": {
+    "tool": "n8n_test_workflow",
+    "triggerType": "webhook",
+    "webhookPath": "a3-lco-synthetic-20260528",
+    "http_status": 200,
+    "workflow_execution_status": "success",
+    "workflow_execution_id": "74024",
+    "runtime_verdict": "BLOCKED_X1_FIXTURE_AUTH",
+    "assertions": [
+      {
+        "assertion": "X0 resolves fixture verbatim_doc_id",
+        "verdict": "PASS",
+        "observed": "verbatim_doc_id=fixture_drive_doc_1A2B3C4D5E6F7G8H9I; source=fixture_recording_file_id_alias"
+      },
+      {
+        "assertion": "X0 populates canonical K2 client slug from client_scope_assignments fixture row",
+        "verdict": "PASS",
+        "observed": "hermes_authorization.client_slug=fixture_acme_corp_synthetic; source=client_scope_assignments"
+      },
+      {
+        "assertion": "X1 fetches non-empty Drive transcript bytes",
+        "verdict": "FAIL",
+        "observed": "Google Drive files.get returned 401 Invalid Credentials"
+      },
+      {
+        "assertion": "X1 error output reaches X7 pending path",
+        "verdict": "PASS",
+        "observed": "X7 returned reconciliation_state=pending with upstream error captured"
+      },
+      {
+        "assertion": "X2 extracts verbatim zone",
+        "verdict": "NOT_RUN",
+        "reason": "X1 failed before normal output path"
+      },
+      {
+        "assertion": "X3 chunks transcript text",
+        "verdict": "NOT_RUN",
+        "reason": "X2 did not run"
+      },
+      {
+        "assertion": "X4 writes conference_transcripts row",
+        "verdict": "NOT_RUN",
+        "reason": "X3 did not run"
+      },
+      {
+        "assertion": "X5 returns embedding",
+        "verdict": "NOT_RUN",
+        "reason": "X4 did not run"
+      },
+      {
+        "assertion": "X6 writes Pinecone vector to caio-engagements-transcripts",
+        "verdict": "NOT_RUN",
+        "reason": "X5 did not run"
+      },
+      {
+        "assertion": "X7 confirms BQ/Pinecone parity",
+        "verdict": "NOT_CONFIRMED",
+        "observed": "bq_count=0; pinecone_count=null; chunk_ids=[]; reconciliation_state=pending"
+      }
+    ],
+    "interpretation": "The temporary harness successfully reached X0 and the X1 error-output path. It did not prove the happy path because the C5 fixture carries a synthetic Drive doc id but no real Drive OAuth token or real Google Doc."
+  },
+  "security_cleanup": {
+    "finding": "The temporary webhook response returned the last node output, and that output included an ephemeral BQ OAuth bearer token carried in item JSON for downstream X4 use.",
+    "secret_value_recorded": false,
+    "execution_record_deleted": {
+      "execution_id": "74024",
+      "delete_result": "success",
+      "post_delete_execution_list_returned": 0
+    },
+    "required_harness_fix_before_rerun": "Do not use Webhook responseMode=lastNode for this harness. Use responseMode=onReceived/no response body, or add a terminal scrubber that removes bqAccessToken/driveAccessToken/teamsdriveToken before response and before saved success execution data where possible."
+  },
+  "harness_cleanup": {
+    "deactivate_clone": {
+      "success": true
+    },
+    "remove_temporary_nodes_validateOnly": {
+      "success": true,
+      "operationsToApply": 3
+    },
+    "remove_temporary_nodes_applied": {
+      "success": true,
+      "operationsApplied": 3
+    },
+    "final_clone_state": {
+      "active": false,
+      "nodeCount": 55,
+      "temp_webhook_nodes_present": false,
+      "schedule_trigger_disabled": true,
+      "execution_records_returned": 0
+    }
+  },
+  "cleanup_required_for_data_plane": {
+    "bigquery_conference_transcripts": false,
+    "pinecone_caio_engagements_transcripts": false,
+    "reason": "X1 failed before X2/X3/X4/X5/X6; no transcript chunks or vectors were produced."
+  },
+  "stop_point": "STOPPED after clone-only temporary webhook harness fire attempt, cleanup, and execution-record deletion. No live WF-11 apply was performed.",
+  "next_gate": "Revise the synthetic runtime harness before rerun: either provide a real temporary Drive transcript Doc plus Drive-scoped token, or add an explicitly documented fixture-mode X1 stub/bypass that proves X2-X7 while separately accepting that X1 Drive fetch remains unproven. In either case, scrub bearer tokens from webhook responses and saved execution data."
+}
