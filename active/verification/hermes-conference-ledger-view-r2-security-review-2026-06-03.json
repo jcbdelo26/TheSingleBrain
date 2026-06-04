@@ -1,0 +1,87 @@
+{
+  "artifact": "hermes-conference-ledger-view-r2-security-review",
+  "review_packet": "reports/hermes-conference-ledger-view-migration-packet-2026-06-03.md",
+  "adr": "docs/adr/0011-hermes-ledger-visibility-tombstone-predicate.md",
+  "final_verdict": "R2_SECURITY_BOUNDARY_PASS",
+  "r2_decision": "ADVANCE_TO_R3_VALIDATION_ONLY",
+  "created_at_local": "2026-06-03T23:13:51.5150311+08:00",
+  "review_scope": [
+    "Static staff-engineer review of the candidate CREATE OR REPLACE VIEW SQL.",
+    "Security-boundary review of Hermes coarse conference visibility versus K2 per-caller authorization.",
+    "Review of ADR-0011 latest-ledger-row tombstone/demotion predicate.",
+    "Review of R1 and tombstone-resolution receipts for schema and dry-run evidence."
+  ],
+  "reviewed_sources": [
+    "reports/hermes-conference-ledger-view-migration-packet-2026-06-03.md",
+    "docs/adr/0011-hermes-ledger-visibility-tombstone-predicate.md",
+    "CONTEXT.md",
+    "active/verification/hermes-conference-ledger-view-r1-schema-review-2026-06-03.json",
+    "active/verification/hermes-view-tombstone-predicate-resolution-2026-06-03.json"
+  ],
+  "r2_checks": [
+    {
+      "check": "view_is_coarse_system_visibility_only",
+      "verdict": "PASS",
+      "evidence": "The candidate SQL requires latest ledger row processing_status = 'promoted' and a non-deleted hermes_conference_visibility row with allowed_at IS NOT NULL; it does not filter by caller."
+    },
+    {
+      "check": "k2_per_caller_authorization_outside_view",
+      "verdict": "PASS",
+      "evidence": "The packet states K2 remains a helper/runtime responsibility using hermes_authorization plus assignment state; the view emits no user_email and makes no caller-specific decision."
+    },
+    {
+      "check": "hermes_authorization_not_used_as_conference_visibility",
+      "verdict": "PASS",
+      "evidence": "The candidate SQL joins hermes_conference_visibility and does not reference hermes_authorization."
+    },
+    {
+      "check": "client_slug_not_inferred",
+      "verdict": "PASS",
+      "evidence": "client_slug is sourced only from active client_scope_assignments rows and is not derived from organizer_email, folder domain, participant domain, or caller grants."
+    },
+    {
+      "check": "adr_0011_latest_row_ordering",
+      "verdict": "PASS",
+      "evidence": "The packet SQL matches ADR-0011 ordering: last_updated_at DESC, non-promoted tie-break DESC, promoted_at DESC, discovered_at DESC, execution_id DESC; then it requires the selected row to be promoted."
+    },
+    {
+      "check": "ambiguous_assignments_do_not_authorize",
+      "verdict": "PASS_WITH_RESIDUAL_CONTROL",
+      "evidence": "The view exposes active_assignment_count so ambiguity is visible, and K2 authorization is outside the view. Downstream Hermes retrieval must not treat the selected client_slug as caller authorization and must fail closed or review when active_assignment_count is not exactly one."
+    },
+    {
+      "check": "packet_does_not_unblock_production_retrieval",
+      "verdict": "PASS",
+      "evidence": "The stop lines continue to block Hermes production retrieval, A4 fire, DML, grants, Pinecone writes, Drive mutation, Slack mutation, and historical client_slug populate-pass writes."
+    }
+  ],
+  "blockers": [],
+  "residual_controls_for_r3": [
+    "Validate the exact CREATE OR REPLACE VIEW SQL payload and record its hash.",
+    "Confirm current live state of conference_ledger, hermes_conference_visibility, client_scope_assignments, hermes_authorization, and vw_conference_ledger_hermes before any apply authorization is requested.",
+    "Confirm the view still returns zero rows while hermes_conference_visibility is empty, or record any drift if grants have been seeded separately.",
+    "Confirm downstream Hermes retrieval will not treat vw_conference_ledger_hermes.client_slug as a K2 authorization pass and will handle active_assignment_count != 1 fail-closed or by explicit review.",
+    "Keep helper inactive before and after validation."
+  ],
+  "activation_gate": {
+    "r2": "PASS",
+    "r3": "REQUIRED_BEFORE_OPERATOR_AUTHORIZATION",
+    "production_view_ddl": "BLOCKED",
+    "hermes_phase_1": "NO_GO",
+    "a4_fire": "NO_GO"
+  },
+  "external_review_status": "not_requested",
+  "no_mutation_statements": [
+    "No BigQuery DDL executed.",
+    "No BigQuery DML executed.",
+    "No grant seeding executed.",
+    "No resolver-table DDL executed.",
+    "No Pinecone metadata write executed.",
+    "No Drive mutation executed.",
+    "No Slack mutation executed.",
+    "No n8n workflow mutation executed.",
+    "No A4 fire executed.",
+    "No Hermes production retrieval executed.",
+    "No historical client_slug populate-pass write executed."
+  ]
+}
