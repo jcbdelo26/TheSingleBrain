@@ -1,0 +1,152 @@
+{
+  "receipt_type": "a4_pinecone_query_reconciliation_reproof",
+  "schema_version": "2026-05-31.a4.pinecone-query-reproof",
+  "generated_at_utc": "2026-05-31T07:08:43.287Z",
+  "generated_at_local": "2026-05-31T15:08:43.289+08:00",
+  "slug": "velvet-harbor-falcon",
+  "workflow_unit": "A4",
+  "target_change_ref": "A4 Pinecone query reconciliation re-proof only",
+  "authorization": {
+    "operator_message": "authorize and run the bounded Pinecone query-reconciliation re-proof for A4, stopping before any live A4 apply.",
+    "authorized_probe": true,
+    "preserved_stop_lines": [
+      "no live A4 apply",
+      "no final wf-verbatim-backfill workflow creation or activation",
+      "no Schedule Trigger or cron enablement",
+      "no historical client_slug populate-pass write",
+      "no Hermes Phase 1 production work"
+    ]
+  },
+  "source_anchors": {
+    "latest_handoff": "docs/SingleBrain_Handoff_2026_05_30_a4_preflight_alignment.md",
+    "failed_a4_preflight": "active/verification/preflight-receipts-A4-velvet-harbor-falcon-2026-05-30-064651.json",
+    "a4_plan": "reports/velvet-harbor-falcon.md"
+  },
+  "temporary_workflow": {
+    "workflow_id": "9oJ4DEoZuzz6sghQ",
+    "workflow_name": "A4-Pinecone-Query-Reproof (20260531070828, temporary one-shot)",
+    "webhook_path": "a4-pinecone-query-reproof-20260531070828",
+    "created": true,
+    "activated": true,
+    "webhook_status": 200,
+    "deactivated_after_fire": true,
+    "workflow_deleted": true,
+    "execution_cleanup": [],
+    "execution_data_retention": {
+      "saveDataSuccessExecution": "none",
+      "saveDataErrorExecution": "none",
+      "saveManualExecutions": false
+    }
+  },
+  "probe_scope": {
+    "target_namespace": "caio-engagements-transcripts",
+    "pinecone_host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io",
+    "n8n_credential_id": "dLsCvbOR6ZiiYtsR",
+    "n8n_credential_type": "httpHeaderAuth",
+    "synthetic_vector_lifecycle": "upsert -> fetch -> query immediate -> query after 5s backoff -> delete -> post-delete fetch/query",
+    "live_a4_apply_attempted": false,
+    "final_backfill_workflow_created": false,
+    "populate_pass_write_ran": false
+  },
+  "runtime_result": {
+    "receipt_type": "a4_pinecone_query_reconciliation_reproof_runtime_result",
+    "schema_version": "2026-05-31.a4.pinecone-query-reproof",
+    "workflow_unit": "A4",
+    "slug": "velvet-harbor-falcon",
+    "target_namespace": "caio-engagements-transcripts",
+    "synthetic_vector_id_hash": "aae7ffcaf506a575",
+    "probe_id": "a4-pinecone-query-reproof-20260531070833",
+    "generated_at_utc": "2026-05-31T07:08:42.810Z",
+    "pinecone_host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io",
+    "pinecone_credential": {
+      "type": "httpHeaderAuth",
+      "id": "dLsCvbOR6ZiiYtsR",
+      "name": "pinecone-n8n-rw"
+    },
+    "vector_dimension": 1536,
+    "upsert": {
+      "pass": true,
+      "upserted_count": 1,
+      "error": null
+    },
+    "fetch_immediate": {
+      "error": null,
+      "vector_count": 1,
+      "target_found": true
+    },
+    "query_immediate_no_filter": {
+      "error": null,
+      "match_count": 1,
+      "target_found": true,
+      "target_rank": 1,
+      "target_score": 0.999584556,
+      "top_id_hashes": [
+        "aae7ffcaf506a575"
+      ]
+    },
+    "query_immediate_filter": {
+      "error": "400 - {\"code\":3,\"message\":\"Cannot filter by an unindexed metadata field (probe_id).\",\"details\":[]}",
+      "match_count": 0,
+      "target_found": false,
+      "target_rank": null,
+      "target_score": null,
+      "top_id_hashes": []
+    },
+    "query_delayed_no_filter": {
+      "error": null,
+      "match_count": 1,
+      "target_found": true,
+      "target_rank": 1,
+      "target_score": 0.999584556,
+      "top_id_hashes": [
+        "aae7ffcaf506a575"
+      ]
+    },
+    "query_delayed_filter": {
+      "error": "400 - {\"code\":3,\"message\":\"Cannot filter by an unindexed metadata field (probe_id).\",\"details\":[]}",
+      "match_count": 0,
+      "target_found": false,
+      "target_rank": null,
+      "target_score": null,
+      "top_id_hashes": []
+    },
+    "delete_request": {
+      "pass": true,
+      "error": null
+    },
+    "fetch_after_delete": {
+      "error": null,
+      "vector_count": 0,
+      "target_found": false
+    },
+    "query_after_delete_filter": {
+      "error": "400 - {\"code\":3,\"message\":\"Cannot filter by an unindexed metadata field (probe_id).\",\"details\":[]}",
+      "match_count": 0,
+      "target_found": false,
+      "target_rank": null,
+      "target_score": null,
+      "top_id_hashes": []
+    },
+    "booleans": {
+      "upsert_pass": true,
+      "fetch_pass": true,
+      "immediate_query_pass": true,
+      "delayed_query_pass": true,
+      "query_pass": true,
+      "delete_request_pass": true,
+      "post_delete_pass": true
+    },
+    "query_reconciliation_verdict": "PASS",
+    "overall_verdict": "PASS",
+    "interpretation": "Upsert, immediate fetch, immediate query, delete, and post-delete absence all reconciled.",
+    "scrubbed_response": true
+  },
+  "operator_notes": {
+    "pass_basis": "PASS is based on the n8n-managed credential successfully upserting the synthetic vector, fetching it immediately, returning it through an immediate unfiltered exact-vector query, deleting it, and proving post-delete absence by fetch.",
+    "filter_diagnostic": "The synthetic probe_id metadata filter returned Pinecone 400 because probe_id is not an indexed metadata field. Future A4 probes should not use arbitrary probe metadata fields as query filters unless the field is explicitly indexed.",
+    "scope_note": "This receipt clears the bounded Pinecone query-reconciliation re-proof only; it does not authorize live A4 apply, final backfill workflow creation, cron enablement, populate-pass writes, or Hermes Phase 1 production work."
+  },
+  "script_error": null,
+  "overall_verdict": "PASS",
+  "a4_apply_status": "NOT_AUTHORIZED_BY_THIS_RECEIPT"
+}
