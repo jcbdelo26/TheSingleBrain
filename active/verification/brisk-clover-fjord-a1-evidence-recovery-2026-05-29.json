@@ -1,0 +1,57 @@
+{
+  "artifact": "brisk-clover-fjord-a1-evidence-recovery-2026-05-29",
+  "purpose": "Recover or disprove A1 apply evidence before A4 workshop-history prep proceeds from an unproven premise.",
+  "run_at_local": "2026-05-29T01:03:56.3901148+08:00",
+  "run_by": "Codex in live-tool-capable session",
+  "scope": {
+    "a1_slug": "brisk-clover-fjord",
+    "a1_slice": "Wave A A1 - BQ DDL for conference_transcripts_quarantine and conference_doc_reachability_audit",
+    "a4_slug": "velvet-harbor-falcon",
+    "a4_dependency": "A4 requires A1 applied, meaning both A1 target tables exist with matching schema before A4 fire-prep/apply."
+  },
+  "verdict": "A1_APPLY_RESULT_NOT_FOUND_NO_GO_FOR_A4_FIRE",
+  "evidence_checked": {
+    "filesystem_apply_result_search": {
+      "command_basis": "rg --files active/verification | rg \"brisk|clover|fjord|A1|apply-result|preflight\"",
+      "apply_result_file_found": false,
+      "known_a1_files_found": [
+        "active/verification/brisk-clover-fjord-disambig-probe-2026-05-25.json",
+        "active/verification/preflight-receipts-brisk-clover-fjord-2026-05-27-fulldll.json"
+      ]
+    },
+    "n8n_workflow_inventory": {
+      "tool": "n8n_list_workflows, two pages, all workflows returned",
+      "real_a1_apply_workflow_found": false,
+      "matching_or_relevant_workflows": [
+        {
+          "id": "A97K6DLoT0RN4LuW",
+          "name": "brisk-clover-fjord-disambig-probe-2026-05-25",
+          "active": false,
+          "meaning": "Read-only disambiguation probe; not A1 apply."
+        },
+        {
+          "id": "BggH7TUreYlC4FY9",
+          "name": "brisk-clover-fjord-DDL-sandbox-2026-05-27 (validateOnly dryRun, one-shot)",
+          "active": false,
+          "meaning": "A1 full-DDL dryRun sandbox; not real apply."
+        }
+      ],
+      "negative_match": "No workflow named brisk-clover-fjord-DDL-apply-* was present in the n8n workflow inventory."
+    },
+    "latest_a1_fireprep_receipt": {
+      "path": "active/verification/preflight-receipts-brisk-clover-fjord-2026-05-27-fulldll.json",
+      "result": "BLOCKED_DDL2_DEFAULT_CLAUSE_REJECT at fire-prep time; no table creation; sandbox residue zero.",
+      "source_fix_status_as_of_2026_05_29": "The U9 source now has disambiguated BOOL NOT NULL without DEFAULT FALSE, with the BigQuery DEFAULT rejection documented in the comment."
+    }
+  },
+  "a4_impact": {
+    "can_start_design_prep": true,
+    "can_fire_a4": false,
+    "reason": "A4 target-existence probes for conference_transcripts_quarantine and conference_doc_reachability_audit must return 200 with matching schema. No A1 apply-result receipt or live A1 apply workflow evidence exists yet."
+  },
+  "next_required_actions": [
+    "Run/authorize a real A1 apply or an equivalent live BigQuery tables.get proof for the two A1 tables.",
+    "Capture active/verification/brisk-clover-fjord-apply-result-YYYY-MM-DD.json with operator identity, n8n workflow ID, execution ID, two BQ job IDs, SA email, UTC timestamps, schema receipts, and clone deactivated state.",
+    "Only after A1 is proven should A4 fire-prep move from design prep to live preflight/apply."
+  ]
+}
