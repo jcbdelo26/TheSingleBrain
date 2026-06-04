@@ -12,7 +12,9 @@
 
 ## Purpose
 
-`caio-engagements.client_scope_assignments` is the canonical substrate table for the K2 authorization fact (`client_slug`). It separates **identity** (`conference_id` → `client_slug` resolution) from **content** (`conference_transcripts.text` chunks) from **interpretation** (`lens_decisions` future Wave-2.5 primitive).
+`high-bee-492616-f4.single_brain_audit.client_scope_assignments` is the canonical substrate table for the K2 authorization fact (`client_slug`). It separates **identity** (`conference_id` → `client_slug` resolution) from **content** (`conference_transcripts.text` chunks) from **interpretation** (`lens_decisions` future Wave-2.5 primitive).
+
+**BQ identifier discipline (2026-06-02 drift correction)**: `caio-engagements` is a Pinecone namespace, not a GCP project or BigQuery dataset. U16's BigQuery substrate table lives in project `high-bee-492616-f4`, dataset `single_brain_audit`. Pinecone namespace references remain `caio-engagements` / `caio-engagements-transcripts` where explicitly identified as Pinecone.
 
 Per memory `feedback_client_slug_explicit_authz_K2.md` (K2 rule): `client_slug` is the only valid authz fact. `domain_key` is identity-not-authz; participant email domains do not authorize. The K2 rule was repeatedly mis-applied in pre-2026-05 substrate work — placing `client_slug` directly on `conference_transcripts` (Codex Architecture lens BLOCKER #3 during the 5-Lens execution-tree review) conflates authorization identity with interpretive classification. The resolution: lift the K2 authz fact to a dedicated substrate primitive.
 
@@ -21,7 +23,7 @@ Per memory `feedback_client_slug_explicit_authz_K2.md` (K2 rule): `client_slug` 
 ## Schema (BQ DDL)
 
 ```sql
-CREATE TABLE `caio-engagements.client_scope_assignments` (
+CREATE TABLE `high-bee-492616-f4.single_brain_audit.client_scope_assignments` (
   -- Identity
   assignment_id         STRING    NOT NULL,            -- UUID, primary key
   conference_id         STRING    NOT NULL,            -- FK-style reference to conference_ledger + conference_transcripts
@@ -173,6 +175,28 @@ Before U16-apply fires:
 4. **Apply plan binds Path α confidentiality decision**: per ADR-0002 §"Why Pinecone metadata.text is a defense-in-depth gap" — apply plan must select α (BQ-hydration recommended), β (per-client encryption), or γ (status-quo + residual-risk doc). U16 schema does NOT change between α and β; γ is the only variant that affects U16 (status-quo means `client_slug` could remain in Pinecone metadata, no change).
 5. **Sandbox dry-run**: U16-apply's BQ DDL applied to a sandbox dataset first via SA-JWT one-shot pattern (per `feedback_sa_jwt_oneshot_workflow_pattern.md`). Receipt: `active/verification/u16-apply-dryrun-<date>.json`.
 6. **`sb-preflight-receipts`** with fixture `active/verification/fixtures/verbatim-pivot-seed.json` (Unit U11a) — PASS verdict.
+
+---
+
+## Current live apply path (2026-06-02 authz-table blocker)
+
+Latest evidence: `active/verification/authz-table-presence-readonly-2026-06-02-222857.json` confirms live BigQuery still returns NOT_FOUND for `high-bee-492616-f4.single_brain_audit.client_scope_assignments` while `conference_ledger` is reachable in the same read-only shell. This confirms the handoff blocker remains live; it does not authorize DDL, DML, A4 fire, Hermes production retrieval, or a historical `client_slug` write proof.
+
+### U16 apply sequence
+
+1. Re-read `docs/SingleBrain_Handoff_2026_06_02_bq_auth_authz_table_alignment.md`, Tracker row #21, Tracker row #28, this spec, `reports/pinecone-k2-client-contract.md`, and `reports/hermes-citation-surface-migration-spec.md`.
+2. Re-confirm live absence with read-only `bq show` for `client_scope_assignments` and a control `bq show` for `conference_ledger`; append a fresh receipt if the prior receipt is stale for the apply window.
+3. Run the DDL against a sandbox dataset first. Acceptance: BigQuery accepts the exact schema, `PARTITION BY DATE(assigned_at)`, and `CLUSTER BY client_slug, conference_id`; no production table is created by this step.
+4. Run the U16 production-mutation gate before apply: fresh `sb-preflight-receipts`, R1 code/schema mechanics review, R2 `co-validate` staff-engineer review, and an R3 concrete payload review for the SA-JWT/n8n one-shot apply payload. If any review or receipt blocks, stop.
+5. Apply only the `client_scope_assignments` DDL to `high-bee-492616-f4.single_brain_audit`. Do not bundle `hermes_authorization`, resolver tables, populate-pass DML, Pinecone metadata writes, A4 workflow changes, or Hermes production reads.
+6. Emit an apply-result receipt under `active/verification/u16-client-scope-assignments-apply-result-<date>.json` with operator authorization, workflow ID/execution ID if n8n was used, BigQuery job ID, final `bq show` schema, partition/clustering proof, row count, and explicit no-DML/no-Pinecone/no-Hermes statements.
+7. Only after the apply-result receipt is PASS may the historical `client_slug` no-write preview be rerun to compute assignment-derived skip buckets.
+
+### Stop lines
+
+- `hermes_authorization` remains HITL OPS apply-owner/TBD for dataset placement, IAM boundary, retention, and ownership. `single_brain_audit` is a candidate, not a silent decision.
+- A U16 DDL apply does not authorize historical `client_slug` population. The write-authorized proof still requires a separate operator authorization after a PASS no-write preview.
+- A U16 DDL apply does not make A4 or Hermes Phase 1 green. The gate sequence remains: canonical authz tables exist -> no-write populate-pass PASS/disposition -> explicit write/fire authorization -> A4/Hermes gate re-evaluation.
 
 ---
 
