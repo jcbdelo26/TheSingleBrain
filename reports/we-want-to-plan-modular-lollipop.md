@@ -33,7 +33,7 @@ Codex's "Better Shape" reframe — collapsed conceptual model overlaid on the 14
 Consequence: any agent (Hermes, future retrieval agents, post-call analytics) that depends on Drive-resident verbatim for citation anchoring or full-text recall **will silently break per-meeting on each transcript's 180-day anniversary** (canonical Drive TTL per `docs/SingleBrain_Admin_Data_Handling_Guide.md:202`). The substrate must own the verbatim record.
 
 **Intended outcome.** Single Brain becomes the canonical store for every word of every meeting:
-- **BigQuery `caio-engagements.conference_transcripts`** — canonical, queryable, indefinite retention, partitioned + clustered for scale
+- **BigQuery `high-bee-492616-f4.single_brain_audit.conference_transcripts`** — canonical, queryable, indefinite retention, partitioned + clustered for scale
 - **Pinecone `caio-engagements-transcripts`** — semantic-search cache, re-indexable from BQ, separate from existing `caio-engagements` (summary recall) namespace
 
 Two-tier means Pinecone schema evolution (Wave 3 lens-lift per Charter §9.2) does not destroy the corpus — BQ is source-of-truth, Pinecone is cache.
@@ -78,7 +78,7 @@ Two-tier means Pinecone schema evolution (Wave 3 lens-lift per Charter §9.2) do
 | `reports/conference-transcripts-bq-pinecone-schema.md` | NEW — DDL + Pinecone namespace + pinecone_query_audit spec | U8a |
 | `reports/pinecone-k2-client-contract.md` | NEW — canonical spec for K2 enforcement helper (per `/grill-with-docs` Q14+Q16) | U8b |
 | `reports/wf-verbatim-backfill-workflow-spec.md` | NEW — clone of `9HBb8qpLat1hdVnL` for backfill (continuous + reclaim sub-mode) | U9 |
-| `caio-engagements.conference_doc_reachability_audit` (BQ table) | NEW — 5-state Drive reachability audit table (per Q17 Lens 2) | U9 (folded into reclaim sub-mode) |
+| `high-bee-492616-f4.single_brain_audit.conference_doc_reachability_audit` (BQ table) | NEW — 5-state Drive reachability audit table (per Q17 Lens 2) | U9 (folded into reclaim sub-mode) |
 | `active/verification/reclaim-receipts/<conference_id>-<date>.json` | NEW — per-conference reclaim reconciliation receipts (per Q17 Lens 3 S5) | U9 (folded into reclaim sub-mode) |
 | `reports/hermes-citation-surface-migration-spec.md` | NEW — Hermes Drive→BQ migration spec | U10 |
 | `active/verification/fixtures/verbatim-pivot-seed.json` | NEW — fixture for sb-preflight-receipts (consumed by U5) | U11a |
@@ -196,7 +196,7 @@ Runtime agent invocation deferred to post-merge integration test (separate works
 ### U8a — `conference_transcripts` BQ DDL + Pinecone namespace spec (post-restructure: U8 split per 5-lens BLOCKER #1)
 **Files**: `reports/conference-transcripts-bq-pinecone-schema.md` (new)
 **Restructure note**: Split from original U8 per Codex Atomicity Lens BLOCKER. U8a holds **core schema + Pinecone namespace + pinecone_query_audit table**. The k2-client-contract spec moves to U8b (separate PR). The `conference_doc_reachability_audit` table moves to U9 (its actual consumer in the reclaim sub-mode).
-**Change**: Write BQ DDL for `caio-engagements.conference_transcripts`:
+**Change**: Write BQ DDL for `high-bee-492616-f4.single_brain_audit.conference_transcripts`:
   - **Columns**: chunk_id PK (format `<conf_id>_<chunk_seq:04d>`), conference_id, client_slug bridge column, call_type, chunk_seq, zone (`gemini_summary` | `verbatim_transcript`), speaker (nullable for summary zone), start_ts_ms, end_ts_ms, text STRING NOT NULL, token_count INT64, content_hash STRING NOT NULL SHA-256, participant_consent_status, participant_consent_map JSON (per R7 P9), source_drive_id, ingested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP(), retention_expires_at NULLABLE (NULL = indefinite), deleted_at NULLABLE (DSAR tombstone)
   - **Partition**: `DATE(ingested_at)`, **cluster**: `(conference_id, client_slug)`
   - **Pinecone namespace `caio-engagements-transcripts`**: 1536-dim text-embedding-3-small; ID = `chunk_id` (matches BQ PK for round-trip sync); metadata fields enumerated:
@@ -302,8 +302,8 @@ SQL: `ORDER BY priority_score DESC LIMIT N`. Reweight quarterly based on operato
   ```sql
   SELECT cl.conference_id, cl.recording_file_id, cl.meeting_date,
     DATE_DIFF(DATE_ADD(cl.meeting_date, INTERVAL 180 DAY), CURRENT_DATE(), DAY) AS days_until_ttl
-  FROM `caio-engagements.conference_ledger` cl
-  LEFT JOIN (SELECT DISTINCT conference_id FROM `caio-engagements.conference_transcripts` WHERE deleted_at IS NULL) ct
+  FROM `high-bee-492616-f4.single_brain_audit.conference_ledger` cl
+  LEFT JOIN (SELECT DISTINCT conference_id FROM `high-bee-492616-f4.single_brain_audit.conference_transcripts` WHERE deleted_at IS NULL) ct
     ON cl.conference_id = ct.conference_id
   WHERE cl.processing_status = 'promoted'
     AND cl.recording_file_id IS NOT NULL   -- P1 population only; P2 Krez records out-of-scope per U8a Krez Phase 1 disposition rule
@@ -317,7 +317,7 @@ SQL: `ORDER BY priority_score DESC LIMIT N`. Reweight quarterly based on operato
 
 **`conference_doc_reachability_audit` BQ DDL** (Lens 2):
 ```sql
-CREATE TABLE `caio-engagements.conference_doc_reachability_audit` (
+CREATE TABLE `high-bee-492616-f4.single_brain_audit.conference_doc_reachability_audit` (
   conference_id        STRING   NOT NULL,
   recording_file_id    STRING,
   probed_at            TIMESTAMP NOT NULL,
@@ -476,7 +476,7 @@ This subsystem closes the silent-Hermes-breakage gap that Codex F7 flagged: with
 **Files**: `reports/client-scope-assignments-substrate-primitive.md` (new spec) + amendment to U8a schema spec
 **Why this exists**: Codex Architecture lens identified that `client_slug` as a column on both `conference_transcripts` (substrate) AND planned `lens_decisions` (lens) confuses authorization identity with interpretive classification. K2 says `client_slug` is the only valid authz fact; therefore it belongs in a **substrate identity/scope mapping table**, not directly on transcripts and not on lens.
 **Restructure note (per 5-lens BLOCKER #3)**: original plan had U17 introducing `residency_override_*` columns on `client_scope_assignments`. That created a hidden cross-PR dependency (U17 couldn't merge without U16, and U16 couldn't define a complete table without U17's columns). Resolution: **U16 owns ALL columns of the `client_scope_assignments` table including residency-override columns**; U17 owns ONLY classification semantics and the counsel-state-machine.
-**Change**: Spec the new substrate primitive `caio-engagements.client_scope_assignments`:
+**Change**: Spec the new substrate primitive `high-bee-492616-f4.single_brain_audit.client_scope_assignments`:
   - **Core columns** (identity + scope):
     - `assignment_id STRING PK` (UUID)
     - `conference_id STRING NOT NULL` (FK-style reference into `conference_transcripts` + `conference_ledger`)
@@ -593,7 +593,7 @@ U17 counsel sign-off is **NOT a global merge gate** — it is a **deferred-set r
 **Change**: Document the canonical DR procedure for full Pinecone namespace rebuild from BQ canonical store. Sections:
   1. **Trigger conditions** — namespace accidentally dropped, schema corruption from bad upsert, us-east-1 multi-hour outage with restore-on-resume requirement, API key compromise + suspected modification
   2. **Procedure**:
-     a. `SELECT chunk_id, text, content_hash, conference_id, client_slug, call_type, chunk_seq, zone, speaker, start_ts_ms, end_ts_ms, participant_consent_status, participant_consent_map FROM caio-engagements.conference_transcripts WHERE deleted_at IS NULL ORDER BY ingested_at` — streaming export to GCS staging bucket
+     a. ``SELECT chunk_id, text, content_hash, conference_id, client_slug, call_type, chunk_seq, zone, speaker, start_ts_ms, end_ts_ms, participant_consent_status, participant_consent_map FROM `high-bee-492616-f4.single_brain_audit.conference_transcripts` WHERE deleted_at IS NULL ORDER BY ingested_at`` — streaming export to GCS staging bucket
      b. Batch via n8n batch worker or Cloud Function: 100 chunks/request → OpenAI `embeddings.create` (text-embedding-3-small, 1536-dim)
      c. Stream embeddings to Pinecone `upsert` 100 records/batch with retrievable `metadata.text` per Codex F1 + F2 limits
      d. Reconciliation: `SELECT COUNT(*) FROM conference_transcripts WHERE deleted_at IS NULL` vs Pinecone `describe_index_stats.namespaces[ns].vector_count`
@@ -1052,10 +1052,10 @@ Hermes consumes Single Brain through these contracts (all available after this p
     ```sql
     SELECT
       (SELECT COUNT(DISTINCT conference_id)
-        FROM `caio-engagements.conference_transcripts`
+        FROM `high-bee-492616-f4.single_brain_audit.conference_transcripts`
         WHERE deleted_at IS NULL) AS numerator,
       (SELECT COUNT(DISTINCT conference_id)
-        FROM `caio-engagements.conference_ledger`
+        FROM `high-bee-492616-f4.single_brain_audit.conference_ledger`
         WHERE recording_file_id IS NOT NULL
           AND meeting_date > DATE_SUB(CURRENT_DATE(), INTERVAL 180 DAY)) AS denominator,
       SAFE_DIVIDE(numerator, denominator) AS drive_coverage_ratio
