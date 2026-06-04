@@ -193,7 +193,7 @@ Per Codex review Finding 7 (thread `019e63b7-8c2c-7fa2-b128-7840862c54ef`): Trac
 3. **U7 base spec `reports/wf11-verbatim-ingest-amendment-spec.md` v2** with 5 indirect line-edits for the same drift class. Mutation surface enumerated in Codex package §1.
 4. **Re-fired `sb-preflight-receipts` A3** against v2 — expected Receipt #1 verdict flip FAIL_SPLICE_POINT_DRIFT → PASS. New receipt JSON at `active/verification/preflight-receipts-A3-lustrous-cascade-otter-<v2-date>.json`.
 
-**Reachability impact on Wave A apply chain**: A3 was ⛔ BLOCKED on (1)-(4) above PLUS the pre-existing R3/synthetic-test/Round 5 gate. As of 2026-05-28, Round 5 is ✅ closed via WF-11 exec `71889`; A2 is ✅ shipped; `/batch` S1 is ✅ satisfied. A3 remains blocked on a fresh `sb-preflight-receipts` rerun against current v2/current live infra plus the normal R3 + synthetic-test + per-apply go gates. A4 (`velvet-harbor-falcon`) inherits A3's remaining blocker chain per parent §Sequencing. A1 + A2 are NOT affected (BQ-DDL slices; independent of WF-11 mutation).
+**Reachability impact on Wave A apply chain**: A3 was ⛔ BLOCKED on (1)-(4) above PLUS the pre-existing R3/synthetic-test/Round 5 gate. As of the 2026-05-29 post-smoke SoT sync, the A3 chain is closed through fresh `sb-preflight-receipts`, namespace init, R3/X0 source-context revision, clone/full real-Drive validation, live WF-11 apply, and targeted post-apply smoke. A4 (`velvet-harbor-falcon`) no longer inherits an A3 runtime-proof blocker, but it still has its own workshop-history gates, including A1 apply evidence, A4 fire-prep, historical `client_slug` populate-pass, and KI-15 DPP-ADR disposition. A1 + A2 are NOT affected (BQ-DDL slices; independent of WF-11 mutation).
 
 ### Amendment 4 (2026-05-28) — Round 5 G-A criterion 2 closure
 
@@ -203,6 +203,67 @@ Round 5 `matched_direct` status flipped from pending to satisfied. Organic Krez 
 
 **ADR-0006 linkage**: Appendix asker #12 (canonical enumeration); §Decision 1 target-existence probe fired correctly at the preflight gate.
 
+### Amendment 5 (2026-05-29) — A3 live apply + targeted post-apply smoke closure
+
+A3 (`lustrous-cascade-otter`) is no longer a pre-apply blocker. The completed evidence chain is:
+
+1. Namespace init/verify PASS: `active/verification/a3-pinecone-namespace-init-2026-05-28-160543.json`.
+2. A3 preflight PASS: `active/verification/preflight-receipts-A3-lustrous-cascade-otter-2026-05-28-160750.json`.
+3. Clone/full real-Drive validation PASS: `active/verification/lustrous-cascade-otter-full-real-drive-validation-2026-05-28-201800.json`.
+4. Live WF-11 structural apply PASS: `active/verification/lustrous-cascade-otter-live-apply-2026-05-28-210136.json` (`operationsApplied=18`, X0-X7 present).
+5. Targeted post-apply smoke GREEN: `active/verification/lustrous-cascade-otter-post-apply-smoke-2026-05-28-234156.json`.
+
+The smoke proves an explicitly authorized real-Drive X0-X7 path through BQ, Pinecone, and X7 reconciliation. It does not prove that an organic production meeting has traversed X0-X7; record that later as monitoring evidence, not as the remaining A3 apply blocker. A4 and Hermes production remain governed by their separate gates.
+
+### Amendment 6 (2026-05-29) — A1 evidence recovery + A4 prep boundary
+
+A1 (`brisk-clover-fjord`) remains the current hard blocker for A4 fire. Evidence recovery found no real A1 apply-result receipt and no `brisk-clover-fjord-DDL-apply-*` n8n workflow. The recovery receipt is `active/verification/brisk-clover-fjord-a1-evidence-recovery-2026-05-29.json`.
+
+Recovered A1 facts:
+
+1. A1 has disambiguation evidence: `active/verification/brisk-clover-fjord-disambig-probe-2026-05-25.json`.
+2. A1 has full-DDL dryRun/fire-prep evidence: `active/verification/preflight-receipts-brisk-clover-fjord-2026-05-27-fulldll.json`.
+3. That dryRun was not a real apply and created no tables.
+4. The dryRun blocker (`DEFAULT FALSE` on `conference_doc_reachability_audit.disambiguated`) is corrected in the U9 spec, but no real apply evidence exists yet.
+
+A4 (`velvet-harbor-falcon`) may proceed only as **design prep** until A1 proof exists. The active A4 prep boundary is:
+
+- A4 fire remains blocked until A1 creates or otherwise proves `conference_transcripts_quarantine` + `conference_doc_reachability_audit`.
+- Historical `client_slug` population is now an active design gate. Use a standalone populate-pass for existing `caio-engagements` summary vectors; A4 itself must write `client_slug` on new verbatim chunks.
+- First-pass populate corpus is ledger-promoted Meet records only (35 ledger rows / fewer distinct conferences), not the full 1235-vector namespace.
+- Source `client_slug` from `client_scope_assignments`; Hermes-originated grants must be represented as `hermes_authorization.client_slug` feeding that canonical table.
+- No inferred slug from organizer domain, participant email, folder name, or `owning_department`.
+
 **Codex review provenance**: thread `019e63b7-8c2c-7fa2-b128-7840862c54ef` (read-only sandbox; staff-engineer adversarial framing; APPROVE_WITH_CAVEATS verdict with 8 findings — this amendment addresses Finding 7).
 
 This amendment IS a new in-session asker of ADR-0006's drift class (12th, per Appendix enumeration). The parent apply-plan failing to register a child plan's remediation overlay is itself a parent-child-replication drift class instance (mirror of Amendment 1's 9th asker pattern; this is the 12th-asker corrective).
+
+### Amendment 7 (2026-05-29) — A1 real apply shipped
+
+A1 (`brisk-clover-fjord`) is now shipped. Real apply receipt: `active/verification/brisk-clover-fjord-apply-result-2026-05-29.json`.
+
+Current A1 facts:
+
+1. Fresh A1 preflight PASS: `active/verification/preflight-receipts-brisk-clover-fjord-2026-05-29-084741.json`.
+2. Real apply workflow: `DwQR9QtzA8ILP4PH` (`brisk-clover-fjord-DDL-apply-2026-05-29`), deactivated after fire.
+3. Apply execution: `78041`.
+4. BigQuery jobs: `job_2IcL_0U9aNYvSMroS0IY6EduZp2l` (`conference_transcripts_quarantine`) and `job_0NSZHyXUaokoNh83OUNkDpOGyCFQ` (`conference_doc_reachability_audit`).
+5. Post-apply `tables.get`: HTTP 200 for both, schema/partition/clustering match, `numRows="0"` for both.
+
+A4 (`velvet-harbor-falcon`) is no longer blocked on A1. It remains **prep-only / NO-GO for fire** until A4's own fire-prep receipts, R3/clone validation, historical `client_slug` populate-pass disposition, and KI-15 DPP-ADR disposition are green. Hermes Phase 1 remains NO-GO.
+
+### Amendment 8 (2026-05-30) — A4 preflight ran, query reconciliation failed
+
+A4 clone-only prep has since advanced through R3 validateOnly, inactive clone patching, bounded synthetic fires, no-write synthetic green, cleanup of saved token-bearing executions, and an A4-specific temporary n8n preflight probe.
+
+Receipt: `active/verification/preflight-receipts-A4-velvet-harbor-falcon-2026-05-30-064651.json`.
+
+Current state:
+
+1. BQ `tables.get` and scratch create/insert/count/drop are green.
+2. Drive DWD `files.get` under both target subjects is green.
+3. OpenAI `text-embedding-3-small` embedding is green.
+4. Pinecone namespace `caio-engagements-transcripts` exists, and n8n-managed upsert/fetch/delete/post-delete cleanup is green.
+5. Pinecone immediate query reconciliation failed; the synthetic vector was not returned by query after successful upsert/fetch.
+
+A4 remains **prep-only / NO-GO for fire**. The next allowed move is a targeted Pinecone query-reconciliation debug/re-proof. Do not proceed to live A4 apply, final `wf-verbatim-backfill*` creation, cron enablement, populate-pass write, or Hermes Phase 1 production from this amendment.
