@@ -1,0 +1,218 @@
+{
+  "artifact": "lustrous-cascade-otter-full-real-drive-validation",
+  "created_at": "2026-05-28T20:18:00+08:00",
+  "scope": {
+    "plan_slug": "lustrous-cascade-otter",
+    "target": "A3 full real-Drive clone runtime validation after folding X3/X6/X7 fixes",
+    "clone_workflow_id": "f0qpXSytlg3Zp6lk",
+    "clone_workflow_name": "lustrous-cascade-otter-WF-11-clone-2026-05-28-161322",
+    "live_wf11_id": "IVkTrwmXcpuGDu6J",
+    "live_wf11_mutated": false,
+    "live_wf11_checked_after_validation": {
+      "name": "WF-11: Meet Recording Sync",
+      "active": true,
+      "updatedAt": "2026-05-12T14:03:05.956Z"
+    }
+  },
+  "docs_folded": [
+    {
+      "path": "reports/lustrous-cascade-otter.md",
+      "changes": [
+        "X3 payload now requires SQL literal helpers for backslashes, apostrophes, CR/LF, typed NULLs, and typed DATE values.",
+        "X5/X6 payload now requires direct X3 chunk references, not temporary harness nodes.",
+        "X6 payload now requires null/undefined/empty-string metadata scrubbing before Pinecone upsert.",
+        "X7 payload now requires Pinecone GET /vectors/fetch query-param fetch with X-Pinecone-Api-Version."
+      ]
+    },
+    {
+      "path": "reports/wf11-verbatim-ingest-amendment-spec.md",
+      "changes": [
+        "X3 section documents the BigQuery apostrophe escaping failure and the required SQL helper behavior.",
+        "X6 section documents omitted nullable metadata fields instead of null metadata values.",
+        "X7 section documents GET /vectors/fetch with repeated ids query parameters and the version header."
+      ]
+    }
+  ],
+  "primary_external_reference": {
+    "name": "Pinecone fetch vectors API",
+    "url": "https://docs.pinecone.io/reference/api/2025-10/data-plane/fetch",
+    "contract_used": "GET /vectors/fetch?ids=id-1&ids=id-2&namespace=example-namespace with Api-Key and X-Pinecone-Api-Version headers"
+  },
+  "clone_patches_before_validation": [
+    {
+      "node": "X3 - Chunk Verbatim Text",
+      "validateOnly": {
+        "valid": true,
+        "operationsToApply": 1
+      },
+      "apply": {
+        "success": true,
+        "operationsApplied": 1
+      },
+      "change": "Core clone X3 MERGE builder now uses sqlString/sqlInt/sqlDate/sqlJson helpers and escapes apostrophes as backslash-apostrophe instead of doubled apostrophes."
+    },
+    {
+      "node": "X6 - Upsert Transcript Vectors",
+      "pre_existing_from_x7_debug": true,
+      "change": "Core clone X6 already used X3 chunks directly and filtered null/undefined/empty-string metadata values."
+    },
+    {
+      "node": "X7 - Verbatim Reconcile and Status",
+      "pre_existing_from_x7_debug": true,
+      "change": "Core clone X7 already used Pinecone GET /vectors/fetch with repeated ids query parameters and X-Pinecone-Api-Version."
+    }
+  ],
+  "temporary_harness": {
+    "purpose": "Full real-Drive validation against the core X0-X7 clone nodes with an apostrophe-bearing transcript.",
+    "validateOnly": {
+      "valid": true,
+      "operationsToApply": 8
+    },
+    "apply": {
+      "success": true,
+      "operationsApplied": 8,
+      "result_node_count": 59
+    },
+    "nodes_added": [
+      "A3 TEMP - Full Real Drive Validation Webhook",
+      "A3 TEMP - Create Full Validation Drive Fixture",
+      "A3 TEMP - Scrub Full Validation Result",
+      "A3 TEMP - Cleanup Full Validation Artifacts"
+    ]
+  },
+  "runtime_validation": {
+    "execution_id": "74327",
+    "execution_record_deleted": true,
+    "workflow_status": "success",
+    "webhook_status": 200,
+    "runtime_verdict": "PASS",
+    "fixture": {
+      "conference_id": "fixture_conf_full_a3_20260528120627",
+      "client_slug": "fixture_acme_corp_synthetic",
+      "temp_drive_file_id": "1siPiGrJGgi8FM7muRJ-cD9wQ2hTzwW7p",
+      "temp_drive_file_name": "A3 full real-drive transcript 20260528120627.txt"
+    },
+    "x_path": {
+      "chunk_ids": [
+        "fixture_conf_full_a3_20260528120627_0001"
+      ],
+      "x4_job_id": "job_ewYkiRorZ06ltS4ypJ5HDsJP21iu",
+      "x6_upsertedCount": 1,
+      "x7_reconciliation": {
+        "conference_id": "fixture_conf_full_a3_20260528120627",
+        "chunk_ids": [
+          "fixture_conf_full_a3_20260528120627_0001"
+        ],
+        "bq_count": 1,
+        "pinecone_count": 1,
+        "reconciliation_state": "confirmed",
+        "checked_at": "2026-05-28T12:06:31.948Z",
+        "errors": []
+      }
+    },
+    "assertions": [
+      {
+        "assertion": "X0 resolves real temporary Drive verbatim_doc_id",
+        "verdict": "PASS"
+      },
+      {
+        "assertion": "X0 populates canonical K2 client slug from fixture client_scope_assignments row",
+        "verdict": "PASS",
+        "observed_client_slug": "fixture_acme_corp_synthetic",
+        "source": "client_scope_assignments"
+      },
+      {
+        "assertion": "X1 fetches non-empty Drive transcript bytes with Drive-scoped token",
+        "verdict": "PASS",
+        "text_length": 348,
+        "has_transcript_marker": true
+      },
+      {
+        "assertion": "X2 parses verbatim zone including apostrophe-bearing transcript text",
+        "verdict": "PASS",
+        "verbatim_length": 291,
+        "contains_apostrophe_case": true
+      },
+      {
+        "assertion": "X3 produces transcript chunks and BigQuery SQL escaped apostrophes without doubled-quote pattern",
+        "verdict": "PASS",
+        "chunk_count": 1,
+        "has_backslash_apostrophe": true,
+        "has_doubled_apostrophe": false
+      },
+      {
+        "assertion": "X4 BigQuery merge returns a job without status.errorResult",
+        "verdict": "PASS",
+        "job_id": "job_ewYkiRorZ06ltS4ypJ5HDsJP21iu",
+        "state_at_response": "RUNNING",
+        "errorResult": null
+      },
+      {
+        "assertion": "X5 returns embeddings",
+        "verdict": "PASS",
+        "embedding_count": 1
+      },
+      {
+        "assertion": "X6 upserts Pinecone vectors with null metadata scrubbed",
+        "verdict": "PASS",
+        "upsertedCount": 1,
+        "chunk_count": 1
+      },
+      {
+        "assertion": "X7 confirms BQ/Pinecone parity via GET fetch",
+        "verdict": "PASS",
+        "reconciliation_state": "confirmed",
+        "bq_count": 1,
+        "pinecone_count": 1,
+        "errors": []
+      }
+    ],
+    "cleanup": {
+      "drive_delete": "PASS",
+      "bq_tombstone": "PASS",
+      "pinecone_delete": "PASS",
+      "errors": []
+    }
+  },
+  "temporary_harness_cleanup": {
+    "validateOnly": {
+      "valid": true,
+      "operationsToApply": 5
+    },
+    "apply": {
+      "success": true,
+      "operationsApplied": 5,
+      "result_node_count": 55
+    }
+  },
+  "post_run_clone_state": {
+    "active": false,
+    "schedule_trigger_disabled": true,
+    "nodeCount": 55,
+    "temporary_harness_nodes_present": false,
+    "saved_execution_records_remaining": 0,
+    "x3_has_sql_literal_helpers": true,
+    "x6_connection_restored": "X6 - Upsert Transcript Vectors -> X7 - Verbatim Reconcile and Status",
+    "x7_uses_pinecone_get_fetch": true,
+    "x7_sets_x_pinecone_api_version_header": true
+  },
+  "validation_outcome": {
+    "full_real_drive_clone_validation": "PASS",
+    "x0_through_x7": "PASS",
+    "blocking_observations_resolved": [
+      "X3 quote-sensitive BigQuery SQL escaping",
+      "X6 Pinecone null metadata rejection",
+      "X7 Pinecone POST-body fetch returning zero vectors"
+    ],
+    "live_apply_ready": "NOT_AUTHORIZED",
+    "next_gate": "Operator per-apply go/no-go plus final live WF-11 drift check before any production mutation."
+  },
+  "security_controls": {
+    "webhook_response_scrubbed": true,
+    "secret_material_recorded_in_this_artifact": false,
+    "saved_execution_records_deleted": [
+      "74327"
+    ],
+    "stop_rule": "No live WF-11 apply."
+  }
+}
