@@ -1,0 +1,233 @@
+{
+  "artifact": "brisk-clover-fjord-apply-result-2026-05-29",
+  "apply_plan": "brisk-clover-fjord",
+  "wave": "verbatim-substrate-pivot Wave A",
+  "slice": "A1 (BQ DDL: conference_transcripts_quarantine + conference_doc_reachability_audit)",
+  "result": "SHIPPED",
+  "headline": "Both A1 net-new additive BigQuery support tables were created cleanly in high-bee-492616-f4.single_brain_audit. Post-apply tables.get returned HTTP 200 for both, numRows=0 for both, field counts 11/11, schema fingerprints match canonical sources, and partition/clustering specs match. No A4, populate-pass, or Hermes production action was executed.",
+  "authorization": {
+    "source": "Codex chat on 2026-05-29",
+    "operator_statement": "Proceed",
+    "interpreted_as": "Authorization for the real A1 DDL apply for brisk-clover-fjord only, following the immediately preceding scoped authorization text.",
+    "scope_limits": [
+      "Create conference_transcripts_quarantine in high-bee-492616-f4.single_brain_audit",
+      "Create conference_doc_reachability_audit in high-bee-492616-f4.single_brain_audit",
+      "No A4 live fire-prep or apply",
+      "No historical client_slug populate-pass write",
+      "No Hermes Phase 1 production execution"
+    ]
+  },
+  "audit_actor": {
+    "operator_identity": "Codex session under operator approval; local git config user.email=josh@humanintheloop.ph",
+    "agent": "Codex",
+    "n8n_workflow_id": "DwQR9QtzA8ILP4PH",
+    "n8n_workflow_name": "brisk-clover-fjord-DDL-apply-2026-05-29",
+    "n8n_preflight_execution_id": "78035",
+    "n8n_apply_execution_id": "78041",
+    "sa_email": "n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com",
+    "git_head_at_fire": "3268a8da1316bda71ac7383db54b700a1a952c9d",
+    "utc_apply_execution_started": "2026-05-29T08:49:24.548Z",
+    "utc_apply_execution_stopped": "2026-05-29T08:49:29.881Z",
+    "utc_apply_code_started": "2026-05-29T08:49:26.047Z",
+    "utc_apply_code_ended": "2026-05-29T08:49:29.879Z"
+  },
+  "bq_target": {
+    "project_id": "high-bee-492616-f4",
+    "dataset_id": "single_brain_audit",
+    "location": "US",
+    "datasets_get": {
+      "ok": true,
+      "httpCode": 200
+    }
+  },
+  "workflow_provenance": {
+    "source_scaffold_id": "9HBb8qpLat1hdVnL",
+    "source_scaffold_name": "P2-DDL-Apply (one-shot, 2026-04-29)",
+    "clone_method": "n8n_create_workflow using the same 3-node SA-JWT one-shot shape, then n8n_update_partial_workflow code-node patch",
+    "validateOnly": {
+      "valid": true,
+      "operationsToApply": 1
+    },
+    "post_patch_validation": {
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 3,
+      "warnings": [
+        "Webhook should always send a response, even on error",
+        "Validator recommends $helpers spelling, but existing Single Brain SA-JWT scaffold uses helpers.httpRequest successfully",
+        "Code nodes can throw errors"
+      ]
+    },
+    "final_workflow_state": {
+      "active": false,
+      "verified_at_utc": "2026-05-29T08:49:38.986Z"
+    }
+  },
+  "pre_fire_gates": {
+    "fresh_preflight_receipt": "active/verification/preflight-receipts-brisk-clover-fjord-2026-05-29-084741.json",
+    "fresh_preflight_verdict": "PASS",
+    "a1_equivalent_proof_failed_prior_to_apply": "active/verification/brisk-clover-fjord-a1-equivalent-bq-proof-2026-05-29-071134.json",
+    "target_absence_reprobe": {
+      "conference_transcripts_quarantine": {
+        "httpCode": 404,
+        "expected_absent_404": true
+      },
+      "conference_doc_reachability_audit": {
+        "httpCode": 404,
+        "expected_absent_404": true
+      }
+    },
+    "dry_run": {
+      "conference_transcripts_quarantine": {
+        "ok": true,
+        "httpCode": 200,
+        "jobComplete": true,
+        "location": "US",
+        "durationMs": 421
+      },
+      "conference_doc_reachability_audit": {
+        "ok": true,
+        "httpCode": 200,
+        "jobComplete": true,
+        "location": "US",
+        "durationMs": 469
+      }
+    }
+  },
+  "ddl_results": {
+    "conference_transcripts_quarantine": {
+      "create": "PASS",
+      "jobComplete": true,
+      "jobId": "job_2IcL_0U9aNYvSMroS0IY6EduZp2l",
+      "location": "US",
+      "durationMs": 583,
+      "poll": {
+        "ok": true,
+        "state": "DONE",
+        "errorResult": null,
+        "errors": []
+      }
+    },
+    "conference_doc_reachability_audit": {
+      "create": "PASS",
+      "jobComplete": true,
+      "jobId": "job_0NSZHyXUaokoNh83OUNkDpOGyCFQ",
+      "location": "US",
+      "durationMs": 537,
+      "poll": {
+        "ok": true,
+        "state": "DONE",
+        "errorResult": null,
+        "errors": []
+      }
+    },
+    "overall_ok": true
+  },
+  "post_apply_tables_get": {
+    "all_present_numrows_zero": true,
+    "conference_transcripts_quarantine": {
+      "httpCode": 200,
+      "numRows": "0",
+      "zero_rows": true,
+      "location": "US",
+      "fieldCount": 11,
+      "schema_match": true,
+      "expected_schema_sha256": "cb80def11400dcb2a00ebf8c72c6c4144a4eea8b4cafc2ee2c94782326a9900f",
+      "actual_schema_sha256": "cb80def11400dcb2a00ebf8c72c6c4144a4eea8b4cafc2ee2c94782326a9900f",
+      "field_diff": [],
+      "partition_expected": {
+        "type": "DAY",
+        "field": "attempted_at"
+      },
+      "partition_actual": {
+        "type": "DAY",
+        "field": "attempted_at"
+      },
+      "partition_match": true,
+      "cluster_expected": [
+        "status",
+        "conference_id"
+      ],
+      "cluster_actual": [
+        "status",
+        "conference_id"
+      ],
+      "cluster_match": true,
+      "expected_source": "reports/conference-transcripts-bq-pinecone-schema.md lines 335-356"
+    },
+    "conference_doc_reachability_audit": {
+      "httpCode": 200,
+      "numRows": "0",
+      "zero_rows": true,
+      "location": "US",
+      "fieldCount": 11,
+      "schema_match": true,
+      "expected_schema_sha256": "08bfbe62e0a9fba48388d0c4586f1d5ee4a5d6adf9eee8ed72e093928855971d",
+      "actual_schema_sha256": "08bfbe62e0a9fba48388d0c4586f1d5ee4a5d6adf9eee8ed72e093928855971d",
+      "field_diff": [],
+      "partition_expected": {
+        "type": "DAY",
+        "field": "probed_at"
+      },
+      "partition_actual": {
+        "type": "DAY",
+        "field": "probed_at"
+      },
+      "partition_match": true,
+      "cluster_expected": [
+        "conference_id",
+        "reachability_state"
+      ],
+      "cluster_actual": [
+        "conference_id",
+        "reachability_state"
+      ],
+      "cluster_match": true,
+      "expected_source": "reports/wf-verbatim-backfill-workflow-spec.md lines 199-218; target qualified to high-bee-492616-f4.single_brain_audit"
+    }
+  },
+  "acceptance_criteria": {
+    "1_tables_present": "PASS",
+    "2_schema_matches_canonical": "PASS",
+    "3_numRows_zero_all": "PASS",
+    "4_clone_deactivated": "PASS",
+    "5_preflight_receipts_green": "PASS",
+    "6_step1a_probe_captured": "PASS",
+    "7_apply_result_json_exists": "PASS",
+    "8_audit_actor_evidence": "PASS",
+    "9_index_update": "PASS",
+    "10_plan_status_update": "PASS"
+  },
+  "blast_radius_realized": {
+    "bigquery": "2 new empty tables in high-bee-492616-f4.single_brain_audit",
+    "n8n": "1 inactive one-shot workflow clone DwQR9QtzA8ILP4PH",
+    "wf11": "No mutation",
+    "pinecone": "No read/write",
+    "drive": "No operation",
+    "slack": "No operation",
+    "a4": "No fire-prep or apply",
+    "hermes": "No production execution"
+  },
+  "final_verdict": "A1_APPLY_PASS",
+  "a1_state": "SHIPPED",
+  "source_of_truth_sync": {
+    "status": "PASS",
+    "patched_paths": [
+      "reports/brisk-clover-fjord.md",
+      "reports/a1-apply-proof-decision-packet-2026-05-29.md",
+      "reports/INDEX.md",
+      "reports/apply-plan-verbatim-pivot-wave-a.md",
+      "reports/velvet-harbor-falcon.md",
+      "docs/SingleBrain_A4_Backfill_Readiness_2026_05_27.md",
+      "docs/SingleBrain_DecisionActionTracker.md",
+      "docs/SingleBrain_EOW_2026_05_29.md",
+      "docs/SingleBrain_Handoff_2026_05_29_a1_applied.md"
+    ]
+  },
+  "stop_lines": [
+    "Do not proceed to A4 live fire-prep until source-of-truth sync is complete and A4's own fire-prep receipts are authorized and green.",
+    "Do not run historical client_slug populate-pass writes from this A1 receipt.",
+    "Do not proceed to Hermes Phase 1 production from this A1 receipt."
+  ],
+  "next": "Sync reports/brisk-clover-fjord.md, reports/INDEX.md, and a current handoff to replace stale A1 NO-GO claims before any A4 fire-prep decision."
+}
