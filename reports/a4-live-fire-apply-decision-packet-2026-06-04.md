@@ -1,6 +1,6 @@
 # A4 Live Fire / Apply Decision Packet - 2026-06-04
 
-**Status:** DRAFT / OPERATOR AUTHORIZATION REQUIRED / NO LIVE A4 FIRE AUTHORIZED.
+**Status:** A4-L1 AUTHORIZATION READY / OPERATOR AUTHORIZATION REQUIRED / NO LIVE A4 FIRE AUTHORIZED.
 
 **Standing safe approval source:** `reports/safe-remaining-boundaries-standing-approval-2026-06-04.md` authorizes this docs-only packet draft. It does not authorize execution.
 
@@ -14,6 +14,23 @@
 - Historical `client_slug` Path A no-assignment/no-op runtime proof is PASS at `active/verification/client-slug-populate-pass-runtime-2026-06-04.json`; this proved zero Pinecone writes and does not repair existing historical summary vectors.
 - A4 fire-prep validation is PASS at `active/verification/a4-fire-prep-validation-2026-06-04.json`; this proved helper lifecycle, n8n collision/source checks, BigQuery tables/get plus scratch lifecycle, Drive DWD read-smokes, OpenAI embedding, Pinecone synthetic-vector lifecycle, and ADR-0010 predicate verification.
 - Final `wf-verbatim-backfill*` workflow creation, activation, cron enablement, real conference ingest, Hermes retrieval, and populate-pass writes remain unauthorized.
+
+## Final Gate Review
+
+`active/verification/a4-l1-authorization-readiness-2026-06-04.json` and
+`reports/a4-l1-authorization-readiness-2026-06-04.md` record the final
+docs/read-only authorization-readiness pass.
+
+Result:
+
+- n8n read-only workflow list covered 132 workflows over 2 pages and found zero `wf-verbatim-backfill*` matches.
+- Source scaffold `9HBb8qpLat1hdVnL`, A4 validation clone `QL6Ey3GVzywrpwCO`, and A4 fire-prep helper `g3v4h5DYPkal86K6` are inactive.
+- WF-11 `IVkTrwmXcpuGDu6J` is active with X0-X7 present.
+- Required upstream receipts exist and the Path A/A4 receipts parse.
+- `scripts/sb_a4_gate_evaluator.py --root .` still stops on A4/Hermes NO-GO by design.
+
+A4-L1 is ready to present for explicit operator authorization. It is not
+authorized until the operator provides the exact A4-L1 authorization text.
 
 ## Target Procedure Source
 
@@ -120,7 +137,7 @@ Forbidden in A4-L4:
 
 ## Recommended Next Authorization
 
-Do not authorize A4-L1 through A4-L4 as a single blanket approval. The lowest-risk next operator authorization is A4-L1 only.
+Do not authorize A4-L1 through A4-L4 as a single blanket approval. The lowest-risk next operator authorization is A4-L1 only. The final gate review above is green for presenting that authorization request.
 
 Suggested A4-L1 authorization text:
 
