@@ -1,0 +1,68 @@
+{
+  "schema_version": "2026-06-02.authz-table-presence-readonly",
+  "receipt_type": "authz_table_presence_readonly",
+  "created_at_local": "2026-06-02T22:28:57.6200908+08:00",
+  "created_at_timezone": "Asia/Shanghai",
+  "git_head": "a04c1affa2fd2137966351bc1a964a528fdf9aeb",
+  "operator_authorization_ref": {
+    "source": "Codex continuation from C:\\Users\\ADMIN\\AppData\\Local\\Temp\\handoff-KAFinq.md",
+    "interpreted_as": "Read-only live presence verification of the authz tables named as blockers in the latest handoff.",
+    "scope_limits": [
+      "No BigQuery DDL or DML",
+      "No Pinecone write",
+      "No Drive mutation",
+      "No Slack mutation",
+      "No n8n workflow mutation",
+      "No Hermes production retrieval",
+      "No A4 fire authorization",
+      "No client_slug populate-pass write authorization"
+    ]
+  },
+  "sot_sources_read": [
+    "C:\\Users\\ADMIN\\AppData\\Local\\Temp\\handoff-KAFinq.md",
+    "docs/SingleBrain_Handoff_2026_06_02_bq_auth_authz_table_alignment.md",
+    "docs/SingleBrain_DecisionActionTracker.md row #28",
+    "reports/client-scope-assignments-substrate-primitive.md",
+    "reports/hermes-citation-surface-migration-spec.md",
+    "reports/pinecone-k2-client-contract.md",
+    "E:\\HITL OPS\\PLAN.md"
+  ],
+  "commands": [
+    {
+      "command": "bq show --format=prettyjson high-bee-492616-f4:single_brain_audit.client_scope_assignments",
+      "exit_code": 1,
+      "status": "NOT_FOUND",
+      "summary": "BigQuery reported table not found."
+    },
+    {
+      "command": "bq show --format=prettyjson high-bee-492616-f4:single_brain_audit.hermes_authorization",
+      "exit_code": 1,
+      "status": "NOT_FOUND",
+      "summary": "BigQuery reported table not found."
+    },
+    {
+      "command": "bq show --format=prettyjson high-bee-492616-f4:single_brain_audit.conference_ledger",
+      "exit_code": 0,
+      "status": "PASS_REACHABLE",
+      "summary": "Control table was reachable in the same read-only shell; schema returned and numRows=2832."
+    }
+  ],
+  "live_state": {
+    "client_scope_assignments": "MISSING",
+    "hermes_authorization": "MISSING",
+    "conference_ledger": "REACHABLE",
+    "bigquery_dataset": "high-bee-492616-f4.single_brain_audit",
+    "pinecone_namespace_note": "caio-engagements remains a Pinecone namespace, not a BigQuery project or dataset."
+  },
+  "overall_verdict": "BLOCKED",
+  "blocking_reasons": [
+    "client_scope_assignments is absent from high-bee-492616-f4.single_brain_audit, so assignment-derived client_slug skip buckets remain uncomputable.",
+    "hermes_authorization is absent from high-bee-492616-f4.single_brain_audit, so Hermes-origin caller-grant normalization remains unverified.",
+    "A4 fire, Hermes Phase 1, and any client_slug write-authorized proof remain NO-GO."
+  ],
+  "next_required_actions": [
+    "Resolve the gated U16 apply path for client_scope_assignments before any populate-pass write proof.",
+    "Resolve HITL OPS apply-owner dataset, IAM boundary, retention, and ownership for hermes_authorization before DDL fires.",
+    "Re-run the no-write client_slug populate-pass preview only after the canonical authz tables exist."
+  ]
+}
