@@ -80,6 +80,30 @@ class SotReaderTests(unittest.TestCase):
             self.assertNotIn("GREEN", {gate.status for gate in result.gates})
             self.assertIn("UNKNOWN", {gate.status for gate in result.gates})
 
+    def test_client_slug_runtime_receipt_overrides_static_criteria_codes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs").mkdir()
+            (root / "reports").mkdir()
+            (root / "active" / "verification").mkdir(parents=True)
+            (root / "docs" / "SingleBrain_Handoff_2026_06_04_path_a.md").write_text(
+                "| A1 `brisk-clover-fjord` | SHIPPED | receipt |\n",
+                encoding="utf-8",
+            )
+            (root / "reports" / "client-slug-populate-pass-runtime-receipt-criteria-2026-05-29.md").write_text(
+                "| C1 | Operator authorization | Required. | `BLOCKED_AUTHORIZATION_MISSING` |\n",
+                encoding="utf-8",
+            )
+            (root / "active" / "verification" / "client-slug-populate-pass-runtime-2026-06-04.json").write_text(
+                '{"overall_verdict":"PASS","runtime_verdict":"PASS"}\n',
+                encoding="utf-8",
+            )
+
+            result = sb_sot_reader.snapshot(root)
+            gates = {gate.gate: gate.status for gate in result.gates}
+
+            self.assertEqual(gates["CLIENT_SLUG_POPULATE_PASS"], "PASS")
+
     def test_a1_shipped_handoff_row_wins_over_downstream_no_go_text(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -99,6 +123,26 @@ class SotReaderTests(unittest.TestCase):
             gates = {gate.gate: gate.status for gate in result.gates}
 
             self.assertEqual(gates["A1_APPLY_PROOF"], "SHIPPED")
+
+    def test_a1_pass_handoff_row_wins_over_downstream_no_go_text(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs").mkdir()
+            (root / "reports").mkdir()
+            (root / "docs" / "SingleBrain_Handoff_2026_06_01_gatefix.md").write_text(
+                "| A1 apply proof | PASS | real receipt |\n"
+                "| A4 fire | NO-GO | gates open |\n",
+                encoding="utf-8",
+            )
+            (root / "reports" / "velvet-harbor-falcon.md").write_text(
+                "**Status**: prep-only / NO-GO for fire\n",
+                encoding="utf-8",
+            )
+
+            result = sb_sot_reader.snapshot(root)
+            gates = {gate.gate: gate.status for gate in result.gates}
+
+            self.assertEqual(gates["A1_APPLY_PROOF"], "PASS")
 
     def test_no_handoff_is_unknown_not_file_read_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
