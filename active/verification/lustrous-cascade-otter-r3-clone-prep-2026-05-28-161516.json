@@ -1,0 +1,65 @@
+{
+  "target_change_ref": "A3 v2 - lustrous-cascade-otter C2 post-route convergence splice",
+  "phase": "R3 validation + clone synthetic-test prep",
+  "fired_at_local": "2026-05-28-161516",
+  "workflow_id_live": "IVkTrwmXcpuGDu6J",
+  "workflow_symbolic_name": "WF-11",
+  "live_wf11_mutated": false,
+  "clone": {
+    "id": "f0qpXSytlg3Zp6lk",
+    "name": "lustrous-cascade-otter-WF-11-clone-2026-05-28-161322",
+    "active": false,
+    "node_count": 47,
+    "creation_method": "n8n public API copy of live WF-11 nodes/connections with runtime/static state stripped"
+  },
+  "pre_r3_source_contract_check": {
+    "verdict": "FAIL_SOURCE_CONTRACT_DRIFT",
+    "reason": "The planned X1-X7 splice requires post-route source items to carry verbatim_doc_id and hermes_authorization.client_slug, but the cloned live WF-11 body contains no references to verbatim_doc_id, hermes_authorization, client_slug, or transcript fields.",
+    "direct_workflow_body_scan": {
+      "contains_verbatim_doc_id": false,
+      "contains_hermes_authorization": false,
+      "contains_client_slug": false,
+      "contains_transcript": false
+    },
+    "plan_requirements": [
+      "reports/lustrous-cascade-otter.md:109 requires both X1 source branches to carry verbatim_doc_id and the matched branch to carry hermes_authorization.client_slug.",
+      "reports/wf11-verbatim-ingest-amendment-spec.md:26 requires verbatim_doc_id carried forward by route-context convergence.",
+      "reports/wf11-verbatim-ingest-amendment-spec.md:101 and :188 require client_slug from post-route hermes_authorization.client_slug, not domain_key."
+    ],
+    "observed_live_source_nodes": [
+      {
+        "node": "Node 13 - Route to Client Folder",
+        "observation": "Outputs domain_key, canonical_domain_key, clientFolderId, folderName, routingMode, routingReason; does not output hermes_authorization.client_slug or verbatim_doc_id."
+      },
+      {
+        "node": "Node 13a - Mark Processed (matched)",
+        "observation": "Returns the input item unchanged after marking processed; cannot create missing verbatim_doc_id or hermes_authorization."
+      },
+      {
+        "node": "Node 14b - Mark Processed (metadata-only)",
+        "observation": "Returns the input item unchanged after marking processed; cannot create missing verbatim_doc_id or hermes_authorization."
+      }
+    ]
+  },
+  "r3_validate_node_status": {
+    "verdict": "NOT_RUN_BLOCKED_BY_SOURCE_CONTRACT",
+    "reason": "Constructing X1-X7 node bodies without the required upstream input contract would produce a non-equivalent patch and a false-positive synthetic test. Per the A3 plan, halt before clone patch when source branch prerequisites do not hold."
+  },
+  "clone_patch_status": {
+    "verdict": "NOT_APPLIED",
+    "reason": "No X1-X7 nodes or connections were added to the clone after source-contract drift was detected."
+  },
+  "synthetic_test_status": {
+    "verdict": "NOT_PREPARED_FOR_FIRE",
+    "reason": "The existing C5 fixture includes synthetic transcript chunks and mock two-zone parse output, but it does not prove the live WF-11 route-context branches carry verbatim_doc_id or hermes_authorization.client_slug. A direct harness would not be equivalent to the planned live splice."
+  },
+  "recommended_next": {
+    "action": "Patch or revise the A3 plan to add an upstream source-context enrichment step before X1, then rerun R3 against the revised payload.",
+    "minimum_required_design_decisions": [
+      "Where verbatim_doc_id comes from in WF-11 live data: calendar attachment, Drive file discovery, Meet API artifact lookup, or a new pre-X1 lookup node.",
+      "Where the K2 authz fact client_slug is sourced: add hermes_authorization.client_slug in Node 13 from a canonical table, or explicitly update the plan to use a different already-existing source after K2 review.",
+      "How missing client_slug on the metadata-only branch routes to quarantine without Pinecone write."
+    ]
+  },
+  "apply_phase_status": "BLOCKED - do not proceed to live WF-11 apply"
+}
