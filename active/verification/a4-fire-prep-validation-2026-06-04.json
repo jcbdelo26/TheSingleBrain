@@ -1,0 +1,347 @@
+{
+  "receipt_type": "a4_fire_prep_validation_boundary",
+  "date": "2026-06-04",
+  "created_at_utc": "2026-06-04T05:04:51.2826271Z",
+  "overall_verdict": "PASS",
+  "authorization_ref": "reports/a4-fire-prep-validation-boundary-2026-06-04.md",
+  "authorization_scope": "Bounded helper lifecycle and probe matrix only. No live A4 apply, no final wf-verbatim-backfill workflow creation or activation, no cron enablement, no real conference ingest, no Pinecone production backfill, no historical client_slug populate write, no BigQuery DDL/DML outside synthetic scratch smoke, no Drive/Slack/Hermes mutation, no full caio-engagements namespace scan.",
+  "helper_lifecycle": {
+    "workflow_id": "g3v4h5DYPkal86K6",
+    "workflow_name": "A4-FirePrep-Validation-Probe (2026-06-04 Codex temporary one-shot)",
+    "created_inactive": true,
+    "activation_validated_before_fire": true,
+    "activated_only_for_guarded_probe_windows": true,
+    "final_state": {
+      "active": false,
+      "is_archived": false,
+      "updated_at": "2026-06-04T05:03:33.017Z"
+    },
+    "execution_data_retention": {
+      "saveDataSuccessExecution": "none",
+      "saveDataErrorExecution": "none",
+      "saveManualExecutions": false,
+      "n8n_execution_records_returned_after_probe": 0
+    },
+    "guarded_probe_iterations": [
+      {
+        "generated_at": "2026-06-04T04:56:32.713Z",
+        "verdict": "FAIL",
+        "reason": "helper implementation mismatch in SA-JWT token exchange and pre-upsert Pinecone describe check"
+      },
+      {
+        "generated_at": "2026-06-04T04:58:20.114Z",
+        "verdict": "FAIL",
+        "reason": "helper JSON field insertAll encoding and Drive candidate query hardening required"
+      },
+      {
+        "generated_at": "2026-06-04T04:59:33.969Z",
+        "verdict": "FAIL",
+        "reason": "Drive DWD scope used metadata.readonly; project grant requires full drive scope"
+      },
+      {
+        "generated_at": "2026-06-04T05:00:57.838Z",
+        "verdict": "FAIL",
+        "reason": "Drive 404 classified as helper failure instead of reachable/blocked read-smoke classification"
+      },
+      {
+        "generated_at": "2026-06-04T05:03:17.240Z",
+        "verdict": "PASS",
+        "reason": "final bounded probe matrix passed"
+      }
+    ]
+  },
+  "n8n_state_probes": {
+    "workflow_collision_check": {
+      "pages_scanned": 2,
+      "total_workflows_seen": 132,
+      "name_pattern": "wf-verbatim-backfill*",
+      "matches": [],
+      "verdict": "PASS"
+    },
+    "source_scaffold": {
+      "workflow_id": "9HBb8qpLat1hdVnL",
+      "name": "P2-DDL-Apply (one-shot, 2026-04-29)",
+      "active": false,
+      "sa_jwt_pattern_reused": true
+    },
+    "a4_validation_clone": {
+      "workflow_id": "QL6Ey3GVzywrpwCO",
+      "name": "velvet-harbor-falcon-A4-clone-validation-20260529-091226",
+      "active": false,
+      "activated_by_this_boundary": false
+    },
+    "wf11_source": {
+      "workflow_id": "IVkTrwmXcpuGDu6J",
+      "name": "WF-11: Meet Recording Sync",
+      "active": true
+    }
+  },
+  "local_sot_gates_after_probe": {
+    "latest_handoff": "docs/SingleBrain_Handoff_2026_06_04_hermes_view_populate_boundaries.md",
+    "A1_APPLY_PROOF": "SHIPPED",
+    "A4_FIRE": "NO-GO",
+    "CLIENT_SLUG_POPULATE_PASS": "PASS",
+    "HERMES_PHASE_0": "GO_DOCS_ONLY",
+    "HERMES_PHASE_1": "NO-GO",
+    "gate_evaluator": {
+      "A4_FIRE": "NO-GO",
+      "HERMES_PHASE_1": "NO-GO",
+      "stops": [
+        "A4_FIRE:NO-GO",
+        "HERMES_PHASE_1:NO-GO"
+      ]
+    }
+  },
+  "bigquery": {
+    "project": "high-bee-492616-f4",
+    "dataset": "single_brain_audit",
+    "tables_get": {
+      "conference_transcripts": {
+        "verdict": "PASS",
+        "type": "TABLE",
+        "field_count": 24,
+        "schema_hash": "2264f9522a90421618a050b66708701d158f9a16ce35a5fc0fd6494ba0db6ebb",
+        "num_rows": "5",
+        "location": "US"
+      },
+      "conference_transcripts_quarantine": {
+        "verdict": "PASS",
+        "type": "TABLE",
+        "field_count": 11,
+        "schema_hash": "ee23934d35f1e43353761d287d21f59ca2dc9ba5a30bd6d11ddf9a4cad13fc03",
+        "num_rows": "0",
+        "location": "US"
+      },
+      "conference_doc_reachability_audit": {
+        "verdict": "PASS",
+        "type": "TABLE",
+        "field_count": 11,
+        "schema_hash": "e35d4f91dcf4470a36e9b9e2be658a40df8fac9d64fd170ce01497e6bb4ffdcd",
+        "num_rows": "0",
+        "location": "US"
+      },
+      "pinecone_query_audit": {
+        "verdict": "PASS",
+        "type": "TABLE",
+        "field_count": 15,
+        "schema_hash": "83e475b01be50d65fc51fa05b37e472a8453ace4fd39d4f100af6f7db02bde7e",
+        "num_rows": "0",
+        "location": "US"
+      },
+      "conference_ledger": {
+        "verdict": "PASS",
+        "type": "TABLE",
+        "field_count": 25,
+        "schema_hash": "d3fcd8dbbd47f97a2689688c190eb71ec1a75a217bae9cd82d975a35c2b8bf98",
+        "num_rows": "2922",
+        "location": "US"
+      },
+      "client_scope_assignments": {
+        "verdict": "PASS",
+        "type": "TABLE",
+        "field_count": 13,
+        "schema_hash": "03a1963ae9634c1ad7c13fc4a3df2e6018964c6752236d8d6a6a2d88dfca99e0",
+        "num_rows": "0",
+        "location": "US"
+      },
+      "hermes_authorization": {
+        "verdict": "PASS",
+        "type": "TABLE",
+        "field_count": 10,
+        "schema_hash": "d56cf6417237b4ed13430b9a05a5176f4985f41b42672597337f2c78e1285c81",
+        "num_rows": "0",
+        "location": "US"
+      },
+      "hermes_conference_visibility": {
+        "verdict": "PASS",
+        "type": "TABLE",
+        "field_count": 10,
+        "schema_hash": "be63a033df4c962cf73a6f161b042fba703f7b55cd2ff3b0d9b15758480c65e8",
+        "num_rows": "0",
+        "location": "US"
+      },
+      "vw_conference_ledger_hermes": {
+        "verdict": "PASS",
+        "type": "VIEW",
+        "field_count": 13,
+        "schema_hash": "4b965b9f1193cf970f361077f0d714bdfc8c0c86cdce085327fb5af511928539",
+        "num_rows": "0",
+        "location": "US"
+      }
+    },
+    "iam_or_permission_check": {
+      "verdict": "EQUIVALENT_CHECK_BY_SCRATCH_OPERATIONS",
+      "test_iam_permissions_endpoint": "Request failed with status code 400",
+      "token_subject_hash": "caad678c779847635e2e70cb2eede9ce0b8ddadc461b0b67e4727d189678eab7"
+    },
+    "synthetic_scratch_smoke": [
+      {
+        "source_table": "conference_transcripts",
+        "scratch_table": "conference_transcripts_a4_fireprep_scratch_20260604050259",
+        "create_job_id": "job_JUrsajd6cHAt3fU6Gzs_1YezhpvD",
+        "count_job_id": "job_ICMS8AO3afxx0I_fLDvjNhyLQPTW",
+        "drop_job_id": "job_645mQGjsdLI51H2tPU3TUsYqSMEz",
+        "insert_errors": [],
+        "count": 1,
+        "cleanup_confirm": "NOT_FOUND",
+        "verdict": "PASS"
+      },
+      {
+        "source_table": "conference_transcripts_quarantine",
+        "scratch_table": "conference_transcripts_quarantine_a4_fireprep_scratch_20260604050259",
+        "create_job_id": "job_-CJMLkBFbUOPiieNTC6rC2J6FL6a",
+        "count_job_id": "job_buMWdf0_F3crFSqZ_0jdw_NTGtRy",
+        "drop_job_id": "job_YT7VsYgckZ9xFYGIO8P-aUP0kdAi",
+        "insert_errors": [],
+        "count": 1,
+        "cleanup_confirm": "NOT_FOUND",
+        "verdict": "PASS"
+      },
+      {
+        "source_table": "conference_doc_reachability_audit",
+        "scratch_table": "conference_doc_reachability_audit_a4_fireprep_scratch_20260604050259",
+        "create_job_id": "job_GAOXW131rll0-HJtKM3Gd0-1qDm-",
+        "count_job_id": "job_MoDoZLTJp65EdS3pJTsHBgHebKZj",
+        "drop_job_id": "job_qpblAqfe5KFWjZ96eMFLqsp4wU0t",
+        "insert_errors": [],
+        "count": 1,
+        "cleanup_confirm": "NOT_FOUND",
+        "verdict": "PASS"
+      },
+      {
+        "source_table": "pinecone_query_audit",
+        "scratch_table": "pinecone_query_audit_a4_fireprep_scratch_20260604050259",
+        "create_job_id": "job_e8nzWRq7I-CghG5ikkPP2g6yiOWc",
+        "count_job_id": "job_q59xsX2xk-ilckTmI8gXyOYM_rkv",
+        "drop_job_id": "job_58AnRDkHpBp0LkNmN0vcsbTPAEhc",
+        "insert_errors": [],
+        "count": 1,
+        "cleanup_confirm": "NOT_FOUND",
+        "verdict": "PASS"
+      }
+    ]
+  },
+  "drive_dwd_files_get": {
+    "source_query_job_id": "job_TnForHIF1abSTIZ6EMeRYqt_1kY2",
+    "file_id_hash": "175fc7111749ee63866e92f8b8a21e4bbf43a7bcf61accecaa7bed1d19a3adbe",
+    "conference_id_hash": "b9092402e635632da47ec24d714464a7f51b64cd6039803577040d21f5a1fa0e",
+    "content_persisted": false,
+    "subjects": {
+      "teams@chiefaiofficer.com": {
+        "verdict": "PASS",
+        "scope": "https://www.googleapis.com/auth/drive",
+        "id_hash": "175fc7111749ee63866e92f8b8a21e4bbf43a7bcf61accecaa7bed1d19a3adbe",
+        "name_hash": "d7a2bc852b56fcbe08486d2f2efa911b6d3cb29c8e789d3a4c5e0749784eb41f",
+        "mimeType": "video/mp4",
+        "trashed": false,
+        "modifiedTime": "2026-04-24T20:08:38.177Z",
+        "capabilities": {
+          "canDownload": true,
+          "canEdit": true,
+          "canReadRevisions": true
+        }
+      },
+      "joshdelos@chiefaiofficer.com": {
+        "verdict": "PASS",
+        "scope": "https://www.googleapis.com/auth/drive",
+        "id_hash": "175fc7111749ee63866e92f8b8a21e4bbf43a7bcf61accecaa7bed1d19a3adbe",
+        "name_hash": "d7a2bc852b56fcbe08486d2f2efa911b6d3cb29c8e789d3a4c5e0749784eb41f",
+        "mimeType": "video/mp4",
+        "trashed": false,
+        "modifiedTime": "2026-04-24T20:08:38.177Z",
+        "capabilities": {
+          "canDownload": true,
+          "canEdit": true,
+          "canReadRevisions": true
+        }
+      }
+    }
+  },
+  "openai_embedding_smoke": {
+    "verdict": "PASS",
+    "model": "text-embedding-3-small",
+    "dimensions": 1536,
+    "raw_embedding_values_persisted": false
+  },
+  "pinecone_synthetic_lifecycle": {
+    "credential_id": "dLsCvbOR6ZiiYtsR",
+    "credential_name": "pinecone-n8n-rw",
+    "host_hash": "4e2f6a71f884790a2e80c80c3eae3c1807fe6c29cc64ae190b981ef26a28f77c",
+    "namespace": "caio-engagements-transcripts",
+    "vector_id_hash": "912b6c933d3aa24727a9ff84b87293d968b0d75ae56cf2d40d8e5410e2316c0e",
+    "raw_vector_values_persisted": false,
+    "describe_after_upsert": {
+      "verdict": "PASS",
+      "namespace_present_after_upsert": true,
+      "namespace_count": 1,
+      "total_vector_count": 1431
+    },
+    "upsert": {
+      "verdict": "PASS",
+      "upserted_count": 1
+    },
+    "fetch": {
+      "verdict": "PASS",
+      "present": true
+    },
+    "unfiltered_exact_vector_query": {
+      "verdict": "PASS",
+      "target_rank": 1,
+      "target_score": 1.00039423,
+      "match_id_hashes": [
+        "912b6c933d3aa24727a9ff84b87293d968b0d75ae56cf2d40d8e5410e2316c0e"
+      ]
+    },
+    "delete": {
+      "verdict": "PASS"
+    },
+    "post_delete_fetch": {
+      "verdict": "PASS",
+      "present": false
+    }
+  },
+  "adr0010_p0_preempt_static_check": {
+    "verdict": "PASS",
+    "files_checked": [
+      "docs/adr/0010-default-to-progress-p0-preempt-discipline.md",
+      "reports/wf-verbatim-backfill-workflow-spec.md"
+    ],
+    "predicate": "days_until_ttl < 7 AND error_class NOT IN ('counsel_review_pending','operator_flagged_non_us','drive_404')",
+    "matching_lines": {
+      "docs/adr/0010-default-to-progress-p0-preempt-discipline.md": [
+        26,
+        27
+      ],
+      "reports/wf-verbatim-backfill-workflow-spec.md": [
+        17,
+        111,
+        112
+      ]
+    }
+  },
+  "forbidden_surfaces_not_run": [
+    "live A4 apply",
+    "final wf-verbatim-backfill workflow creation",
+    "final wf-verbatim-backfill workflow activation",
+    "cron enablement",
+    "real conference ingest fire",
+    "Pinecone production backfill write",
+    "historical client_slug populate-pass write",
+    "BigQuery DDL/DML outside synthetic scratch smoke",
+    "grant seeding",
+    "resolver-table DDL",
+    "Drive mutation",
+    "Slack mutation",
+    "Hermes production retrieval",
+    "full caio-engagements namespace scan"
+  ],
+  "post_boundary_state": {
+    "helper_inactive_confirmed": true,
+    "a4_validation_clone_inactive_confirmed": true,
+    "source_scaffold_inactive_confirmed": true,
+    "wf11_active_confirmed": true,
+    "a4_fire_gate_after_probe": "NO-GO",
+    "hermes_phase_1_gate_after_probe": "NO-GO",
+    "receipt_conclusion": "A4 fire-prep live-surface validation is green, but this receipt does not authorize live A4 fire."
+  }
+}
