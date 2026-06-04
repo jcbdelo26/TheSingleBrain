@@ -1,0 +1,98 @@
+{
+  "receipt_type": "a4_l1_r3_validate_node",
+  "slug": "velvet-harbor-falcon",
+  "workflow_unit": "A4",
+  "created_at_local": "2026-06-04T21:50:19+08:00",
+  "created_at_timezone": "Asia/Shanghai",
+  "final_verdict": "PASS_WITH_WARNINGS",
+  "scope": "R3 static node/tool validation for A4-L1 final workflow build/inactive validation only. No workflow activation, webhook fire, cron enablement, BigQuery DML, Pinecone write, Drive content read, Drive mutation, Slack mutation, Hermes retrieval, or populate-pass write occurred.",
+  "authorization": {
+    "operator_authorized_at": "2026-06-04",
+    "boundary": "reports/a4-live-fire-apply-decision-packet-2026-06-04.md A4-L1 and reports/velvet-harbor-falcon.md Steps 1a through 6"
+  },
+  "tools_documentation_checked": [
+    {
+      "tool": "n8n_update_partial_workflow",
+      "depth": "full",
+      "disposition": "confirmed validateOnly support, atomic operation behavior, addNode/updateNode/replaceConnections/updateSettings usage, and warning-fix update pattern"
+    },
+    {
+      "tool": "validate_node",
+      "depth": "full",
+      "disposition": "confirmed strict node validation behavior and that runtime correctness remains outside static validation"
+    }
+  ],
+  "validate_node_results": [
+    {
+      "node_pattern": "Webhook Trigger POST responseNode",
+      "node_type": "nodes-base.webhook",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 1,
+      "warning_disposition": "Webhook warning addressed in patch by setting onError=continueRegularOutput; n8n workflow validator still reports the generic webhook best-practice warning."
+    },
+    {
+      "node_pattern": "Disabled Schedule Trigger hourly",
+      "node_type": "nodes-base.scheduleTrigger",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0
+    },
+    {
+      "node_pattern": "Switch three-mode dispatch with fallback",
+      "node_type": "nodes-base.switch",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0
+    },
+    {
+      "node_pattern": "Code runOnceForAllItems",
+      "node_type": "nodes-base.code",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0
+    },
+    {
+      "node_pattern": "Drive files.get HTTP GET with Authorization header expression",
+      "node_type": "nodes-base.httpRequest",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0
+    },
+    {
+      "node_pattern": "BigQuery jobs.insert HTTP POST with specifyBody=json/jsonBody",
+      "node_type": "nodes-base.httpRequest",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0
+    },
+    {
+      "node_pattern": "OpenAI embeddings HTTP POST with specifyBody=json/jsonBody",
+      "node_type": "nodes-base.httpRequest",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 1,
+      "warning_disposition": "Static warning because authentication is supplied through an Authorization header expression rather than an n8n credential binding."
+    },
+    {
+      "node_pattern": "Pinecone vectors/upsert HTTP POST with n8n httpHeaderAuth credential",
+      "node_type": "nodes-base.httpRequest",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0,
+      "credential_id": "dLsCvbOR6ZiiYtsR"
+    },
+    {
+      "node_pattern": "Respond to Webhook scrubbed JSON response",
+      "node_type": "nodes-base.respondToWebhook",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0
+    }
+  ],
+  "r3_boundary_notes": [
+    "validate_node and validateOnly are static/schema checks only.",
+    "A4-L2 remains required before any runtime claim because Code return shapes, credential resolution, Drive hydration, BigQuery writes, OpenAI embeddings, Pinecone writes, and reconciliation counts are not proven by A4-L1.",
+    "The final workflow remains inactive and unexecuted."
+  ]
+}
