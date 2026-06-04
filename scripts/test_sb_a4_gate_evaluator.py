@@ -58,6 +58,21 @@ class A4GateEvaluatorTests(unittest.TestCase):
         self.assertEqual(result.hermes_phase1_status, "NO-GO")
         self.assertIn("CLIENT_SLUG_POPULATE_PASS_RECEIPT:UNKNOWN", result.stop_lines)
 
+    def test_populate_runtime_receipt_clears_populate_stop_line(self) -> None:
+        root = self._base_root()
+        (root / "active" / "verification" / "client-slug-populate-pass-runtime-2026-06-04.json").write_text(
+            json.dumps({"overall_verdict": "PASS", "runtime_verdict": "PASS"}),
+            encoding="utf-8",
+        )
+
+        result = sb_a4_gate_evaluator.evaluate(root)
+
+        self.assertEqual(result.hermes_phase1_status, "NO-GO")
+        self.assertNotIn("CLIENT_SLUG_POPULATE_PASS:NO-GO", result.stop_lines)
+        self.assertNotIn("CLIENT_SLUG_POPULATE_PASS:BLOCKED", result.stop_lines)
+        self.assertNotIn("CLIENT_SLUG_POPULATE_PASS_RECEIPT:UNKNOWN", result.stop_lines)
+        self.assertIn("HERMES_PHASE_1:NO-GO", result.stop_lines)
+
     def test_real_a1_apply_receipt_supersedes_failed_equivalent_proof(self) -> None:
         root = self._base_root()
         handoff = root / "docs" / "SingleBrain_Handoff_2026_05_29_a1_applied.md"
@@ -79,6 +94,25 @@ class A4GateEvaluatorTests(unittest.TestCase):
 
         self.assertNotIn("A1_REAL_APPLY_RECEIPT:UNKNOWN", result.stop_lines)
         self.assertNotIn("A1_EVIDENCE_RECOVERY_RECEIPT:NO-GO", result.stop_lines)
+        self.assertIn("A4_FIRE:NO-GO", result.stop_lines)
+
+    def test_real_a1_apply_receipt_supersedes_missing_latest_handoff_a1_status(self) -> None:
+        root = self._base_root()
+        handoff = root / "docs" / "SingleBrain_Handoff_2026_06_01_client_slug_disposition.md"
+        handoff.write_text(
+            "**Outcome:** client_slug disposition captured.\n"
+            "| Historical `client_slug` no-write preview | NEXT |\n"
+            "| A4 fire | NO-GO |\n",
+            encoding="utf-8",
+        )
+        (root / "active" / "verification" / "brisk-clover-fjord-apply-result-2026-05-29.json").write_text(
+            json.dumps({"final_verdict": "A1_APPLY_PASS", "result": "SHIPPED"}),
+            encoding="utf-8",
+        )
+
+        result = sb_a4_gate_evaluator.evaluate(root)
+
+        self.assertNotIn("A1_APPLY_PROOF:UNKNOWN", result.stop_lines)
         self.assertIn("A4_FIRE:NO-GO", result.stop_lines)
 
 
