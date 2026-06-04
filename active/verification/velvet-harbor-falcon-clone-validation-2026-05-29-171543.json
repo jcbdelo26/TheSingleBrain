@@ -1,0 +1,166 @@
+{
+  "artifact": "velvet-harbor-falcon-clone-validation",
+  "plan_slug": "velvet-harbor-falcon",
+  "scope": "A4 fire-prep-only planning and clone-baseline validation",
+  "created_at_local": "2026-05-29T17:15:43+08:00",
+  "created_at_utc": "2026-05-29T09:15:43Z",
+  "git_head_short": "3268a8d",
+  "operator_constraint": "Proceed is A4 fire-prep-only planning/clone validation from velvet-harbor-falcon, stopping before any live A4 apply or populate-pass write.",
+  "final_verdict": "A4_FIRE_NO_GO_CLONE_BASELINE_PASS",
+  "clone_validation_verdict": "PASS",
+  "a4_fire_verdict": "NO-GO",
+  "source_docs": [
+    "docs/SingleBrain_Handoff_2026_05_29_a1_applied.md",
+    "reports/velvet-harbor-falcon.md",
+    "docs/SingleBrain_A4_Backfill_Readiness_2026_05_27.md",
+    "docs/SingleBrain_DecisionActionTracker.md",
+    "reports/a4-clone-only-prep-checklist-2026-05-29.md"
+  ],
+  "stop_lines_observed": [
+    "No A4 clone activation",
+    "No A4 clone webhook/manual/schedule trigger fire",
+    "No A4 live apply",
+    "No historical client_slug populate-pass write",
+    "No BigQuery row write",
+    "No Pinecone vector write",
+    "No Drive content or ACL mutation",
+    "No Slack mutation",
+    "No Hermes Phase 1 production work"
+  ],
+  "target_existence_probe": {
+    "method": "n8n REST API list workflows; API key was read from environment and not recorded",
+    "workflow_count_returned": 123,
+    "final_name_pattern": "wf-verbatim-backfill*",
+    "final_name_match_count": 0,
+    "final_name_matches": []
+  },
+  "source_scaffold": {
+    "id": "9HBb8qpLat1hdVnL",
+    "name": "P2-DDL-Apply (one-shot, 2026-04-29)",
+    "active": false,
+    "node_count": 3,
+    "connection_source_count": 2,
+    "shape": "Webhook Trigger -> Apply P2 DDL -> Respond to Webhook",
+    "ki12_invariants": {
+      "sa_email": "n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com",
+      "bigquery_scope_present": true,
+      "project_id": "high-bee-492616-f4",
+      "dataset_id": "single_brain_audit",
+      "token_endpoint": "https://oauth2.googleapis.com/token",
+      "bigquery_queries_endpoint_present": true,
+      "pem_vars_present": [
+        "SA_PEM_B64_1",
+        "SA_PEM_B64_2",
+        "SA_PEM_B64_3"
+      ]
+    },
+    "runtime_validation_before_clone_patch": {
+      "valid": false,
+      "error_count": 1,
+      "warning_count": 6,
+      "blocking_error": "Webhook Trigger responseNode mode requires onError: continueRegularOutput"
+    }
+  },
+  "validation_clone": {
+    "id": "QL6Ey3GVzywrpwCO",
+    "name": "velvet-harbor-falcon-A4-clone-validation-20260529-091226",
+    "name_is_final_a4_pattern": false,
+    "created_at_utc": "2026-05-29T09:12:26.750Z",
+    "updated_at_utc": "2026-05-29T09:12:56.739Z",
+    "active": false,
+    "is_archived": false,
+    "node_count": 3,
+    "connection_source_count": 2,
+    "creation_method": "n8n REST API copy of source scaffold nodes, connections, and settings into an inactive validation clone",
+    "executions_after_validation": 0,
+    "clone_only_patch": {
+      "description": "Applied Webhook Trigger onError=continueRegularOutput to the inactive validation clone only.",
+      "validate_only": {
+        "valid": true,
+        "operations_to_apply": 1
+      },
+      "apply": {
+        "success": true,
+        "operations_applied": 1,
+        "active_after_apply": false
+      }
+    },
+    "static_validation_after_patch": {
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 6,
+      "warnings": [
+        "Webhook Trigger outdated typeVersion: 2, latest 2.1",
+        "Webhook Trigger should always send a response, even on error",
+        "Apply P2 DDL code does not reference input data",
+        "Apply P2 DDL validator recommends $helpers over helpers",
+        "Apply P2 DDL code nodes can throw errors",
+        "Respond to Webhook outdated typeVersion: 1, latest 1.5"
+      ]
+    }
+  },
+  "wf11_a3_source_pattern_probe": {
+    "workflow_id": "IVkTrwmXcpuGDu6J",
+    "workflow_name": "WF-11: Meet Recording Sync",
+    "active": true,
+    "updated_at_utc": "2026-05-28T15:42:58.627Z",
+    "x_node_count": 8,
+    "x_nodes_present": [
+      "X0 - Build Verbatim Source Context",
+      "X1 - Fetch Verbatim Transcript Doc",
+      "X2 - Parse Verbatim Zone",
+      "X3 - Chunk Verbatim Text",
+      "X4 - Merge Conference Transcripts",
+      "X5 - Embed Transcript Chunks",
+      "X6 - Upsert Transcript Vectors",
+      "X7 - Verbatim Reconcile and Status"
+    ],
+    "source_context_checks": {
+      "x0_mentions_verbatim_doc_id": true,
+      "x0_mentions_client_scope_assignments": true,
+      "x0_mentions_hermes_authorization": true,
+      "x0_mentions_client_slug": true,
+      "x4_uses_specifyBody_json_and_jsonBody": true,
+      "x5_uses_specifyBody_json_and_jsonBody": true,
+      "x6_uses_specifyBody_json_and_jsonBody": true,
+      "x6_mentions_client_slug": true
+    },
+    "parameter_sha256_by_node": {
+      "X0 - Build Verbatim Source Context": "d91bda685edccfe99e61ca36d99095450440a5bdacf5eff908c6684b3c6d5519",
+      "X1 - Fetch Verbatim Transcript Doc": "d872e714ef3055374969d07fc6bba3a718181027b1e20f096724c1dfba553437",
+      "X2 - Parse Verbatim Zone": "44106a637f1b37ed42c805a32f747ae17dd4b4d29eae8224ee13771eff4b9b3d",
+      "X3 - Chunk Verbatim Text": "22d3c8dea5e9b8b863b34e604d7b2f0d9f48b4794f4484f8c5b0208462ef454a",
+      "X4 - Merge Conference Transcripts": "174d59100b0e7086461943c158bbf67ae2fa573fd82f6555b8eed5b8ae824a42",
+      "X5 - Embed Transcript Chunks": "ff27b78b53d2ec61d09fe0f2a4ca30d15a821c1f68da7759398c73edfee87423",
+      "X6 - Upsert Transcript Vectors": "c36babe6764437c45d6ac6aefb0681886ca4d410a86fd9c1cea8c7aed26fbd6a",
+      "X7 - Verbatim Reconcile and Status": "8b7eb729b17f25ff97b93a9c1fae01e319513308aa3378a124609287b606070c"
+    }
+  },
+  "local_gate_validation_after_alignment_fix": {
+    "scripts_touched": [
+      "scripts/sb_receipt_validator.py",
+      "scripts/sb_sot_reader.py",
+      "scripts/sb_a4_gate_evaluator.py",
+      "scripts/test_sb_sot_reader.py",
+      "scripts/test_sb_a4_gate_evaluator.py"
+    ],
+    "reason": "The local A4 gate evaluator falsely classified A1 as NO-GO from downstream NO-GO text and did not recognize final_verdict=A1_APPLY_PASS. This was corrected before using it as evidence.",
+    "observed_gate_output_after_fix": {
+      "A1_APPLY_PROOF": "SHIPPED",
+      "A4_FIRE": "NO-GO",
+      "CLIENT_SLUG_POPULATE_PASS": "NO-GO",
+      "HERMES_PHASE_0": "GO_DOCS_ONLY",
+      "HERMES_PHASE_1": "NO-GO"
+    }
+  },
+  "not_proven_by_this_receipt": [
+    "This is not an A4 live apply receipt.",
+    "This is not an A4 sb-preflight-receipts 9/9 PASS receipt.",
+    "This is not a full A4 R3 payload validation receipt for the future 12+ node workflow.",
+    "This is not an A4 synthetic fire receipt for single, batch, or reclaim_historical modes.",
+    "This is not a BigQuery/Pinecone/Drive runtime receipt for A4.",
+    "This is not a historical client_slug populate-pass runtime receipt.",
+    "This does not make Hermes Phase 1 production ready."
+  ],
+  "next_required_action": "Build the full A4 R3 operation manifest locally from live WF-11 X0-X7 plus U9 S1-S5, run validate_node/tools_documentation checks, then run validateOnly=true only against inactive clone QL6Ey3GVzywrpwCO. Stop before clone activation, synthetic fire, live A4 apply, or populate-pass write unless separately authorized."
+}
