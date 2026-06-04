@@ -1,0 +1,157 @@
+{
+  "artifact": "brisk-clover-fjord-a1-equivalent-bq-proof-2026-05-29-071134",
+  "slug": "brisk-clover-fjord",
+  "receipt_written_at_utc": "2026-05-29T07:12:26.6342201Z",
+  "final_verdict": "A1_NOT_PROVEN",
+  "proof_method": "live BigQuery REST tables.get via temporary n8n SA-JWT read-only probe",
+  "authorization": {
+    "source": "Codex chat operator authorization on 2026-05-29",
+    "text": "authorize a bounded A1 equivalent live BigQuery proof for brisk-clover-fjord; only if that fails, decide separately on real A1 DDL apply.",
+    "scope_limits": [
+      "A1 equivalent BigQuery proof only",
+      "No live A1 DDL apply",
+      "No A4 live fire-prep or apply",
+      "No historical client_slug populate-pass write",
+      "No Hermes production execution"
+    ]
+  },
+  "local_credential_attempt": {
+    "method": "gcloud auth print-access-token",
+    "configured_account": "joshdelos@chiefaiofficer.com",
+    "configured_project": "high-bee-492616-f4",
+    "verdict": "BLOCKED_REAUTH_REQUIRED",
+    "error": "Reauthentication failed. cannot prompt during non-interactive execution."
+  },
+  "credential_surface_used": {
+    "service_account_email": "n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com",
+    "scope": "https://www.googleapis.com/auth/bigquery",
+    "token_endpoint": "https://oauth2.googleapis.com/token",
+    "pem_source": "n8n variables SA_PEM_B64_1/2/3; secret values were not returned"
+  },
+  "git": {
+    "head": "3268a8da1316bda71ac7383db54b700a1a952c9d",
+    "working_tree_state": "dirty before proof; unrelated tracked and untracked Single Brain SoT files already present"
+  },
+  "n8n_probe_workflow": {
+    "id": "QDxW2rXhrSY5BGXJ",
+    "name": "brisk-clover-fjord-A1-equivalent-proof-2026-05-29-readonly",
+    "created_inactive": true,
+    "validation": {
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 4,
+      "warnings": [
+        "Webhook should always send a response, even on error",
+        "Code node does not reference input data",
+        "Validator recommends $helpers spelling, but existing Single Brain SA-JWT scaffold uses helpers.httpRequest successfully",
+        "Code node can throw errors"
+      ]
+    },
+    "activated_for_single_webhook_fire": true,
+    "execution": {
+      "id": "77794",
+      "mode": "webhook",
+      "status": "success",
+      "started_at_utc": "2026-05-29T07:11:32.519Z",
+      "stopped_at_utc": "2026-05-29T07:11:34.552Z"
+    },
+    "deactivated_after_fire": true,
+    "deleted_after_fire": true
+  },
+  "bigquery_target": {
+    "project_id": "high-bee-492616-f4",
+    "dataset_id": "single_brain_audit",
+    "tables_get_started_at_utc": "2026-05-29T07:11:34.003Z",
+    "tables_get_ended_at_utc": "2026-05-29T07:11:34.549Z"
+  },
+  "tables": [
+    {
+      "table_id": "high-bee-492616-f4.single_brain_audit.conference_transcripts_quarantine",
+      "method": "BigQuery REST tables.get",
+      "http_status": 404,
+      "raw_error_message": "Request failed with status code 404",
+      "expected_source": "reports/conference-transcripts-bq-pinecone-schema.md lines 335-356",
+      "numRows": null,
+      "zero_rows": false,
+      "schema": {
+        "expected_fingerprint_sha256": "cb80def11400dcb2a00ebf8c72c6c4144a4eea8b4cafc2ee2c94782326a9900f",
+        "actual_fingerprint_sha256": null,
+        "match": false,
+        "expected_fields": [
+          {"name": "quarantine_id", "type": "STRING", "mode": "REQUIRED"},
+          {"name": "conference_id", "type": "STRING", "mode": "REQUIRED"},
+          {"name": "chunk_id", "type": "STRING", "mode": "NULLABLE"},
+          {"name": "attempted_at", "type": "TIMESTAMP", "mode": "REQUIRED"},
+          {"name": "attempt_count", "type": "INTEGER", "mode": "REQUIRED"},
+          {"name": "error_class", "type": "STRING", "mode": "REQUIRED"},
+          {"name": "error_detail", "type": "STRING", "mode": "NULLABLE"},
+          {"name": "remaining_ttl_days", "type": "INTEGER", "mode": "NULLABLE"},
+          {"name": "last_attempt_at", "type": "TIMESTAMP", "mode": "REQUIRED"},
+          {"name": "status", "type": "STRING", "mode": "REQUIRED"},
+          {"name": "resolved_at", "type": "TIMESTAMP", "mode": "NULLABLE"}
+        ],
+        "actual_fields": []
+      },
+      "timePartitioning": {
+        "expected": {"type": "DAY", "field": "attempted_at"},
+        "actual": null,
+        "match": false
+      },
+      "clustering": {
+        "expected": {"fields": ["status", "conference_id"]},
+        "actual": null,
+        "match": false
+      },
+      "verdict": "FAIL_TABLE_NOT_FOUND"
+    },
+    {
+      "table_id": "high-bee-492616-f4.single_brain_audit.conference_doc_reachability_audit",
+      "method": "BigQuery REST tables.get",
+      "http_status": 404,
+      "raw_error_message": "Request failed with status code 404",
+      "expected_source": "reports/wf-verbatim-backfill-workflow-spec.md lines 199-218",
+      "numRows": null,
+      "zero_rows": false,
+      "schema": {
+        "expected_fingerprint_sha256": "08bfbe62e0a9fba48388d0c4586f1d5ee4a5d6adf9eee8ed72e093928855971d",
+        "actual_fingerprint_sha256": null,
+        "match": false,
+        "expected_fields": [
+          {"name": "conference_id", "type": "STRING", "mode": "REQUIRED"},
+          {"name": "recording_file_id", "type": "STRING", "mode": "NULLABLE"},
+          {"name": "probed_at", "type": "TIMESTAMP", "mode": "REQUIRED"},
+          {"name": "reachability_state", "type": "STRING", "mode": "REQUIRED"},
+          {"name": "http_status", "type": "INTEGER", "mode": "NULLABLE"},
+          {"name": "error_class", "type": "STRING", "mode": "NULLABLE"},
+          {"name": "retry_after_at", "type": "TIMESTAMP", "mode": "NULLABLE"},
+          {"name": "capabilities", "type": "JSON", "mode": "NULLABLE"},
+          {"name": "trashed", "type": "BOOLEAN", "mode": "NULLABLE"},
+          {"name": "probed_as", "type": "STRING", "mode": "REQUIRED"},
+          {"name": "disambiguated", "type": "BOOLEAN", "mode": "REQUIRED"}
+        ],
+        "actual_fields": []
+      },
+      "timePartitioning": {
+        "expected": {"type": "DAY", "field": "probed_at"},
+        "actual": null,
+        "match": false
+      },
+      "clustering": {
+        "expected": {"fields": ["conference_id", "reachability_state"]},
+        "actual": null,
+        "match": false
+      },
+      "verdict": "FAIL_TABLE_NOT_FOUND"
+    }
+  ],
+  "disposition": {
+    "a1_state": "NOT_PROVEN",
+    "reason": "Both authorized live BigQuery tables.get calls returned 404/table-not-found for the two A1 target tables.",
+    "next_gate": "Decide separately whether to authorize the real A1 DDL apply path for brisk-clover-fjord.",
+    "stop_lines": [
+      "Do not proceed to A4 live fire-prep from this receipt.",
+      "Do not run historical client_slug populate-pass writes from this receipt.",
+      "Do not proceed to Hermes Phase 1 production from this receipt."
+    ]
+  }
+}
