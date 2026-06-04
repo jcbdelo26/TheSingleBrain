@@ -1,0 +1,164 @@
+{
+  "artifact": "lustrous-cascade-otter-r3-source-context-rerun",
+  "timestamp_local": "2026-05-28T16:30:03+08:00",
+  "workflow_live_id": "IVkTrwmXcpuGDu6J",
+  "clone_workflow_id": "f0qpXSytlg3Zp6lk",
+  "live_wf11_mutated": false,
+  "clone_mutated_this_rerun": false,
+  "operator_constraint": "revise A3 source-context before X1; rerun R3 only after that; no live WF-11 apply",
+  "revision_files": [
+    "reports/lustrous-cascade-otter.md",
+    "reports/wf11-verbatim-ingest-amendment-spec.md",
+    "active/verification/fixtures/verbatim-pivot-seed.json"
+  ],
+  "source_context_decision": {
+    "new_step": "X0 - Build Verbatim Source Context",
+    "position": "after Node 13a/Node 14b route-context convergence, before X1",
+    "verbatim_doc_id_source": [
+      "existing item.verbatim_doc_id if present",
+      "otherwise transcript-shaped Google Drive/Meet artifact from live item context; generic video recording_file_id is not enough",
+      "synthetic-test only: fixture conference_ledger_row.recording_file_id aliases to verbatim_doc_id"
+    ],
+    "k2_client_slug_source": "active client_scope_assignments.client_slug by conference_id",
+    "k2_output_field": "hermes_authorization.client_slug",
+    "forbidden_fallbacks": [
+      "domain_key",
+      "canonical_domain_key",
+      "folderName",
+      "raw item-level client_slug without client_scope_assignments backing"
+    ],
+    "missing_verbatim_doc_id_behavior": "write reconciliation_state=skipped_no_transcript and exit before X1",
+    "missing_client_scope_assignment_behavior": "write quarantine error_class=k2_authz_missing and exit before X1/X4/X6"
+  },
+  "fixture_contract": {
+    "json_parse": "PASS",
+    "source_context_expected_present": true,
+    "expected_verbatim_doc_id": "fixture_drive_doc_1A2B3C4D5E6F7G8H9I",
+    "expected_hermes_authorization_client_slug": "fixture_acme_corp_synthetic",
+    "expected_hermes_authorization_source": "client_scope_assignments"
+  },
+  "n8n_tool_surface": {
+    "health_check": "PASS",
+    "api_url": "https://chiefaiofficer.app.n8n.cloud",
+    "mcp_version": "2.56.0",
+    "n8n_mcp_tools_used": [
+      "n8n_health_check",
+      "get_node",
+      "validate_node",
+      "tools_documentation"
+    ]
+  },
+  "r3_static_validation": {
+    "verdict": "PASS_WITH_WARNINGS",
+    "profile": "strict",
+    "validated_nodes": [
+      {
+        "name": "X0 - Build Verbatim Source Context",
+        "nodeType": "nodes-base.code",
+        "typeVersion": 2,
+        "valid": true,
+        "errors": 0,
+        "warnings": [
+          "Code node lacks explicit try/catch",
+          "Consider node-level onError=continueRegularOutput"
+        ]
+      },
+      {
+        "name": "X1 - Fetch Verbatim Transcript Doc",
+        "nodeType": "nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "valid": true,
+        "errors": 0,
+        "warnings": [],
+        "checked_contract": [
+          "GET Drive files.get alt=media",
+          "Authorization header expression",
+          "text response format"
+        ]
+      },
+      {
+        "name": "X2 - Parse Verbatim Zone",
+        "nodeType": "nodes-base.code",
+        "typeVersion": 2,
+        "valid": true,
+        "errors": 0,
+        "warnings": [
+          "Code node lacks explicit try/catch",
+          "Consider node-level onError=continueRegularOutput"
+        ]
+      },
+      {
+        "name": "X3 - Chunk Verbatim Text",
+        "nodeType": "nodes-base.code",
+        "typeVersion": 2,
+        "valid": true,
+        "errors": 0,
+        "warnings": [
+          "Code node lacks explicit try/catch",
+          "Consider node-level onError=continueRegularOutput"
+        ]
+      },
+      {
+        "name": "X4 - Merge Conference Transcripts",
+        "nodeType": "nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "valid": true,
+        "errors": 0,
+        "warnings": [],
+        "checked_contract": [
+          "POST BigQuery jobs.insert",
+          "specifyBody=json",
+          "jsonBody expression-wrapped JSON string"
+        ]
+      },
+      {
+        "name": "X5 - Embed Transcript Chunks",
+        "nodeType": "nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "valid": true,
+        "errors": 0,
+        "warnings": [],
+        "checked_contract": [
+          "POST OpenAI embeddings",
+          "genericCredentialType=httpHeaderAuth",
+          "specifyBody=json",
+          "jsonBody expression-wrapped JSON string"
+        ]
+      },
+      {
+        "name": "X6 - Upsert Transcript Vectors",
+        "nodeType": "nodes-base.httpRequest",
+        "typeVersion": 4.4,
+        "valid": true,
+        "errors": 0,
+        "warnings": [],
+        "checked_contract": [
+          "POST Pinecone vectors/upsert",
+          "canonical host single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io",
+          "namespace caio-engagements-transcripts",
+          "Path alpha metadata excludes metadata.text",
+          "specifyBody=json",
+          "jsonBody expression-wrapped JSON string"
+        ]
+      },
+      {
+        "name": "X7 - Verbatim Reconcile and Status",
+        "nodeType": "nodes-base.code",
+        "typeVersion": 2,
+        "valid": true,
+        "errors": 0,
+        "warnings": [
+          "Code node lacks explicit try/catch",
+          "Consider node-level onError=continueRegularOutput"
+        ]
+      }
+    ]
+  },
+  "r3_limitations": [
+    "validate_node is static and does not prove runtime Code-node return shape or helper HTTP behavior",
+    "strict validation returned warnings for Code-node error-handling; final payload should add try/catch and node-level onError",
+    "clone validateOnly and synthetic workflow fire were not run in this rerun",
+    "live WF-11 was not mutated"
+  ],
+  "next_gate": "build final X0-X7 patch payload with warning fixes, run validateOnly=true against clone f0qpXSytlg3Zp6lk, then apply to clone only for synthetic-test fire; do not mutate live WF-11 without explicit per-apply go"
+}
