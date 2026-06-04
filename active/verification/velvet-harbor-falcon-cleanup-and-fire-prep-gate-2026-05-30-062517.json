@@ -1,0 +1,220 @@
+{
+  "receipt_type": "a4_cleanup_and_fire_prep_gate",
+  "schema_version": "2026-05-30.a4.cleanup-fire-prep-gate",
+  "generated_at_utc": "2026-05-30T06:25:17Z",
+  "generated_at_local": "2026-05-30T14:25:17+08:00",
+  "slug": "velvet-harbor-falcon",
+  "workflow_unit": "A4",
+  "authorization": {
+    "operator_message": "sequentially cleanup authorization for prior token-bearing saved executions 78405, 78408, and 78412 and proceed into A4 fire-prep receipts/design gates.",
+    "authorized_cleanup_execution_ids": [
+      "78405",
+      "78408",
+      "78412"
+    ],
+    "explicit_non_authorizations_preserved": [
+      "no live A4 apply",
+      "no final wf-verbatim-backfill workflow creation or activation",
+      "no historical client_slug populate-pass write",
+      "no Hermes Phase 1 production work"
+    ]
+  },
+  "source_anchors": {
+    "latest_handoff": "docs/SingleBrain_Handoff_2026_05_29_a1_applied.md",
+    "a4_plan": "reports/velvet-harbor-falcon.md",
+    "a4_clone_checklist": "reports/a4-clone-only-prep-checklist-2026-05-29.md",
+    "prior_runtime_limited_synthetic_receipt": "active/verification/velvet-harbor-falcon-synthetic-fires-2026-05-29-190553.json",
+    "no_write_synthetic_green_receipt": "active/verification/velvet-harbor-falcon-no-write-synthetic-fires-2026-05-30-004726.json",
+    "client_slug_populate_pass_tracker_row": "docs/SingleBrain_DecisionActionTracker.md#28-client-slug-populate-pass-for-hermes-k2-historical"
+  },
+  "git_context": {
+    "branch": "feature/wf-11-meet-recording-sync",
+    "head": "3268a8da1316bda71ac7383db54b700a1a952c9d",
+    "worktree_note": "Worktree was dirty before this run; unrelated changes were not reverted."
+  },
+  "tooling_context": {
+    "n8n_mcp": {
+      "verdict": "BLOCKED_NO_RESPONSE",
+      "first_failed_call": "n8n_executions get 78405 mode=preview",
+      "second_failed_call": "n8n_list_workflows limit=1",
+      "error_code": "NO_RESPONSE"
+    },
+    "n8n_direct_api": {
+      "verdict": "PASS_WITH_IPV4_FORCE",
+      "base_url": "https://chiefaiofficer.app.n8n.cloud",
+      "note": "PowerShell/HttpClient and n8n MCP timed out through IPv6; curl.exe -4 reached the same n8n cloud API and was used for cleanup and read-only workflow probes."
+    },
+    "local_bigquery_cli": {
+      "verdict": "BLOCKED_REAUTH_NON_INTERACTIVE",
+      "command_class": "bq show --format=prettyjson",
+      "error_summary": "Reauthentication failed; cannot prompt during non-interactive execution."
+    },
+    "local_openai_key": {
+      "verdict": "NOT_AVAILABLE",
+      "detail": "OPENAI_API_KEY was not set in Process/User/Machine environment."
+    }
+  },
+  "cleanup_results": [
+    {
+      "execution_id": "78405",
+      "workflow_id": "QL6Ey3GVzywrpwCO",
+      "status_before": "success",
+      "mode": "webhook",
+      "started_at": "2026-05-29T11:02:04.589Z",
+      "delete_order": 1,
+      "verify_after_delete_http_status": 404,
+      "verdict": "DELETED"
+    },
+    {
+      "execution_id": "78408",
+      "workflow_id": "QL6Ey3GVzywrpwCO",
+      "status_before": "success",
+      "mode": "webhook",
+      "started_at": "2026-05-29T11:02:39.575Z",
+      "delete_order": 2,
+      "verify_after_delete_http_status": 404,
+      "verdict": "DELETED"
+    },
+    {
+      "execution_id": "78412",
+      "workflow_id": "QL6Ey3GVzywrpwCO",
+      "status_before": "success",
+      "mode": "webhook",
+      "started_at": "2026-05-29T11:03:21.588Z",
+      "delete_order": 3,
+      "verify_after_delete_http_status": 404,
+      "verdict": "DELETED"
+    }
+  ],
+  "cleanup_verdict": "PASS",
+  "a4_target_probe_results": {
+    "validation_clone": {
+      "workflow_id": "QL6Ey3GVzywrpwCO",
+      "name": "velvet-harbor-falcon-A4-clone-validation-20260529-091226",
+      "active": false,
+      "node_count": 20,
+      "updated_at": "2026-05-29T16:46:49.914Z",
+      "settings": {
+        "saveDataSuccessExecution": "none",
+        "saveDataErrorExecution": "none",
+        "saveManualExecutions": false
+      },
+      "verdict": "PASS_INACTIVE_HARDENED"
+    },
+    "wf11_x1_x7": {
+      "workflow_id": "IVkTrwmXcpuGDu6J",
+      "name": "WF-11: Meet Recording Sync",
+      "active": true,
+      "node_count": 55,
+      "updated_at": "2026-05-28T15:42:58.627Z",
+      "x_node_count": 7,
+      "missing_x_nodes": [],
+      "verdict": "PASS_A3_X1_X7_PRESENT"
+    },
+    "final_workflow_name_collision": {
+      "pattern": "wf-verbatim-backfill*",
+      "workflows_scanned": 124,
+      "match_count": 0,
+      "verdict": "PASS_ZERO_MATCHES"
+    },
+    "sa_jwt_scaffold": {
+      "workflow_id": "9HBb8qpLat1hdVnL",
+      "name": "P2-DDL-Apply (one-shot, 2026-04-29)",
+      "active": false,
+      "node_count": 3,
+      "has_sa_pem_vars": true,
+      "has_bigquery_scope": true,
+      "has_drive_scope": false,
+      "has_token_endpoint": true,
+      "has_project_and_dataset": true,
+      "has_sa_email": true,
+      "verdict": "PARTIAL_PASS_DRIVE_SCOPE_NOT_IN_BASE_SCAFFOLD",
+      "interpretation": "The historical P2 scaffold is still a valid BQ one-shot base, but A4 requires a dual BigQuery + Drive scope mint. Fire-prep must prove the A4 clone/probe path adds Drive scope instead of assuming the base scaffold already has it."
+    },
+    "pinecone_namespace": {
+      "index": "single-brain",
+      "host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io",
+      "namespace": "caio-engagements-transcripts",
+      "describe_index_stats_dimension": 1536,
+      "describe_index_stats_total_vector_count": 1324,
+      "namespace_get_http_status": 200,
+      "verdict": "PASS_NAMESPACE_PRESENT"
+    },
+    "pinecone_write_smoke": {
+      "namespace": "caio-engagements-transcripts",
+      "synthetic_id": "a4-preflight-20260530-0625-synthetic",
+      "credential_source": "local PINECONE_API_KEY environment variable",
+      "result": "upsert/delete attempt returned HTTP 403",
+      "verdict": "FAIL_LOCAL_KEY_WRITE_FORBIDDEN",
+      "interpretation": "This does not prove the n8n credential pinecone-n8n-rw-2 is broken; it proves the local key is not acceptable as the A4 Pinecone write-smoke source. A4 fire-prep still needs an n8n-hosted credential smoke using the managed n8n credential or vars path."
+    },
+    "bigquery_tables_get": {
+      "tables": [
+        "high-bee-492616-f4.single_brain_audit.conference_transcripts",
+        "high-bee-492616-f4.single_brain_audit.conference_transcripts_quarantine",
+        "high-bee-492616-f4.single_brain_audit.conference_doc_reachability_audit",
+        "high-bee-492616-f4.single_brain_audit.conference_ledger",
+        "high-bee-492616-f4.single_brain_audit.pinecone_query_audit"
+      ],
+      "verdict": "BLOCKED_LOCAL_REAUTH",
+      "interpretation": "Prior A1/A2 receipts prove creation historically, but A4 fire-prep requires fresh live tables.get evidence through the SA-JWT/n8n helper path."
+    },
+    "drive_smoke": {
+      "required_impersonations": [
+        "teams@chiefaiofficer.com",
+        "joshdelos@chiefaiofficer.com"
+      ],
+      "verdict": "NOT_RUN",
+      "interpretation": "Requires n8n SA-JWT DWD Drive-scope probe; no local Google ADC is available."
+    },
+    "openai_embedding_smoke": {
+      "verdict": "NOT_RUN",
+      "interpretation": "Local OPENAI_API_KEY is not set; A4 fire-prep should use n8n vars/credential probe or a separately authorized local key path."
+    }
+  },
+  "design_gate_results": {
+    "sb_a4_gate_evaluator": {
+      "a4_fire": "NO-GO",
+      "hermes_phase_1": "NO-GO",
+      "stops": [
+        "A4_FIRE:NO-GO",
+        "CLIENT_SLUG_POPULATE_PASS:NO-GO",
+        "HERMES_PHASE_1:NO-GO",
+        "CLIENT_SLUG_POPULATE_PASS_RECEIPT:UNKNOWN"
+      ]
+    },
+    "client_slug_populate_pass": {
+      "status": "OPEN_HARD_GATE",
+      "required_boundary": "standalone populate-pass for existing caio-engagements summary vectors; A4 writes client_slug on new caio-engagements-transcripts chunks only",
+      "required_source": "client_scope_assignments; Hermes-origin grants must be represented as hermes_authorization.client_slug feeding client_scope_assignments.assignment_source='hermes_authorization'",
+      "live_populate_pass_ran": false
+    },
+    "ki15_dpp_adr": {
+      "status": "OPEN_DESIGN_GATE",
+      "note": "A4 fire-prep must decide whether DPP discipline remains spec-local or requires ADR promotion before live fire."
+    }
+  },
+  "overall_verdict": "FAIL",
+  "overall_interpretation": "Cleanup passed, but A4 fire-prep remains failed/NO-GO because the local Pinecone write-smoke returned 403 and several required live-surface receipts were not run.",
+  "a4_fire_verdict": "NO-GO",
+  "hermes_phase_1_verdict": "NO-GO",
+  "proven": [
+    "Prior token-bearing saved execution records 78405, 78408, and 78412 were deleted sequentially and now return 404.",
+    "Validation clone QL6Ey3GVzywrpwCO remains inactive and execution-data saving remains disabled.",
+    "WF-11 live workflow still contains all X1-X7 A3 nodes.",
+    "No final wf-verbatim-backfill* workflow exists.",
+    "Pinecone caio-engagements-transcripts namespace is reachable by direct namespace GET."
+  ],
+  "not_proven": [
+    "A4 9-receipt sb-preflight PASS.",
+    "Fresh BigQuery tables.get evidence for all A4 target tables.",
+    "n8n-managed Pinecone write credential smoke.",
+    "Drive files.get smoke under teams@chiefaiofficer.com and joshdelos@chiefaiofficer.com impersonations.",
+    "OpenAI embedding smoke through the production credential surface.",
+    "Real Drive transcript hydration.",
+    "Real BQ/Pinecone writes or X7 reconciliation.",
+    "Historical client_slug populate-pass runtime receipt.",
+    "KI-15 DPP-ADR disposition."
+  ],
+  "next_required_action": "Run an A4-specific temporary n8n preflight probe that uses the managed n8n SA-JWT/Drive/OpenAI/Pinecone surfaces to produce fresh BigQuery tables.get, scratch insert/drop, Drive files.get, OpenAI embedding, and Pinecone write-cycle evidence. Stop again before any live A4 apply, final wf-verbatim-backfill creation, cron enablement, or historical client_slug populate-pass write."
+}
