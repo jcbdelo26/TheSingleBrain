@@ -7,10 +7,11 @@
 # Secrets: NONE. API keys belong in your shell environment or
 # ~/.codex/config.toml (user-global), never in this committed file.
 
-# --- Notification hook (pre-existing) -------------------------------------
-# Fires on Codex notifications (e.g. permission requests). Shells out to the
-# Python handler shared with hooks.json.
-notify = ["python3", ".codex/hooks/scripts/hooks.py"]
+# --- Notification hook -----------------------------------------------------
+# Project-local `notify` is rejected by Codex subprocesses launched by Ralphy.
+# Keep operational hooks in .codex/hooks.json; put notification hooks in the
+# user-global ~/.codex/config.toml if needed.
+# notify = ["python3", ".codex/hooks/scripts/hooks.py"]
 
 # --- Sandbox + approval defaults ------------------------------------------
 # Codex defaults are conservative; mirror them explicitly so the project
@@ -39,3 +40,6 @@ sandbox_mode    = "workspace-write"  # writes restricted to project root
 command = "npx"
 args = ["n8n-mcp"]
 env = { "MCP_MODE" = "stdio", "LOG_LEVEL" = "error", "DISABLE_CONSOLE_OUTPUT" = "true", "N8N_API_URL" = "https://chiefaiofficer.app.n8n.cloud" }
+
+[mcp_servers.n8n.tools.n8n_update_partial_workflow]
+approval_mode = "approve"
