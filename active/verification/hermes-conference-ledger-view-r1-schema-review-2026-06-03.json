@@ -1,0 +1,231 @@
+{
+  "artifact": "hermes-conference-ledger-view-migration-r1-schema-review",
+  "review_packet": "reports/hermes-conference-ledger-view-migration-packet-2026-06-03.md",
+  "final_verdict": "R1_SCHEMA_REVIEW_BLOCKED",
+  "r1_decision": "BLOCK_VIEW_DDL_APPLY",
+  "created_at_local": "2026-06-03T22:26:02.0219050+08:00",
+  "project_id": "high-bee-492616-f4",
+  "dataset_id": "single_brain_audit",
+  "location": "US",
+  "service_account_email": "n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com",
+  "oauth_scope": "https://www.googleapis.com/auth/bigquery",
+  "helper": {
+    "workflow_id": "KCltRjdflSnbXY8Z",
+    "workflow_name": "hermes-view-r1-schema-review-2026-06-03",
+    "created_inactive": true,
+    "created_at_utc": "2026-06-03T14:22:52.528Z",
+    "validation_after_patch": {
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 3,
+      "warnings": [
+        "Webhook should always send a response, even on error.",
+        "Validator warning: use $helpers not helpers.",
+        "Validator warning: Code nodes can throw errors."
+      ]
+    },
+    "executions": [
+      {
+        "id": "99799",
+        "status": "success",
+        "mode": "webhook",
+        "started_at_utc": "2026-06-03T14:24:03.532Z",
+        "stopped_at_utc": "2026-06-03T14:24:06.486Z",
+        "purpose": "first guarded R1 schema probe; returned same blockers with generic dry-run error text"
+      },
+      {
+        "id": "99806",
+        "status": "success",
+        "mode": "webhook",
+        "started_at_utc": "2026-06-03T14:25:35.167Z",
+        "stopped_at_utc": "2026-06-03T14:25:39.416Z",
+        "purpose": "final guarded R1 schema probe after dry-run error reporting patch"
+      }
+    ],
+    "final_active_state": false,
+    "final_inactive_confirmed_at_utc": "2026-06-03T14:25:48.503Z"
+  },
+  "local_cli_precheck": {
+    "bq_command_available": true,
+    "gcloud_command_available": true,
+    "active_gcloud_account": "joshdelos@chiefaiofficer.com",
+    "direct_bq_show_conference_ledger": {
+      "ok": false,
+      "reason": "Reauthentication failed; non-interactive shell cannot prompt."
+    },
+    "fallback_used": "bounded n8n SA-JWT helper"
+  },
+  "blockers": [
+    "conference_ledger.deleted_at_missing",
+    "candidate_view_ddl_dry_run_failed"
+  ],
+  "r1_findings": [
+    "Live conference_ledger exists and is reachable but has no deleted_at column.",
+    "The candidate packet DDL references cl.deleted_at, so it is not apply-ready.",
+    "Candidate view DDL dry-run returned HTTP 400.",
+    "vw_conference_ledger_hermes does not currently exist; tables.get returned expected 404.",
+    "hermes_conference_visibility exists, is empty, and has the required conference visibility fields.",
+    "client_scope_assignments exists, is empty, and has conference_id, client_slug, assigned_at, and deleted_at.",
+    "hermes_authorization exists, is empty, and remains caller-to-client only."
+  ],
+  "candidate_view_sql_sha256": "9eb3e946f80b8b0fe4bcee9cfe7fb618d0874b072c8b1896eb479edc617e368d",
+  "dataset_get": {
+    "ok": true,
+    "http_code": 200,
+    "location": "US"
+  },
+  "tables": {
+    "conference_ledger": {
+      "ok": true,
+      "http_code": 200,
+      "exists": true,
+      "type": "TABLE",
+      "full_table_id": "high-bee-492616-f4:single_brain_audit.conference_ledger",
+      "num_rows": "2881",
+      "field_count": 25,
+      "schema_sha256": "44105cbe662dcb3bceb29c12145925874d9fed28a5590049991b2feff1487e3f",
+      "partitioning": {
+        "type": "DAY",
+        "field": "discovered_at"
+      },
+      "clustering": [
+        "conference_id",
+        "processing_status"
+      ],
+      "fields": [
+        {"name": "conference_id", "type": "STRING", "mode": "REQUIRED"},
+        {"name": "processing_status", "type": "STRING", "mode": "REQUIRED"},
+        {"name": "source_workflow", "type": "STRING", "mode": "REQUIRED"},
+        {"name": "execution_id", "type": "STRING", "mode": "NULLABLE"},
+        {"name": "organizer_email", "type": "STRING", "mode": "NULLABLE"},
+        {"name": "participant_emails", "type": "STRING", "mode": "REPEATED"},
+        {"name": "meeting_title", "type": "STRING", "mode": "NULLABLE"},
+        {"name": "meeting_date", "type": "DATE", "mode": "NULLABLE"},
+        {"name": "pinecone_namespace", "type": "STRING", "mode": "NULLABLE"},
+        {"name": "pinecone_record_ids", "type": "STRING", "mode": "REPEATED"},
+        {"name": "sb_category", "type": "STRING", "mode": "NULLABLE"},
+        {"name": "sensitivity", "type": "STRING", "mode": "NULLABLE"},
+        {"name": "sb_recording_exempt", "type": "BOOLEAN", "mode": "NULLABLE"},
+        {"name": "sb_exempt_reason", "type": "STRING", "mode": "NULLABLE"},
+        {"name": "discovered_at", "type": "TIMESTAMP", "mode": "REQUIRED"},
+        {"name": "last_updated_at", "type": "TIMESTAMP", "mode": "REQUIRED"},
+        {"name": "promoted_at", "type": "TIMESTAMP", "mode": "NULLABLE"},
+        {"name": "reconciliation_last_checked_at", "type": "TIMESTAMP", "mode": "NULLABLE"},
+        {"name": "reconciliation_status", "type": "STRING", "mode": "NULLABLE"},
+        {"name": "recording_file_id", "type": "STRING", "mode": "NULLABLE"},
+        {"name": "match_method", "type": "STRING", "mode": "NULLABLE"},
+        {"name": "match_confidence", "type": "STRING", "mode": "NULLABLE"},
+        {"name": "alias_age_days", "type": "INTEGER", "mode": "NULLABLE"},
+        {"name": "routing_alternatives", "type": "JSON", "mode": "NULLABLE"},
+        {"name": "matched_alias_key", "type": "STRING", "mode": "NULLABLE"}
+      ],
+      "required_field_checks": [
+        {"field": "conference_id", "ok": true},
+        {"field": "processing_status", "ok": true},
+        {"field": "organizer_email", "ok": true},
+        {"field": "meeting_title", "ok": true},
+        {"field": "deleted_at", "ok": false}
+      ]
+    },
+    "hermes_conference_visibility": {
+      "ok": true,
+      "http_code": 200,
+      "exists": true,
+      "type": "TABLE",
+      "full_table_id": "high-bee-492616-f4:single_brain_audit.hermes_conference_visibility",
+      "num_rows": "0",
+      "field_count": 10,
+      "schema_sha256": "5d374d14316c569e548d5c1a206b3d0b835ae92d687c8d83b7eaee7a51f47761",
+      "partitioning": {
+        "type": "DAY",
+        "field": "allowed_at"
+      },
+      "clustering": [
+        "conference_id",
+        "allowed_call_type"
+      ],
+      "required_field_checks": [
+        {"field": "conference_id", "ok": true},
+        {"field": "allowed_at", "ok": true},
+        {"field": "deleted_at", "ok": true},
+        {"field": "allowed_call_type", "ok": true},
+        {"field": "allowed_by", "ok": true},
+        {"field": "authorization_source", "ok": true}
+      ]
+    },
+    "client_scope_assignments": {
+      "ok": true,
+      "http_code": 200,
+      "exists": true,
+      "type": "TABLE",
+      "full_table_id": "high-bee-492616-f4:single_brain_audit.client_scope_assignments",
+      "num_rows": "0",
+      "field_count": 13,
+      "schema_sha256": "9115e3d83efd5624b13299f42b5d3451a49c57b57545952fae67308dc5e148d7",
+      "partitioning": {
+        "type": "DAY",
+        "field": "assigned_at"
+      },
+      "clustering": [
+        "client_slug",
+        "conference_id"
+      ],
+      "required_field_checks": [
+        {"field": "conference_id", "ok": true},
+        {"field": "client_slug", "ok": true},
+        {"field": "assigned_at", "ok": true},
+        {"field": "deleted_at", "ok": true}
+      ]
+    },
+    "hermes_authorization": {
+      "ok": true,
+      "http_code": 200,
+      "exists": true,
+      "type": "TABLE",
+      "full_table_id": "high-bee-492616-f4:single_brain_audit.hermes_authorization",
+      "num_rows": "0",
+      "field_count": 10,
+      "schema_sha256": "dfe8a8e051f7458782d6515cd5b617c19b63cecbbc58b0e84fe155edf2213321",
+      "partitioning": {
+        "type": "DAY",
+        "field": "granted_at"
+      },
+      "clustering": [
+        "client_slug",
+        "user_email"
+      ],
+      "required_field_checks": [
+        {"field": "user_email", "ok": true},
+        {"field": "client_slug", "ok": true},
+        {"field": "granted_at", "ok": true},
+        {"field": "deleted_at", "ok": true}
+      ]
+    },
+    "vw_conference_ledger_hermes": {
+      "ok": false,
+      "http_code": 404,
+      "exists": false,
+      "expected_absent_404": true
+    }
+  },
+  "candidate_view_ddl_dry_run": {
+    "ok": false,
+    "http_code": 400,
+    "dry_run": true,
+    "duration_ms": 569,
+    "error": "Request failed with status code 400",
+    "response_body": ""
+  },
+  "no_mutation_statements": [
+    "No BigQuery DDL executed; candidate view SQL was submitted only with dryRun=true.",
+    "No BigQuery DML executed.",
+    "No grant seeding executed.",
+    "No resolver-table DDL executed.",
+    "No Pinecone metadata write executed.",
+    "No Drive mutation executed.",
+    "No Slack mutation executed.",
+    "No A4 fire executed.",
+    "No Hermes production retrieval executed.",
+    "No historical client_slug populate-pass write executed."
+  ]
+}
