@@ -14,6 +14,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Iterable
 
+import sb_receipt_validator
+
 
 HANDOFF_RE = re.compile(r"SingleBrain_Handoff_(\d{4})_(\d{2})_(\d{2})(?:_.*)?\.md$")
 SUPERSEDES_LINE_RE = re.compile(r"^\*\*Supersedes:\*\*.*$", re.MULTILINE)
@@ -163,6 +165,34 @@ def _gate_from_source(
     return GateStatus(gate, "UNKNOWN", unknown_evidence, rel_path)
 
 
+def _latest(root: Path, pattern: str) -> Path | None:
+    matches = sorted(root.glob(pattern), key=lambda path: path.stat().st_mtime)
+    return matches[-1] if matches else None
+
+
+def _client_slug_populate_gate(root: Path) -> GateStatus:
+    receipt = _latest(root, "active/verification/client-slug-populate-pass-runtime-*.json")
+    if receipt is not None:
+        validation = sb_receipt_validator.validate_receipt(receipt)
+        return GateStatus(
+            "CLIENT_SLUG_POPULATE_PASS",
+            validation.computed_status,
+            "; ".join(validation.issues) or "runtime receipt parsed",
+            _display(receipt, root),
+        )
+
+    return _gate_from_source(
+        "CLIENT_SLUG_POPULATE_PASS",
+        root,
+        "reports/client-slug-populate-pass-runtime-receipt-criteria-2026-05-29.md",
+        [
+            ("NO-GO", ["Hermes Phase 1", "NO-GO"]),
+            ("BLOCKED", ["BLOCKED_AUTHORIZATION_MISSING"]),
+        ],
+        "no populate-pass receipt gate found",
+    )
+
+
 def collect_gates(root: Path, handoff: HandoffResolution) -> list[GateStatus]:
     gates: list[GateStatus] = []
 
@@ -175,6 +205,7 @@ def collect_gates(root: Path, handoff: HandoffResolution) -> list[GateStatus]:
             [
                 ("SHIPPED", ["A1", "SHIPPED"]),
                 ("SATISFIED", ["A1", "SATISFIED"]),
+                ("PASS", ["A1", "PASS"]),
                 ("NO-GO", ["A1", "NO-GO"]),
                 ("UNKNOWN", ["A1", "missing"]),
             ],
@@ -193,18 +224,7 @@ def collect_gates(root: Path, handoff: HandoffResolution) -> list[GateStatus]:
             "no explicit A4 fire status found",
         )
     )
-    gates.append(
-        _gate_from_source(
-            "CLIENT_SLUG_POPULATE_PASS",
-            root,
-            "reports/client-slug-populate-pass-runtime-receipt-criteria-2026-05-29.md",
-            [
-                ("NO-GO", ["Hermes Phase 1", "NO-GO"]),
-                ("BLOCKED", ["BLOCKED_AUTHORIZATION_MISSING"]),
-            ],
-            "no populate-pass receipt gate found",
-        )
-    )
+    gates.append(_client_slug_populate_gate(root))
     gates.append(
         _gate_from_source(
             "HERMES_PHASE_0",
