@@ -1,0 +1,75 @@
+{
+  "artifact": "lustrous-cascade-otter-live-decision-gate",
+  "created_at": "2026-05-28T20:31:31+08:00",
+  "operator_request": "proceed with A3 live-apply decision gate",
+  "target_change_ref": "A3 v3 - lustrous-cascade-otter X0-X7 source-context enriched verbatim ingest branch",
+  "stop_rule": "STOP before live WF-11 apply; validateOnly=true only unless a separate explicit per-apply authorization is given",
+  "workflow_ids": {
+    "live_wf11": "IVkTrwmXcpuGDu6J",
+    "clone": "f0qpXSytlg3Zp6lk"
+  },
+  "pre_validate_live_snapshot": {
+    "name": "WF-11: Meet Recording Sync",
+    "active": true,
+    "updatedAt": "2026-05-12T14:03:05.956Z",
+    "nodeCount": 47,
+    "x0_x7_nodes_present": false
+  },
+  "clone_source_snapshot": {
+    "name": "lustrous-cascade-otter-WF-11-clone-2026-05-28-161322",
+    "active": false,
+    "updatedAt": "2026-05-28T12:07:38.322Z",
+    "nodeCount": 55,
+    "x0_x7_nodes_present": [
+      "X0 - Build Verbatim Source Context",
+      "X1 - Fetch Verbatim Transcript Doc",
+      "X2 - Parse Verbatim Zone",
+      "X3 - Chunk Verbatim Text",
+      "X4 - Merge Conference Transcripts",
+      "X5 - Embed Transcript Chunks",
+      "X6 - Upsert Transcript Vectors",
+      "X7 - Verbatim Reconcile and Status"
+    ]
+  },
+  "payload_manifest": {
+    "operations_artifact": "active\\verification\\lustrous-cascade-otter-live-decision-gate-operations-2026-05-28-203131.json",
+    "operations_sha256": "760f8e610ee736835bd0435080062be134e3ca852caec3002192b19a0d89acc0",
+    "operations_total": 18,
+    "operation_counts": {
+      "addNode": 8,
+      "addConnection": 10
+    },
+    "source_connection_note": "X1 continueErrorOutput is represented in n8n topology as main[1] -> X7, matching clone structure."
+  },
+  "validateOnly_result": {
+    "tool": "mcp__n8n__.n8n_update_partial_workflow",
+    "workflow_id": "IVkTrwmXcpuGDu6J",
+    "validateOnly": true,
+    "continueOnError": false,
+    "success": true,
+    "message": "Validation successful. Operations are valid but not applied.",
+    "valid": true,
+    "operationsToApply": 18,
+    "details": {}
+  },
+  "post_validate_live_snapshot": {
+    "name": "WF-11: Meet Recording Sync",
+    "active": true,
+    "updatedAt": "2026-05-12T14:03:05.956Z",
+    "nodeCount": 47,
+    "x0_x7_nodes_present": []
+  },
+  "mutation_verdict": {
+    "live_wf11_mutated": false,
+    "evidence": "post-validate live updatedAt remains 2026-05-12T14:03:05.956Z, nodeCount remains 47, and X0-X7 nodes remain absent"
+  },
+  "decision_gate": {
+    "result": "PASS_FOR_OPERATOR_DECISION",
+    "apply_readiness": "VALIDATE_ONLY_GREEN_NOT_APPLIED",
+    "remaining_required_action": "Explicit operator per-apply authorization after a fresh drift recheck immediately before apply."
+  },
+  "upstream_validation_evidence": {
+    "full_real_drive_clone_validation_receipt": "active/verification/lustrous-cascade-otter-full-real-drive-validation-2026-05-28-201800.json",
+    "result": "PASS"
+  }
+}
