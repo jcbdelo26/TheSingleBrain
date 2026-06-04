@@ -1,0 +1,218 @@
+{
+  "receipt_type": "a4_clone_synthetic_fires",
+  "generated_at_local": "2026-05-29T19:05:53+08:00",
+  "slug": "velvet-harbor-falcon",
+  "workflow_unit": "A4",
+  "final_verdict": "A4_CLONE_SYNTHETIC_FIRES_RUNTIME_LIMITED_PASS",
+  "a4_fire_verdict": "NO-GO",
+  "live_apply_verdict": "NOT_AUTHORIZED_NOT_RUN",
+  "historical_client_slug_populate_pass_verdict": "NOT_AUTHORIZED_NOT_RUN",
+  "summary": "Temporary activation of validation clone QL6Ey3GVzywrpwCO ran bounded webhook fires for single, batch, and reclaim_historical. All three final fires returned HTTP 200 and n8n execution status success after patching the Code-node helper binding. The fires prove clone activation/deactivation, webhook reachability, body-mode parsing, SA-JWT token minting, three-mode dispatch, explicit K2 client_slug source-context acceptance, X0-X7 continuation, S4/S5 terminal continuation, and scrubbed webhook responses. They do not prove real transcript hydration, BigQuery merge writes, Pinecone upserts, or X7 BQ/Pinecone reconciliation because the scrubbed no-write fixture uses a synthetic Drive doc id and produced zero chunks.",
+  "source_anchors": {
+    "handoff": "docs/SingleBrain_Handoff_2026_05_29_a1_applied.md",
+    "a4_checklist": "reports/a4-clone-only-prep-checklist-2026-05-29.md",
+    "a4_plan": "reports/velvet-harbor-falcon.md",
+    "prior_inactive_clone_patch": "active/verification/velvet-harbor-falcon-inactive-clone-patch-2026-05-29-180714.json",
+    "prior_r3_validateonly": "active/verification/velvet-harbor-falcon-r3-validateonly-2026-05-29-175022.json",
+    "fixture_source": "active/verification/fixtures/verbatim-pivot-seed.json"
+  },
+  "git_context": {
+    "branch": "feature/wf-11-meet-recording-sync",
+    "head": "3268a8da1316bda71ac7383db54b700a1a952c9d",
+    "worktree_note": "Worktree was dirty before this run; unrelated changes were not reverted."
+  },
+  "target_clone": {
+    "workflow_id": "QL6Ey3GVzywrpwCO",
+    "workflow_name": "velvet-harbor-falcon-A4-clone-validation-20260529-091226",
+    "active_before": false,
+    "temporarily_activated": true,
+    "active_after": false,
+    "updated_at_after": "2026-05-29T11:07:39.722Z",
+    "node_count": 20,
+    "final_name_pattern": {
+      "pattern": "wf-verbatim-backfill*",
+      "matches_after_run": 0,
+      "method": "n8n_list_workflows paginated 100 + 24 workflow metadata scan"
+    }
+  },
+  "clone_patches_applied_this_run": [
+    {
+      "phase": "pre_fire_inactive",
+      "operation_count": 4,
+      "purpose": "Read webhook payload mode/batch fields from body/query/top-level and make synthetic batch_size=0 usable; add no-write synthetic S1 query branch."
+    },
+    {
+      "phase": "during_temporary_activation_after_probe_fire",
+      "operation_count": 1,
+      "purpose": "Replace $helpers.httpRequest with helpers.httpRequest in A4-00 after runtime fire proved $helpers is undefined in this n8n Code node."
+    },
+    {
+      "phase": "post_fire_inactive",
+      "operation_count": 1,
+      "purpose": "Fix the synthetic no-write S1 empty query from an invalid SELECT...WHERE form to a valid FROM UNNEST([]) form."
+    },
+    {
+      "phase": "post_fire_inactive",
+      "operation_count": 1,
+      "purpose": "Set saveDataSuccessExecution=none for future clone fires because successful execution data captured downstream OAuth access tokens."
+    }
+  ],
+  "executions": [
+    {
+      "execution_id": "78404",
+      "role": "probe_fire_not_counted_as_final_mode_pass",
+      "mode_requested": "single",
+      "status": "success",
+      "started_at": "2026-05-29T11:01:09.759Z",
+      "stopped_at": "2026-05-29T11:01:09.853Z",
+      "duration_ms": 94,
+      "executed_nodes": 3,
+      "result": "RUNTIME_BINDING_FAIL_SOFT_CONTINUED",
+      "finding": "$helpers is not defined in this n8n Code node. The validator warning to use $helpers was a false positive for this environment; existing Single Brain scaffolds use helpers.httpRequest."
+    },
+    {
+      "execution_id": "78405",
+      "role": "final_single_fire",
+      "mode_requested": "single",
+      "status": "success",
+      "http_status": 200,
+      "started_at": "2026-05-29T11:02:04.589Z",
+      "stopped_at": "2026-05-29T11:02:26.572Z",
+      "duration_ms": 21983,
+      "executed_nodes": 14,
+      "response": {
+        "ok": false,
+        "mode": "single",
+        "conference_id": "SYNTHETIC_VHF_TEST_001",
+        "reconciliation_state": "pending_validateOnly",
+        "receipt_path": "active/verification/reclaim-receipts/SYNTHETIC_VHF_TEST_001-2026-05-29.json"
+      },
+      "proven": [
+        "Webhook body parsing reached requested single mode.",
+        "A4-00 SA-JWT token mint completed with helpers.httpRequest.",
+        "X0 accepted explicit client_scope_assignments and hermes_authorization.client_slug.",
+        "X0-X7/S4/S5/Respond chain continued without n8n execution failure.",
+        "Webhook response body was scrubbed and did not expose tokens."
+      ],
+      "not_proven": [
+        "Real Drive transcript hydration.",
+        "Non-empty transcript chunk production.",
+        "BigQuery conference_transcripts merge write.",
+        "Pinecone vector upsert.",
+        "X7 BQ/Pinecone reconciliation counts."
+      ]
+    },
+    {
+      "execution_id": "78408",
+      "role": "final_batch_fire",
+      "mode_requested": "batch",
+      "status": "success",
+      "http_status": 200,
+      "started_at": "2026-05-29T11:02:39.575Z",
+      "stopped_at": "2026-05-29T11:02:57.670Z",
+      "duration_ms": 18095,
+      "executed_nodes": 18,
+      "response": {
+        "ok": false,
+        "mode": "batch",
+        "conference_id": "SYNTHETIC_VHF_BATCH_001",
+        "reconciliation_state": "pending_validateOnly",
+        "receipt_path": "active/verification/reclaim-receipts/SYNTHETIC_VHF_BATCH_001-2026-05-29.json"
+      },
+      "proven": [
+        "Webhook body parsing reached requested batch mode.",
+        "P0 detector path executed.",
+        "Synthetic batch_size=0 path avoided intentional production inventory scope.",
+        "S2/S3 fallback carried the synthetic conference into X0-X7.",
+        "X0-X7/S4/S5/Respond chain continued without n8n execution failure."
+      ],
+      "not_proven": [
+        "Real batch inventory over production candidates.",
+        "Real quarantine priority selection.",
+        "Non-empty chunking or reconciliation."
+      ]
+    },
+    {
+      "execution_id": "78412",
+      "role": "final_reclaim_historical_fire",
+      "mode_requested": "reclaim_historical",
+      "status": "success",
+      "http_status": 200,
+      "started_at": "2026-05-29T11:03:21.588Z",
+      "stopped_at": "2026-05-29T11:03:39.768Z",
+      "duration_ms": 18180,
+      "executed_nodes": 17,
+      "response": {
+        "ok": false,
+        "mode": "reclaim_historical",
+        "conference_id": "SYNTHETIC_VHF_RECLAIM_001",
+        "reconciliation_state": "pending_validateOnly",
+        "receipt_path": "active/verification/reclaim-receipts/SYNTHETIC_VHF_RECLAIM_001-2026-05-29.json"
+      },
+      "proven": [
+        "Webhook body parsing reached requested reclaim_historical mode.",
+        "Reclaim branch executed through S1/S2/S3 and continued into X0-X7.",
+        "S4 graceful-deferred resolver status and S5 receipt contract built.",
+        "Webhook response was scrubbed."
+      ],
+      "known_harness_issue_at_fire_time": "The synthetic no-write S1 query used SELECT NULL...WHERE FALSE and BigQuery returned 400 invalidQuery. onError allowed the run to continue via the fallback path. This synthetic query was patched after deactivation to use FROM UNNEST([]).",
+      "not_proven": [
+        "Real S1 production inventory result mapping.",
+        "All reachability_state enum branches.",
+        "Non-empty chunking or reconciliation."
+      ]
+    }
+  ],
+  "runtime_findings": [
+    {
+      "finding": "helpers.httpRequest is the runtime-correct Code-node binding in this n8n environment.",
+      "evidence": "Execution 78404 failed softly with $helpers undefined; executions 78405/78408/78412 minted BQ and Drive tokens after reverting to helpers.httpRequest.",
+      "severity_for_live_a4": "BLOCKER_IF_UNPATCHED"
+    },
+    {
+      "finding": "Webhook test payload mode fields arrive under body; A4-00 must read body/query/top-level, not only query/top-level.",
+      "evidence": "Executions 78405/78408/78412 routed correctly after the body-aware patch.",
+      "severity_for_live_a4": "BLOCKER_IF_UNPATCHED_FOR_MCP_SYNTHETIC_TESTS"
+    },
+    {
+      "finding": "Successful n8n execution data captured downstream OAuth access tokens while saveDataSuccessExecution was all.",
+      "evidence": "Execution detail inspection showed A4-00 output included access-token fields; receipt intentionally omits token values.",
+      "severity_for_live_a4": "SECURITY_BLOCKER_BEFORE_MORE_CLONE_FIRES_OR_LIVE_A4",
+      "mitigation_applied": "Inactive clone now has saveDataSuccessExecution=none for future fires.",
+      "remaining_cleanup_decision": "Existing execution records 78405/78408/78412 still contain saved successful execution data in n8n. Delete only with separate cleanup authorization."
+    },
+    {
+      "finding": "The current scrubbed fixture path is no-write but not full-green.",
+      "evidence": "Final responses report ok=false and pending_validateOnly with zero chunk_ids.",
+      "severity_for_live_a4": "RUNTIME_EVIDENCE_GAP"
+    }
+  ],
+  "post_run_validation": {
+    "clone_active": false,
+    "n8n_validate_workflow": {
+      "valid": true,
+      "total_nodes": 20,
+      "enabled_nodes": 18,
+      "trigger_nodes": 3,
+      "valid_connections": 22,
+      "invalid_connections": 0,
+      "error_count": 0,
+      "warning_count": 14,
+      "warning_disposition": "The 'Use $helpers not helpers' warning is runtime-falsified for this environment by execution 78404 vs 78405/78408/78412."
+    },
+    "clone_settings_after": {
+      "saveDataSuccessExecution": "none",
+      "saveDataErrorExecution": "all",
+      "saveManualExecutions": true
+    }
+  },
+  "guardrails": [
+    "The validation clone was deactivated immediately after the bounded fires.",
+    "No live A4 apply was run.",
+    "No final wf-verbatim-backfill* workflow was created or activated.",
+    "No historical client_slug populate-pass write was run.",
+    "No Hermes Phase 1 production work was run.",
+    "No raw token values are stored in this local receipt."
+  ],
+  "next_required_action": "Do not proceed to live A4 apply. Next safe path is a clone-only synthetic harness hardening pass: use a real temporary Drive transcript Doc or a no-write X2 fixture-text bypass, scrub token propagation from saved execution data, then rerun the three mode fires and require non-empty chunk_ids plus explicit BQ/Pinecone/X7 evidence only if separate substrate-write smoke authorization is granted."
+}
