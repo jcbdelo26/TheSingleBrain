@@ -1,0 +1,116 @@
+{
+  "schema_version": "2026-06-01.client-slug-populate-pass-no-write-preview",
+  "receipt_type": "client_slug_populate_pass_no_write_preview",
+  "target_namespace": "caio-engagements",
+  "overall_verdict": "BLOCKED",
+  "started_at_local": "2026-06-01T21:41:00+08:00",
+  "finished_at_local": "2026-06-01T21:43:00+08:00",
+  "operator_authorization_ref": {
+    "source": "Codex chat, 2026-06-01",
+    "operator_statement": "Proceed with each recommendation sequentially",
+    "interpreted_as": "Authorization to record and attempt a read-only/no-write preview receipt for the historical client_slug populate-pass only.",
+    "scope_limits": [
+      "No Pinecone metadata write",
+      "No BigQuery DDL or DML",
+      "No Drive mutation",
+      "No Slack mutation",
+      "No n8n workflow creation, update, activation, or deletion",
+      "No Hermes production retrieval",
+      "No write-authorized proof"
+    ]
+  },
+  "criteria_source": "reports/client-slug-populate-pass-runtime-receipt-criteria-2026-05-29.md",
+  "sot_sources_read": [
+    "docs/SingleBrain_Handoff_2026_06_01_client_slug_disposition.md",
+    "docs/SingleBrain_DecisionActionTracker.md row #28",
+    "reports/client-slug-populate-pass-runtime-receipt-criteria-2026-05-29.md",
+    "reports/client-slug-populate-pass-historical-k2-spec.md",
+    "active/verification/contract-tests/historical-client-slug-populate-pass-fixtures.json"
+  ],
+  "no_write_surface_audit": {
+    "bigquery_ddl_or_dml": "not_run",
+    "pinecone_upsert_update_delete": "not_run",
+    "drive_mutation": "not_run",
+    "slack_mutation": "not_run",
+    "n8n_workflow_mutation": "not_run",
+    "hermes_production_retrieval": "not_run"
+  },
+  "live_read_attempts": {
+    "bigquery_cli": {
+      "status": "BLOCKED",
+      "commands_attempted": [
+        "bq query --nouse_legacy_sql --format=json SELECT table_name FROM INFORMATION_SCHEMA.TABLES ...",
+        "bq query --nouse_legacy_sql --format=json SELECT column_name FROM INFORMATION_SCHEMA.COLUMNS WHERE table_name='conference_ledger' ...",
+        "bq query --nouse_legacy_sql --format=json SELECT column_name FROM INFORMATION_SCHEMA.COLUMNS WHERE table_name='client_scope_assignments' ..."
+      ],
+      "blocker": "gcloud Workspace credential requires reauthentication and cannot prompt during non-interactive execution",
+      "error_class": "BLOCKED_BIGQUERY_REAUTH_NONINTERACTIVE"
+    },
+    "pinecone_describe_index_stats": {
+      "status": "PASS_READ_ONLY",
+      "host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io",
+      "dimension": 1536,
+      "total_vector_count": 1358,
+      "namespaces": {
+        "caio-engagements": 1338,
+        "caio-pending-review": 19,
+        "caio-unmatched": 1
+      }
+    },
+    "pinecone_sample_fetch": {
+      "status": "PASS_READ_ONLY_LIMITED_SAMPLE",
+      "namespace": "caio-engagements",
+      "requested_ids": 3,
+      "returned_ids": 2,
+      "sample_has_client_slug": false,
+      "sample_note": "The response contained vector values in memory, but this receipt records only sanitized metadata-key summaries and does not persist embeddings."
+    }
+  },
+  "counts": {
+    "candidate_ledger_rows": null,
+    "candidate_distinct_conferences": null,
+    "candidate_vectors_missing_client_slug": null,
+    "preexisting_client_slug_vectors": null,
+    "populated_vectors": 0,
+    "skipped_no_assignment": null,
+    "skipped_multiple_active_assignments": null,
+    "skipped_ambiguous_assignment": null,
+    "rejected_inferred_slug_source": null,
+    "prior_receipt_static_candidate_ledger_rows": 35,
+    "prior_receipt_static_candidate_source": "active/verification/a4-bucketb-probes-2026-05-27.json"
+  },
+  "k2_fixture_preview": {
+    "status": "PASS_STATIC_FIXTURE_REPLAY_ONLY",
+    "fixture_file": "active/verification/contract-tests/historical-client-slug-populate-pass-fixtures.json",
+    "fixture_cases": 5,
+    "pass_count": 5,
+    "outcomes": [
+      "populate_unique_assignment",
+      "skip_no_assignment",
+      "skip_multiple_active_assignments",
+      "populate_hermes_authorization_source",
+      "reject_inferred_slug_source"
+    ],
+    "limitation": "This proves the checked-in C11 policy fixture matrix only. It does not prove live assignment buckets because BigQuery live reads were blocked."
+  },
+  "receipt_buckets": [
+    {
+      "bucket": "blocked_bigquery_reauth_noninteractive",
+      "count": null,
+      "action": "stop",
+      "write_surface": null
+    }
+  ],
+  "blocking_reasons": [
+    "Live BigQuery candidate counts could not be read from this Codex shell because gcloud/bq requires interactive reauthentication.",
+    "Live client_scope_assignments bucket counts could not be read.",
+    "No temporary n8n workflow was created or mutated because the authorization was scoped to a no-write preview, not to n8n control-plane mutation."
+  ],
+  "unblock_requirements": [
+    "Run the same preview through an approved SA-JWT read-only helper or refresh BigQuery auth in an interactive operator shell.",
+    "Produce live candidate counts for processing_status='promoted' AND recording_file_id IS NOT NULL.",
+    "Fetch matching caio-engagements vector metadata and count vectors missing client_slug.",
+    "Join active client_scope_assignments to produce skip_no_assignment, skip_multiple_active_assignments, skip_ambiguous_assignment, and reject_inferred_slug_source counts.",
+    "Preserve no-write status and do not run a write-authorized proof without separate authorization."
+  ]
+}
