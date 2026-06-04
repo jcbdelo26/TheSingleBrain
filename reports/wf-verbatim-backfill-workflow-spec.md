@@ -146,10 +146,10 @@ Per Q17 4-lens synthesis 2026-05-24 (§U9 lines 291–316). U9 absorbs the histo
 ```sql
 SELECT cl.conference_id, cl.recording_file_id, cl.meeting_date,
   DATE_DIFF(DATE_ADD(cl.meeting_date, INTERVAL 180 DAY), CURRENT_DATE(), DAY) AS days_until_ttl
-FROM `caio-engagements.conference_ledger` cl
+FROM `high-bee-492616-f4.single_brain_audit.conference_ledger` cl
 LEFT JOIN (
   SELECT DISTINCT conference_id
-  FROM `caio-engagements.conference_transcripts`
+  FROM `high-bee-492616-f4.single_brain_audit.conference_transcripts`
   WHERE deleted_at IS NULL
 ) ct
   ON cl.conference_id = ct.conference_id
@@ -199,7 +199,7 @@ Per Lens 2 enumeration (§U9 lines 337–344).
 ### conference_doc_reachability_audit BQ DDL
 
 ```sql
-CREATE TABLE `caio-engagements.conference_doc_reachability_audit` (
+CREATE TABLE `high-bee-492616-f4.single_brain_audit.conference_doc_reachability_audit` (
   conference_id        STRING   NOT NULL,
   recording_file_id    STRING,
   probed_at            TIMESTAMP NOT NULL,
@@ -257,7 +257,7 @@ SELECT processing_status,
        COUNT(*) c,
        MIN(meeting_date) AS earliest,
        MAX(meeting_date) AS latest
-FROM `caio-engagements.conference_ledger`
+FROM `high-bee-492616-f4.single_brain_audit.conference_ledger`
 GROUP BY 1, 2
 ```
 
@@ -269,7 +269,7 @@ Closes P1/P2/P3 population counts. Apply plan halts if probe surfaces >10× expe
 SELECT pinecone_namespace,
        COUNT(*) c,
        SUM(ARRAY_LENGTH(pinecone_record_ids)) AS total_records
-FROM `caio-engagements.conference_ledger`
+FROM `high-bee-492616-f4.single_brain_audit.conference_ledger`
 WHERE processing_status = 'promoted'
 GROUP BY 1
 ```
