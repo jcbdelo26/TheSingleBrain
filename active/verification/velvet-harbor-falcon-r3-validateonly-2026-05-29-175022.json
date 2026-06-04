@@ -1,0 +1,206 @@
+{
+  "receipt_type": "a4_clone_only_r3_validateonly",
+  "slug": "velvet-harbor-falcon",
+  "recorded_at_local": "2026-05-29T17:50:22+08:00",
+  "recorded_at_timezone": "Asia/Shanghai",
+  "final_verdict": "A4_CLONE_ONLY_R3_VALIDATEONLY_PASS",
+  "a4_fire_verdict": "NO-GO",
+  "clone_validation_verdict": "PASS",
+  "scope": "A4 clone-only R3 operation-manifest validation against inactive validation clone. No clone activation, no clone execution, no synthetic fire, no live A4 apply, no populate-pass write.",
+  "source_anchors": {
+    "latest_handoff": "docs/SingleBrain_Handoff_2026_05_29_a1_applied.md",
+    "a4_plan": "reports/velvet-harbor-falcon.md",
+    "a4_clone_checklist": "reports/a4-clone-only-prep-checklist-2026-05-29.md",
+    "u9_spec": "reports/wf-verbatim-backfill-workflow-spec.md",
+    "u7_x0_x7_spec": "reports/wf11-verbatim-ingest-amendment-spec.md",
+    "prior_clone_baseline_receipt": "active/verification/velvet-harbor-falcon-clone-validation-2026-05-29-171543.json"
+  },
+  "target_clone": {
+    "workflow_id": "QL6Ey3GVzywrpwCO",
+    "workflow_name": "velvet-harbor-falcon-A4-clone-validation-20260529-091226",
+    "active_before_validateonly": false,
+    "active_after_validateonly": false,
+    "updated_at_after_validateonly": "2026-05-29T09:12:56.739Z",
+    "execution_count_after_validateonly": 0,
+    "is_archived_after_validateonly": false,
+    "post_validate_workflow": {
+      "valid": true,
+      "total_nodes": 3,
+      "valid_connections": 2,
+      "invalid_connections": 0,
+      "error_count": 0,
+      "warning_count": 6,
+      "note": "This validates the unchanged inactive scaffold clone after the validateOnly dry run; the 42-operation manifest itself was not applied."
+    }
+  },
+  "final_workflow_name_probe": {
+    "pattern": "wf-verbatim-backfill*",
+    "workflow_count_scanned": 124,
+    "match_count": 0,
+    "matches": []
+  },
+  "live_wf11_source_probe": {
+    "workflow_id": "IVkTrwmXcpuGDu6J",
+    "workflow_name": "WF-11: Meet Recording Sync",
+    "active": true,
+    "updated_at": "2026-05-28T15:42:58.627Z",
+    "x_nodes_present": 8,
+    "x_node_parameter_hashes": {
+      "X0 - Build Verbatim Source Context": "d91bda685edccfe99e61ca36d99095450440a5bdacf5eff908c6684b3c6d5519",
+      "X1 - Fetch Verbatim Transcript Doc": "d872e714ef3055374969d07fc6bba3a718181027b1e20f096724c1dfba553437",
+      "X2 - Parse Verbatim Zone": "44106a637f1b37ed42c805a32f747ae17dd4b4d29eae8224ee13771eff4b9b3d",
+      "X3 - Chunk Verbatim Text": "22d3c8dea5e9b8b863b34e604d7b2f0d9f48b4794f4484f8c5b0208462ef454a",
+      "X4 - Merge Conference Transcripts": "174d59100b0e7086461943c158bbf67ae2fa573fd82f6555b8eed5b8ae824a42",
+      "X5 - Embed Transcript Chunks": "ff27b78b53d2ec61d09fe0f2a4ca30d15a821c1f68da7759398c73edfee87423",
+      "X6 - Upsert Transcript Vectors": "c36babe6764437c45d6ac6aefb0681886ca4d410a86fd9c1cea8c7aed26fbd6a",
+      "X7 - Verbatim Reconcile and Status": "8b7eb729b17f25ff97b93a9c1fae01e319513308aa3378a124609287b606070c"
+    },
+    "contract_checks": [
+      "X0 remains the source-context owner for verbatim_doc_id and hermes_authorization.client_slug.",
+      "X4-X6 retain HTTP Request v4.4 JSON-body shape with specifyBody=json/jsonBody.",
+      "X6 retains canonical Pinecone host single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io and caio-engagements-transcripts namespace."
+    ]
+  },
+  "tools_documentation_checked": [
+    {
+      "tool": "n8n_update_partial_workflow",
+      "depth": "full",
+      "result": "confirmed validateOnly support, addNode plus addConnection atomic pattern, IF/Switch case routing, and null-removal guidance"
+    },
+    {
+      "tool": "validate_node",
+      "depth": "full",
+      "result": "confirmed full/strict validation profile behavior and runtime-vs-static boundary"
+    }
+  ],
+  "validate_node_results": [
+    {
+      "pattern": "Code runOnceForAllItems",
+      "node_type": "nodes-base.code",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0
+    },
+    {
+      "pattern": "BigQuery HTTP POST with specifyBody=json/jsonBody",
+      "node_type": "nodes-base.httpRequest",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0
+    },
+    {
+      "pattern": "Drive files.get HTTP GET",
+      "node_type": "nodes-base.httpRequest",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0
+    },
+    {
+      "pattern": "OpenAI embeddings HTTP POST with specifyBody=json/jsonBody",
+      "node_type": "nodes-base.httpRequest",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 1,
+      "warning_summary": "static validator warned that API endpoints typically require authentication; manifest supplies Authorization header through n8n vars at runtime"
+    },
+    {
+      "pattern": "Pinecone upsert HTTP POST with httpHeaderAuth credential",
+      "node_type": "nodes-base.httpRequest",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0
+    },
+    {
+      "pattern": "Switch 3-mode dispatch plus fallback",
+      "node_type": "nodes-base.switch",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0
+    },
+    {
+      "pattern": "Respond to Webhook scrubbed JSON body",
+      "node_type": "nodes-base.respondToWebhook",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0
+    },
+    {
+      "pattern": "Disabled Schedule Trigger hourly/P0 cadence shapes",
+      "node_type": "nodes-base.scheduleTrigger",
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0
+    }
+  ],
+  "operation_manifest_summary": {
+    "validate_only_result": {
+      "success": true,
+      "valid": true,
+      "operations_to_apply": 42,
+      "message": "Validation successful. Operations are valid but not applied."
+    },
+    "operation_counts": {
+      "removeConnection": 1,
+      "updateNode": 3,
+      "addNode": 17,
+      "addConnection": 21,
+      "total": 42
+    },
+    "existing_nodes_repurposed": [
+      "Webhook Trigger",
+      "Apply P2 DDL -> A4-00 - Mint SA Tokens and Request Context",
+      "Respond to Webhook -> A4-99 - Respond Scrubbed Status"
+    ],
+    "nodes_added_in_manifest": [
+      "A4-TRG - Hourly Schedule Disabled",
+      "A4-TRG - P0 15m Schedule Disabled",
+      "A4-01 - Mode Dispatch",
+      "A4-02 - P0 Preempt Detector",
+      "A4-S1 - Inventory Promoted Without Verbatim",
+      "A4-S2 - Drive Reachability Dual Probe",
+      "A4-S3 - Prepare Reclaim Ingest Item",
+      "X0 - Build Verbatim Source Context",
+      "X1 - Fetch Verbatim Transcript Doc",
+      "X2 - Parse Verbatim Zone",
+      "X3 - Chunk Verbatim Text",
+      "X4 - Merge Conference Transcripts",
+      "X5 - Embed Transcript Chunks",
+      "X6 - Upsert Transcript Vectors",
+      "X7 - Verbatim Reconcile and Status",
+      "A4-S4 - Hermes Resolver Map or Deferred",
+      "A4-S5 - Build Reclaim Receipt"
+    ],
+    "explicit_mode_paths": {
+      "single": "A4-01 -> X0 -> X1 -> X2 -> X3 -> X4 -> X5 -> X6 -> X7 -> S4 -> S5 -> scrubbed response",
+      "batch": "A4-01 -> P0 detector -> S1 inventory -> S2 reachability -> S3 normalize -> X0-X7 -> S4 -> S5 -> scrubbed response",
+      "reclaim_historical": "A4-01 -> S1 inventory -> S2 reachability -> S3 normalize -> X0-X7 -> S4 -> S5 -> scrubbed response",
+      "fallback": "A4-01 -> scrubbed response"
+    },
+    "code_node_warning_fixes_embedded": [
+      "Code nodes use runOnceForAllItems and return arrays of {json: ...}.",
+      "Webhook uses responseNode/onError=continueRegularOutput shape.",
+      "HTTP JSON bodies use specifyBody=json plus expression-wrapped JSON strings, not shorthand body objects.",
+      "Pinecone metadata construction filters null, undefined, and empty string fields before upsert."
+    ]
+  },
+  "not_proven_by_this_receipt": [
+    "No A4 patch was applied to the inactive clone.",
+    "No clone was activated.",
+    "No clone execution or synthetic fire ran.",
+    "No BigQuery, Pinecone, Drive, OpenAI, Slack, or filesystem write ran from the clone.",
+    "No A4 sb-preflight-receipts 9/9 gate ran.",
+    "No live A4 workflow exists.",
+    "No live A4 apply ran.",
+    "No historical client_slug populate-pass write ran.",
+    "No Hermes Phase 1 production readiness is claimed.",
+    "validate_node and validateOnly remain static/schema checks; runtime mode coverage still requires separately authorized clone synthetic fires."
+  ],
+  "stop_lines_preserved": [
+    "A4 remains prep-only and NO-GO for live fire.",
+    "Do not activate the A4 clone without separate authorization.",
+    "Do not test-fire the A4 clone without separate authorization.",
+    "Do not create or activate a final wf-verbatim-backfill* workflow without separate live A4 apply authorization.",
+    "Do not run the historical client_slug populate-pass write without separate authorization."
+  ],
+  "next_required_action": "If the operator wants to continue A4 clone validation, separately authorize bounded clone synthetic fires for single, batch, and reclaim_historical modes against scrubbed fixtures. Otherwise refine the validateOnly skeleton into production-code parity while preserving the same no-activation/no-fire boundary."
+}
