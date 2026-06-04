@@ -1,6 +1,6 @@
 # A4 Live Fire / Apply Decision Packet - 2026-06-04
 
-**Status:** A4-L1 PASS / A4-L2 OPERATOR AUTHORIZATION REQUIRED / NO LIVE A4 FIRE AUTHORIZED.
+**Status:** A4-L1 PASS / A4-L2 BLOCKED_PRE_FIRE / NO LIVE A4 FIRE AUTHORIZED.
 
 **Standing safe approval source:** `reports/safe-remaining-boundaries-standing-approval-2026-06-04.md` authorizes this docs-only packet draft. It does not authorize execution.
 
@@ -14,7 +14,8 @@
 - Historical `client_slug` Path A no-assignment/no-op runtime proof is PASS at `active/verification/client-slug-populate-pass-runtime-2026-06-04.json`; this proved zero Pinecone writes and does not repair existing historical summary vectors.
 - A4 fire-prep validation is PASS at `active/verification/a4-fire-prep-validation-2026-06-04.json`; this proved helper lifecycle, n8n collision/source checks, BigQuery tables/get plus scratch lifecycle, Drive DWD read-smokes, OpenAI embedding, Pinecone synthetic-vector lifecycle, and ADR-0010 predicate verification.
 - Final inactive workflow `wf-verbatim-backfill-2026-06-04` now exists as n8n workflow `PUwt5g6Vu1O1lWKS` by A4-L1 receipt `active/verification/a4-l1-final-workflow-build-2026-06-04.json`.
-- Workflow activation, webhook fire, cron enablement, real conference ingest, Hermes retrieval, and populate-pass writes remain unauthorized.
+- A4-L2 was explicitly authorized on 2026-06-04, then stopped before activation/fire. Receipt `active/verification/synthetic-fires-velvet-harbor-falcon-2026-06-04.json` returned `overall_verdict="BLOCKED_PRE_FIRE"` because the final graph lacks the clone no-write harness and the L2 boundary did not authorize final workflow patching or an auxiliary cleanup helper.
+- Workflow activation, webhook fire, cron enablement, real conference ingest, Hermes retrieval, and populate-pass writes remain not run.
 
 ## Final Gate Review
 
@@ -31,8 +32,8 @@ Result:
 - `scripts/sb_a4_gate_evaluator.py --root .` still stops on A4/Hermes NO-GO by design.
 
 A4-L1 was explicitly authorized on 2026-06-04 and completed as an inactive
-build/validation boundary. A4-L2 is not authorized until the operator provides
-separate exact authorization for the synthetic runtime gate.
+build/validation boundary. A4-L2 was then explicitly authorized and stopped
+pre-fire by the fail-closed static contract check recorded below.
 
 ## A4-L1 Execution Result
 
@@ -63,6 +64,33 @@ Result:
 A4-L1 does not prove runtime behavior. A4-L2 must separately prove synthetic
 `single`, `batch`, and `reclaim_historical` fires before any real fire can be
 considered.
+
+## A4-L2 Pre-Fire Blocker
+
+`active/verification/synthetic-fires-velvet-harbor-falcon-2026-06-04.json`
+records the A4-L2 synthetic runtime validation attempt. Result:
+`overall_verdict="BLOCKED_PRE_FIRE"`.
+
+No workflow activation, webhook fire, cron enablement, BigQuery DML, Pinecone
+write/delete, Drive content read, Drive mutation, Slack mutation, Hermes
+retrieval, or historical `client_slug` populate-pass write occurred.
+
+Blocking findings:
+
+- The final A4-L1 workflow does not contain the previously proven clone
+  no-write harness from
+  `active/verification/velvet-harbor-falcon-no-write-synthetic-fires-2026-05-30-004726.json`.
+- `X1 - Fetch Verbatim Transcript Doc` is still a Drive HTTP Request node.
+  `A4-00` can carry `synthetic_transcript_text`, but the graph reaches X1
+  before X2 can consume fixture text. No pre-existing synthetic Drive
+  transcript fixture file was identified inside the A4-L2 boundary.
+- A true substrate-write fire with `no_write=false` can write synthetic rows to
+  `conference_transcripts` and vectors to `caio-engagements-transcripts`, but
+  the final workflow has no cleanup branch and this A4-L2 authorization did
+  not authorize creating or activating an auxiliary cleanup helper.
+- Copying the clone hardening into the final workflow would be a production n8n
+  workflow mutation beyond the A4-L2 activation/fire/cleanup boundary and
+  needs separate explicit authorization.
 
 ## Target Procedure Source
 
@@ -172,16 +200,20 @@ Forbidden in A4-L4:
 
 ## Recommended Next Authorization
 
-Do not authorize A4-L2 through A4-L4 as a single blanket approval. The lowest-risk next operator authorization is A4-L2 only, after reviewing the A4-L1 receipts and the remaining runtime warnings.
+Do not authorize A4-L2 through A4-L4 as a single blanket approval. After the
+pre-fire block, the lowest-risk next authorization is A4-L2a only: inactive
+final workflow harness hardening copied from the already proven validation
+clone pattern, with validateOnly before apply and no activation in the same
+boundary unless the operator explicitly combines those steps.
 
-Suggested A4-L2 authorization text:
+Suggested A4-L2a authorization text:
 
 ```text
-I authorize Codex to run A4-L2 synthetic runtime validation for wf-verbatim-backfill-2026-06-04 on 2026-06-04.
+I authorize Codex to run A4-L2a inactive final workflow synthetic-harness hardening for wf-verbatim-backfill-2026-06-04 on 2026-06-04.
 
-Scope is limited to `reports/a4-live-fire-apply-decision-packet-2026-06-04.md` A4-L2 and final inactive workflow `PUwt5g6Vu1O1lWKS` (`wf-verbatim-backfill-2026-06-04`). Codex may validate the final workflow inactive before activation; temporarily activate it only long enough to run guarded synthetic `single`, `batch`, and `reclaim_historical` fires with synthetic identifiers and fixture data; keep cron disabled; capture n8n execution evidence; verify synthetic BigQuery/Pinecone reconciliation and any explicitly named cleanup; deactivate the workflow immediately after the bounded fires; emit `active/verification/synthetic-fires-velvet-harbor-falcon-2026-06-04.json`; and confirm final workflow inactive.
+Scope is limited to `reports/a4-live-fire-apply-decision-packet-2026-06-04.md` A4-L2a and final inactive workflow `PUwt5g6Vu1O1lWKS` (`wf-verbatim-backfill-2026-06-04`). Codex may inspect the prior clone hardening receipts; build a minimal inactive-workflow patch that adds the already proven fixture-text/no-write synthetic harness behavior needed for `single`, `batch`, and `reclaim_historical`; run R3 validate_node/tools_documentation checks as needed; run `n8n_update_partial_workflow` with `validateOnly=true`; apply the patch to the inactive final workflow only if validateOnly is green; emit `active/verification/a4-l2a-final-harness-hardening-2026-06-04.json`; and confirm the final workflow remains inactive with cron disabled.
 
-No real conference ingest, cron enablement, production `batch` or `reclaim_historical` run, BigQuery DML outside explicitly named synthetic validation/cleanup, Pinecone production write outside explicitly named synthetic validation/cleanup, Drive mutation, Slack mutation, Hermes production retrieval, historical `client_slug` populate-pass write, final workflow left active, or full namespace scan is authorized.
+No workflow activation, webhook fire, cron enablement, real conference ingest, production `batch` or `reclaim_historical` run, BigQuery DML, Pinecone write/upsert/delete, Drive content read, Drive mutation, Slack mutation, Hermes production retrieval, historical `client_slug` populate-pass write, final workflow left active, auxiliary helper creation/activation, or full namespace scan is authorized.
 ```
 
 ## Stop Lines
