@@ -1,14 +1,14 @@
 # Apply-Plan #3 — Build NEW workflow: `WF-Verbatim-Backfill`
 
 **Slug**: `velvet-harbor-falcon` (apply-plan series #3 of 3 for verbatim-substrate-pivot Wave A apply)
-**Status**: pre-stage v1 (authored 2026-05-26 ~15:43 GMT+8 in parallel with sibling apply-plans #2 [`radiant-meadow-bison`] and #3 WF-11 splice [`lustrous-cascade-otter`])
+**Status**: prep-only / NO-GO for fire (2026-05-29 A1 real apply shipped; 2026-05-30 A4 temporary preflight probe ran; 2026-05-31 targeted Pinecone query-reconciliation reproof passed; 2026-06-01 KI-15 DPP/P0-preempt disposition resolved by ADR-0010; 2026-06-04 Path A populate-pass runtime evidence PASS as zero-write no-op; A4 design prep may continue, live apply remains gated by fresh A4 fire-prep receipts + explicit fire authorization)
 **Branch**: `feature/wf-11-meet-recording-sync`
 **Authorization**: SOP Deviation #11 (verbatim-pivot, 2026-05-24) + ADR-0002 (substrate owns verbatim, Drive ephemeral) + ADR-0007 (counsel sign-off State A)
 **Parent apply-plan**: [reports/apply-plan-verbatim-pivot-wave-a.md](apply-plan-verbatim-pivot-wave-a.md) (Wave A apply governance; this plan is slice **A4**)
 **Sibling apply-plans (same Wave A parent)**:
-- Apply-plan #1 — [reports/brisk-clover-fjord.md](brisk-clover-fjord.md) — BQ DDL (`conference_transcripts_quarantine` + `conference_doc_reachability_audit`) [shipped v2; awaits S1 + Round 5]
-- Apply-plan #2 — [reports/radiant-meadow-bison.md](radiant-meadow-bison.md) — BQ DDL (`conference_transcripts` + audit tables per U8a) [parallel author]
-- Apply-plan #3 — [reports/lustrous-cascade-otter.md](lustrous-cascade-otter.md) — WF-11 X1-X7 splice (this plan's HARD upstream)
+- Apply-plan #1 — [reports/brisk-clover-fjord.md](brisk-clover-fjord.md) — BQ DDL (`conference_transcripts_quarantine` + `conference_doc_reachability_audit`) [SHIPPED 2026-05-29; see `active/verification/brisk-clover-fjord-apply-result-2026-05-29.json`]
+- Apply-plan #2 — [reports/radiant-meadow-bison.md](radiant-meadow-bison.md) — BQ DDL (`conference_transcripts` + audit tables per U8a) [shipped 2026-05-27]
+- Apply-plan #3 — [reports/lustrous-cascade-otter.md](lustrous-cascade-otter.md) — WF-11 X0-X7 splice (this plan's HARD upstream) [live apply + targeted post-apply smoke green 2026-05-28]
 **Codex review provenance**: TBD (Round 1 deferred to post-author; sibling brisk-clover-fjord precedent: 18/18 accept-rate at thread `019e5fb3-7dc9-7d43-8153-749dd5ded7b1`)
 
 ---
@@ -44,9 +44,9 @@ Build a **net-new n8n workflow** (`wf-verbatim-backfill-YYYY-MM-DD`) by cloning 
 
 - ANY modification to WF-11 itself (apply-plan #3 — `lustrous-cascade-otter` — handles all WF-11 mutation; this plan only clones the pattern)
 - ANY BQ schema mutation (apply-plans #1 + #2 — `brisk-clover-fjord` + `radiant-meadow-bison` — handle DDLs)
-- ANY Pinecone schema or namespace mutation (namespace `caio-engagements-transcripts` is assumed already existing per U8a apply 2026-05-24)
+- ANY Pinecone schema or namespace mutation (namespace `caio-engagements-transcripts` exists per A3 namespace-init receipt `active/verification/a3-pinecone-namespace-init-2026-05-28-160543.json`)
 - U10 Hermes citation-resolver (separate workstream; informational dependency for S4 — see KI-5)
-- DPP discipline ADR authoring (U9 §Provenance flag carry-forward — see KI-15)
+- DPP/P0-preempt discipline ADR authoring (resolved 2026-06-01 by ADR-0010; see KI-15)
 - Pinecone tier upgrade per U14 (informational; LU2 empirical uncertainty per U9 §10)
 - OpenAI tier-probe per LU1 (handled at Step 1 fire-prep; not workflow-build scope)
 - Drive API quota baseline per LU3 (probe-only at Step 1 fire-prep)
@@ -67,28 +67,173 @@ Each row MUST be satisfied at fire-time. Apply does NOT fire if any HARD row is 
 | 6 | Counsel deferred-release sign-off (State A pure approve) | ✅ SATISFIED 2026-05-26 — dual-surface archival at SOP Deviations §11 + ADR-0007 | [docs/adr/0007-counsel-signoff-verbatim-substrate-pivot.md](../docs/adr/0007-counsel-signoff-verbatim-substrate-pivot.md) |
 | 7 | Parent apply-plan Tier-1 H1 (C6/U11b spec landed) | ✅ SATISFIED at parent commit `15397b7` | [reports/apply-plan-verbatim-pivot-wave-a.md](apply-plan-verbatim-pivot-wave-a.md) §"Tier 1" |
 | 8 | Parent apply-plan Tier-1 H2 (counsel ack) | ✅ SATISFIED (mirrors row 6) | parent §"Tier 1" |
-| 9 | Parent apply-plan Tier-2 S1 (`/batch` Phase 2 OK) | ⛔ GATE OPEN — **HARD-gated for A4** (no override for n8n slices per parent §"Why soft") | parent §"Tier 2" |
-| 10 | Round 5 `matched_direct` induced-test executed + G-A criterion 2 SATISFIED | ⛔ BLOCKED — spec is DRAFT pending R1+R3 review + Josh authorization | [reports/round5-matched-direct-induced-test.md](round5-matched-direct-induced-test.md) |
-| 11 | **HARD: Apply-plan #1 (`brisk-clover-fjord`) applied** — `conference_transcripts_quarantine` + `conference_doc_reachability_audit` tables exist | ⛔ BLOCKED — sibling plan is `pre-stage v2`; not yet fired (awaits S1 + Round 5) | [reports/brisk-clover-fjord.md](brisk-clover-fjord.md) §4 acceptance criteria |
-| 12 | **HARD: Apply-plan #2 (`radiant-meadow-bison`) applied** — `conference_transcripts` table exists | ⛔ BLOCKED — sibling plan parallel-authored this session; not yet fired | [reports/radiant-meadow-bison.md](radiant-meadow-bison.md) |
-| 13 | **HARD: Apply-plan #3 (`lustrous-cascade-otter`) applied** — WF-11 X1-X7 production-validated | ⛔ BLOCKED — sibling plan parallel-authored this session; not yet fired. A4 clones the X1-X7 patterns this plan establishes. | [reports/lustrous-cascade-otter.md](lustrous-cascade-otter.md) |
+| 9 | Parent apply-plan Tier-2 S1 (`/batch` Phase 2 OK) | ✅ SATISFIED 2026-05-27 — operator written OK for Wave A A1-A6; still hard-gates A4 but no longer open | parent §"Tier 2" + SOP Deviations `/batch Phase 2 authorization` |
+| 10 | Round 5 `matched_direct` induced-test executed + G-A criterion 2 SATISFIED | ✅ SATISFIED — induced test WF-11 exec `71889` PASS; cleanup receipt captured | `active/verification/round5-humanintheloop-cleanup-2026-05-28.json` |
+| 11 | **HARD: Apply-plan #1 (`brisk-clover-fjord`) applied** — `conference_transcripts_quarantine` + `conference_doc_reachability_audit` tables exist | ✅ SATISFIED 2026-05-29 — real A1 apply PASS; both tables HTTP 200, schema match, partition/cluster match, `numRows=0` | `active/verification/brisk-clover-fjord-apply-result-2026-05-29.json`; [reports/brisk-clover-fjord.md](brisk-clover-fjord.md) §2b |
+| 12 | **HARD: Apply-plan #2 (`radiant-meadow-bison`) applied** — `conference_transcripts` table exists | ✅ SHIPPED 2026-05-27 — BQ apply-result receipt captured | `active/verification/radiant-meadow-bison-apply-result-2026-05-27.json` |
+| 13 | **HARD: Apply-plan #3 (`lustrous-cascade-otter`) applied** — WF-11 X0-X7 production-validated | ✅ LIVE / TARGETED-SMOKE GREEN 2026-05-28 — A4 must re-source clone patterns from live WF-11, not stale U7 prose | `active/verification/lustrous-cascade-otter-live-apply-2026-05-28-210136.json`; `active/verification/lustrous-cascade-otter-post-apply-smoke-2026-05-28-234156.json` |
 | 14 | Tracker row #18 review (Drive ingest deferred, next-review 2026-05-26) | ⏳ TUESDAY AM — operator-action gated | [docs/SingleBrain_DecisionActionTracker.md](../docs/SingleBrain_DecisionActionTracker.md) row #18 |
-| 15 | `sb-preflight-receipts` skill fires 9/9 PASS against fixture | ⏳ TO RUN at fire-prep | [.claude/skills/sb-preflight-receipts/SKILL.md](../.claude/skills/sb-preflight-receipts/SKILL.md) |
+| 15 | `sb-preflight-receipts` skill fires 9/9 PASS against fixture | PARTIAL / TARGETED BLOCKER CLEARED — 2026-05-30 A4-specific temporary preflight produced 5 PASS, 3 SKIPPED, 1 FAIL on Pinecone immediate query; 2026-05-31 targeted reproof then passed upsert/fetch/immediate-query/delayed-query/delete/post-delete through the n8n-managed Pinecone credential. Path A populate-pass runtime evidence closed as a zero-write no-op on 2026-06-04; full A4 fire-prep still requires fresh receipts and explicit authorization. KI-15 is resolved by ADR-0010. | `active/verification/preflight-receipts-A4-velvet-harbor-falcon-2026-05-30-064651.json`; `active/verification/a4-pinecone-query-reconciliation-reproof-2026-05-31-20260531070828.json`; `active/verification/client-slug-populate-pass-runtime-2026-06-04.json`; [.claude/skills/sb-preflight-receipts/SKILL.md](../.claude/skills/sb-preflight-receipts/SKILL.md) |
 | 16 | SA-JWT scaffold `9HBb8qpLat1hdVnL` exists + INACTIVE + last-known-good body unchanged | ✅ probed 2026-05-25 23:18 GMT+8 (brisk-clover-fjord §2 row 9); **re-probe required at fire-prep** | n8n MCP `n8n_get_workflow` |
 | 17 | SA-JWT mint succeeds for BigQuery + Drive scopes (X1 needs `drive`; X4 needs `bigquery`) | ⏳ TO RUN at fire-prep via 1-node smoke test | Scaffold body invariants + CAIO DWD granted-scope list (CLAUDE.md) |
 | 18 | SA IAM supports `bigquery.tables.get` + `bigquery.jobs.create` + `bigquery.dataEditor` on `high-bee-492616-f4.single_brain_audit` (for quarantine + reachability_audit writes) | ⏳ TO VERIFY at fire-prep via `iam.testIamPermissions` REST call | SA IAM doc; brisk-clover-fjord §2 rows 11-13 |
-| 19 | Pinecone index `caio-engagements-transcripts` namespace exists + DataPlaneEditor cred `pinecone-n8n-rw-2` (`dLsCvbOR6ZiiYtsR`) usable | ⏳ TO VERIFY at fire-prep via `pinecone:describe-index-stats` + 1-record fetch smoke | U7 spec §X6; MEMORY `project_u14_pinecone_rotation_complete.md` |
-| 20 | Pinecone QPS headroom measured + documented (LU2 closure) | ⏳ TO VERIFY at fire-prep — backfill bulk-load risk under HYBRID load-balancing | U9 §10 `[empirical-uncertainty:LU2]` |
-| 21 | OpenAI rate-limit tier probed + documented (LU1 closure); X5 + S2 embedding writes within ceiling | ⏳ TO VERIFY at fire-prep | U9 §5 `[empirical-uncertainty:LU1]` |
-| 22 | Drive API quota baseline measured + documented (LU3 closure) — backfill bulk-probe interaction with WF-11 concurrent forward-ingest load | ⏳ TO VERIFY at fire-prep | U9 §10 `[empirical-uncertainty:LU3]` |
-| 23 | `validate_node` R3 gate against every new node (≥12 nodes expected) returns no BLOCKER | ⏳ TO RUN at fire-prep per Step 5 | MEMORY `feedback_validate_node_pre_apply.md` |
+| 19 | Pinecone index `caio-engagements-transcripts` namespace exists + DataPlaneEditor cred `pinecone-n8n-rw-2` (`dLsCvbOR6ZiiYtsR`) usable | ✅ RE-PROVEN 2026-05-31 — namespace exists and n8n-managed credential can upsert/fetch/immediate-query/delayed-query/delete/post-delete a synthetic vector. Metadata filter by unindexed synthetic `probe_id` is invalid and must not be used as A4 fire-readiness evidence. | `active/verification/a3-pinecone-namespace-init-2026-05-28-160543.json`; `active/verification/lustrous-cascade-otter-post-apply-smoke-2026-05-28-234156.json`; `active/verification/preflight-receipts-A4-velvet-harbor-falcon-2026-05-30-064651.json`; `active/verification/a4-pinecone-query-reconciliation-reproof-2026-05-31-20260531070828.json` |
+| 20 | Pinecone QPS headroom measured + documented (LU2 closure) | ✅ MOOT-BY-SIZING for current reclaim corpus; keep lightweight smoke at fire-prep | `active/verification/a4-bucketb-probes-2026-05-27.json` |
+| 21 | OpenAI rate-limit tier probed + documented (LU1 closure); X5 + S2 embedding writes within ceiling | ✅ MOOT-BY-SIZING for current reclaim corpus; keep one-token embedding smoke at fire-prep | `active/verification/a4-bucketb-probes-2026-05-27.json` |
+| 22 | Drive API quota baseline measured + documented (LU3 closure) — backfill bulk-probe interaction with WF-11 concurrent forward-ingest load | ⏳ DEFERRED low-risk fire-time check; 35-row corpus implies ~35s files.get sweep | `active/verification/a4-bucketb-probes-2026-05-27.json` |
+| 23 | `validate_node` R3 gate against every new node (>=12 nodes expected) returns no BLOCKER | PARTIAL / CLONE RUNTIME-LIMITED + NOWRITE GREEN 2026-05-30 — operation-manifest skeleton dry-ran with `validateOnly=true`, applied to clone `QL6Ey3GVzywrpwCO`, bounded temporary activation exercised `single` / `batch` / `reclaim_historical` webhook fires, the inactive clone was hardened, and separately authorized no-write synthetic fires returned `green_no_write_fixture` with non-empty `chunk_ids` in all three modes. Runtime mode routing, token mint viability, explicit K2 source-context propagation, and no-write fixture reconciliation are proven; real Drive transcript hydration, BQ/Pinecone writes, and real X7 count reconciliation are not proven. | `active/verification/velvet-harbor-falcon-r3-validateonly-2026-05-29-175022.json`; `active/verification/velvet-harbor-falcon-inactive-clone-patch-2026-05-29-180714.json`; `active/verification/velvet-harbor-falcon-synthetic-fires-2026-05-29-190553.json`; `active/verification/velvet-harbor-falcon-clone-harness-hardening-2026-05-30-003315.json`; `active/verification/velvet-harbor-falcon-no-write-synthetic-fires-2026-05-30-004726.json`; MEMORY `feedback_validate_node_pre_apply.md` |
 | 24 | `n8n_list_workflows` confirms NO existing workflow has name matching `wf-verbatim-backfill*` (target-existence-probe per ADR-0006 §Decision 1) | ⏳ TO RUN at Step 1a | ADR-0006 |
 | 25 | errorWorkflow coverage extended to the new workflow ID (Stage 1b dependency per Path D context) | ⏳ TO APPLY post-Step-8 (set `errorWorkflow` field on activate) | CLAUDE.md `## Single Brain Operations` §"Health-monitoring ground truth" |
 | 26 | U10 Hermes citation-resolver — INFORMATIONAL dependency (S4 reclaim sub-mode writes to resolver-map; if U10 not yet applied, S4 lands as no-op with `hermes_resolver_status=deferred` flag) | ⏳ deferred — S4 graceful-degradation path coded per Step 4 Bundle 3 | [reports/hermes-citation-surface-migration-spec.md](hermes-citation-surface-migration-spec.md) (per parent apply-plan §"Pre-Wave-A already-authored") |
 
-**Apply does NOT fire until rows 9, 10, 11, 12, 13, 14 ALL flip ✅** AND rows 15–24 are verified at fire-prep. Row 25 is post-activation. Row 26 is graceful-degradable (S4 no-ops if U10 absent).
+**Apply does NOT fire until row 14 flips ✅** AND rows 15–24 are verified at fire-prep. Rows 9, 10, 11, 12, 13, 19, 20, and 21 have current satisfaction evidence above, KI-15 DPP/P0-preempt disposition is resolved by ADR-0010, and historical `client_slug` populate-pass runtime evidence is closed as a Path A zero-write no-op. A4 remains NO-GO until fresh fire-prep receipts and explicit fire authorization. Row 25 is post-activation. Row 26 is graceful-degradable (S4 no-ops if U10 absent).
 
-**Chained-dependency note**: A4 has the longest dependency chain in Wave A. Even if S1 (row 9) and Round 5 (row 10) close tomorrow, A4 still cannot fire until A1 + A2 + A3 each complete their own apply-plan acceptance criteria. The minimum critical path is **A1 → A3 → A4** (A2 may parallelize with A1 per parent §"Sequencing"). Operator must understand: this plan's fire-day is the LAST in the Wave A apply-sequence by construction.
+**Chained-dependency note**: A4 has the longest dependency chain in Wave A. As of 2026-06-04, S1, Round 5, A1, A2, A3, targeted Pinecone query reconciliation, KI-15 DPP/P0-preempt disposition, BigQuery auth/count probing, canonical authz table placement/existence, and Path A historical `client_slug` no-op runtime evidence no longer block A4 design prep. A4-specific fire authorization is still not green. The minimum critical path is now **A4 fire-prep validation receipts → explicit A4 fire/apply decision**. Operator must understand: design prep can proceed, but fire-day is still blocked.
+
+### 2026-05-29 A4 prep disposition: historical `client_slug` populate-pass
+
+A4 Bucket-B probes proved that existing promoted summary vectors in `caio-engagements` lack `client_slug`. A4 reclaim can write `client_slug` on NEW verbatim chunks, but it does not repair EXISTING summary vectors. Treat that repair as a **standalone populate-pass**, not hidden inside `WF-Verbatim-Backfill`.
+
+Boundary for the populate-pass:
+
+- **Scope first pass:** ledger-promoted Meet records only (`processing_status='promoted' AND recording_file_id IS NOT NULL`), confirmed 2026-06-02 as 35 ledger rows / 18 distinct conferences / 35 ledger Pinecone refs by `active/verification/client-slug-populate-pass-no-write-preview-2026-06-02-20260602190500.json`.
+- **Not in first pass:** blind mutation of the full 1235-vector `caio-engagements` namespace; non-ledger/non-Meet records need a separate source-of-truth decision.
+- **Source of truth:** resolve `conference_id` to `client_slug` through `client_scope_assignments`; if the grant came from Hermes, it must be represented as `hermes_authorization.client_slug` feeding `client_scope_assignments.assignment_source='hermes_authorization'`.
+- **No inferred slug:** organizer domain, participant email, folder name, or `owning_department` are not valid K2 authz facts.
+- **Failure posture:** records without exactly one active `client_scope_assignments` row are skipped into a receipt bucket for operator/counsel disposition; do not synthesize metadata.
+- **Hermes gate:** Hermes Phase 1 stays NO-GO until the populate-pass has its own receipt and U8b `pinecone_k2_client` fixtures prove denied/allowed behavior for historical records.
+
+2026-06-02 read-only preview update:
+
+- Interactive BigQuery auth and the bounded pre-existing SA-JWT read-only helper smoke are healthy (`active/verification/bq-readonly-sa-jwt-helper-smoke-2026-06-02-184428.json`; workflow `HCzIDsDc6gW9Q2AK`, execution `95061`, fixed Gould lookup only).
+- Bounded Pinecone fetch returned 32 unique target vectors; all 32 lack `client_slug`; 3 ledger refs point to one missing duplicated target ID and are excluded until reconciled.
+- The preview remains `BLOCKED`, not green: `high-bee-492616-f4.single_brain_audit.client_scope_assignments` and `high-bee-492616-f4.single_brain_audit.hermes_authorization` are missing, so canonical skip buckets and Hermes-origin normalization cannot be computed. No write-authorized proof is authorized.
+
+2026-06-04 no-write refresh update:
+
+- Receipt `active/verification/client-slug-populate-pass-no-write-refresh-2026-06-04-20260604024940.json` is `overall_verdict="PASS"` for the no-write preview prerequisite only.
+- Candidate corpus is now 36 ledger refs / 18 distinct conferences; bounded Pinecone fetch requested 34 unique vector IDs, returned 33, and all 33 still lack `client_slug`.
+- `client_scope_assignments`, `hermes_authorization`, and `hermes_conference_visibility` now exist but have zero rows. All 33 returned in-scope vectors classify as `skip_no_assignment`; zero vectors would populate if a write proof ran against this state.
+- K2 fixture replay passed, including `skip_ambiguous_assignment` and raw-Hermes-without-CSA denial.
+- No write-authorized populate-pass, A4 fire, Hermes Phase 1 retrieval, BigQuery DDL/DML, or Pinecone metadata write is authorized by this preview.
+
+2026-06-04 Path A no-op runtime proof:
+
+- Receipt `active/verification/client-slug-populate-pass-runtime-2026-06-04.json` returned `overall_verdict="PASS"` for the no-assignment/no-op disposition.
+- Helper `aSJq7jqX4iEUOKI8` was reused, validateOnly activation passed, one guarded HTTP 200 webhook fire ran, and the final workflow state was inactive with zero saved executions.
+- Runtime counts matched the no-write preview: 36 ledger refs, 34 unique vector IDs requested, 33 returned, all 33 missing `client_slug`, 33 `skip_no_assignment`, and zero would-populate vectors.
+- `pinecone_metadata_write_count=0`; no BigQuery DDL/DML, A4 fire, Hermes production retrieval, Drive mutation, or Slack mutation occurred.
+- This closes the populate-pass runtime evidence/disposition as Path A. It does not repair historical summary vectors or authorize live A4 apply.
+
+2026-06-04 A4 fire-prep validation packet:
+
+- `reports/a4-fire-prep-validation-boundary-2026-06-04.md` defines the next safe A4 boundary after Path A.
+- The packet is docs-only and requires exact operator authorization before any helper lifecycle.
+- It limits the future boundary to fresh n8n/BQ/Pinecone/Drive/OpenAI/static predicate validation and receipt emission at `active/verification/a4-fire-prep-validation-2026-06-04.json`.
+- It does not authorize live A4 apply, final `wf-verbatim-backfill*` workflow creation or activation, cron enablement, real conference ingest, Hermes production retrieval, or historical `client_slug` populate-pass writes.
+
+### 2026-05-29 A4 clone-baseline validation
+
+Clone-only prep has started, but this is **not** A4 fire-readiness. Receipt: `active/verification/velvet-harbor-falcon-clone-validation-2026-05-29-171543.json`.
+
+- Final production workflow name probe remains clean: zero `wf-verbatim-backfill*` workflows existed after the validation pass.
+- Inactive validation clone `QL6Ey3GVzywrpwCO` (`velvet-harbor-falcon-A4-clone-validation-20260529-091226`) was created from scaffold `9HBb8qpLat1hdVnL`, kept inactive, and never executed.
+- Static validation of the exact scaffold clone first failed on the Webhook `responseNode` / `onError=continueRegularOutput` requirement. The fix was applied to the inactive validation clone only; validation then returned `valid=true`, `errorCount=0`, `warningCount=6`.
+- Live WF-11 A3 source pattern probe found X0-X7 present and active, with X0 still carrying the source-context contract (`verbatim_doc_id`, `client_scope_assignments`, `hermes_authorization`, `client_slug`) and X4-X6 still using the HTTP Request v4.4 JSON-body pattern.
+- Still open before any A4 apply-readiness claim: production-code parity for the R3 manifest and fresh A4 fire-prep receipts under separate authorization. Historical `client_slug` populate-pass disposition is closed as Path A zero-write no-op; KI-15 DPP/P0-preempt disposition is closed by ADR-0010.
+
+### 2026-05-29 A4 R3 clone-only validateOnly pass
+
+Receipt: `active/verification/velvet-harbor-falcon-r3-validateonly-2026-05-29-175022.json`.
+
+- `tools_documentation` was checked for `n8n_update_partial_workflow` and `validate_node`.
+- `validate_node` returned no blocker errors for the planned Code, HTTP Request, Switch, Schedule Trigger, and Respond-to-Webhook node shapes. The OpenAI HTTP pattern carried one expected static warning about authentication; the manifest supplies the Authorization header through n8n vars at runtime.
+- The operation manifest was dry-run only against inactive clone `QL6Ey3GVzywrpwCO`; result: `valid=true`, `operationsToApply=42`.
+- Manifest shape: 1 connection removal, 3 existing scaffold-node updates, 17 added nodes, and 21 added connections. It covers disabled hourly/P0 schedules, explicit `single` / `batch` / `reclaim_historical` mode dispatch, U9 S1-S5, and X0-X7.
+- Guardrails held after dry-run: clone remained inactive, clone execution count remained zero, and no final workflow name matching `wf-verbatim-backfill*` existed across 124 workflows.
+- This is still not runtime evidence. No clone activation, no clone execution, no BQ/Pinecone/Drive/OpenAI write, no A4 `sb-preflight-receipts`, no live A4 apply, and no historical `client_slug` populate-pass write occurred.
+
+### 2026-05-29 A4 inactive clone patch
+
+Receipt: `active/verification/velvet-harbor-falcon-inactive-clone-patch-2026-05-29-180714.json`.
+
+- The previously validated 42-operation manifest was applied to inactive clone `QL6Ey3GVzywrpwCO`; result: saved, `operationsApplied=42`, `nodeCount=20`, `active=false`.
+- A 7-operation warning-fix patch then removed unsupported optional chaining from n8n expressions, upgraded Webhook/Respond node type versions, set Switch error handling metadata, and set `alwaysOutputData` on X1/X5.
+- Post-patch workflow validation returned `valid=true`, `errorCount=0`, `warningCount=14`, `invalidConnections=0`, `expressionsValidated=15`.
+- Guardrails held: clone remained inactive, execution count remained zero, and final workflow name probe still found zero `wf-verbatim-backfill*` workflows across 124 workflows.
+- Synthetic fires did not run. `tools_documentation("n8n_test_workflow")` states all trigger types require the workflow to be ACTIVE, and the current A4 stop line still forbids clone activation without separate authorization.
+- Next authorization, if desired: temporary activation of clone `QL6Ey3GVzywrpwCO` solely for bounded synthetic fires of `single`, `batch`, and `reclaim_historical` against scrubbed fixtures, with immediate deactivation and receipt capture. This still would not authorize live A4 apply or the historical `client_slug` populate-pass write.
+
+### 2026-05-29 A4 bounded clone synthetic fires
+
+Receipt: `active/verification/velvet-harbor-falcon-synthetic-fires-2026-05-29-190553.json`.
+
+- The operator authorized temporary activation of validation clone `QL6Ey3GVzywrpwCO`; the clone was activated, fired through `single`, `batch`, and `reclaim_historical`, then deactivated. Final state: `active=false`, workflow validation `valid=true`, `errorCount=0`, `warningCount=14`.
+- Final execution IDs: `78405` (`single`, 14 nodes), `78408` (`batch`, 18 nodes), `78412` (`reclaim_historical`, 17 nodes). All returned HTTP 200 and n8n execution status `success`.
+- Runtime findings: `$helpers.httpRequest` failed in the first probe fire (`78404`); `helpers.httpRequest` is the empirically valid Code-node binding in this n8n environment. Webhook payload mode fields arrive under `body`, so A4-00 must read body/query/top-level fields.
+- What is proven: temporary activation/deactivation, webhook reachability, body-mode parsing, SA-JWT token mint, three-mode dispatch, explicit `client_scope_assignments` / `hermes_authorization.client_slug` source-context propagation, X0-X7 continuation, S4/S5 terminal continuation, and scrubbed webhook responses.
+- What is not proven: real Drive transcript hydration, non-empty chunk production, BigQuery `conference_transcripts` merge writes, Pinecone vector upserts, or X7 BQ/Pinecone count reconciliation. Responses were `ok=false`, `reconciliation_state=pending_validateOnly`, and `chunk_ids=[]`.
+- Security finding: the clone had been saving successful execution data and the token-mint node output includes downstream OAuth access tokens. The receipt is scrubbed and the inactive clone is now patched with `saveDataSuccessExecution=none` for future fires. At the time, existing n8n execution records `78405`, `78408`, and `78412` awaited separate cleanup authorization; they were later deleted under the 2026-05-30 cleanup/fire-prep gate receipt.
+- Guardrails held: no live A4 apply, no final `wf-verbatim-backfill*` workflow, no cron enablement, no historical `client_slug` populate-pass write, and no Hermes production work.
+
+### 2026-05-30 A4 inactive clone harness hardening
+
+Receipt: `active/verification/velvet-harbor-falcon-clone-harness-hardening-2026-05-30-003315.json`.
+
+- The inactive validation clone `QL6Ey3GVzywrpwCO` was patched for a future no-write fixture-text runtime proof. The clone remained inactive, no execution ran, and no BigQuery/Pinecone/Drive/OpenAI/Slack runtime call occurred.
+- Workflow settings now disable success/error/manual execution-data saving for the clone. A4-00 defaults `synthetic_fixture=true` runs to `no_write=true`, can skip token minting, and stores optional minted tokens behind a short `token_ref` instead of normal item JSON fields.
+- X0-X2 now accept fixture-text synthetic transcript input; X4, X5, and X6 skip BQ/OpenAI/Pinecone calls in no-write mode while carrying deterministic counts; X7 can return `green_no_write_fixture` when non-empty chunks and no-write counts align.
+- A4-S5 deletes any token cache entry after terminal receipt construction, and A4-99 returns only scrubbed status/count fields. It does not return raw tokens or transcript text.
+- Post-hardening workflow validation returned `valid=true`, `errorCount=0`, `warningCount=20`, `invalidConnections=0`. The remaining warnings are static Code-node/helper warnings, not a fire-readiness claim.
+- Existing prior execution records `78405`, `78408`, and `78412` were later deleted under separate cleanup authorization; see the 2026-05-30 cleanup/fire-prep gate receipt below.
+- This is still not A4 fire-readiness. No post-hardening clone fire has proven non-empty chunk IDs, no real Drive transcript hydration occurred, no BQ/Pinecone write occurred, and no final `wf-verbatim-backfill*` workflow exists.
+
+The separately authorized no-write synthetic-fire gate is now complete; see the 2026-05-30 receipt below. This still does not authorize live A4 apply or the historical `client_slug` populate-pass write.
+
+### 2026-05-30 A4 no-write synthetic green
+
+Receipt: `active/verification/velvet-harbor-falcon-no-write-synthetic-fires-2026-05-30-004726.json`.
+
+- The operator separately authorized temporary activation of validation clone `QL6Ey3GVzywrpwCO` for no-write synthetic fires only. Before activation, A4-S1 was patched from a BigQuery HTTP node to a Code-node no-write inventory shim so `batch` and `reclaim_historical` would not make a BigQuery inventory read in the no-write harness.
+- The clone was activated, fired via webhook for `single`, `batch`, and `reclaim_historical`, then deactivated. Final state: `active=false`, workflow validation `valid=true`, `errorCount=0`, `warningCount=21`.
+- All three fires returned HTTP 200, `ok=true`, `no_write=true`, `synthetic_fixture=true`, `reconciliation_state=green_no_write_fixture`, non-empty `chunk_ids`, `token_fields_in_response=false`, and `bq_count == pinecone_count == chunk_count == 1`.
+- The 2026-05-30 no-write fires did not persist new n8n execution records because success execution-data saving is disabled. The post-fire execution list still showed only the older saved records `78404`, `78405`, `78408`, and `78412`.
+- What is now proven: no-write non-empty chunk production, scrubbed webhook response shape, explicit `client_scope_assignments` / `hermes_authorization.client_slug` propagation through the clone harness, and green fixture count reconciliation across all three modes.
+- What is still not proven: real Drive transcript hydration, BQ reads/writes for A4 fire-prep, OpenAI embedding calls, Pinecone vector upserts, real BQ/Pinecone count reconciliation, A4 `sb-preflight-receipts`, final workflow creation, live A4 apply, historical `client_slug` populate-pass, or Hermes Phase 1 production readiness.
+- Existing prior execution records `78405`, `78408`, and `78412` were later deleted under separate cleanup authorization; see the 2026-05-30 cleanup/fire-prep gate receipt below.
+
+### 2026-05-30 A4 cleanup and fire-prep gate
+
+Receipt: `active/verification/velvet-harbor-falcon-cleanup-and-fire-prep-gate-2026-05-30-062517.json`.
+
+- The operator separately authorized sequential cleanup deletion for prior saved execution records `78405`, `78408`, and `78412`. Each belonged to validation clone `QL6Ey3GVzywrpwCO`, was deleted via the n8n direct API, and returned HTTP 404 after deletion.
+- The same receipt starts A4 fire-prep/design-gate evidence without crossing into live apply: clone `QL6Ey3GVzywrpwCO` remains inactive with `saveDataSuccessExecution=none`, `saveDataErrorExecution=none`, and `saveManualExecutions=false`; WF-11 still has all X1-X7 nodes; no final `wf-verbatim-backfill*` workflow exists; Pinecone namespace `caio-engagements-transcripts` is reachable.
+- Remaining fire-prep blockers: fresh BQ tables.get through the SA-JWT helper path, n8n-managed Pinecone write-smoke, Drive `files.get` smoke for `teams@chiefaiofficer.com` and `joshdelos@chiefaiofficer.com`, OpenAI embedding smoke, full A4 `sb-preflight-receipts`, and explicit operator acceptance that A4 can proceed with the Path A no-op populate-pass disposition. KI-15 is closed by ADR-0010.
+
+Next allowed move: run an A4-specific temporary n8n preflight probe for the remaining live-surface receipts only after explicit A4 fire-prep validation authorization. A4 remains NO-GO for live fire until those receipts pass and live fire is separately authorized; KI-15 is already closed by ADR-0010.
+
+### 2026-05-30 A4 temporary preflight probe
+
+Receipt: `active/verification/preflight-receipts-A4-velvet-harbor-falcon-2026-05-30-064651.json`.
+
+- A temporary n8n workflow `YXkeyATMOklPcRvw` (`A4-Preflight-Completion-Probe (20260530064626, temporary one-shot)`) was created, activated, fired once, deactivated, and deleted. It used `saveDataSuccessExecution=none`, `saveDataErrorExecution=none`, and `saveManualExecutions=false`; no saved execution cleanup was needed.
+- Green surfaces: SA-JWT BigQuery token mint, Drive DWD `files.get` under both `teams@chiefaiofficer.com` and `joshdelos@chiefaiofficer.com`, OpenAI `text-embedding-3-small` embedding, BQ `tables.get` for A1/A2/A4 surfaces, and scratch create/insert/count/drop for `conference_transcripts`, `conference_transcripts_quarantine`, `conference_doc_reachability_audit`, and `pinecone_query_audit`.
+- Pinecone result: target namespace `caio-engagements-transcripts` exists and the n8n-managed credential successfully upserted, fetched, deleted, and confirmed post-delete absence of the synthetic vector. The immediate query leg returned false, so the receipt verdict is FAIL and A4 fire-prep remains blocked.
+- Guardrails held: no live A4 apply, no final `wf-verbatim-backfill*` workflow, no cron enablement, no historical `client_slug` populate-pass write, no Slack mutation, and no Hermes production work.
+
+Superseded next move: this 2026-05-30 section was followed by the targeted Pinecone query-reconciliation reproof below. Do not proceed to live A4 apply until the standalone populate-pass disposition is closed and explicit fire authorization is given. KI-15 is resolved by ADR-0010.
+
+### 2026-05-31 A4 Pinecone query-reconciliation reproof
+
+Receipt: `active/verification/a4-pinecone-query-reconciliation-reproof-2026-05-31-20260531070828.json`.
+
+- A temporary n8n workflow `9oJ4DEoZuzz6sghQ` (`A4-Pinecone-Query-Reproof (20260531070828, temporary one-shot)`) was created, activated, fired once, deactivated, and deleted. It used execution-data saving disabled; no saved execution cleanup was needed.
+- Pinecone namespace `caio-engagements-transcripts` was tested through host `single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io` and n8n credential `dLsCvbOR6ZiiYtsR`.
+- Green surfaces: synthetic upsert, fetch, immediate unfiltered exact-vector query, 5s delayed query, delete request, and post-delete fetch/query cleanup. Receipt validator returned `PASS`.
+- Diagnostic: filtering by synthetic `probe_id` returned Pinecone 400 because arbitrary probe metadata is not indexed; A4 should not treat unindexed metadata filters as required evidence.
+- Guardrails held: no live A4 apply, no final `wf-verbatim-backfill*` workflow, no cron enablement, no historical `client_slug` populate-pass write, no Slack mutation, no transcript hydration, and no Hermes production work.
+
+Next allowed move: seek a bounded A4 fire-prep validation authorization using `reports/a4-fire-prep-validation-boundary-2026-06-04.md` if Josh/HITL Ops accepts the Path A zero-write no-op disposition for this corpus. KI-15 DPP/P0-preempt disposition is green via ADR-0010. Do not proceed to live A4 apply until fresh A4 fire-prep receipts pass and A4 fire is separately authorized.
 
 ---
 
@@ -380,7 +525,7 @@ A4 inherits A3's full blocker chain. Round 5 spec is DRAFT pending R1+R3 review 
 
 ### KI-3: Chained dependency on A1 + A2 + A3 (longest critical path in Wave A)
 
-Minimum critical path: `S1 close + Round 5 close → A1 fire → A3 fire → A4 fire` (A2 may parallelize with A1). If A1 or A2 produces a non-spec'd table state (per brisk-clover-fjord Step 1a 200-with-non-matching-schema disposition), A4 halts. If A3 produces an X1-X7 pattern that mutates between A3-fire and A4-fire (e.g., post-fire patches to fix runtime issues), the X1-X7 patterns Bundle 2 clones MUST be re-sourced from the live WF-11 state (not from the U7 spec) at A4 Step 4.
+Minimum critical path as of 2026-06-01: `populate-pass disposition/runtime receipt → A4 fire-prep/apply decision`. A1 and A2 table states are now proven by receipts, Pinecone query reconciliation is re-proven, and KI-15 DPP/P0-preempt disposition is resolved by ADR-0010. If a later probe finds either table has drifted from the recorded schema, A4 halts. If A3 produces an X1-X7 pattern that mutates between A3-fire and A4-fire (e.g., post-fire patches to fix runtime issues), the X1-X7 patterns Bundle 2 clones MUST be re-sourced from the live WF-11 state (not from the U7 spec) at A4 Step 4.
 
 ### KI-4: HYBRID load-balancing competes with WF-11 concurrent slots (TRAP-1 + TRAP-2)
 
@@ -426,9 +571,11 @@ Step 5 R3 gate is necessary but NOT sufficient. Mode-dependent Code-node return 
 
 Per CLAUDE.md: "Subworkflow return value = last terminal node's output. Adding nodes after a terminal node changes what the caller receives." If U10's Hermes citation-resolver eventually calls this workflow as a subworkflow (executeWorkflow node), the terminal-node contract MUST be stable. Step 4 Bundle 1 mode dispatch's terminal nodes per mode are: single → X7 reconciliation; batch → final X7 of the last iteration; reclaim_historical → S5 receipt write. Document this contract explicitly in the workflow's first Code node `description` field so future modifications don't silently break U10's caller expectation.
 
-### KI-15: DPP discipline ADR pending (U9 §Provenance flag)
+### KI-15: DPP/P0-preempt discipline ADR disposition (U9 §Provenance flag)
 
-U9 spec carries a [FLAG: DPP discipline citation pending ADR authoring — Default-to-Progress + P0-preempt scheduling is referenced 3× in §6, §10, §Provenance as if ADR-backed; ADR slot 0003 is actually about Non-Meet Verbatim Substrate Adapter Class Deferred]. Per CLAUDE.md ## Vocabulary Pre-build Gate Q3: if a 2nd caller surfaces for "DPP discipline" beyond U9 spec, author ADR-NNNN before A4 fire. Until then, "DPP discipline" remains spec-local guidance not promoted to substrate. **A4 author check**: A4 is the FIRST consumer of DPP discipline (it implements P0-PREEMPT in Bundle 4). Whether A4 itself counts as the 2nd asker depends on whether U9 spec is "1st caller" or "0th caller" (the originator). Operator decision required at fire-prep — surface as pre-flight question.
+Resolved 2026-06-01 by [ADR-0010](../docs/adr/0010-default-to-progress-p0-preempt-discipline.md). Disposition: U9 is the first concrete caller and A4 is the second concrete caller because A4 implements `reclaim_historical`, HYBRID priority, and P0-PREEMPT detector behavior. The Pre-build Gate Q3 2nd-asker threshold is satisfied; DPP/P0-preempt is now ADR-backed instead of spec-local.
+
+A4 fire-prep must validate ADR-0010's narrow trigger exactly: `days_until_ttl < 7 AND error_class NOT IN ('counsel_review_pending','operator_flagged_non_us','drive_404')`. P0-PREEMPT changes cadence/priority only; it does not spawn additional n8n worker lanes.
 
 ### KI-16: `client_slug` ABSENT on promoted records — populate-pass required for Hermes K2 (empirical, Bucket-B 2026-05-27)
 
@@ -449,7 +596,7 @@ Adversarial-review prompts (targeted at A4's unique surfaces):
 5. **S4 graceful-degradation path verification**: Step 4 Bundle 3 S4 probes `hermes_citation_resolver_map` existence and writes `hermes_resolver_status=deferred` flag if absent. Where exactly does the flag get written? Is it a column on `conference_doc_reachability_audit`? If yes, does §1 in-scope reflect that this plan adds NO schema mutation? (The flag column must already exist on the table created by A1.)
 6. **Synthetic-fire fixture coverage**: Step 7 Fire 3 reclaim covers ≥2 reachability_state enums. Is that sufficient? Should all 5 enum values be exercised to validate state-machine completeness?
 7. **errorWorkflow coverage scope**: Step 8.1 sets errorWorkflow to `2cAM8nV2jR2krrMN`. Per CLAUDE.md, errorWorkflow coverage is "explicitly NARROW: does NOT catch missed Schedule Trigger fires, self-handled `continueOnFail`, or staleness". Should A4 also configure Freshness Dashboard coverage (separate workstream May 4-5 target)?
-8. **DPP-ADR 2nd-asker disposition**: KI-15 surfaces the Pre-build Gate Q3 question. Should A4 fire-prep MANDATE Tracker row append (deferral) OR ADR-NNNN authoring (substrate promotion) before fire?
+8. **DPP/P0-preempt disposition**: KI-15 resolved by ADR-0010. Does Bundle 4 implement the narrow ADR trigger exactly, and does it avoid worker-pool expansion?
 9. **Rollback Phase 4 hard-delete authorization**: Phase 4 lists tombstone OR hard-delete. Hard-delete is irreversible. Should hard-delete require explicit operator written-OK (separate from rollback decision itself)?
 10. **Subworkflow contract documentation**: KI-14 surfaces terminal-node-stability concern. Should the workflow include a dedicated "contract" Code node at the END that always emits a stable schema regardless of mode, so subworkflow callers get predictable returns?
 11. **OpenAI tier discovery cost**: Row 21 says "OpenAI rate-limit tier probed". What's the probe mechanism? OpenAI API `/v1/usage` endpoint? Manual operator-side check? If manual, document the screenshot/receipt expectation.
@@ -520,4 +667,4 @@ Thread: TBD — fire after sibling apply-plans #1, #2, #3 reach v2 to enable cro
 - Branch: `feature/wf-11-meet-recording-sync`
 - Pre-build Gate evaluation: this apply-plan is a work-order governed by parent apply-plan's Pre-build Gate pass (parent `reports/apply-plan-verbatim-pivot-wave-a.md` header marks "✅ PASSED Q1+Q2+Q3"). A4 inherits parent's evaluation; does NOT itself introduce a new primitive — the underlying primitive is the workflow `WF-Verbatim-Backfill`, whose Pre-build Gate evaluation belongs to the U9 spec authoring decision (commit `28bf627` substrate-correction; see U9 spec §Provenance). Per CLAUDE.md ## Vocabulary "Pre-build Gate vs other disciplines" orthogonality, this apply-plan does not re-fire the Gate.
 - ADR-0006 self-application: every "Apply prerequisites" row + every "Cross-references" link + every BQ identifier in this v1 has been existence-probed against the live tree (or against the scaffold body + sibling apply-plan §4 acceptance criteria for forward-state truth) before insertion (target-existence probe per ADR-0006 §Decision 1). Note: rows 11-13 (sibling apply-plan applied status) are FALSIFIED at draft time — sibling plans not yet fired. This is a known forward-flag per §8 pre-claudex-checklist last bullet, NOT a registry drift.
-- DPP discipline disposition (KI-15): A4 surfaces the Pre-build Gate Q3 2nd-asker question for "DPP discipline" ADR authoring. Disposition deferred to operator at fire-prep; this plan does not pre-decide.
+- DPP/P0-preempt discipline disposition (KI-15): resolved 2026-06-01 by ADR-0010. U9 is treated as the first concrete caller; A4 is the second concrete caller and must cite ADR-0010 at fire-prep.
