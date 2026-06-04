@@ -1,0 +1,204 @@
+{
+  "receipt_type": "a4_l1_final_workflow_build_inactive_validation",
+  "slug": "velvet-harbor-falcon",
+  "workflow_unit": "A4",
+  "created_at_local": "2026-06-04T21:50:19+08:00",
+  "created_at_timezone": "Asia/Shanghai",
+  "overall_verdict": "PASS_WITH_WARNINGS",
+  "a4_fire_verdict": "NO-GO",
+  "live_apply_verdict": "NOT_AUTHORIZED_NOT_RUN",
+  "scope": "A4-L1 final workflow build/inactive validation only. Scope was limited to reports/a4-live-fire-apply-decision-packet-2026-06-04.md A4-L1 and reports/velvet-harbor-falcon.md Steps 1a through 6.",
+  "authorization": {
+    "operator_authorized_at": "2026-06-04",
+    "allowed": [
+      "read-only target-existence probes",
+      "clone inactive scaffold 9HBb8qpLat1hdVnL to final workflow name wf-verbatim-backfill-2026-06-04",
+      "keep final workflow inactive",
+      "build A4 patch payload",
+      "run R3 validate_node/tools_documentation checks",
+      "run validateOnly against the inactive final workflow",
+      "apply the patch to the inactive final workflow only after green validateOnly",
+      "emit receipts under active/verification",
+      "confirm final workflow inactive"
+    ],
+    "forbidden_and_not_performed": [
+      "workflow activation",
+      "webhook fire",
+      "cron enablement",
+      "real conference ingest",
+      "production batch or reclaim_historical run",
+      "BigQuery DML outside explicitly named validation scratch",
+      "Pinecone production write/upsert/delete",
+      "Drive file content read",
+      "Drive mutation",
+      "Slack mutation",
+      "Hermes production retrieval",
+      "historical client_slug populate-pass write",
+      "final workflow left active",
+      "full namespace scan"
+    ]
+  },
+  "target_existence_probes": {
+    "pre_create_n8n_workflow_list": {
+      "pages_scanned": 2,
+      "total_workflows_seen": 132,
+      "pattern": "wf-verbatim-backfill*",
+      "matches_before_create": [],
+      "verdict": "PASS"
+    },
+    "post_create_n8n_workflow_list": {
+      "pages_scanned": 2,
+      "total_workflows_seen": 133,
+      "pattern": "wf-verbatim-backfill*",
+      "match_count": 1,
+      "matches": [
+        {
+          "id": "PUwt5g6Vu1O1lWKS",
+          "name": "wf-verbatim-backfill-2026-06-04",
+          "active": false,
+          "is_archived": false
+        }
+      ],
+      "verdict": "PASS"
+    },
+    "source_scaffold": {
+      "workflow_id": "9HBb8qpLat1hdVnL",
+      "name": "P2-DDL-Apply (one-shot, 2026-04-29)",
+      "active": false,
+      "is_archived": false,
+      "node_count": 3,
+      "shape": "Webhook Trigger -> Apply P2 DDL -> Respond to Webhook",
+      "ki12_scaffold_invariant_note": "The source scaffold remains the BigQuery SA-JWT pattern. The A4 patch introduces Drive scope in A4-00; Drive DWD scope was separately proven by active/verification/a4-fire-prep-validation-2026-06-04.json."
+    },
+    "a4_validation_clone": {
+      "workflow_id": "QL6Ey3GVzywrpwCO",
+      "active": false,
+      "note": "Used as prior shape evidence only; the final workflow was built from the authorized scaffold and production-intent A4 patch."
+    },
+    "fire_prep_helper": {
+      "workflow_id": "g3v4h5DYPkal86K6",
+      "active": false
+    },
+    "wf11_source_probe": {
+      "workflow_id": "IVkTrwmXcpuGDu6J",
+      "active": true,
+      "x_nodes_present": [
+        "X0 - Build Verbatim Source Context",
+        "X1 - Fetch Verbatim Transcript Doc",
+        "X2 - Parse Verbatim Zone",
+        "X3 - Chunk Verbatim Text",
+        "X4 - Merge Conference Transcripts",
+        "X5 - Embed Transcript Chunks",
+        "X6 - Upsert Transcript Vectors",
+        "X7 - Verbatim Reconcile and Status"
+      ],
+      "http_contracts_reused": [
+        "X1 Drive files.get GET with Authorization header expression",
+        "X4 BigQuery jobs.insert POST with specifyBody=json/jsonBody",
+        "X5 OpenAI embeddings POST with specifyBody=json/jsonBody",
+        "X6 Pinecone vectors/upsert POST with credential dLsCvbOR6ZiiYtsR and namespace caio-engagements-transcripts"
+      ]
+    },
+    "bigquery_pinecone_target_state_source": "Fresh read/write smokes for target tables and Pinecone namespace are from active/verification/a4-fire-prep-validation-2026-06-04.json; A4-L1 did not create or activate a helper for new BigQuery/Pinecone runtime probes."
+  },
+  "final_workflow": {
+    "workflow_id": "PUwt5g6Vu1O1lWKS",
+    "workflow_name": "wf-verbatim-backfill-2026-06-04",
+    "created_inactive": true,
+    "active_after_patch": false,
+    "is_archived_after_patch": false,
+    "node_count": 20,
+    "enabled_nodes": 18,
+    "disabled_nodes": [
+      "A4-TRG - Hourly Schedule Disabled",
+      "A4-TRG - P0 15m Schedule Disabled"
+    ],
+    "settings_after_patch": {
+      "executionOrder": "v1",
+      "saveDataErrorExecution": "none",
+      "saveDataSuccessExecution": "none",
+      "saveManualExecutions": false
+    },
+    "execution_records_after_patch": 0
+  },
+  "patch_payload": {
+    "validate_only": {
+      "tool": "n8n_update_partial_workflow",
+      "valid": true,
+      "operations_to_apply": 22
+    },
+    "apply": {
+      "tool": "n8n_update_partial_workflow",
+      "success": true,
+      "operations_applied": 22,
+      "active_after_apply": false,
+      "node_count_after_apply": 20
+    },
+    "warning_fix": {
+      "validate_only_valid": true,
+      "operations_to_apply": 1,
+      "operations_applied": 1,
+      "active_after_apply": false,
+      "fix": "Set A4-01 - Mode Dispatch onError=continueErrorOutput after the post-apply workflow validator reported a switch error-output warning."
+    },
+    "node_names_after_patch": [
+      "Webhook Trigger",
+      "A4-00 - Mint SA Tokens and Request Context",
+      "A4-99 - Respond Scrubbed Status",
+      "A4-TRG - Hourly Schedule Disabled",
+      "A4-TRG - P0 15m Schedule Disabled",
+      "A4-01 - Mode Dispatch",
+      "A4-02 - P0 Preempt Detector",
+      "A4-S1 - Inventory Promoted Without Verbatim",
+      "A4-S2 - Drive Reachability Dual Probe",
+      "A4-S3 - Prepare Reclaim Ingest Item",
+      "X0 - Build Verbatim Source Context",
+      "X1 - Fetch Verbatim Transcript Doc",
+      "X2 - Parse Verbatim Zone",
+      "X3 - Chunk Verbatim Text",
+      "X4 - Merge Conference Transcripts",
+      "X5 - Embed Transcript Chunks",
+      "X6 - Upsert Transcript Vectors",
+      "X7 - Verbatim Reconcile and Status",
+      "A4-S4 - Hermes Resolver Map or Deferred",
+      "A4-S5 - Build Reclaim Receipt"
+    ],
+    "mode_paths": {
+      "single": "A4-01 -> X0 -> X1 -> X2 -> X3 -> X4 -> X5 -> X6 -> X7 -> S4 -> S5 -> scrubbed response",
+      "batch": "A4-01 -> P0 detector -> S1 -> S2 -> S3 -> X0-X7 -> S4 -> S5 -> scrubbed response",
+      "reclaim_historical": "A4-01 -> S1 -> S2 -> S3 -> X0-X7 -> S4 -> S5 -> scrubbed response",
+      "fallback": "A4-01 -> scrubbed response"
+    }
+  },
+  "post_apply_validation": {
+    "tool": "n8n_validate_workflow",
+    "profile": "runtime",
+    "valid": true,
+    "total_nodes": 20,
+    "enabled_nodes": 18,
+    "trigger_nodes": 3,
+    "valid_connections": 22,
+    "invalid_connections": 0,
+    "expressions_validated": 11,
+    "error_count": 0,
+    "warning_count": 22,
+    "warning_summary": [
+      "Generic webhook always-response warning remained even though onError=continueRegularOutput was set in the patch.",
+      "Several Code nodes use helpers.httpRequest; prior Single Brain runtime evidence accepts this shape, but the validator recommends $helpers.",
+      "Code nodes can throw errors; runtime behavior is not proven until A4-L2.",
+      "HTTP Request nodes do not yet carry explicit retry/onError posture; runtime gate must decide whether to continue or fail closed per mode.",
+      "Long linear chain warning remains by design for the net-new A4 workflow."
+    ]
+  },
+  "not_proven_by_a4_l1": [
+    "No workflow activation occurred.",
+    "No webhook, schedule, or manual fire occurred.",
+    "No BigQuery DML ran from the final workflow.",
+    "No Pinecone production write/upsert/delete ran from the final workflow.",
+    "No Drive file content was read by the final workflow.",
+    "No OpenAI embedding call ran from the final workflow.",
+    "No Slack, Drive mutation, Hermes retrieval, or populate-pass write occurred.",
+    "A4-L2 must separately prove synthetic runtime behavior for single, batch, and reclaim_historical modes before any real fire can be considered."
+  ],
+  "next_required_authorization": "A4-L2 synthetic runtime gate, if desired, must be separately authorized and must name activation duration, synthetic fire inputs, cleanup permissions for synthetic BQ/Pinecone artifacts, and final inactive/deactivated state."
+}
