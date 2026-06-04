@@ -1160,7 +1160,7 @@ Keep verbatim in Drive. Summary-only ingest into Pinecone `caio-engagements`. He
 
 Per the converged plan `reports/we-want-to-plan-modular-lollipop.md` (SHA `5a09548`, converged 2026-05-24 after 12 Codex passes + 5-Lens execution-tree review):
 
-- **BQ `caio-engagements.conference_transcripts`** becomes the canonical, queryable, indefinite-retention verbatim store (partitioned + clustered per Unit U8a; ALL columns owned including content_hash, participant_consent_map, source_drive_id, deleted_at tombstone)
+- **BQ `high-bee-492616-f4.single_brain_audit.conference_transcripts`** becomes the canonical, queryable, indefinite-retention verbatim store (partitioned + clustered per Unit U8a; ALL columns owned including content_hash, participant_consent_map, source_drive_id, deleted_at tombstone)
 - **Pinecone `caio-engagements-transcripts`** becomes a semantic-search cache (1536-dim text-embedding-3-small, retrievable `metadata.text`, re-indexable from BQ per Unit U15 DR runbook)
 - **Drive** demotes to ephemeral upstream; Drive-backed citation IDs migrate to substrate-anchored chunk_ids via Hermes citation-identity resolver (Unit U10)
 - **K2 authorization fact** moves to dedicated substrate primitive `client_scope_assignments` (Unit U16); `conference_transcripts.client_slug` remains as bridge column with documented removal criteria
