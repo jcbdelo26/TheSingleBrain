@@ -1,7 +1,7 @@
-# WF-11 Verbatim Ingest Amendment Spec (X1–X7)
+# WF-11 Verbatim Ingest Amendment Spec (X0–X7)
 
 **Unit**: U7 of `reports/we-want-to-plan-modular-lollipop.md`  
-**Status**: Spec-only. Apply happens in a separate unit after G-B unblock and governance ratification.  
+**Status**: Applied in A3 on 2026-05-28; targeted post-apply smoke GREEN. Organic production-meeting proof is still observational, not the A3 runtime blocker.
 **Authorization**: SOP Deviation #11 (verbatim-pivot, 2026-05-24) + ADR-0002 (substrate owns verbatim)  
 **Branch**: `feature/wf-11-meet-recording-sync`
 
@@ -11,19 +11,48 @@
 
 WF-11 currently writes only Gemini-summary chunks (~500 tokens each) to Pinecone `caio-engagements`. Under the verbatim-substrate-pivot (SOP Deviation #11 / ADR-0002), WF-11 must also capture the full verbatim transcript text in BQ `conference_transcripts` and index it in Pinecone `caio-engagements-transcripts`.
 
-Nodes X1–X7 splice into WF-11 **after route-context convergence** as a parallel branch: fan out from `Node 13a - Mark Processed (matched)` for matched conferences and from `Node 14b - Mark Processed (metadata-only)` for the unmatched/metadata-only convergence path, preserving both existing outbound connections to `Node 16 - OpenAI Embedding`. This supersedes the earlier "after Node 10" shorthand, which drifted against live WF-11 (`Node 10` is `Node 10 - Copy to Teams Drive`, not a calendar lookup). The verbatim branch does not gate the existing summary-ingest path. If the verbatim branch fails, the summary path continues unaffected.
+Nodes X0–X7 splice into WF-11 **after route-context convergence** as a parallel branch: fan out from `Node 13a - Mark Processed (matched)` for matched conferences and from `Node 14b - Mark Processed (metadata-only)` for the unmatched/metadata-only convergence path into X0, preserving both existing outbound connections to `Node 16 - OpenAI Embedding`. X0 is the upstream source-context enrichment step before X1. This supersedes the earlier "after Node 10" shorthand, which drifted against live WF-11 (`Node 10` is `Node 10 - Copy to Teams Drive`, not a calendar lookup). The verbatim branch does not gate the existing summary-ingest path. If the verbatim branch fails, the summary path continues unaffected.
+
+**Post-apply evidence**: live structural apply receipt `active/verification/lustrous-cascade-otter-live-apply-2026-05-28-210136.json`; targeted X0-X7 runtime receipt `active/verification/lustrous-cascade-otter-post-apply-smoke-2026-05-28-234156.json`. The smoke confirmed BQ `conference_transcripts`, Pinecone namespace `caio-engagements-transcripts`, and X7 reconciliation without storing transcript text in Pinecone metadata.
 
 **Trigger shape**: webhook-driven on Google Workspace Meet-ended calendar event. NOT cron-polled. This minimizes the window between meeting end and Drive availability, reducing but not eliminating the X1 race condition (see §Failure modes).
 
 ---
 
-## Node sequence: X1–X7
+## Node sequence: X0–X7
+
+### X0 — Build Verbatim Source Context
+
+**n8n node type**: Code (runOnceForAllItems)
+**Purpose**: normalize the post-route WF-11 item before X1 so existing live branches do not need to already carry A3-only fields.
+
+**`verbatim_doc_id` source precedence**:
+1. Use `verbatim_doc_id` if already present on the item.
+2. Otherwise, select a transcript-shaped Google Drive/Meet artifact from the live item (`attachments[]`, `conference_artifacts[]`, `meet_artifacts[]`, or equivalent source field). The artifact must be a Google Doc/exportable Doc and its title/name/description must indicate transcript content. A generic video recording attachment is not sufficient.
+3. Synthetic-test only: map C5 fixture `conference_ledger_row.recording_file_id` to `verbatim_doc_id` so the fixture can exercise the X1 path without claiming that production `recording_file_id` is a transcript source.
+
+If no transcript Doc is resolved, X0 writes `reconciliation_state=skipped_no_transcript` to the ledger and exits the verbatim branch cleanly before X1.
+
+**K2 source**: X0 resolves the active `client_scope_assignments` row by `conference_id` and writes:
+
+```json
+{
+  "hermes_authorization": {
+    "client_slug": "<client_scope_assignments.client_slug>",
+    "source": "client_scope_assignments",
+    "conference_id": "<conference_id>",
+    "checked_at": "<ISO timestamp>"
+  }
+}
+```
+
+`domain_key`, `canonical_domain_key`, folder names, and raw item-level `client_slug` are identity/routing context, not authorization. They MUST NOT populate `hermes_authorization.client_slug`. If no active assignment exists, X0 writes quarantine `error_class=k2_authz_missing` and exits before X1/X4/X6.
 
 ### X1 — Drive `files.get(alt=media)` — fetch verbatim transcript Doc
 
 **n8n node type**: HTTP Request v4.4  
 **Auth**: DWD service account JWT (scope: `drive`)  
-**Input**: `verbatim_doc_id` carried forward from WF-11's calendar/recording item context by the time the route-context convergence point is reached. Live-source validation must confirm the field is present on both X1 source branches before A3 apply; if absent, X1 writes `reconciliation_state=skipped_no_transcript` and exits cleanly.
+**Input**: `verbatim_doc_id` emitted by X0. If X0 cannot resolve a transcript Doc, X1 is not executed.
 **Output**: raw MIME bytes of the Google Doc
 
 **Failure handling — X1 race condition**:  
@@ -33,7 +62,7 @@ Drive file visibility after Meet ends has an observed 30–120s propagation dela
 - The U9 backfill workflow reclaim sub-mode picks up `pending` rows and re-drives them
 
 If `verbatim_doc_id` is NULL (Workspace Automatic Transcription was not enabled for this meeting):
-- X1 skips immediately; writes `reconciliation_state=skipped_no_transcript` to ledger
+- X0 skips before X1; writes `reconciliation_state=skipped_no_transcript` to ledger
 - Downstream X2–X7 do not execute
 
 ---
@@ -62,13 +91,14 @@ Speaker label preservation: retain speaker attribution lines in the format `{Spe
 - Target: ~800 tokens per chunk, 100-token overlap with preceding chunk
 - Speaker label splits: if a speaker boundary falls within a chunk, split at the boundary (prefer speaker-aligned chunks over pure token-count chunks)
 - Sub-chunk linking: if a single speaker turn exceeds 800 tokens, sub-chunks share a `parent_utterance_id` (stable UUID per utterance act) + `utterance_chunk_seq` (1..N). Single-chunk turns have NULL for both.
+- SQL literal safety: X3 is the node that constructs the X4 MERGE SQL. Its helper must escape backslashes, apostrophes as backslash-apostrophe, CR/LF, and emit typed NULL/DATE literals (`CAST(NULL AS STRING)`, `CAST(NULL AS INT64)`, `CAST(NULL AS DATE)`). Doubled-apostrophe string escaping is forbidden for transcript text because clone runtime fire `74188` reproduced a BigQuery Standard SQL concatenated-literal failure on natural apostrophes.
 
 ---
 
 ### X4 — BQ MERGE into `conference_transcripts`
 
 **n8n node type**: HTTP Request v4.4 (BQ `jobs.insert` via SA-JWT helper)  
-**Input**: chunk array from X3 + `conference_id`, `client_slug`, `call_type`, `meeting_date` from the post-route WF-11 item context. For matched conferences, `client_slug` is populated by `Node 13 - Route to Client Folder`; for unmatched conferences, missing `client_slug` routes to K2 quarantine and the verbatim branch exits without Pinecone write.
+**Input**: chunk array from X3 + `conference_id`, `hermes_authorization.client_slug`, `call_type`, `meeting_date` from X0-normalized WF-11 item context. Missing `hermes_authorization.client_slug` means X0 should already have quarantined; if X4 still receives a missing value, it fails closed to K2 quarantine and exits without Pinecone write.
 **Output**: inserted row count + any quarantine entries
 
 #### chunk_id format
@@ -98,11 +128,11 @@ Use BQ `MERGE` keyed on `chunk_id`:
 
 #### K2 enforcement at X4 (Security Contract)
 
-`client_slug` in the BQ row MUST be sourced from the post-route `hermes_authorization.client_slug` context populated by `Node 13 - Route to Client Folder` — the explicit per-conference authz grant. **`domain_key` is identity-not-authz and MUST NOT be used as a substitute or fallback** for `client_slug` at insert time. If `client_slug` cannot be resolved from `hermes_authorization`, the row is quarantined with `error_class=k2_authz_missing` and the verbatim branch exits cleanly. This is the K2 rule per `reports/pinecone-k2-client-contract.md`.
+`client_slug` in the BQ row MUST be sourced from `hermes_authorization.client_slug` populated by X0 from active `client_scope_assignments` — the explicit per-conference authz grant. **`domain_key` is identity-not-authz and MUST NOT be used as a substitute or fallback** for `client_slug` at insert time. If `client_slug` cannot be resolved from `hermes_authorization`, the row is quarantined with `error_class=k2_authz_missing` and the verbatim branch exits cleanly. This is the K2 rule per `reports/pinecone-k2-client-contract.md`.
 
 #### DSAR cascade rule
 
-When a `conference_transcripts` row has `deleted_at` set (DSAR tombstone), the corresponding Pinecone record(s) with matching `content_hash` in namespace `caio-engagements-transcripts` MUST also be deleted. BQ tombstone alone is insufficient for DSAR compliance because `metadata.text` in Pinecone holds retrievable verbatim text. The DSAR cascade is initiated at tombstone-write time by calling the Pinecone delete-by-metadata API filtered on `content_hash`. This cascade is the responsibility of the DSAR processor workflow, documented here for spec completeness.
+When a `conference_transcripts` row has `deleted_at` set (DSAR tombstone), the corresponding Pinecone record(s) with matching `content_hash` in namespace `caio-engagements-transcripts` MUST also be deleted. BQ tombstone alone is insufficient because Pinecone can still return semantic matches for deleted chunks even though Path α keeps text out of metadata. The DSAR cascade is initiated at tombstone-write time by calling the Pinecone delete-by-metadata API filtered on `content_hash`. This cascade is the responsibility of the DSAR processor workflow, documented here for spec completeness.
 
 ---
 
@@ -125,26 +155,27 @@ When a `conference_transcripts` row has `deleted_at` set (DSAR tombstone), the c
 **Credential**: `pinecone-n8n-rw-2` (credential ID `dLsCvbOR6ZiiYtsR`, DataPlaneEditor)  
 **Namespace**: `caio-engagements-transcripts`
 
-#### Pinecone record schema
+#### Pinecone record schema (Path α: no text in metadata)
 
 ```
 id:        {chunk_id}          // matches BQ PK — enables round-trip sync
 values:    [1536 floats]       // from X5
 
 metadata:
-  text:          "{verbatim chunk text}"   // retrievable verbatim; per Codex F1 RETRIEVABILITY LOCK
   conference_id: "{conference_id}"
   client_slug:   "{client_slug}"           // K2 filter field — MANDATORY on every query
   chunk_seq:     {N}
   content_hash:  "{SHA-256 hex}"           // for tombstone-sync + drift detection
-  speaker:       "{speaker or null}"
-  start_ts_ms:   {N or null}
-  end_ts_ms:     {N or null}
+  speaker:       "{speaker}"               // omit when null/empty
+  start_ts_ms:   {N}                       // omit when null
+  end_ts_ms:     {N}                       // omit when null
   call_type:     "{call_type}"
   zone:          "verbatim_transcript"
 ```
 
-**metadata.text field rule**: stores the verbatim text string ONLY. Raw embedding floats MUST NOT appear in metadata — they belong in the `values` field exclusively.
+**metadata.text field rule**: `metadata.text` is forbidden under U8a Path α. Verbatim text lives in BQ `conference_transcripts.text`; Pinecone stores IDs, vectors, and minimal non-text metadata only. Raw embedding floats MUST NOT appear in metadata — they belong in the `values` field exclusively.
+
+**Null metadata rule**: Pinecone rejects null metadata values. X6 MUST construct metadata by filtering out `null`, `undefined`, and empty-string values before upsert. The required fields (`conference_id`, `client_slug`, `chunk_seq`, `content_hash`, `call_type`, `zone`) must remain present; nullable fields (`speaker`, `start_ts_ms`, `end_ts_ms`) are omitted when absent.
 
 #### K2 enforcement at X6
 
@@ -161,13 +192,13 @@ If X4 BQ INSERT succeeded but X6 Pinecone upsert fails:
 
 ### X7 — Reconciliation
 
-**n8n node type**: Code (runOnceForAllItems) + HTTP Request v4.4  
-**Purpose**: verify BQ and Pinecone are in sync for this conference's verbatim chunks after X4+X6 complete
+**n8n node type**: Code (runOnceForAllItems) using helper HTTP requests
+**Purpose**: terminal status + reconciliation node; verify BQ and Pinecone are in sync for this conference's verbatim chunks after X4+X6 complete
 
 #### Reconciliation assertion
 
 1. BQ query: `SELECT COUNT(*) as bq_count FROM conference_transcripts WHERE conference_id='{id}' AND deleted_at IS NULL AND zone='verbatim_transcript'`
-2. Pinecone fetch: `fetch` by chunk_id list `[{conference_id}_0000 .. {conference_id}_{N:04d}]` from namespace `caio-engagements-transcripts`; count returned vectors
+2. Pinecone fetch: `GET /vectors/fetch?ids={chunk_id}&namespace=caio-engagements-transcripts` with one repeated `ids` query parameter per chunk ID, plus `Api-Key` and `X-Pinecone-Api-Version: 2025-10` headers; count returned vectors. Do NOT use `POST /vectors/fetch` with JSON body. Clone debug receipt `active/verification/lustrous-cascade-otter-x7-reconciliation-debug-2026-05-28-195600.json` confirmed POST-body fetch returns zero vectors despite a successful X6 upsert, while GET query-param fetch returns the vector immediately.
 3. Assert: `bq_count == pinecone_count`
 
 **Mismatch handling** (re-drive logic, not just log):
@@ -185,8 +216,10 @@ If X4 BQ INSERT succeeded but X6 Pinecone upsert fails:
 | `chunk_id` | X3 | `{conference_id}_{chunk_seq:04d}` | BQ PK = Pinecone vector ID |
 | `content_hash` | X3 | SHA-256 hex | Input: JSON-encoded normalized fields (see X4) |
 | `chunk_seq` | X3 | INT, 0-indexed | Max 9999; overflow → quarantine |
-| `client_slug` | Post-route `hermes_authorization.client_slug` from `Node 13 - Route to Client Folder` | STRING | K2 authz fact; domain_key forbidden |
-| `metadata.text` | X3 | verbatim text string | Not embeddings; per Codex F1 RETRIEVABILITY LOCK |
+| `verbatim_doc_id` | X0 | Drive file ID | Existing item field or transcript-shaped Meet/Drive artifact; fixture may alias `conference_ledger_row.recording_file_id` |
+| `hermes_authorization.client_slug` | X0 via active `client_scope_assignments.client_slug` | STRING | K2 authz fact; domain_key/raw client_slug forbidden as fallback |
+| `client_slug` | X4/X6 from `hermes_authorization.client_slug` | STRING | BQ bridge + Pinecone filter field; domain_key forbidden |
+| `metadata.text` | N/A | N/A | Forbidden under U8a Path α; text hydrates from BQ |
 | `parent_utterance_id` | X3 | UUID or NULL | NULL for single-chunk turns |
 
 ---
@@ -195,9 +228,9 @@ If X4 BQ INSERT succeeded but X6 Pinecone upsert fails:
 
 1. **K2 — client_slug is the ONLY valid authz fact** (per ADR-0002 + `reports/pinecone-k2-client-contract.md`): `domain_key` MUST NOT be used as a substitute. K2 enforcement applies at X4 (BQ insert) and X6 (Pinecone upsert). Missing authz → quarantine, not silent drop.
 
-2. **DSAR tombstone cascade**: when a BQ row receives `deleted_at` (DSAR erasure), all Pinecone records in `caio-engagements-transcripts` with matching `content_hash` MUST be deleted. BQ tombstone alone does not satisfy DSAR because `metadata.text` holds retrievable verbatim PII-adjacent text. Cascade is the DSAR processor workflow's responsibility; this spec documents the requirement.
+2. **DSAR tombstone cascade**: when a BQ row receives `deleted_at` (DSAR erasure), all Pinecone records in `caio-engagements-transcripts` with matching `content_hash` MUST be deleted. BQ tombstone alone does not satisfy DSAR because Pinecone can still surface deleted-chunk vectors even without `metadata.text`. Cascade is the DSAR processor workflow's responsibility; this spec documents the requirement.
 
-3. **metadata.text confidentiality scope**: every query against `caio-engagements-transcripts` MUST go through the `pinecone_k2_client` helper module (per U8b contract). Direct Pinecone API key access bypassing the helper is a security incident (`bypass_attempt=true` audit row). See `reports/pinecone-k2-client-contract.md` for the full helper contract.
+3. **Path α confidentiality scope**: `metadata.text` is forbidden, and every query against `caio-engagements-transcripts` MUST go through the `pinecone_k2_client` helper module (per U8b contract) so text hydration happens from BQ only after K2 authz. Direct Pinecone API key access bypassing the helper is a security incident (`bypass_attempt=true` audit row). See `reports/pinecone-k2-client-contract.md` for the full helper contract.
 
 ---
 
