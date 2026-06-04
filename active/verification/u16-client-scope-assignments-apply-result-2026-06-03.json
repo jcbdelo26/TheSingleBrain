@@ -1,0 +1,236 @@
+{
+  "receipt_type": "u16_client_scope_assignments_apply_result",
+  "schema_version": "2026-06-03.u16-client-scope-assignments-apply-result.v1",
+  "created_at_local": "2026-06-03T14:01:37.7259994+08:00",
+  "created_at_timezone": "Asia/Shanghai",
+  "started_at_utc": "2026-06-03T06:01:12.145Z",
+  "finished_at_utc": "2026-06-03T06:01:15.152Z",
+  "git_head": "a04c1affa2fd2137966351bc1a964a528fdf9aeb",
+  "overall_verdict": "PASS",
+  "apply_phase_status": "U16_APPLY_PASS",
+  "operator_authorization_text": "I authorize the U16 production BigQuery DDL apply for client_scope_assignments on 2026-06-03.\nScope is limited to creating high-bee-492616-f4.single_brain_audit.client_scope_assignments with the schema, partitioning, and clustering in reports/u16-client-scope-assignments-production-review-packet-2026-06-03.md.\nNo hermes_authorization DDL, resolver-table DDL, BigQuery DML, Pinecone metadata write, Drive mutation, Slack mutation, n8n workflow mutation beyond the bounded one-shot apply helper, A4 fire, Hermes production retrieval, or historical client_slug populate-pass write is authorized by this statement.",
+  "source_packet": "reports/u16-client-scope-assignments-production-review-packet-2026-06-03.md",
+  "execution_mechanism": {
+    "type": "n8n_bounded_one_shot_helper",
+    "workflow_id": "exZzbIkLGuYLh6Yl",
+    "workflow_name": "u16-client-scope-assignments-DDL-apply-2026-06-03",
+    "workflow_created_at_utc": "2026-06-03T05:59:40.049Z",
+    "workflow_final_active_state": false,
+    "preflight_execution_id": "98417",
+    "apply_execution_id": "98422",
+    "helper_lifecycle": [
+      "created inactive",
+      "validated with n8n_validate_workflow runtime profile",
+      "activated for bounded preflight/apply",
+      "fired preflight mode",
+      "fired apply mode with confirmation string",
+      "deactivated after apply"
+    ]
+  },
+  "service_identity": {
+    "service_account_email": "n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com",
+    "scope": "https://www.googleapis.com/auth/bigquery",
+    "token_mint_status": "PASS"
+  },
+  "target": {
+    "project_id": "high-bee-492616-f4",
+    "dataset_id": "single_brain_audit",
+    "table_id": "client_scope_assignments",
+    "full_table_id": "high-bee-492616-f4:single_brain_audit.client_scope_assignments",
+    "location": "US"
+  },
+  "fresh_preflight": {
+    "execution_id": "98417",
+    "verdict": "PASS",
+    "started_at_utc": "2026-06-03T06:00:47.280Z",
+    "ended_at_utc": "2026-06-03T06:00:49.739Z",
+    "dataset_get": {
+      "ok": true,
+      "http_code": 200,
+      "location": "US"
+    },
+    "target_before": {
+      "table": "client_scope_assignments",
+      "http_code": 404,
+      "expected_absent_404": true
+    },
+    "hermes_before": {
+      "table": "hermes_authorization",
+      "http_code": 404,
+      "status": "NOT_FOUND"
+    },
+    "control_before": {
+      "table": "conference_ledger",
+      "ok": true,
+      "http_code": 200,
+      "numRows": "2865",
+      "partition_field": "discovered_at",
+      "clustering_fields": [
+        "conference_id",
+        "processing_status"
+      ]
+    },
+    "ddl_dry_run": {
+      "ok": true,
+      "http_code": 200,
+      "jobComplete": true,
+      "location": "US",
+      "ddl_string_sha256": "c994c7dd8c8865b966d325fb988ae8d8d2a7b49c8c9ad52ba780152eff085abc"
+    }
+  },
+  "apply": {
+    "execution_id": "98422",
+    "verdict": "PASS",
+    "bigquery_job_id": "job_8WL4a2tmlJTX_zQMD5eUuI0H-WJs",
+    "bigquery_job_location": "US",
+    "job_state": "DONE",
+    "errorResult": null,
+    "errors": [],
+    "fresh_preflight_before_apply": {
+      "target_before": {
+        "table": "client_scope_assignments",
+        "http_code": 404,
+        "expected_absent_404": true
+      },
+      "control_before": {
+        "table": "conference_ledger",
+        "ok": true,
+        "numRows": "2867",
+        "partition_field": "discovered_at",
+        "clustering_fields": [
+          "conference_id",
+          "processing_status"
+        ]
+      },
+      "hermes_before": {
+        "table": "hermes_authorization",
+        "http_code": 404,
+        "status": "NOT_FOUND"
+      },
+      "ddl_dry_run_ok": true
+    }
+  },
+  "final_table_proof": {
+    "http_code": 200,
+    "full_table_id": "high-bee-492616-f4:single_brain_audit.client_scope_assignments",
+    "location": "US",
+    "numRows": "0",
+    "zero_rows": true,
+    "field_count": 13,
+    "schema_match": true,
+    "expected_schema_sha256": "9115e3d83efd5624b13299f42b5d3451a49c57b57545952fae67308dc5e148d7",
+    "actual_schema_sha256": "9115e3d83efd5624b13299f42b5d3451a49c57b57545952fae67308dc5e148d7",
+    "fields": [
+      {
+        "name": "assignment_id",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "conference_id",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "client_slug",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "assignment_source",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "assignment_basis",
+        "type": "STRING",
+        "mode": "NULLABLE"
+      },
+      {
+        "name": "assigned_at",
+        "type": "TIMESTAMP",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "assigned_by",
+        "type": "STRING",
+        "mode": "REQUIRED"
+      },
+      {
+        "name": "deleted_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE"
+      },
+      {
+        "name": "supersedes_assignment_id",
+        "type": "STRING",
+        "mode": "NULLABLE"
+      },
+      {
+        "name": "residency_override_status",
+        "type": "STRING",
+        "mode": "NULLABLE"
+      },
+      {
+        "name": "residency_override_by",
+        "type": "STRING",
+        "mode": "NULLABLE"
+      },
+      {
+        "name": "residency_override_at",
+        "type": "TIMESTAMP",
+        "mode": "NULLABLE"
+      },
+      {
+        "name": "residency_override_reason",
+        "type": "STRING",
+        "mode": "NULLABLE"
+      }
+    ],
+    "partitioning": {
+      "expected": {
+        "type": "DAY",
+        "field": "assigned_at"
+      },
+      "actual": {
+        "type": "DAY",
+        "field": "assigned_at"
+      },
+      "match": true
+    },
+    "clustering": {
+      "expected": [
+        "client_slug",
+        "conference_id"
+      ],
+      "actual": [
+        "client_slug",
+        "conference_id"
+      ],
+      "match": true
+    }
+  },
+  "review_gate_results": {
+    "r1_schema_mechanics": "PASS",
+    "r2_boundary_review": "PASS",
+    "r3_concrete_payload_review": "PASS",
+    "fresh_preflight": "PASS"
+  },
+  "explicit_non_authorized_or_not_performed": [
+    "No hermes_authorization DDL executed.",
+    "No resolver-table DDL executed.",
+    "No BigQuery DML executed.",
+    "No Pinecone metadata write executed.",
+    "No Drive mutation executed.",
+    "No Slack mutation executed.",
+    "No A4 fire executed.",
+    "No Hermes production retrieval executed.",
+    "No historical client_slug populate-pass write executed."
+  ],
+  "downstream_state_after_pass": [
+    "client_scope_assignments now exists with the approved empty schema.",
+    "historical client_slug populate-pass is still not write-authorized.",
+    "hermes_authorization is still missing and remains a separate HITL OPS placement/ownership gate.",
+    "A4 and Hermes Phase 1 remain gated until downstream receipts are refreshed."
+  ]
+}
