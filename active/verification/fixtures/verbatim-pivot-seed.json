@@ -21,7 +21,7 @@
       "bob@example.org",
       "carol@example.net"
     ],
-    "source_workflow": "WF-11-X1-X7-fixture-seed-2026-05-24"
+    "source_workflow": "WF-11-X0-X7-fixture-seed-2026-05-28"
   },
 
   "client_scope_assignments_row": {
@@ -38,6 +38,16 @@
     "residency_override_by": null,
     "residency_override_at": null,
     "residency_override_reason": null
+  },
+
+  "source_context_expected": {
+    "verbatim_doc_id": "fixture_drive_doc_1A2B3C4D5E6F7G8H9I",
+    "verbatim_doc_id_source": "conference_ledger_row.recording_file_id synthetic alias only",
+    "hermes_authorization": {
+      "client_slug": "fixture_acme_corp_synthetic",
+      "source": "client_scope_assignments",
+      "conference_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24"
+    }
   },
 
   "conference_transcripts_chunks": [
@@ -63,7 +73,7 @@
         "carol@example.net": {"consent_given": true, "consent_source": "in_meeting_apr_2026", "consent_ts": "2026-05-14T09:00:22Z"}
       },
       "source_drive_id": "fixture_drive_doc_1A2B3C4D5E6F7G8H9I",
-      "source_workflow": "WF-11-X1-X7-fixture-seed-2026-05-24",
+      "source_workflow": "WF-11-X0-X7-fixture-seed-2026-05-28",
       "meeting_date": "2026-05-14",
       "ingested_at": "2026-05-24T12:00:00Z",
       "deleted_at": null,
@@ -93,7 +103,7 @@
         "carol@example.net": {"consent_given": true, "consent_source": "in_meeting_apr_2026", "consent_ts": "2026-05-14T09:00:22Z"}
       },
       "source_drive_id": "fixture_drive_doc_1A2B3C4D5E6F7G8H9I",
-      "source_workflow": "WF-11-X1-X7-fixture-seed-2026-05-24",
+      "source_workflow": "WF-11-X0-X7-fixture-seed-2026-05-28",
       "meeting_date": "2026-05-14",
       "ingested_at": "2026-05-24T12:00:00Z",
       "deleted_at": null,
@@ -123,7 +133,7 @@
         "carol@example.net": {"consent_given": true, "consent_source": "in_meeting_apr_2026", "consent_ts": "2026-05-14T09:00:22Z"}
       },
       "source_drive_id": "fixture_drive_doc_1A2B3C4D5E6F7G8H9I",
-      "source_workflow": "WF-11-X1-X7-fixture-seed-2026-05-24",
+      "source_workflow": "WF-11-X0-X7-fixture-seed-2026-05-28",
       "meeting_date": "2026-05-14",
       "ingested_at": "2026-05-24T12:00:00Z",
       "deleted_at": null,
