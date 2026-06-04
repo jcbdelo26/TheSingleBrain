@@ -1,10 +1,12 @@
 # A4 Fire-Prep Validation Boundary - 2026-06-04
 
-**Status:** DOCS-ONLY PACKET READY / OPERATOR AUTHORIZATION REQUIRED / NO LIVE A4 FIRE AUTHORIZED.
+**Status:** EXECUTED / PASS RECEIPT EMITTED / NO LIVE A4 FIRE AUTHORIZED.
 
 **Scope:** Bounded A4 `velvet-harbor-falcon` fire-prep validation after Path A historical `client_slug` no-op runtime proof. This packet prepares the next authorization boundary only. It does not run, create, clone, activate, trigger, patch, or delete any n8n workflow.
 
-**Operator prompt handled:** "proceed with next safe boundary" is treated as authorization to prepare this docs-only boundary packet. It is not treated as live helper authorization.
+**Operator prompt handled:** "proceed with next safe boundary" was treated as authorization to prepare this docs-only boundary packet. The later exact authorization block naming this file authorized the bounded helper lifecycle only.
+
+**Execution receipt:** `active/verification/a4-fire-prep-validation-2026-06-04.json` returned `overall_verdict="PASS"` on 2026-06-04. Temporary helper `g3v4h5DYPkal86K6` was created inactive, validated before activation, activated only for guarded probe windows, and ended inactive with zero saved n8n execution records. This receipt does not authorize live A4 apply.
 
 ## Pre-Build Gate
 
@@ -43,17 +45,19 @@ Gate verdict: **PASS**. This artifact narrows a live-production boundary; it doe
 
 Run a fresh A4 fire-prep validation helper lifecycle that proves the live surfaces A4 depends on are reachable now, without creating the final A4 workflow, enabling cron, firing real A4, writing historical `client_slug`, retrieving Hermes production data, or mutating user-facing Drive/Slack surfaces.
 
-This boundary is validation only. A successful receipt may support a later live A4 fire authorization decision, but it is not that decision.
+This boundary is validation only. The successful receipt may support a later live A4 fire authorization decision, but it is not that decision.
 
-## Authorized Surface If Operator Approves This Packet
+## Authorized Surface Applied After Operator Approval
 
-The future authorization may allow only the following:
+The exact operator authorization allowed only the following:
 
 1. Create or clone temporary inactive one-shot n8n helper(s) for A4 fire-prep validation.
 2. Run validateOnly/static validation before activation.
 3. Activate helper(s) only long enough for guarded probe fires.
 4. Deactivate and delete or confirm inactive after each fire.
 5. Emit a consolidated receipt at `active/verification/a4-fire-prep-validation-2026-06-04.json`.
+
+Final state: helper workflow `g3v4h5DYPkal86K6` is inactive, source scaffold `9HBb8qpLat1hdVnL` is inactive, A4 validation clone `QL6Ey3GVzywrpwCO` remains inactive and was not activated, WF-11 `IVkTrwmXcpuGDu6J` remains active, and no final `wf-verbatim-backfill*` workflow exists.
 
 The helper may perform only the probes below.
 
@@ -128,11 +132,11 @@ No live A4 apply, final `wf-verbatim-backfill*` workflow creation/activation, cr
 
 ## Expected Post-Boundary State
 
-If the future validation PASSes:
+Validation PASSed:
 
-- `reports/velvet-harbor-falcon.md` may record A4 fire-prep validation PASS.
-- `scripts/sb_a4_gate_evaluator.py` may still report `A4_FIRE: NO-GO` until a separate live A4 fire authorization exists.
-- The next boundary becomes an explicit A4 live fire/apply decision packet, not an automatic fire.
+- `reports/velvet-harbor-falcon.md` records A4 fire-prep validation PASS.
+- `scripts/sb_a4_gate_evaluator.py` still reports `A4_FIRE: NO-GO` until a separate live A4 fire authorization exists.
+- The next boundary is an explicit A4 live fire/apply decision packet, not an automatic fire.
 
 If the future validation FAILs or BLOCKs:
 
