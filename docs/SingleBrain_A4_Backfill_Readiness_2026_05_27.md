@@ -5,7 +5,37 @@
 **Scope**: A4 = `velvet-harbor-falcon` = the `WF-Verbatim-Backfill` build whose `?mode=reclaim_historical` sub-mode is the **only** mechanism that routes *previously-promoted* meeting artifacts into the verbatim substrate (BQ `conference_transcripts` + Pinecone `caio-engagements-transcripts`).
 **Why this doc exists**: The Hermes use case "immediately pull transcript summary from BigQuery + Pinecone retrieval for **workshop history**" depends on historical meetings being in the verbatim store. Forward-ingest (A3) only captures *new* meetings. **A4 is the historical-workshop enabler** — and it is the last, largest, most-chained unit in Wave A. This doc states what must be true before it can fire, with the empirical gaps that can be closed independently *now* to de-risk the eventual build.
 
-> **One-line verdict**: A4 is **SPEC-ONLY, pre-stage v1, structurally last in Wave A**. It cannot fire until A1 + A2 + A3 all apply (all currently ⛔ BLOCKED) plus two governance gates (`/batch` S1, Round 5 `matched_direct`). **But** ~6 of its empirical prerequisites (population sizing, Pinecone-ID-format probe, OpenAI/Pinecone/Drive quota baselines, `client_slug`-on-historical-records check) are **decoupled from the apply chain and can be closed today** via read-only probes — doing so removes the only *unbounded-uncertainty* risk from the eventual backfill.
+> **Current verdict as of 2026-06-01**: A4 is **prep-only / NO-GO for fire**. S1, Round 5, A1, A2, and A3 have cleared, Bucket-B discovery is closed, Pinecone immediate/delayed query reconciliation is re-proven by `active/verification/a4-pinecone-query-reconciliation-reproof-2026-05-31-20260531070828.json`, and KI-15 DPP/P0-preempt disposition is resolved by ADR-0010. Live A4 apply must wait for the historical `client_slug` populate-pass runtime receipt/disposition and explicit fire authorization.
+
+### 2026-05-29 freshness addendum
+
+This document's 2026-05-27 body is preserved as the historical A4 readiness assessment. The current gate state is:
+
+- `/batch` S1: satisfied 2026-05-27 for Wave A A1-A6.
+- Round 5 `matched_direct`: satisfied by induced test WF-11 exec `71889` and cleanup receipt `active/verification/round5-humanintheloop-cleanup-2026-05-28.json`.
+- A2 `radiant-meadow-bison`: shipped; receipt `active/verification/radiant-meadow-bison-apply-result-2026-05-27.json`.
+- A3 `lustrous-cascade-otter`: live in WF-11 and targeted-smoke green; receipt `active/verification/lustrous-cascade-otter-post-apply-smoke-2026-05-28-234156.json`.
+- A1 `brisk-clover-fjord`: **SHIPPED**; real apply receipt is `active/verification/brisk-clover-fjord-apply-result-2026-05-29.json`.
+- `client_slug` populate-pass: no longer a latent future note; it is an A4 prep design gate. Treat it as a standalone populate-pass for existing `caio-engagements` summary vectors, while A4 itself must populate `client_slug` on new verbatim chunks from `client_scope_assignments`.
+
+Recommended populate-pass boundary: keep it **standalone**, not hidden inside A4's reclaim workflow. A4 should own historical verbatim ingest; the populate-pass should own existing-summary-vector metadata repair for the ledger-promoted Meet corpus first (35 ledger rows / fewer distinct conferences), with explicit no-inferred-slug behavior. Source every write from `client_scope_assignments` and, where the assignment source is Hermes-granted, from `hermes_authorization.client_slug` through that canonical table.
+
+### 2026-05-30 fire-prep addendum
+
+A4's temporary n8n preflight probe ran and is intentionally recorded as FAIL, not as readiness. It proved:
+
+- BQ target `tables.get` and scratch create/insert/count/drop.
+- Drive DWD `files.get` under both `teams@chiefaiofficer.com` and `joshdelos@chiefaiofficer.com`.
+- OpenAI `text-embedding-3-small` embedding.
+- Pinecone namespace reachability plus upsert/fetch/delete/post-delete cleanup through the n8n-managed credential.
+
+It did **not** prove Pinecone query reconciliation: immediate query did not return the synthetic vector after successful upsert/fetch. The next A4 development action at that time was a targeted Pinecone query-reconciliation debug/re-proof; no live A4 apply, final `wf-verbatim-backfill*` creation, cron enablement, populate-pass write, or Hermes Phase 1 production followed from this receipt.
+
+### 2026-05-31 Pinecone reproof addendum
+
+The targeted Pinecone query-reconciliation debug/re-proof is now complete. Receipt `active/verification/a4-pinecone-query-reconciliation-reproof-2026-05-31-20260531070828.json` passed validation and proved synthetic upsert, fetch, immediate unfiltered exact-vector query, delayed query, delete, and post-delete cleanup in `caio-engagements-transcripts` through the n8n-managed credential.
+
+This clears the prior Pinecone immediate-query miss as the next A4 blocker. It does **not** authorize live A4 apply, final `wf-verbatim-backfill*` creation, cron enablement, populate-pass write, or Hermes Phase 1 production. The remaining A4/Hermes blocker on this path is the standalone historical `client_slug` populate-pass runtime receipt/disposition; KI-15 DPP/P0-preempt disposition is resolved by ADR-0010.
 
 ---
 
@@ -16,8 +46,8 @@
    S1 (/batch Phase 2)  ──┐
    Round 5 matched_direct ─┤
                           ▼
-   A1 brisk-clover-fjord ──┐   (BQ DDL: quarantine + reachability_audit)
-   A2 radiant-meadow-bison ┤   (BQ DDL: conference_transcripts + audit tables)  ← fire-prep GREEN, NOT FIRED
+   A1 brisk-clover-fjord ──┐   (BQ DDL: quarantine + reachability_audit) ← SHIPPED
+   A2 radiant-meadow-bison ┤   (BQ DDL: conference_transcripts + audit tables)  ← SHIPPED
                           ▼
    A3 lustrous-cascade-otter   (WF-11 X1-X7 splice — NEW meetings get verbatim)
                           ▼
@@ -26,7 +56,7 @@
    U10 resolver-map populated → Hermes can cite + hydrate workshop history
 ```
 
-A4's own plan states it plainly (`velvet-harbor-falcon.md` §2): *"this plan's fire-day is the LAST in the Wave A apply-sequence by construction."* Minimum critical path: **S1+Round5 close → A1 fire → A3 fire → A4 fire** (A2 parallelizes with A1).
+A4's own plan states it plainly (`velvet-harbor-falcon.md` §2): *"this plan's fire-day is the LAST in the Wave A apply-sequence by construction."* Current minimum critical path: **populate-pass runtime evidence/disposition → A4 fire-prep/apply decision**. S1, Round 5, A1, A2, A3, targeted Pinecone query reconciliation, and KI-15 DPP/P0-preempt disposition are now green.
 
 **Implication for Hermes**: even after A2+A3 land and forward-ingest is live, the verbatim store will contain **only meetings recorded after A3's fire-date**. Every workshop before that date stays summary-only (citation tombstone `migration_pending`) **until A4 reclaims it** — and only if that workshop's Drive Doc is still inside its 180-day TTL window when A4 runs.
 
@@ -40,13 +70,13 @@ A4's plan enumerates 26 rows. This assessment re-buckets them by **what blocks v
 
 | A4 row | Blocker | State | Owner |
 |---|---|---|---|
-| 9 | `/batch` Phase 2 S1 (HARD for n8n slices; **no SOP-deviation override** per KI-1) | ⛔ GATE OPEN | Josh |
-| 10 | Round 5 `matched_direct` induced-test (G-A criterion 2) | ⛔ BLOCKED (spec DRAFT) | Josh + Claude |
-| 11 | A1 (`brisk-clover-fjord`) applied — quarantine + reachability_audit tables exist | ⛔ BLOCKED (pre-stage v2) | Josh + Claude |
-| 12 | A2 (`radiant-meadow-bison`) applied — `conference_transcripts` exists | ⛔ BLOCKED (fire-prep GREEN, not fired) | Josh + Claude |
-| 13 | A3 (`lustrous-cascade-otter`) applied — WF-11 X1-X7 production-validated | ⛔ BLOCKED (chained on A2 + Round 5) | Josh + Claude |
+| 9 | `/batch` Phase 2 S1 (HARD for n8n slices; **no SOP-deviation override** per KI-1) | ✅ SATISFIED 2026-05-27 | Josh |
+| 10 | Round 5 `matched_direct` induced-test (G-A criterion 2) | ✅ SATISFIED by induced test WF-11 exec `71889` | Josh + Claude |
+| 11 | A1 (`brisk-clover-fjord`) applied — quarantine + reachability_audit tables exist | ✅ SATISFIED (`active/verification/brisk-clover-fjord-apply-result-2026-05-29.json`) | Josh + Claude |
+| 12 | A2 (`radiant-meadow-bison`) applied — `conference_transcripts` exists | ✅ SHIPPED 2026-05-27 | Josh + Claude |
+| 13 | A3 (`lustrous-cascade-otter`) applied — WF-11 X0-X7 production-validated | ✅ LIVE + targeted-smoke GREEN 2026-05-28 | Josh + Claude |
 
-These five are the genuine gate. Nothing about A4 can fire until they clear, in order. There is no shortcut — the backfill *clones the X1-X7 pattern A3 establishes on live WF-11*, so A3 must be production-validated first (KI-3).
+Rows 9, 10, 11, 12, and 13 are now green. There is still no shortcut — A4's Step 1a target-existence probe must re-confirm the A1 tables with matching schema before fire.
 
 ### Bucket B — Empirical unknowns that are **decoupled and pre-closable NOW** (the de-risking opportunity)
 
@@ -69,7 +99,7 @@ Rows 15–19, 23–25: `sb-preflight-receipts` 9/9, SA-JWT scaffold re-probe + d
 ### Bucket D — Graceful-degradable / deferred (not a blocker)
 
 - Row 26 / KI-5: **U10 `hermes_citation_resolver_map`** — if absent at A4 fire, S4 no-ops with `hermes_resolver_status=deferred`; operator runs a U10 retro-pass later. A4 *fires fine without U10*, but **Hermes citation resolution stays incomplete until the retro-pass runs** — flag this for the Hermes-history goal specifically (a reclaimed chunk exists in BQ/Pinecone but its legacy-citation bridge is unmapped).
-- KI-15: **DPP-discipline ADR** 2nd-asker question — operator decision at fire-prep (Tracker row vs ADR-NNNN); not a hard blocker.
+- KI-15: **DPP/P0-preempt discipline ADR** — resolved 2026-06-01 by ADR-0010; A4 is treated as the second concrete caller after U9.
 
 ---
 
@@ -87,7 +117,7 @@ Rows 15–19, 23–25: `sb-preflight-receipts` 9/9, SA-JWT scaffold re-probe + d
 
 1. **Now (decoupled, read-only, no apply gate)** — run Bucket B probes via a cloned read-only scaffold (`HCzIDsDc6gW9Q2AK` per U9 line 296, or the `?mode=probe-only` fast lane). Closes P-Probe-A/B + LU1/LU2/LU3 + the two ID/`client_slug` flags. **This is the highest-leverage move available today** because it (a) sizes the corpus, (b) reveals the past-TTL erosion already incurred, (c) removes discovery-risk from A4's eventual fire-prep — all without touching the apply chain.
 2. **Next (existing handoff next-action)** — fire **A2** (`radiant-meadow-bison`); it's the substrate-existence threshold and already fire-prep GREEN.
-3. **Then** — Round 5 `matched_direct` → A1 → A3, per the Wave A sequence.
+3. **Then** — A4 fire-prep/R3/clone validation and populate-pass disposition, per the Wave A sequence. KI-15 DPP/P0-preempt disposition is already resolved by ADR-0010.
 4. **Last** — A4 fire-prep (Bucket C) + fire. By then Bucket B is closed, so fire-prep is mechanical.
 5. **Post-A4** — U10 resolver-map retro-pass (closes KI-5 deferral) so Hermes citations fully resolve against reclaimed history.
 
