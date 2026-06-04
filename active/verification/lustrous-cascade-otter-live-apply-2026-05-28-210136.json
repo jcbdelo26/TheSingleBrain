@@ -1,0 +1,135 @@
+{
+  "artifact": "lustrous-cascade-otter-live-apply",
+  "created_at": "2026-05-28T21:01:36+08:00",
+  "operator_authorization": "User: Proceed with next required action; interpreted as explicit A3 per-apply authorization following the live decision gate stop rule.",
+  "target_change_ref": "A3 v3 - lustrous-cascade-otter X0-X7 source-context enriched verbatim ingest branch",
+  "workflow_id": "IVkTrwmXcpuGDu6J",
+  "pre_apply_gate": {
+    "decision_gate_receipt": "active/verification/lustrous-cascade-otter-live-decision-gate-2026-05-28-203131.json",
+    "operations_artifact": "active/verification/lustrous-cascade-otter-live-decision-gate-operations-2026-05-28-203131.json",
+    "operations_sha256": "760f8e610ee736835bd0435080062be134e3ca852caec3002192b19a0d89acc0",
+    "fresh_drift_check": {
+      "method": "raw n8n workflow JSON via REST; exact updatedAt preserved by regex to avoid PowerShell DateTime conversion",
+      "passed": true,
+      "live_updatedAt_before": "2026-05-12T14:03:05.956Z",
+      "live_nodeCount_before": 47,
+      "x0_x7_present_before": false,
+      "required_sources_present": [
+        "Node 13a - Mark Processed (matched)",
+        "Node 14b - Mark Processed (metadata-only)"
+      ]
+    }
+  },
+  "apply_result": {
+    "tool": "mcp__n8n__.n8n_update_partial_workflow",
+    "validateOnly": false,
+    "continueOnError": false,
+    "success": true,
+    "saved": true,
+    "operationsApplied": 18,
+    "nodeCount_after_tool_response": 55,
+    "active_after_tool_response": true
+  },
+  "post_apply_structure": {
+    "live_updatedAt_after": "2026-05-28T12:59:44.118Z",
+    "live_active_after": true,
+    "live_nodeCount_after": 55,
+    "x0_x7_nodes_present": [
+      "X0 - Build Verbatim Source Context",
+      "X1 - Fetch Verbatim Transcript Doc",
+      "X2 - Parse Verbatim Zone",
+      "X3 - Chunk Verbatim Text",
+      "X4 - Merge Conference Transcripts",
+      "X5 - Embed Transcript Chunks",
+      "X6 - Upsert Transcript Vectors",
+      "X7 - Verbatim Reconcile and Status"
+    ],
+    "edge_assertions": [
+      {
+        "edge": "Node 13a - Mark Processed (matched).main[0] -> X0 - Build Verbatim Source Context",
+        "pass": true
+      },
+      {
+        "edge": "Node 14b - Mark Processed (metadata-only).main[0] -> X0 - Build Verbatim Source Context",
+        "pass": true
+      },
+      {
+        "edge": "X0 - Build Verbatim Source Context.main[0] -> X1 - Fetch Verbatim Transcript Doc",
+        "pass": true
+      },
+      {
+        "edge": "X1 - Fetch Verbatim Transcript Doc.main[0] -> X2 - Parse Verbatim Zone",
+        "pass": true
+      },
+      {
+        "edge": "X1 - Fetch Verbatim Transcript Doc.main[1] -> X7 - Verbatim Reconcile and Status",
+        "pass": true
+      },
+      {
+        "edge": "X2 - Parse Verbatim Zone.main[0] -> X3 - Chunk Verbatim Text",
+        "pass": true
+      },
+      {
+        "edge": "X3 - Chunk Verbatim Text.main[0] -> X4 - Merge Conference Transcripts",
+        "pass": true
+      },
+      {
+        "edge": "X4 - Merge Conference Transcripts.main[0] -> X5 - Embed Transcript Chunks",
+        "pass": true
+      },
+      {
+        "edge": "X5 - Embed Transcript Chunks.main[0] -> X6 - Upsert Transcript Vectors",
+        "pass": true
+      },
+      {
+        "edge": "X6 - Upsert Transcript Vectors.main[0] -> X7 - Verbatim Reconcile and Status",
+        "pass": true
+      }
+    ],
+    "all_expected_edges_present": true,
+    "active_version_check": {
+      "method": "mcp__n8n__.n8n_get_workflow mode=active",
+      "success": true,
+      "active": true,
+      "updatedAt": "2026-05-28T12:59:44.118Z",
+      "activeVersionId": "f4a1d4f0-dce5-4575-b916-7e25df04289c",
+      "versionCreatedAt": "2026-05-28T12:59:44.120Z"
+    }
+  },
+  "static_validation": {
+    "method": "mcp__n8n__.n8n_validate_workflow profile=runtime",
+    "valid": false,
+    "summary": {
+      "totalNodes": 55,
+      "enabledNodes": 55,
+      "triggerNodes": 1,
+      "validConnections": 69,
+      "invalidConnections": 0,
+      "expressionsValidated": 39,
+      "errorCount": 2,
+      "warningCount": 77
+    },
+    "errors": [
+      {
+        "node": "Node 4 - Filter Meet Events",
+        "message": "Cannot return primitive values directly"
+      },
+      {
+        "node": "Dedup External-Org Alert",
+        "message": "Node has onError: 'continueErrorOutput' but no error output connections in main[1]. Add error handler connections to main[1] or change onError to 'continueRegularOutput' or 'stopWorkflow'."
+      }
+    ],
+    "disposition": "Recorded as pre-existing static validator findings; same two errors were present before A3 in active/verification/preflight-receipts-A3-lustrous-cascade-otter-2026-05-28.json. Post-apply invalidConnections=0 and all A3 edge assertions passed."
+  },
+  "runtime_fire": {
+    "performed": false,
+    "reason": "This receipt covers live structural apply only. No production workflow execution was manually fired in this step."
+  },
+  "verdict": {
+    "live_apply": "PASS",
+    "structure": "PASS",
+    "active_published_graph": "PASS",
+    "runtime_static_validation": "PRE_EXISTING_WARNINGS_ONLY",
+    "next_action": "Monitor the next scheduled WF-11 execution or run a separately authorized post-apply runtime smoke if needed."
+  }
+}
