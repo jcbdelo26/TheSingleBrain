@@ -65,4 +65,4 @@ Every loopback request should name:
 
 ## First Safe Action Under This Approval
 
-Codex may draft `reports/a4-live-fire-apply-decision-packet-2026-06-04.md` as a docs-only packet. That packet must remain `DRAFT / OPERATOR AUTHORIZATION REQUIRED` and must not be treated as authorization to create, activate, or fire the final A4 workflow.
+Codex may draft or update `reports/a4-live-fire-apply-decision-packet-2026-06-04.md` as a docs-only packet. That packet must remain operator-authorization-required and must not be treated as authorization to create, activate, or fire the final A4 workflow.
