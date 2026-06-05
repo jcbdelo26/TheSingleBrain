@@ -37,6 +37,8 @@ passwordauthentication no
 kbdinteractiveauthentication no
 ```
 
+Direct root login by SSH public key remains enabled as a temporary Phase 0 fallback. This is not acceptable for Hermes Phase 1 or any credential-bearing substrate work. Before that scope is authorized, create a dedicated non-root operator account with sudo access, verify key-based Tailnet and public fallback login for that account, then change the effective SSH posture to `PermitRootLogin no`.
+
 Applied remote SSH files:
 
 ```text
@@ -67,6 +69,8 @@ tcp [::]:22            sshd
 tcp 100.95.19.17:53759 tailscaled
 tcp [fd7a:115c:a1e0::703b:1312]:58297 tailscaled
 ```
+
+Public SSH remains exposed on port 22 with key-only authentication. No `fail2ban`, UFW rate-limit rule, or equivalent brute-force throttling layer was installed during this receipt, so rate limiting remains required before public SSH is treated as a long-lived fallback.
 
 Local-only system listeners remained present for resolver and Hostinger malware-scanner agent surfaces:
 
@@ -114,4 +118,6 @@ Check local Tailnet status:
 
 - Migrate the VPS from the temporary `humanintheloop.ph` Tailnet to the company-controlled Tailnet before Hermes Phase 1 or any production substrate credential work.
 - Reintroduce `tag:sb-phase0-fixture` only after company Tailnet `tagOwners` authorizes the operator or automation identity.
+- Create a dedicated non-root operator account with sudo access, place the approved operator SSH key in that account, verify Tailnet and public fallback login, and then set `PermitRootLogin no`.
+- Add a public-SSH brute-force throttling layer, either `fail2ban`, a UFW rate-limit rule, or an equivalent Hostinger/network control.
 - Keep public SSH open until company Tailnet migration and operator access redundancy are verified; only then consider firewall restriction.
