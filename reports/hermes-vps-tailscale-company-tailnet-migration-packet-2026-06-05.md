@@ -8,7 +8,7 @@
 
 | Field | Value |
 |---|---|
-| VPS public fallback | `sb-operator@152.239.117.6` |
+| VPS public fallback | `sb-operator@<hostinger-public-ip>` |
 | Current temporary Tailnet | `humanintheloop.ph` |
 | Current VPS Tailnet node | `sb-hermes-phase0-fixture` |
 | Current VPS Tailnet IP | `100.95.19.17` |
@@ -28,7 +28,7 @@ All preconditions must be true before migration:
 1. `joshdelos@chiefaiofficer.com` is approved in the `chiefaiofficer.com` Tailnet.
 2. The company Tailnet admin confirms the operator can add server fixtures or owns the specific tag below.
 3. The company Tailnet policy defines `tag:sb-phase0-fixture` in `tagOwners`.
-4. Public fallback SSH to `sb-operator@152.239.117.6` works before starting.
+4. Public fallback SSH to `sb-operator@<hostinger-public-ip>` works before starting. Keep the actual IP in an operator-local note or private receipt reference, not in this runnable migration packet.
 5. Hostinger console access remains available as emergency recovery.
 6. No production substrate credentials exist on the VPS.
 
@@ -75,13 +75,15 @@ Run the migration through public fallback SSH, not the existing Tailnet IP. The 
 Preflight from Windows:
 
 ```powershell
-ssh -i "$env:USERPROFILE\.ssh\sb_phase0_hostinger_20260605_025629" -o IdentitiesOnly=yes sb-operator@152.239.117.6 "whoami; hostname; tailscale status --self; tailscale ip -4; sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|pubkeyauthentication) '; systemctl is-active tailscaled; systemctl is-active fail2ban"
+$HOSTINGER_PUBLIC_IP = '<lookup privately from operator note or prior private receipt>'
+ssh -i "$env:USERPROFILE\.ssh\sb_phase0_hostinger_20260605_025629" -o IdentitiesOnly=yes "sb-operator@$HOSTINGER_PUBLIC_IP" "whoami; hostname; tailscale status --self; tailscale ip -4; sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|pubkeyauthentication) '; systemctl is-active tailscaled; systemctl is-active fail2ban"
 ```
 
 Start migration from Windows:
 
 ```powershell
-ssh -i "$env:USERPROFILE\.ssh\sb_phase0_hostinger_20260605_025629" -o IdentitiesOnly=yes sb-operator@152.239.117.6
+$HOSTINGER_PUBLIC_IP = '<lookup privately from operator note or prior private receipt>'
+ssh -i "$env:USERPROFILE\.ssh\sb_phase0_hostinger_20260605_025629" -o IdentitiesOnly=yes "sb-operator@$HOSTINGER_PUBLIC_IP"
 ```
 
 Then run on the VPS:
@@ -94,7 +96,8 @@ sudo tailscale logout
 sudo tailscale up \
   --hostname=sb-hermes-phase0-fixture \
   --advertise-tags=tag:sb-phase0-fixture \
-  --accept-routes=false
+  --accept-routes=false \
+  --accept-dns=false
 ```
 
 Open the printed Tailscale login URL in a local browser and authenticate as `joshdelos@chiefaiofficer.com` into the `chiefaiofficer.com` Tailnet. Stop if the browser shows an unexpected Tailnet, unexpected account, admin approval prompt that cannot be satisfied, or a tag authorization error.
@@ -105,6 +108,7 @@ Post-join verification on the VPS:
 tailscale status
 tailscale ip -4
 tailscale netcheck
+resolvectl status | sed -n '1,80p'
 sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|pubkeyauthentication) '
 systemctl is-active tailscaled
 systemctl is-active fail2ban
@@ -125,10 +129,20 @@ Expected results:
 - VPS Tailnet IP is a new company Tailnet IP.
 - `sb-operator` SSH succeeds over the new Tailnet IP.
 - `root` SSH fails with `Permission denied (publickey)`.
-- Public fallback `sb-operator@152.239.117.6` still works.
+- Public fallback `sb-operator@<hostinger-public-ip>` still works.
 - `PermitRootLogin no` and `PasswordAuthentication no` remain effective.
 - `fail2ban` remains active.
+- DNS remains on the host's expected resolver path; company Tailnet DNS is not accepted by default in this migration packet.
 - The stale `sb-hermes-phase0-fixture` node is removed from the temporary `humanintheloop.ph` Tailnet after company Tailnet verification succeeds.
+
+Temporary Tailnet cleanup after successful company verification:
+
+1. Sign in to the `humanintheloop.ph` Tailscale admin console as the temporary Tailnet owner.
+2. Open **Machines**.
+3. Find the old `sb-hermes-phase0-fixture` device entry.
+4. Confirm it is offline or no longer the active company Tailnet node.
+5. Remove the stale machine entry.
+6. Record the cleanup timestamp, actor, and screenshot or console evidence in the follow-up migration receipt.
 
 ## Rollback
 
@@ -138,7 +152,8 @@ If company Tailnet join fails but public SSH still works:
 sudo tailscale logout
 sudo tailscale up \
   --hostname=sb-hermes-phase0-fixture \
-  --accept-routes=false
+  --accept-routes=false \
+  --accept-dns=false
 ```
 
 Open the printed browser URL and authenticate back into the temporary `humanintheloop.ph` Tailnet only if the company migration must be abandoned. Record the rollback in a receipt.
