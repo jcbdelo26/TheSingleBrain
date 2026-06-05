@@ -1,6 +1,6 @@
 # Hermes VPS + Tailscale Phase 0 Setup Receipt - 2026-06-05
 
-**Status:** Phase 0 fixture VPS access verified, Tailscale private access established, non-root operator access enabled, direct root SSH disabled, and public SSH rate limiting installed.
+**Status:** Phase 0 fixture VPS access verified, Tailscale private access established, non-root operator access enabled, direct root SSH disabled, public SSH rate limiting installed, and host patch/reboot validation completed.
 
 **Receipt scope:** Evidence only. This receipt does not authorize Hermes Phase 1, A4 fire, grant seeding, Pinecone writes or raw reads, BigQuery DML/DDL, transcript retrieval, Slack/Drive/n8n mutation, webhook/scheduler changes, or production credential placement.
 
@@ -10,8 +10,9 @@
 |---|---|
 | Hostinger public SSH target | `sb-operator@152.239.117.6` |
 | OS hostname | `sb-hermes-phase0-fixture` |
-| Operating system evidence | `Linux sb-hermes-phase0-fixture 6.8.0-111-generic #111-Ubuntu SMP PREEMPT_DYNAMIC Sat Apr 11 23:16:02 UTC 2026 x86_64 GNU/Linux` |
-| Evidence timestamp | `2026-06-05T04:45:23Z` |
+| Operating system evidence | `Linux sb-hermes-phase0-fixture 6.8.0-124-generic #124-Ubuntu SMP PREEMPT_DYNAMIC Tue May 26 13:00:45 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux` |
+| Evidence timestamp | `2026-06-05T06:20:43Z` |
+| Last verified boot time | `2026-06-05 06:19:56 UTC` |
 | Tailscale tailnet | `humanintheloop.ph` |
 | Tailnet posture | Temporary personal-tailnet Phase 0 access only |
 | VPS Tailscale node | `sb-hermes-phase0-fixture` |
@@ -64,6 +65,29 @@ FAIL2BAN_SSHD_CURRENTLY_BANNED=0
 ```
 
 The failed root attempts are expected evidence that direct root SSH is disabled. Password authentication remains disabled.
+
+## Patch And Reboot Receipt
+
+The host was patched and rebooted after the SSH hardening work. The reboot returned successfully over Tailscale on the first reconnect attempt.
+
+Upgrade result:
+
+```text
+UPGRADED=apparmor,libapparmor1,nano,snapd
+REBOOT_REQUIRED=no
+TAILSCALED_STATUS=active
+FAIL2BAN_STATUS=active
+ROOT_TAILNET_SSH=denied
+PUBLIC_OPERATOR_OK=sb-hermes-phase0-fixture
+```
+
+`cloud-init` remains explicitly held by apt and was not forced during this Phase 0 pass:
+
+```text
+apt-mark showhold => cloud-init
+cloud-init installed: 24.1.3-0ubuntu3
+cloud-init candidate: 26.1-0ubuntu1~24.04.1
+```
 
 ## Network Listener Evidence
 
@@ -127,4 +151,5 @@ Check local Tailnet status:
 - Migrate the VPS from the temporary `humanintheloop.ph` Tailnet to the company-controlled Tailnet before Hermes Phase 1 or any production substrate credential work.
 - Reintroduce `tag:sb-phase0-fixture` only after company Tailnet `tagOwners` authorizes the operator or automation identity.
 - Review the temporary Phase 0 `NOPASSWD` sudo policy during company Tailnet migration and replace it if company policy requires passworded sudo, PAM-backed sudo, or a narrower command allowlist.
+- Decide whether the explicit `cloud-init` apt hold should remain under Hostinger baseline management or be upgraded in a separate approved maintenance step.
 - Keep public SSH open until company Tailnet migration and operator access redundancy are verified; only then consider Hostinger/public firewall restriction.
