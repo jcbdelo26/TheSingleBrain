@@ -42,6 +42,7 @@ Airweave is a context sidecar candidate, not the Single Brain source of truth.
 
 The Hermes sandbox PR should carry the implementation detail first:
 
+- Treat Hermes `TASK.md` as the execution source for long autonomous loop sessions.
 - Update the Hermes PRD with multi-user orchestration, quotas, cache safety, and Airweave sidecar boundaries.
 - Expand ADR 0003 to define shared Hermes as stateless workers plus isolated scopes, queues, leases, budgets, and cache policy.
 - Add glossary, scorecard, Greptile-pattern rules, runbook, and PR-body sync.
