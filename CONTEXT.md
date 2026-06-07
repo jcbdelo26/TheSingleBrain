@@ -70,6 +70,8 @@ A self-hosted, non-canonical Airweave deployment used to evaluate unified LLM-fr
 
 **NOT substrate**: it is not canonical memory, not K2 authority, not a source-of-truth surface, not a replacement for BigQuery, not a replacement for Pinecone, not a Multica execution surface, and not a production retrieval path until a later ADR supersedes ADR-0010.
 
+Hermes adoption addendum (resolved 2026-06-07): Hermes may use this sidecar through Airweave connectors, hosted MCP/API, and collections only after Gateway Scope authorization, enterprise/DPA review, provider budget review, deletion semantics review, and exact upstream commit pinning. It must not become transcript authority, Client Assignment authority, or a K2/DSAR/consent/deleted-state bypass.
+
 ### `multica_operations_projection` (resolved 2026-06-01)
 A derived operations/control-plane projection of Single Brain state into Multica for coordination. It is read-only against Single Brain source-of-truth files and explicitly approved substrate surfaces, and may write generated cards into Multica. It may expose gate states, report paths, receipt references, and redacted operational summaries.
 
@@ -79,6 +81,11 @@ A derived operations/control-plane projection of Single Brain state into Multica
 A gated sensitive mode of `multica_operations_projection` that may display client identifiers, sensitive identifiers, bounded transcript snippets, and source row references for internal AI Council Call review after Single Brain has authorized the requester and applied consent, DSAR/deleted-state, audit, and revocation controls. Full transcript text remains canonical in BigQuery; Multica is not a duplicate transcript warehouse.
 
 **NOT raw access**: self-hosting alone does not authorize transcript display. The projection must remain a controlled consumer of Single Brain substrate, not a bypass around K2 or privacy rails.
+
+### `airweave_context_sidecar` (resolved 2026-06-07)
+An optional non-authoritative context retrieval sidecar that Hermes may use through Airweave connectors, hosted MCP/API, and collections after Gateway Scope authorization, enterprise/DPA review, provider budget review, deletion semantics review, and exact upstream commit pinning.
+
+**NOT substrate**: it is not canonical memory, not transcript authority, not Client Assignment authority, not a K2/DSAR/consent/deleted-state bypass, and not a replacement for BigQuery, Pinecone, Drive backup paths, reports, Tracker, ADRs, receipts, or n8n source-of-truth flows.
 
 ---
 
@@ -90,6 +97,16 @@ Resolved 2026-05-27 during `/grill-with-docs` on `E:\HITL OPS\reports\hermes-pla
 Machine-checkable activation-gate module for Hermes and adjacent infrastructure rollout decisions. Each gate row records owner, on-call contact, exact read-only verification command or query, evidence path, freshness, dependency order, rollback contact, rollback action, decision authority, and on-call action. A gate without fresh evidence remains not met.
 
 **NOT `conference_ledger`**: Launch Ledger is not a meeting/content table, not a visibility grant, not a client authorization source, and not a runtime retrieval surface. It is the operator-facing gate record that prevents Phase 0 fixture work from silently becoming Hermes Phase 1, A4, grant seeding, Pinecone writes, BigQuery DML, transcript retrieval, or production workflow mutation.
+
+### Hermes Orchestration Plane (resolved 2026-06-07)
+The shared Hermes control surface, stateless worker pool, scoped queues, leases, context cache, provider circuit breakers, redacted memory-write queue, and observability plane used to serve multiple ChiefAIOfficer team members without standing per-employee Hermes runtimes by default.
+
+**NOT authority**: it does not authorize clients, own transcripts, replace K2, replace BigQuery/Pinecone, or bypass Single Brain gates. It can only consume Single Brain through approved Gateway Scope and source-of-truth contracts.
+
+### Gateway Scope Budget (resolved 2026-06-07)
+Per-`gateway_scope_id` concurrency, queue-depth, memory-write, Airweave/Supermemory search, LLM spend, Slack/Gmail, and provider-call limits that create backpressure before one Hermes user, Slack thread, provider outage, or report-generation run can starve other scopes.
+
+**NOT global quota**: it must be scoped to authorized workflows and paired with receipts, cache bounds, queue leases, and circuit breakers.
 
 ### Hermes recall surface vs. citation surface
 Hermes reads the two chunk primitives for two DIFFERENT purposes — they are not interchangeable:
