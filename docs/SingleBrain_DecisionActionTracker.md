@@ -42,7 +42,7 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 
 ---
 
-## Active entries (29)
+## Active entries (31)
 
 ### 1. `fix-b-wf11b-camelcase-fallback`
 
@@ -619,6 +619,23 @@ This converts deferral from a write-once forget-forever footnote into a recurrin
 
 ---
 
+### 31. `hermes-airweave-multi-user-orchestration-gates`
+
+| Field | Value |
+|-------|-------|
+| **title** | Hermes + Airweave multi-user orchestration gates before shared ChiefAIOfficer agent access |
+| **originating_plan** | `reports/hermes-airweave-multi-user-orchestration-plan-2026-06-07.md`; ADR `docs/adr/0012-airweave-sidecar-hermes-orchestration-governance.md`; Hermes PR #1 source docs in `E:\Agent Sandboxes\hermes-vps-sandbox` |
+| **deferral_reason** | Airweave and shared Hermes orchestration are architecturally promising but not production-authorized. Hosted Airweave, multi-user Hermes, Slack/email mutation, and connector-backed retrieval require enterprise/DPA, source-of-truth, queue/cache, K2, DSAR, consent, and receipt gates before live use. |
+| **unblock_gate** | Hermes PR tests and scorecard gates pass; Airweave `opensrc` reference returns a valid exact commit pin; enterprise/DPA and connector semantics are approved; Gateway Scope Budget, queue lease, cross-scope cache denial, redacted memory-write, provider circuit-breaker, K2, A4/Hermes, DSAR, consent, and audit gates are receipt-backed. |
+| **owner** | josh |
+| **status** | in-progress |
+| **next_review_date** | 2026-06-15 |
+| **last_review_at** | 2026-06-07 (row created from Hermes/Airweave orchestration source-of-truth consolidation; no production connector wiring authorized). |
+| **escalation_rule** | auto-alert #single-brain-ops-alerts if Airweave or Hermes production retrieval is proposed without this row's gates being receipt-backed. |
+| **sentra_anchor** | K2 rule and Hermes two-gate visibility invariant; Airweave must remain a non-authoritative context sidecar. |
+| **cross_references** | `docs/adr/0012-airweave-sidecar-hermes-orchestration-governance.md`; `reports/hermes-airweave-multi-user-orchestration-plan-2026-06-07.md`; `CONTEXT.md` terms `airweave_context_sidecar`, `Hermes Orchestration Plane`, and `Gateway Scope Budget`; Tracker #28; Tracker #30. |
+
+---
 ## Footer — enforcement cross-link
 
 Bi-weekly review enforcement is implemented in the `/sb-eow` skill — specifically `.claude/skills/sb-eow/SKILL.md` Step 2.10 (Round 5 alert convention). The skill is the canonical surface for surfacing rows where `next_review_date <= TODAY()` and for emitting `#single-brain-ops-alerts` escalations when the date passes without a status change.

@@ -75,11 +75,26 @@ A gated sensitive mode of `multica_operations_projection` that may display clien
 
 **NOT raw access**: self-hosting alone does not authorize transcript display. The projection must remain a controlled consumer of Single Brain substrate, not a bypass around K2 or privacy rails.
 
+### `airweave_context_sidecar` (resolved 2026-06-07)
+An optional non-authoritative context retrieval sidecar that Hermes may use through Airweave connectors, hosted MCP/API, and collections after Gateway Scope authorization, enterprise/DPA review, provider budget review, deletion semantics review, and exact upstream commit pinning.
+
+**NOT substrate**: it is not canonical memory, not transcript authority, not Client Assignment authority, not a K2/DSAR/consent/deleted-state bypass, and not a replacement for BigQuery, Pinecone, Drive backup paths, reports, Tracker, ADRs, receipts, or n8n source-of-truth flows.
+
 ---
 
 ## Hermes consumer terms
 
 Resolved 2026-05-27 during `/grill-with-docs` on `E:\HITL OPS\reports\hermes-plan-v2-rebased.md` (Hermes is the substrate's first external consumer agent; its read model must use the two chunk primitives precisely).
+
+### Hermes Orchestration Plane (resolved 2026-06-07)
+The shared Hermes control surface, stateless worker pool, scoped queues, leases, context cache, provider circuit breakers, redacted memory-write queue, and observability plane used to serve multiple ChiefAIOfficer team members without standing per-employee Hermes runtimes by default.
+
+**NOT authority**: it does not authorize clients, own transcripts, replace K2, replace BigQuery/Pinecone, or bypass Single Brain gates. It can only consume Single Brain through approved Gateway Scope and source-of-truth contracts.
+
+### Gateway Scope Budget (resolved 2026-06-07)
+Per-`gateway_scope_id` concurrency, queue-depth, memory-write, Airweave/Supermemory search, LLM spend, Slack/Gmail, and provider-call limits that create backpressure before one Hermes user, Slack thread, provider outage, or report-generation run can starve other scopes.
+
+**NOT global quota**: it must be scoped to authorized workflows and paired with receipts, cache bounds, queue leases, and circuit breakers.
 
 ### Hermes recall surface vs. citation surface
 Hermes reads the two chunk primitives for two DIFFERENT purposes — they are not interchangeable:
