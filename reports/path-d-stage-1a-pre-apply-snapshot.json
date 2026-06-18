@@ -1,0 +1,86 @@
+{
+  "snapshot_metadata": {
+    "purpose": "Path D Stage 1a pre-apply rollback artifact",
+    "captured_at_utc": "2026-04-30T18:19Z",
+    "captured_by": "Claude (Opus 4.7) — applying plan v5",
+    "plan_file": "reports/provide-clarity-and-explain-gleaming-bachman.md",
+    "n8n_instance": "https://chiefaiofficer.app.n8n.cloud",
+    "n8n_mcp_version": "2.47.1"
+  },
+  "wf_01_ghl_ingestion": {
+    "id": "EZ9e4ZuLncqTLTu5",
+    "name": "Single Brain — WF-01: GHL Ingestion",
+    "active": true,
+    "isArchived": false,
+    "node_count": 9,
+    "version_id": "ba4f4c2e-60ae-440d-8308-a3a7518402ba",
+    "version_counter": 53,
+    "settings_baseline_6_keys": {
+      "executionOrder": "v1",
+      "timezone": "America/New_York",
+      "saveDataErrorExecution": "all",
+      "saveDataSuccessExecution": "all",
+      "callerPolicy": "workflowsFromSameOwner",
+      "availableInMCP": false
+    },
+    "errorWorkflow_present_pre_apply": false,
+    "rollback_payload_to_revert_step_4": {
+      "id": "EZ9e4ZuLncqTLTu5",
+      "operations": [
+        {
+          "type": "updateSettings",
+          "settings": {
+            "executionOrder": "v1",
+            "timezone": "America/New_York",
+            "saveDataErrorExecution": "all",
+            "saveDataSuccessExecution": "all",
+            "callerPolicy": "workflowsFromSameOwner",
+            "availableInMCP": false
+          }
+        }
+      ]
+    }
+  },
+  "wf_08_health_monitor": {
+    "id": "WduPGVEaqJrPr9ee",
+    "name": "Single Brain — WF-08: Health Monitor",
+    "active": true,
+    "isArchived": false,
+    "node_count": 8,
+    "trigger": "Daily 7 AM UTC (n8n-nodes-base.scheduleTrigger)",
+    "last_5_executions_pre_apply": [
+      {"id": "24017", "started": "2026-04-30T11:00:33Z", "stopped": "2026-04-30T11:00:35Z", "status": "success"},
+      {"id": "23257", "started": "2026-04-29T11:00:33Z", "stopped": "2026-04-29T11:00:35Z", "status": "success"},
+      {"id": "22504", "started": "2026-04-28T11:00:20Z", "stopped": "2026-04-28T11:00:20Z", "status": "success"},
+      {"id": "21747", "started": "2026-04-27T11:00:20Z", "stopped": "2026-04-27T11:00:20Z", "status": "success"},
+      {"id": "21050", "started": "2026-04-26T11:00:29Z", "stopped": "2026-04-26T11:00:29Z", "status": "success"}
+    ],
+    "founder_facing_alert_evidence": "Exec 24017 emitted `:red_circle: WF-01: GHL: critical (last: 2026-04-30T07:07:44.893Z)` to channel C0ARQNZ2U5V (#single-brain-ops-alerts) AND DM'd Chris via 'DM Chris on Critical' node — that's the dual surface Chris saw",
+    "rollback_payload_to_revert_step_9": {
+      "id": "WduPGVEaqJrPr9ee",
+      "operations": [
+        {"type": "activateWorkflow"}
+      ]
+    }
+  },
+  "slack_credential_used_by_error_receiver": {
+    "id": "NpdCtykdIkaO27xc",
+    "name": "Slack — Single Brain Bot",
+    "type": "slackApi",
+    "owner_project": "Chris Daigle <askai@chiefaiofficer.com>",
+    "verification_at_apply_time": "PASS — exists, owner = founder, type matches"
+  },
+  "post_apply_artifacts_to_capture": [
+    "Error Receiver workflow ID (assigned at Step 1)",
+    "WF-01 versionCounter post-Step-4",
+    "Synthetic TEST workflow ID (created at Step 6, parked at Step 8)",
+    "Slack message timestamp + ts of induced-test post (from Step 7)",
+    "WF-08 versionCounter post-Step-9"
+  ],
+  "rollback_step_3_error_receiver_park_payload": {
+    "operations": [
+      {"type": "deactivateWorkflow"},
+      {"type": "updateName", "name": "[DELETE-CANDIDATE 2026-05-01] Error Receiver"}
+    ]
+  }
+}

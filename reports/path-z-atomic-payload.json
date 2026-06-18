@@ -1,0 +1,105 @@
+{
+  "__description": "Path Z atomic apply payload for WF-11 (IVkTrwmXcpuGDu6J). Validated clean 2026-04-22 ~00:05Z. For n8n_update_partial_workflow. Ship Apr 23 PM pending R3 Item 4b + §20.4 PTO decision.",
+  "__source_spec": "reports/steady-metadata-carousel.md §8",
+  "__validation_evidence": "validateOnly:true returned { valid: true, operationsToApply: 8 } on 2026-04-22 ~00:05Z. Re-validated sanity 2026-04-22 ~01:45Z post-op-count-normalization.",
+  "__apply_command": "mcp__n8n-direct__n8n_update_partial_workflow with id='IVkTrwmXcpuGDu6J', validateOnly=false, operations=<the operations array below>",
+  "__post_apply_step": "Immediately after this applies and n8n_get_workflow inspection passes, fire the 1-op Track 1 v2a re-enable from path-z-reconnect-payload.json",
+  "id": "IVkTrwmXcpuGDu6J",
+  "operations": [
+    {
+      "type": "addNode",
+      "node": {
+        "id": "if-teams-organized",
+        "name": "IF: Teams Organized?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [2330, 280],
+        "parameters": {
+          "conditions": {
+            "combinator": "and",
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose"
+            },
+            "conditions": [
+              {
+                "id": "teams-organizer-check",
+                "leftValue": "={{ $json.organizerEmail }}",
+                "rightValue": "teams@chiefaiofficer.com",
+                "operator": {
+                  "type": "string",
+                  "operation": "equals"
+                }
+              }
+            ]
+          },
+          "options": {}
+        }
+      }
+    },
+    {
+      "type": "addNode",
+      "node": {
+        "id": "bypass-copy",
+        "name": "Bypass-Copy - Non-Teams@ Organizer",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [2550, 440],
+        "parameters": {
+          "jsCode": "const item = $input.item.json;\nreturn [{ json: {\n  ...item,\n  copiedFileId: null,\n  copyFailed: false,\n  skipDriveOps: true,\n  routingMode: 'metadata-only',\n  bypassReason: `organizer ${item.organizerEmail} is not teams@; Path Z skips Drive copy + client-folder routing; metadata-only indexing via Node 13 short-circuit`,\n  bypassed_at_utc: new Date().toISOString()\n}}];"
+        }
+      }
+    },
+    {
+      "type": "addConnection",
+      "source": "IF: Teams Organized?",
+      "target": "Node 10 - Copy to Teams Drive",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "IF: Teams Organized?",
+      "target": "Bypass-Copy - Non-Teams@ Organizer",
+      "sourceOutput": "main",
+      "sourceIndex": 1,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "addConnection",
+      "source": "Bypass-Copy - Non-Teams@ Organizer",
+      "target": "Node 11a - Extract External Emails",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "removeConnection",
+      "source": "Node 9 - Split Recordings",
+      "target": "Node 10 - Copy to Teams Drive",
+      "sourceOutput": "main",
+      "sourceIndex": 1
+    },
+    {
+      "type": "addConnection",
+      "source": "Node 9 - Split Recordings",
+      "target": "IF: Teams Organized?",
+      "sourceOutput": "main",
+      "sourceIndex": 1,
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "updateNode",
+      "nodeName": "Node 13 - Route to Client Folder",
+      "updates": {
+        "parameters.jsCode": "const item = $input.item.json;\n\n// Path Z: short-circuit metadata-only items (no Drive operations)\nif (item.skipDriveOps) {\n  return [{ json: {\n    ...item,\n    clientFolderId: null,\n    folderName: null,\n    routingMode: 'metadata-only'\n  }}];\n}\n\n// Existing flow (teams@ organizer only; Node 10 copy succeeded; Drive operations safe)\nconst teamsdriveToken = item.teamsdriveToken;\nconst copiedFileId = item.copiedFileId;\nconst teamsFolderId = item.teamsFolderId;\nconst rawFolderName = item.ghlContactName || 'Unknown Client';\n\n// P5: Sanitize folderName\nconst folderName = rawFolderName\n  .replace(/[^A-Za-z0-9 \\-_.&()]/g, '')\n  .replace(/\\s+/g, ' ')\n  .trim()\n  .substring(0, 100) || 'Unknown Client';\n\n// Search for existing client subfolder\nconst searchResult = await helpers.httpRequest({\n  method: 'GET',\n  url: 'https://www.googleapis.com/drive/v3/files',\n  headers: { Authorization: `Bearer ${teamsdriveToken}` },\n  qs: {\n    q: `name='${folderName.replace(/\\\\/g, '\\\\\\\\').replace(/'/g, \"\\\\'\")}'  and '${teamsFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,\n    supportsAllDrives: 'true',\n    includeItemsFromAllDrives: 'true',\n    fields: 'files(id,name)'\n  }\n});\n\nlet clientFolderId;\nif (searchResult.files && searchResult.files.length > 0) {\n  clientFolderId = searchResult.files[0].id;\n} else {\n  const createResult = await helpers.httpRequest({\n    method: 'POST',\n    url: 'https://www.googleapis.com/drive/v3/files',\n    headers: { Authorization: `Bearer ${teamsdriveToken}`, 'Content-Type': 'application/json' },\n    qs: { supportsAllDrives: 'true' },\n    body: JSON.stringify({ name: folderName, mimeType: 'application/vnd.google-apps.folder', parents: [teamsFolderId] })\n  });\n  clientFolderId = createResult.id;\n}\n\n// PATCH file into client folder (teams@ owns; no 403 possible because organizer=teams@ on this branch)\nawait helpers.httpRequest({\n  method: 'PATCH',\n  url: `https://www.googleapis.com/drive/v3/files/${copiedFileId}`,\n  headers: { Authorization: `Bearer ${teamsdriveToken}`, 'Content-Type': 'application/json' },\n  qs: { addParents: clientFolderId, removeParents: teamsFolderId, supportsAllDrives: 'true' },\n  body: JSON.stringify({})\n});\n\nreturn [{ json: { ...item, clientFolderId, folderName, routingMode: 'drive-copy' } }];"
+      }
+    }
+  ]
+}

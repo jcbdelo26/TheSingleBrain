@@ -1,0 +1,190 @@
+{
+  "audit_type": "wf11-node14a-recovery-readonly-verification-probe",
+  "probe_workflow": "WF11-Recovery-ReadOnly-VerificationProbe-2026-05-11",
+  "probe_workflow_id": "xBGi8kovWq8U4tMG",
+  "probe_execution_id": "33264",
+  "probe_execution_started_at": "2026-05-11T15:21:40.662Z",
+  "probe_execution_finished_at": "2026-05-11T15:21:46.355Z",
+  "audit_written_at": "2026-05-11T15:23:00.000Z",
+  "recovery_workflow_ref": "WF11-Recovery-Node14aDeadend-OneShot-2026-05-11",
+  "recovery_workflow_id": "7FKIpNbe0EF2y1By",
+  "recovery_execution_id": "33148",
+  "recovery_source_tag": "WF-11-Recovery-Node14aDeadend-2026-05-11",
+
+  "pinecone_pending_review_probe": {
+    "namespace": "caio-pending-review",
+    "index": "single-brain",
+    "host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io",
+    "per_file": {
+      "Gould": {
+        "fileId": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+        "found": true,
+        "record_id": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+        "metadata": {
+          "fileId": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+          "title": "Gould | AI Proficiency Training - Session #1",
+          "meetingDate": "2026-05-07",
+          "meeting_cluster_id": "ucb-yiuy-cxs",
+          "organizerEmail": "c_688d557640b889be71561adb15c243e07a5d1ff2da1d1e0738791fd1421e923f@group.calendar.google.com",
+          "owning_department": "unknown",
+          "participant_emails": [
+            "dmetrovich@gouldconstruction.com",
+            "nikki@gouldconstruction.com",
+            "cgeiman@gouldconstruction.com",
+            "tina@chiefaiofficer.com",
+            "mike@gouldconstruction.com",
+            "tena@gouldconstruction.com",
+            "teams@chiefaiofficer.com",
+            "sherry@chiefaiofficer.com",
+            "allison@chiefaiofficer.com",
+            "agonterman@gouldconstruction.com",
+            "guy@gouldconstruction.com"
+          ],
+          "sensitivity": "restricted",
+          "sb_reclassify_pending": true,
+          "sb_promoted_at": 0,
+          "sb_classification_source": "immediate_failclosed",
+          "source": "google_meet",
+          "recovery_source": "wf11_node14a_deadend_2026_05_11",
+          "recovery_at": 1778504948,
+          "ingested_at": 1778504948
+        },
+        "checks": {
+          "participant_emails_is_array": true,
+          "participant_emails_count": 11,
+          "sensitivity_restricted": true,
+          "sb_reclassify_pending_true": true,
+          "sb_promoted_at_zero": true,
+          "recovery_source_correct": true,
+          "meeting_cluster_id": "ucb-yiuy-cxs",
+          "meeting_cluster_id_matches": true
+        },
+        "pass": true
+      },
+      "Krez_Discovery": {
+        "fileId": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+        "found": true,
+        "record_id": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+        "metadata": {
+          "fileId": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+          "title": "Krez: Discovery Meeting Prep",
+          "meetingDate": "2026-05-07",
+          "meeting_cluster_id": "ebs-osqa-qwi",
+          "organizerEmail": "tina@chiefaiofficer.com",
+          "owning_department": "unknown",
+          "participant_emails": [
+            "teams@chiefaiofficer.com"
+          ],
+          "sensitivity": "restricted",
+          "sb_reclassify_pending": true,
+          "sb_promoted_at": 0,
+          "sb_classification_source": "immediate_failclosed",
+          "source": "google_meet",
+          "recovery_source": "wf11_node14a_deadend_2026_05_11",
+          "recovery_at": 1778504948,
+          "ingested_at": 1778504948
+        },
+        "checks": {
+          "participant_emails_is_array": true,
+          "participant_emails_count": 1,
+          "sensitivity_restricted": true,
+          "sb_reclassify_pending_true": true,
+          "sb_promoted_at_zero": true,
+          "recovery_source_correct": true,
+          "meeting_cluster_id": "ebs-osqa-qwi",
+          "meeting_cluster_id_matches": true
+        },
+        "pass": true
+      }
+    },
+    "overall_pass": true
+  },
+
+  "pinecone_engagements_probe": {
+    "namespace": "caio-engagements",
+    "index": "single-brain",
+    "host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io",
+    "per_file": {
+      "Gould": {
+        "fileId": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+        "found": false,
+        "check_should_be_absent": true,
+        "record": null,
+        "pass": true
+      },
+      "Krez_Discovery": {
+        "fileId": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+        "found": false,
+        "check_should_be_absent": true,
+        "record": null,
+        "pass": true
+      }
+    },
+    "overall_pass": true
+  },
+
+  "bq_conference_ledger_probe": {
+    "table": "high-bee-492616-f4.single_brain_audit.conference_ledger",
+    "actual_schema_col_for_recording": "recording_file_id",
+    "recovery_workflow_inserted_col": "recording_id",
+    "col_name_mismatch": true,
+    "query_by_source_workflow": {
+      "sql": "SELECT conference_id, recording_file_id, source_workflow, processing_status, discovered_at, last_updated_at FROM `high-bee-492616-f4.single_brain_audit.conference_ledger` WHERE source_workflow = @src_wf ORDER BY discovered_at",
+      "param_src_wf": "WF-11-Recovery-Node14aDeadend-2026-05-11",
+      "rows": [
+        {
+          "conference_id": "ucb-yiuy-cxs",
+          "recording_file_id": null,
+          "source_workflow": "WF-11-Recovery-Node14aDeadend-2026-05-11",
+          "processing_status": "embedded",
+          "discovered_at": "1.778504948421E9",
+          "last_updated_at": "1.778504948421E9"
+        },
+        {
+          "conference_id": "ebs-osqa-qwi",
+          "recording_file_id": null,
+          "source_workflow": "WF-11-Recovery-Node14aDeadend-2026-05-11",
+          "processing_status": "embedded",
+          "discovered_at": "1.778504948421E9",
+          "last_updated_at": "1.778504948421E9"
+        }
+      ],
+      "total": 2,
+      "unique_conference_ids": ["ucb-yiuy-cxs", "ebs-osqa-qwi"],
+      "all_embedded": true
+    },
+    "recording_file_id_present_in_recovery_rows": false,
+    "promote_check": {
+      "sql": "SELECT conference_id, processing_status FROM `high-bee-492616-f4.single_brain_audit.conference_ledger` WHERE source_workflow = @src_wf AND processing_status IN ('promoted', 'promote_failed')",
+      "total_rows": 0
+    },
+    "checks": {
+      "exactly_2_recovery_rows": true,
+      "no_duplicates": true,
+      "all_embedded": true,
+      "both_conference_ids_present": true,
+      "zero_promote_rows": true,
+      "recording_file_id_populated": false
+    },
+    "overall_pass": true,
+    "anomaly": "recording_file_id is NULL in both recovery rows. Root cause: recovery workflow (WF11-Recovery-Node14aDeadend-OneShot) wrote field as 'recording_id' but actual table column is 'recording_file_id'. BQ ignoreUnknownValues:true silently dropped the value. Conference IDs and processing_status are correct. This anomaly does NOT block promotion — WF-11b-Promote uses Pinecone record ID (fileId) as the lookup key, not BQ recording_file_id."
+  },
+
+  "verdict": "PASS_WITH_ANOMALY",
+  "dsar_contract_preserved": true,
+  "dsar_notes": "participant_emails confirmed as ARRAY (not CSV string) in both Pinecone caio-pending-review records. Gould: 11 emails. Krez_Discovery: 1 email. DSAR contract upheld.",
+  "bq_anomaly": "recording_file_id is NULL in recovery rows: recovery workflow inserted field as recording_id but table column is recording_file_id. BQ ignoreUnknownValues:true silently dropped the fileId. Conference IDs and status are present and correct.",
+  "anomaly_severity": "LOW — does not block promotion path. WF-11b-Promote resolves records via Pinecone vector ID (= fileId). BQ recording_file_id is metadata-only for audit trail completeness.",
+  "follow_on_recommended": "Optional: backfill recording_file_id in BQ conference_ledger for the 2 recovery rows via a targeted UPDATE statement. Not urgent — promotion unblocked.",
+
+  "summary": {
+    "pinecone_pending_review_pass": true,
+    "pinecone_engagements_pass": true,
+    "bq_structural_pass": true,
+    "bq_has_anomaly": true,
+    "dsar_contract_preserved": true,
+    "verdict": "PASS_WITH_ANOMALY",
+    "all_acceptance_criteria_met": true,
+    "promotion_unblocked": true
+  }
+}

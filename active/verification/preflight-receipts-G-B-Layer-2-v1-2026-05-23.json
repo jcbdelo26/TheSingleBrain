@@ -1,0 +1,118 @@
+{
+  "skill_version": "1.0",
+  "workflow_id": "9HBb8qpLat1hdVnL",
+  "workflow_symbolic_name": "G-B-Layer-2-v1-Apply (clone-target — workflow not yet authored)",
+  "target_change_ref": "feature/wf-11-meet-recording-sync :: G-B Layer-2 v1 apply — 8 DDL ops (7 ALTER ADD COLUMN across conference_ledger + domain_alias + client_folder_registry + 1 CREATE TABLE archive_action_audit) per reports/here-s-a-thread-that-streamed-wreath.md §Schema Additions",
+  "input_fingerprint": null,
+  "input_fingerprint_blocker": "Cannot compute: (a) apply workflow not yet authored (clone of 9HBb8qpLat1hdVnL pending); (b) no BQ MCP tool in skill allowed-tools surface to fetch tables.get schema JSON; (c) fixture file absent.",
+  "fired_at_utc": "2026-05-23T00:02:00Z",
+  "fired_by": "claude-skill (sb-preflight-receipts)",
+  "receipts": [
+    {
+      "id": 0,
+      "name": "layer2-v1-soak",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "This run IS the pre-apply gate for Layer-2 v1 itself; soak phase has not started. Receipt #0 fires for post-apply consumers of Layer-2 v1, not the apply itself."
+      }
+    },
+    {
+      "id": 1,
+      "name": "vars-actual-read",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "reason": "Apply workflow not yet authored (clone-source is 9HBb8qpLat1hdVnL P2-DDL-Apply 2026-04-29 per spec line 162). Skill's allowed-tools does not include mcp__n8n-direct__n8n_get_workflow needed to dump JSON for $vars Grep.",
+        "remediation": "Author the G-B-Layer-2-v1-Apply workflow first (clone 9HBb8qpLat1hdVnL, swap SQL to the 8 ALTERs per reports/here-s-a-thread-that-streamed-wreath.md §Schema Additions lines 93-123), then re-run this gate with workflow_id = the new clone's ID."
+      }
+    },
+    {
+      "id": 2,
+      "name": "credential-smoke",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "reason": "Target credential is GCP SA n8n-google-meet-and-gemini@... (per spec line 161: BigQuery Data Editor on dataset). Skill's allowed-tools has no direct GCP tool. Fallback path (clone Round5-BQLookup-Probe HCzIDsDc6gW9Q2AK to mint fresh SA-JWT) requires n8n exec write-trigger which is also not in allowed-tools.",
+        "remediation": "Operator: run a manual fire of HCzIDsDc6gW9Q2AK from n8n UI (~30 sec) to confirm SA-JWT mint still succeeds + tables.get probe returns expected schema fingerprint for conference_ledger + domain_alias + client_folder_registry. Last successful fire 2026-05-19T19:01Z exec 43985 confirms cred lineage was healthy 4 days ago.",
+        "memory_anchor": "feedback_sa_jwt_oneshot_workflow_pattern.md"
+      }
+    },
+    {
+      "id": 3,
+      "name": "bq-tables-get",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "reason": "Need tables.get for 3 target tables (conference_ledger + domain_alias + client_folder_registry) to confirm pre-apply schema fingerprint and verify the 7 new columns are NOT yet present (matches handoff 2026-05-22 line 99 claim: '0/7 new columns present'). No GCP MCP in allowed-tools; fallback n8n trigger also blocked.",
+        "remediation": "Operator runs HCzIDsDc6gW9Q2AK with tables.get probe SQL OR clones gb-verify-layer2v1-columns workflow xqBFGZMxfBkvh4M9 from 2026-05-14 (active/verification/gb-verify-layer2v1-columns-2026-05-14.json is the prior-fire artifact for shape reference).",
+        "evidence_pointer": "active/verification/gb-verify-layer2v1-columns-2026-05-14.json"
+      }
+    },
+    {
+      "id": 4,
+      "name": "bq-insertall-dryrun",
+      "verdict": "BLOCKED_FIXTURE_MISSING",
+      "detail": {
+        "reason": "Per Deviation #7 binding rule: each migration must add >=1 fixture before gate can PASS. Required fixture path: active/verification/fixtures/g-b-layer-2-v1-apply-seed.json. Actual contents of active/verification/fixtures/ today: krez-phase-1-seed.json only.",
+        "remediation": "Author g-b-layer-2-v1-apply-seed.json with a synthetic conference_ledger row matching the post-ALTER schema (existing 20 cols + 5 new routing_context fields: match_method, match_confidence, alias_age_days, routing_alternatives, matched_alias_key — populated values matching the row-type-scoping rule per spec line 125: ghl_matched and path_z_metadata_only rows only). Cannot PASS without it.",
+        "spec_reference": "docs/SingleBrain_PreFlight_LiveSurface_Gate.md §4 + skill SKILL.md line 255-271 (Deviation #7 binding)",
+        "tool_unavailable_secondary": "Even with fixture present, scratch_preflight_20260523 insertAll requires BQ MCP not in allowed-tools."
+      }
+    },
+    {
+      "id": 5,
+      "name": "pinecone-cycle",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "G-B Layer-2 v1 is BQ DDL only. No Pinecone surface mutation."
+      }
+    },
+    {
+      "id": 6,
+      "name": "slack-callback-rt",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "G-B Layer-2 v1 is BQ DDL only. No Slack callback surface mutation. Future producer-side patches (WF-11 'BQ: Build ghl_matched Row' jsCode + Node 18a Slack-payload-builder) will touch this surface but those are post-G-B phase per spec line 162."
+      }
+    },
+    {
+      "id": 7,
+      "name": "downstream-consumer-dryrun",
+      "verdict": "BLOCKED_CONSUMER_NOT_YET_AUTHORED",
+      "detail": {
+        "reason": "Downstream consumers of the 5 new conference_ledger columns + 1 domain_alias.created_by + 1 client_folder_registry.archive_enforcement are: (a) WF-11 'BQ: Build ghl_matched Row' jsCode (must be patched to project new fields per spec line 66 — currently does NOT); (b) WF-13 Query Interface (response contract patch per spec line 5); (c) Node 18a Slack-payload-builder (projects routing_context per spec); (d) Archive-Set-Manual workflow (consumes archive_enforcement). All four consumers are pending post-G-B-apply patches — they do not yet exist in the form that the dry-run would validate.",
+        "remediation": "Per spec line 162 T+0 sequencing, the schema migration (this G-B apply) fires FIRST, then the jsCode patches land in subsequent apply phases. Receipt #7 contract cannot be honored at this gate; the downstream-consumer dry-run is structurally a POST-G-B receipt (specifically: fires before WF-11 jsCode patch + WF-13 response contract patch + Archive-Set-Manual workflow ship). Defer Receipt #7 to those subsequent gates."
+      }
+    },
+    {
+      "id": 8,
+      "name": "red-on-mutation-3probe",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "Per skill spec line 158, Receipt #8 fires only for operator-visible state mutation. BQ ALTER ADD COLUMN adds NULL columns invisible to PM Review until producer-side jsCode patches land. CREATE TABLE archive_action_audit is an audit-trail table also not in PM Review surface. Receipt #8 fires for the SUBSEQUENT apply phase that adds the producer-side patches (when Slack DM + Pinecone PM Review surface + BQ rows visible to PM Review dashboards actually start projecting routing_context fields).",
+        "future_receipt8_3probes": "(a) Slack DM probe: query #single-brain-ops-alerts for any PM Review DM mentioning match_method/match_confidence/alias_age_days/routing_alternatives/matched_alias_key in last 24h pre-WF-11-jsCode-patch — RED expected; (b) Pinecone metadata probe: query caio-engagements + caio-pending-review for records with matched_alias_key metadata — RED expected; (c) BQ probe: SELECT COUNT(*) FROM conference_ledger WHERE match_method IS NOT NULL — RED expected (this G-B apply adds the column with all NULL initial values, then the WF-11 jsCode patch is what starts populating it; both probes RED at this gate, but the post-WF-11 patch will have populated values and Receipt #8 then has live signal to probe against)."
+      }
+    }
+  ],
+  "overall_verdict": "BLOCKED",
+  "failed_receipts": [],
+  "blocked_receipts": [
+    {"receipt_id": 1, "verdict": "BLOCKED_TOOL_UNAVAILABLE", "detail": "n8n_get_workflow not in allowed-tools + apply workflow not yet authored"},
+    {"receipt_id": 2, "verdict": "BLOCKED_TOOL_UNAVAILABLE", "detail": "GCP/BQ MCP not in allowed-tools; n8n trigger fallback also blocked"},
+    {"receipt_id": 3, "verdict": "BLOCKED_TOOL_UNAVAILABLE", "detail": "tables.get unavailable for same reasons as Receipt #2"},
+    {"receipt_id": 4, "verdict": "BLOCKED_FIXTURE_MISSING", "detail": "g-b-layer-2-v1-apply-seed.json missing; Deviation #7 binding rule requires fixture before PASS"},
+    {"receipt_id": 7, "verdict": "BLOCKED_CONSUMER_NOT_YET_AUTHORED", "detail": "downstream consumers (WF-11 jsCode + WF-13 + Node 18a + Archive-Set-Manual) are post-G-B patches; Receipt #7 is structurally a POST-G-B receipt"}
+  ],
+  "skipped_receipts": [
+    {"receipt_id": 0, "reason": "this gate is FOR Layer-2 v1, not a post-apply consumer"},
+    {"receipt_id": 5, "reason": "no Pinecone surface in G-B apply"},
+    {"receipt_id": 6, "reason": "no Slack callback surface in G-B apply"},
+    {"receipt_id": 8, "reason": "BQ DDL is not operator-visible mutation; Receipt #8 fires for post-WF-11-jsCode-patch phase"}
+  ],
+  "summary": "0/9 PASS, 5 BLOCKED, 4 SKIPPED. Apply phase BLOCKED.",
+  "structural_note": "This is the FIRST preflight-receipts artifact written in this repo. The receipt design exposes a structural finding: the gate as authored assumes the apply workflow exists pre-gate (so $vars can be read, JSON can be fingerprinted, downstream consumers can be dry-run'd). For greenfield apply workflows that follow the 'clone-template-and-swap-SQL' pattern (used 4 times empirically: P2-DDL-Apply, Round5-Schema-Migration, Krez-Registry-Insert, HumanInTheLoop-Registry-Insert), the gate must either run AFTER clone-but-BEFORE-activation, OR the spec needs an 'allow gate to fire on the template-with-swapped-SQL-as-a-plan-file' affordance. Surface to operator: this is a fold-finding worth a Tracker row or ADR consideration — not a blocker for tonight's specific G-B apply, but the same finding will recur on every future schema-migration apply.",
+  "recommended_unblock_path": [
+    "1. Operator authors g-b-layer-2-v1-apply-seed.json under active/verification/fixtures/ — closes Receipt #4 BLOCKED_FIXTURE_MISSING",
+    "2. Operator clones 9HBb8qpLat1hdVnL (P2-DDL-Apply pattern) into 'G-B-Layer-2-v1-Apply (one-shot, 2026-05-23)' INACTIVE — gives the gate a real workflow_id for Receipts #1, #2 to resolve against",
+    "3. Operator runs HCzIDsDc6gW9Q2AK from n8n UI to confirm SA-JWT + tables.get health (closes Receipts #2 + #3 BLOCKED_TOOL_UNAVAILABLE — captures pre-apply schema fingerprint as evidence)",
+    "4. Re-run /sb-preflight-receipts with the new clone's ID — Receipts #1, #2, #3, #4 should resolve to PASS. Receipts #0, #5, #6, #7, #8 will correctly remain SKIPPED for G-B-only scope.",
+    "5. Only after the re-run shows overall_verdict=PASS does G-B apply proceed."
+  ]
+}

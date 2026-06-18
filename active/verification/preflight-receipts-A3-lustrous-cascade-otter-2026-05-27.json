@@ -1,0 +1,157 @@
+{
+  "skill_version": "1.0",
+  "workflow_id": "IVkTrwmXcpuGDu6J",
+  "workflow_symbolic_name": "WF-11 (Meet Recording Sync) + X1-X7 verbatim splice",
+  "target_change_ref": "A3 v2 — lustrous-cascade-otter — rerun after C2 post-route convergence splice amendment; verify prior Receipt #1 FAIL_SPLICE_POINT_DRIFT becomes PASS",
+  "input_fingerprint": "BLOCKED_NOT_COMPUTED: n8n-direct/BQ/Pinecone live tools unavailable in Codex session; could not compute sha256(workflow JSON || target BQ schema JSON || fixture set)",
+  "fired_at_utc": "2026-05-27T05:32:31Z",
+  "fired_by": "codex (operator requested A3 sb-preflight-receipts rerun)",
+  "scope_analysis": {
+    "apply_class": "LIVE production n8n workflow mutation — addNode x7 + addConnection x8 planned against WF-11 clone/live after gates pass",
+    "n8n_workflow_mutation": true,
+    "slack_surface_touched": false,
+    "pinecone_surface_touched": true,
+    "operator_visible_state_mutation": true,
+    "target_plan": "reports/lustrous-cascade-otter.md",
+    "target_plan_version": "v2 C2 post-route convergence splice",
+    "expected_splice_sources": [
+      "Node 13a - Mark Processed (matched)",
+      "Node 14b - Mark Processed (metadata-only)"
+    ],
+    "prior_receipt_baseline": "active/verification/preflight-receipts-A3-lustrous-cascade-otter-2026-05-26.json",
+    "prior_critical_failure_to_retest": "Receipt #1 FAIL_SPLICE_POINT_DRIFT",
+    "live_tool_status": "BLOCKED: mcp__n8n-direct tools are not available in this Codex session; tool_search returned zero n8n tools"
+  },
+  "overall_verdict": "BLOCKED",
+  "summary": "0 live receipts PASS; 6 BLOCKED_TOOL_UNAVAILABLE (#1, #2, #3, #4, #5, #8); 3 skipped by scope (#0, #6, #7). This is a receipt attempt, not a successful live rerun.",
+  "apply_phase_status": "BLOCKED — do not proceed to A3 apply. Re-run sb-preflight-receipts from a session with n8n-direct/BQ/Pinecone live-surface tools available.",
+  "failed_receipts": [],
+  "blocked_receipts": [
+    {
+      "receipt_id": 1,
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": "Cannot fetch live WF-11 workflow JSON or verify C2 splice source node existence without n8n-direct."
+    },
+    {
+      "receipt_id": 2,
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": "Cannot smoke credentials for Drive, OpenAI, Pinecone, or GCP SA-JWT from this tool surface."
+    },
+    {
+      "receipt_id": 3,
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": "Cannot run live BQ tables.get for conference_transcripts and related targets from this tool surface."
+    },
+    {
+      "receipt_id": 4,
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": "Cannot run BQ insertAll dry-run or scratch schema fingerprint comparison from this tool surface."
+    },
+    {
+      "receipt_id": 5,
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": "Cannot run Pinecone fetch/upsert/query/delete cycle from this tool surface."
+    },
+    {
+      "receipt_id": 8,
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": "Cannot run RED-on-mutation BQ/Pinecone probes from this tool surface."
+    }
+  ],
+  "receipts": [
+    {
+      "id": 0,
+      "name": "layer2-v1-soak",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "target is A3 WF-11 X1-X7 splice; not a conference_ledger Layer-2 v1 ALTER"
+      }
+    },
+    {
+      "id": 1,
+      "name": "vars-actual-read-plus-WF11-last-known-good",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "tool": "mcp__n8n-direct",
+        "reason": "n8n-direct workflow fetch/execution tools are unavailable in this Codex session",
+        "required_probe": "Fetch live WF-11 workflow IVkTrwmXcpuGDu6J and confirm both C2 source nodes exist with existing outbound connections to Node 16 - OpenAI Embedding",
+        "prior_baseline": "2026-05-26 Receipt #1 failed because v1 referenced nonexistent Node 10 - Calendar Lookup",
+        "expected_v2_pass_condition": "C2 source nodes Node 13a - Mark Processed (matched) and Node 14b - Mark Processed (metadata-only) both exist in live WF-11 and preserve Node 16 summary-path edges"
+      }
+    },
+    {
+      "id": 2,
+      "name": "credential-smoke",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "reason": "credential smoke requires live upstream calls unavailable here",
+        "required_probes": [
+          "Drive DWD scope smoke",
+          "OpenAI embedding smoke",
+          "Pinecone write-direction smoke against scratch namespace",
+          "GCP SA-JWT/BQ smoke"
+        ],
+        "prior_baseline": "2026-05-26 receipt marked Drive/OpenAI/Pinecone-write as unprobed blockers"
+      }
+    },
+    {
+      "id": 3,
+      "name": "bq-tables-get",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "reason": "BQ tables.get requires SA-JWT helper/live BQ access unavailable here",
+        "required_probe": "Confirm conference_transcripts and any A3 target tables exist with expected schema",
+        "known_plan_gate": "reports/lustrous-cascade-otter.md row 8 still says apply-plan #2 radiant-meadow-bison must ship before A3 because target tables must exist"
+      }
+    },
+    {
+      "id": 4,
+      "name": "bq-insertall-dryrun",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "reason": "BQ scratch insertAll dry-run cannot execute without live BQ access",
+        "required_probe": "Insert synthetic verbatim fixture row into scratch table and verify schema fingerprint"
+      }
+    },
+    {
+      "id": 5,
+      "name": "pinecone-cycle",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "reason": "Pinecone fetch/upsert/query/delete cycle cannot execute from this tool surface",
+        "required_probe": "Run scratch namespace cycle for caio-engagements-transcripts-shaped metadata",
+        "known_plan_gate": "reports/lustrous-cascade-otter.md treats Pinecone namespace readiness as a pre-fire probe"
+      }
+    },
+    {
+      "id": 6,
+      "name": "slack-callback-rt",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "A3 X1-X7 verbatim branch is fire-and-forget and does not add Slack interactive-message callbacks"
+      }
+    },
+    {
+      "id": 7,
+      "name": "downstream-consumer-dryrun",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "X7 is terminal in A3 plan; downstream Hermes-class consumers are post-apply readers, not in-workflow consumers for this splice"
+      }
+    },
+    {
+      "id": 8,
+      "name": "red-on-mutation-3probe",
+      "verdict": "BLOCKED_TOOL_UNAVAILABLE",
+      "detail": {
+        "reason": "RED-on-mutation probes require live BQ/Pinecone checks unavailable here",
+        "required_probes": [
+          "Pinecone target namespace has no target-change signature",
+          "BQ target table has no target-change signature",
+          "Slack skipped by scope because A3 does not emit Slack callbacks"
+        ]
+      }
+    }
+  ],
+  "next_required_action": "Re-run /sb-preflight-receipts WF-11 \"A3 v2 — lustrous-cascade-otter C2 post-route convergence splice\" from Claude/n8n-enabled session with mcp__n8n-direct live tools available; compare the new receipt against active/verification/preflight-receipts-A3-lustrous-cascade-otter-2026-05-26.json and this blocked 2026-05-27 attempt."
+}

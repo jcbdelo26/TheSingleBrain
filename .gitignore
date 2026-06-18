@@ -2,3 +2,19 @@ plan/
 .env
 .env.*
 .mcp.json
+.worktrees/
+
+# Ephemera
+.claude/scheduled_tasks.lock
+.claude/skills/Multi-Chrome Agent Workspace/agent-*.log
+.claude/skills/Multi-Chrome Agent Workspace/chrome-agent-*/
+.claude/settings.local.json
+.claude-code-security-review
+/.claude-code-security-review/
+.claude/claudex/
+.vscode/extensions.json
+AGENTS.md
+!AGENTS.override.md
+__pycache__/
+*.pyc
+.venv/

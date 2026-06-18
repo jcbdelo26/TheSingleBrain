@@ -1,0 +1,106 @@
+{
+  "apply_plan": "radiant-meadow-bison",
+  "wave": "verbatim-substrate-pivot Wave A",
+  "slice": "A2 (BQ DDL: conference_transcripts + pinecone_query_audit + dsar_outbox)",
+  "result": "SHIPPED",
+  "headline": "All 3 net-new additive BQ tables created clean in high-bee-492616-f4.single_brain_audit (location US). jobComplete=true on all 3; post-apply tables.get HTTP 200 + numRows=0 + field counts 24/15/14 matching canonical spec; partition + cluster specs match. Zero row writes during apply. Clone deactivated post-apply (one-shot discipline).",
+
+  "audit_actor": {
+    "operator_identity": "josh@chiefaiofficer.com (per-apply authorization 2026-05-27; fire-prep authorized session josh@humanintheloop.ph)",
+    "agent": "Claude Opus 4.7 (claude-opus-4-7[1m])",
+    "n8n_workflow_id": "zo2UO4KTTOnkIg5Q",
+    "n8n_workflow_name": "radiant-meadow-bison-DDL-apply-2026-05-27",
+    "n8n_apply_execution_id": "70518",
+    "n8n_step1a_probe_execution_id": "70513",
+    "sa_email": "n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com",
+    "git_head_at_fire": "d46b1a3cd2e6a316817395fbf328464cdcf7a10e",
+    "git_head_short": "d46b1a3",
+    "utc_apply_start": "2026-05-27T12:49:31.916Z",
+    "utc_apply_stop": "2026-05-27T12:49:35.063Z",
+    "utc_receipt_check": "2026-05-27T12:50:24.397Z"
+  },
+
+  "bq_target": {
+    "project_id": "high-bee-492616-f4",
+    "dataset_id": "single_brain_audit",
+    "resolved_location": "US"
+  },
+
+  "scaffold_provenance": {
+    "source_scaffold_id": "9HBb8qpLat1hdVnL",
+    "source_scaffold_name": "P2-DDL-Apply (one-shot, 2026-04-29)",
+    "clone_method": "n8n MCP n8n_create_workflow (R1-F10 MCP-clone-only; UI not used)",
+    "transport": "synchronous /queries (jobs.query) — R1-F8; jobId auto-generated, captured from synchronous response",
+    "ki4_invariants": "PASS — SA PEM vars / bigquery scope / oauth2 token endpoint / /queries endpoint / PROJECT_ID / DATASET_ID / SA email / helpers.httpRequest raw all match last-known-good P2-DDL-Apply"
+  },
+
+  "pre_fire_gates": {
+    "sibling_apply_context": {
+      "sibling_slug": "brisk-clover-fjord",
+      "sibling_state": "not_fired",
+      "sibling_status_header": "pre-stage v2",
+      "note": "A1 deferred (Step 0 Option C). Scopes disjoint: A2 = conference_transcripts/pinecone_query_audit/dsar_outbox; A1 = conference_transcripts_quarantine/conference_doc_reachability_audit. No shared-state risk."
+    },
+    "step1a_404_reprobe": {
+      "probed_at_utc": "2026-05-27T12:48:03.392Z",
+      "verdict": "ALL_3_404 (GO)",
+      "note": "conference_transcripts, pinecone_query_audit, dsar_outbox all returned 'Request failed with status code 404' = absent. No concurrent session created tables since 2026-05-27 10:10Z sandbox. (The boolean all_absent_404_go flag read false only because helpers.httpRequest strips e.httpCode to null on thrown 404s — same capture quirk noted in the GREEN fire-prep receipt's IAM probe; the error-string is authoritative: status code 404 on all 3.)"
+    },
+    "fire_prep_green_receipt": "active/verification/preflight-receipts-radiant-meadow-bison-2026-05-27-101000-fulldll-green.json",
+    "schema_spec_sha_pin": "conference-transcripts-bq-pinecone-schema.md @ git d46b1a3 (Status: RATIFIED_BY_OPERATOR_CLIENT_ACK 2026-05-27; consent NOT NULL landed 42b040f; dsar_outbox ARRAY fix landed 4cd5658)",
+    "step4_dryrun": "validateOnly=true returned valid:true, operationsToApply:1 before real patch"
+  },
+
+  "ddl_results": {
+    "conference_transcripts": {
+      "create": "PASS",
+      "jobComplete": true,
+      "jobId": "job_Kv55jalA6Dq6fK_v0c7637eM1DNB",
+      "location": "US",
+      "durationMs": 626
+    },
+    "pinecone_query_audit": {
+      "create": "PASS",
+      "jobComplete": true,
+      "jobId": "job_j3nv8weTIyfufsQYn8KQH6Z8qwpx",
+      "location": "US",
+      "durationMs": 467
+    },
+    "dsar_outbox": {
+      "create": "PASS",
+      "jobComplete": true,
+      "jobId": "job_3ACZpRgtgj27phQyEFHyX2KpYa54",
+      "location": "US",
+      "durationMs": 577
+    },
+    "overall_pass": true,
+    "total_elapsed_sec": "1.67"
+  },
+
+  "step6_post_apply_receipts": {
+    "all_present_numrows_zero": true,
+    "conference_transcripts": {"httpCode": 200, "numRows": "0", "fieldCount": 24, "partitionField": "meeting_date", "partitionType": "DAY", "clusterFields": ["client_slug", "conference_id"], "location": "US"},
+    "pinecone_query_audit": {"httpCode": 200, "numRows": "0", "fieldCount": 15, "partitionField": "query_at", "partitionType": "DAY", "clusterFields": ["requester_email", "namespace"], "location": "US"},
+    "dsar_outbox": {"httpCode": 200, "numRows": "0", "fieldCount": 14, "partitionField": "created_at", "partitionType": "DAY", "clusterFields": ["outbox_status", "dsar_ticket_id"], "location": "US"},
+    "field_names_match_canonical_spec": "PASS (all 24/15/14 field names verified against conference-transcripts-bq-pinecone-schema.md DDL blocks)"
+  },
+
+  "clone_final_state": "DEACTIVATED (active:false) — verified post Step 5 apply and post Step 6 receipt fire; safe to delete via console",
+
+  "acceptance_criteria": {
+    "1_tables_list_shows_all_3": "PASS (tables.get 200 on all 3 = present in dataset)",
+    "2_schema_matches_canonical": "PASS (field-by-field + types via mode + partition + cluster)",
+    "3_numRows_zero_all_3": "PASS",
+    "4_clone_deactivated": "PASS",
+    "5_preflight_receipts_green": "PASS (fire-prep 101000-fulldll-green.json)",
+    "6_step1a_probe_captured": "PASS (this JSON pre_fire_gates.step1a_404_reprobe + exec 70513)",
+    "7_apply_result_json_exists": "PASS (this file)",
+    "8_audit_actor_evidence": "PASS (operator + workflow/exec IDs + 3 BQ job IDs + SA email + UTC + git HEAD + location)",
+    "9_INDEX_updated": "see Step 7 commit",
+    "10_plan_status_shipped": "see Step 7 commit"
+  },
+
+  "blast_radius_realized": "3 new empty tables in single_brain_audit; no existing tables touched; no WF-11/WF-11b mutation; no Pinecone/Drive/Slack writes; 1 n8n clone (zo2UO4KTTOnkIg5Q, left INACTIVE). This is the BQ-substrate-existence threshold for the verbatim-pivot — conference_transcripts (the central primitive that U7/U9/U10/U17/U18 all reference) now exists. Reversal cost rises after this slice (per plan §6).",
+
+  "next": "A2 SHIPPED. Per plan §3 Step 7 + the A2 fire-prep handoff Next Steps: do NOT auto-proceed to A3 WF-11 splice. A3 (lustrous-cascade-otter) is gated on Round 5 matched_direct induced-test + its own fire-prep. Pinecone namespace caio-engagements-transcripts creation remains a separate apply-unit. A4 (velvet-harbor-falcon) workshop-history backfill remains structurally last."
+}

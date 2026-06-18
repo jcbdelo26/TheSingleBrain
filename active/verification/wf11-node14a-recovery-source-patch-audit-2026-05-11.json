@@ -1,0 +1,121 @@
+{
+  "audit_type": "source_patch_audit",
+  "task": "Task 2 — Patch recovery workflow 7FKIpNbe0EF2y1By source code for future clones",
+  "workflow_id": "7FKIpNbe0EF2y1By",
+  "workflow_name": "WF11-Recovery-Node14aDeadend-OneShot-2026-05-11",
+  "patched_at": "2026-05-11T15:01:11.897Z",
+  "patched_by": "Claude Code (Task 2 autonomous)",
+  "node_patched": "Code: Process All Victims",
+  "review_chain": "Claude Subagent Verification + Codex adversarial review (pre-patch)",
+  "reference_plan": "reports/head-of-operations-is-gleaming-globe.md §\"Post-Fire Heterogeneous Verification Remediation\"",
+
+  "jsCode_line_count": {
+    "before": 165,
+    "after": 181,
+    "delta": "+16 (invariant comment block +15, end-of-loop guard +4, removed buttonValue intermediate var -3)"
+  },
+
+  "patch_A": {
+    "description": "Slack button payload contract — corrected action_id and value fields",
+    "defect": "action_id 'promote_client' + value: JSON.stringify({action,fileId,...}) breaks WF-11b-Commands Parse Slack Payload contract",
+    "before": [
+      "{ type: 'button', text: { type: 'plain_text', text: 'Promote: Client' }, value: JSON.stringify({ action: 'promote_client', ...JSON.parse(buttonValue) }), action_id: 'promote_client' }",
+      "{ type: 'button', text: { type: 'plain_text', text: 'Promote: Internal' }, value: JSON.stringify({ action: 'promote_internal', ...JSON.parse(buttonValue) }), action_id: 'promote_internal' }",
+      "{ type: 'button', text: { type: 'plain_text', text: 'Reject' }, value: JSON.stringify({ action: 'reject', ...JSON.parse(buttonValue) }), action_id: 'reject', style: 'danger' }"
+    ],
+    "after": [
+      "{ type: 'button', text: { type: 'plain_text', text: 'Promote: Client' }, value: String(v.recordingFileId), action_id: 'promote_client_fulfillment' }",
+      "{ type: 'button', text: { type: 'plain_text', text: 'Promote: Internal' }, value: String(v.recordingFileId), action_id: 'promote_internal' }",
+      "{ type: 'button', text: { type: 'plain_text', text: 'Reject' }, value: String(v.recordingFileId), action_id: 'reject', style: 'danger' }"
+    ],
+    "also_removed": "const buttonValue = JSON.stringify({...}) intermediate variable no longer needed",
+    "wf11b_contract": {
+      "parser_workflow": "NfLSIdqasBabiPWx",
+      "parser_node": "Parse Slack Payload",
+      "action_id_allowlist": ["promote_client_fulfillment", "promote_internal", "reject"],
+      "value_contract": "plain String(recordingFileId), no JSON.parse"
+    }
+  },
+
+  "patch_B": {
+    "description": "BQ insertErrors end-of-loop guard — silent-failure now surfaces as ERROR execution",
+    "defect": "insertErrors captured in audit but not thrown; partial-state risk if victim 1 Slack DM lands but victim 2 BQ fails",
+    "before_bq_check": "result.steps.bq = { insertErrors: bqParsed.insertErrors || null, ok: !bqParsed.insertErrors };",
+    "after_bq_check": [
+      "if (bqParsed.insertErrors && bqParsed.insertErrors.length > 0) {",
+      "  throw new Error('BQ insertErrors: ' + JSON.stringify(bqParsed.insertErrors));",
+      "}",
+      "result.steps.bq = { insertErrors: null, ok: true };"
+    ],
+    "end_of_loop_guard_added": {
+      "position": "after for-loop, before audit block",
+      "code": [
+        "const failedVictims = results.filter(r => !r.success);",
+        "if (failedVictims.length > 0) {",
+        "  throw new Error(`BQ/Pinecone/Slack failures in ${failedVictims.length}/${results.length} victims: ${failedVictims.map(r => r.victim_index + ':' + r.error).join('; ')}`);",
+        "}"
+      ]
+    },
+    "per_victim_try_catch_preserved": true,
+    "behaviour": "Any BQ insertError throws inside the per-victim try/catch, sets result.success=false, accumulates in results. End-of-loop guard then throws a summary error — n8n shows ERROR execution, not silent SUCCESS."
+  },
+
+  "patch_C": {
+    "description": "Invariant comment block — WF-11b-Commands contract documentation at top of jsCode",
+    "position": "line 1 of jsCode, before all other code",
+    "content": [
+      "// =====================================================================",
+      "// WF-11b-Commands callback contract — DO NOT MODIFY without verifying:",
+      "//   - Slack button action_id MUST match WF-11b-Commands parser allowlist",
+      "//     (see workflow NfLSIdqasBabiPWx node \"Parse Slack Payload\")",
+      "//     Current allowlist: 'promote_client_fulfillment', 'promote_internal', 'reject'",
+      "//     Parser does actionId.startsWith('promote_') → category = actionId.replace('promote_', '')",
+      "//     WF-11b-Promote allowlist: ['client_fulfillment', 'sales_call', 'internal', 'exception']",
+      "//   - Slack button value MUST be plain String(recordingFileId), NOT JSON.",
+      "//     Parser reads: const recordId = action.value (no JSON.parse)",
+      "//   - Verified 2026-05-11 post-Subagent+Codex remediation;",
+      "//     reference: reports/head-of-operations-is-gleaming-globe.md",
+      "//     §\"Post-Fire Heterogeneous Verification Remediation\"",
+      "// ====================================================================="
+    ]
+  },
+
+  "validate_workflow_result": {
+    "valid": true,
+    "profile": "runtime",
+    "error_count": 0,
+    "warning_count": 6,
+    "warnings": [
+      "Webhook (TEMP): Outdated typeVersion: 2. Latest is 2.1",
+      "Webhook (TEMP): Webhooks should always send a response, even on error",
+      "Code: Process All Victims: Code doesn't reference input data",
+      "Code: Process All Victims: Use $helpers not helpers",
+      "Code: Process All Victims: Code nodes can throw errors - consider error handling",
+      "Webhook (TEMP): Webhook node without error handling. Consider adding 'onError: continueRegularOutput'"
+    ],
+    "warnings_expected": true,
+    "note": "All 6 warnings pre-existed or are known-acceptable (helpers vs $helpers is a linter preference; bare helpers is correct per CLAUDE.md n8n gotchas)"
+  },
+
+  "workflow_state_post_patch": {
+    "active": false,
+    "version_counter": 9,
+    "updated_at": "2026-05-11T15:01:11.897Z",
+    "no_activation_performed": true
+  },
+
+  "self_review_checks": {
+    "no_dollar_helpers_references": true,
+    "end_of_loop_guard_inside_function_scope": true,
+    "end_of_loop_guard_outside_for_loop": true,
+    "per_victim_try_catch_preserved": true,
+    "action_id_exact_strings": {
+      "promote_client_fulfillment": true,
+      "promote_internal": true,
+      "reject": true
+    },
+    "no_other_workflows_modified": true,
+    "workflow_not_activated": true,
+    "workflow_not_fired": true
+  }
+}

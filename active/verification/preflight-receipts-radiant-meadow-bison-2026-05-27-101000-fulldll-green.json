@@ -1,0 +1,20 @@
+{
+  "skill_version": "1.0",
+  "purpose": "Re-run of the NOTE-2 full-canonical-DDL Step 4a sandbox AFTER the dsar_outbox ARRAY-NOT-NULL spec fix (commit 4cd5658). Confirms all 3 full canonical DDLs now parse + execute against live BigQuery.",
+  "supersedes": "preflight-receipts-radiant-meadow-bison-2026-05-27-095955-fulldll.json (the FAIL run that found the dsar_outbox bug)",
+  "workflow_id": "6JFEXS2jotOnGXRj",
+  "apply_target": "radiant-meadow-bison (A2)",
+  "fired_at_utc": "2026-05-27T10:09:53Z",
+  "fired_by": "josh@humanintheloop.ph (authorized full fire-prep / sandbox session)",
+  "overall_verdict": "PASS_FULL_DDL_SANDBOX",
+  "headline": "All 3 full canonical DDLs PASS post-fix. dsar_outbox now creates cleanly with ARRAY<STRING> (no NOT NULL). Field counts match spec exactly: conference_transcripts=24, pinecone_query_audit=15, dsar_outbox=14. Zero residue. A2 is now parser-clean for the real apply.",
+  "results": {
+    "conference_transcripts": {"create": "PASS", "jobId": "job_cC8gWsbLZD6MQ9BoI5B_FNy87yed", "fieldCount": 24, "partitionField": "meeting_date", "clusterFields": ["client_slug", "conference_id"], "drop": "DROPPED", "post_drop": "CONFIRMED_GONE"},
+    "pinecone_query_audit": {"create": "PASS", "jobId": "job_7rO_9dQdhVyW2XDnNX80tV4592Qf", "fieldCount": 15, "partitionField": "query_at", "clusterFields": ["requester_email", "namespace"], "drop": "DROPPED", "post_drop": "CONFIRMED_GONE"},
+    "dsar_outbox": {"create": "PASS", "jobId": "job_CqBg3ieTGYsyHrAxvWg2ePBH-Pea", "fieldCount": 14, "partitionField": "created_at", "clusterFields": ["outbox_status", "dsar_ticket_id"], "drop": "DROPPED", "post_drop": "CONFIRMED_GONE", "fix_confirmed": "target_chunk_ids + target_conference_ids now ARRAY<STRING> (no NOT NULL) per commit 4cd5658 — creates cleanly"}
+  },
+  "field_count_check": "All match canonical spec: 24/15/14 as expected.",
+  "residue_check": "ZERO. All 3 sandbox tables CREATEd then DROPPED (2xx), all 3 post-drop reads 404 CONFIRMED_GONE. Clone 6JFEXS2jotOnGXRj DEACTIVATED post-fire.",
+  "fire_prep_status": "A2 fire-prep is now FULLY GREEN. All probes pass: credential alive (092215), dataset exists US (092215, location captured), targets absent (092215 404-GO), IAM proven-by-use (092215 + this run), quota green (092215), full canonical DDL parses+executes all 3 tables (this run). The ONLY remaining step before live tables is the REAL A2 apply (full canonical CREATE, no DROP), which is a separate explicitly-authorized action + needs the sibling-state ack (plan row 15).",
+  "next": "Re-authorize the REAL A2 apply: clone the P2-DDL-Apply scaffold, swap in the 3 full canonical CREATE TABLE IF NOT EXISTS statements (location=US), activate+trigger+deactivate, then tables.get HTTP 200 + numRows=0 receipts + apply-result JSON. Per-apply operator go required."
+}

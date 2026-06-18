@@ -1,0 +1,6 @@
+action,domain_key,display_name,drive_folder_id,bootstrap_source,timestamp_utc,notes
+created_folder,debconstruction.com,Debconstruction,1Sq3n671ECaI6SFYxcgnv4NDb5JFpHoYP,bulk_historical_from_ledger,2026-04-29T17:57:55Z,"BQ row inserted; Drive folder created under teams@'s Meeting Recordings parent"
+created_folder,frazerbilt.com,Frazerbilt,1PyD5zNDoxQIUIRb44sht-hY09uU9cQbl,bulk_historical_from_ledger,2026-04-29T17:57:57Z,"BQ row inserted; Drive folder created under teams@'s Meeting Recordings parent"
+created_folder,baseplane.ai,Baseplane,1aj2PGudeZsARhSlddJeq5sXK3zWTXLyq,bulk_historical_from_ledger,2026-04-29T17:57:58Z,"BQ row inserted; Drive folder created under teams@'s Meeting Recordings parent"
+created_folder,gouldconstruction.com,Gouldconstruction,146eRyf7ixMwmwkKlwfmHJgpsQjUqkwP8,bulk_historical_from_ledger,2026-04-29T17:57:59Z,"BQ row inserted; Drive folder created under teams@'s Meeting Recordings parent"
+created_folder,outback-inc.com,Outback Inc,10FvoPtZFYWwwOEQ9y_rxfsZBuRkoDnYk,bulk_historical_from_ledger,2026-04-29T17:58:01Z,"BQ row inserted; Drive folder created under teams@'s Meeting Recordings parent"

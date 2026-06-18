@@ -1,0 +1,214 @@
+{
+  "audit_type": "wf11-node14a-chatupdate",
+  "is_step_7_omnibus_audit": false,
+  "is_task_1_fire_receipt": true,
+  "step_7_omnibus_audit_path": "active/verification/wf11-node14a-recovery-remediation-audit-2026-05-11.json (to be written in SDD Task 4)",
+  "generated_at": "2026-05-11T14:49:30Z",
+  "context_wording_corrected_at": "2026-05-11T14:56:18Z",
+  "workflow_id": "mVi6CthwDvVZWdAf",
+  "workflow_name": "WF11-Recovery-ChatUpdate-OneShot-2026-05-11",
+  "exec_id": "33218",
+  "exec_id_v2_context_correction": "33227",
+  "exec_status": "success",
+  "exec_started_at": "2026-05-11T14:49:16.243Z",
+  "exec_stopped_at": "2026-05-11T14:49:18.154Z",
+  "workflow_disposition": "deactivated",
+  "overall_pass": true,
+  "channel": "C0ARQNZ2U5V",
+  "fired_at": "2026-05-11T14:49:18.151Z",
+  "elapsed_ms": 458,
+  "preflight_confirmation": {
+    "P1": "WF-11b-Commands parses action.value as plain string (no JSON.parse) — JSON blob would be lookup-fail",
+    "P2": "WF-11b-Promote category allowlist throws on 'client' (must be 'client_fulfillment')",
+    "P3": "Zero post-fire executions of WF-11b-Commands — buttons not yet clicked — safe to chat.update"
+  },
+  "victims": [
+    {
+      "recording": "Gould | AI Proficiency Training - Session #1",
+      "conferenceId": "ucb-yiuy-cxs",
+      "fileId": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+      "ts": "1778504951.460099",
+      "ok": true,
+      "error": null,
+      "slack_ts": "1778504951.460099",
+      "slack_channel": "C0ARQNZ2U5V",
+      "corrected_action_ids": ["promote_client_fulfillment", "promote_internal", "reject"],
+      "value_type": "plain_string_fileId",
+      "context_extended": true,
+      "slack_message_edited_ts": "1778510957.000000",
+      "request_payload": {
+        "channel": "C0ARQNZ2U5V",
+        "ts": "1778504951.460099",
+        "blocks": [
+          {
+            "type": "header",
+            "text": { "type": "plain_text", "text": "PM Review (RECOVERY): Gould | AI Proficiency Training - Session #1" }
+          },
+          {
+            "type": "section",
+            "fields": [
+              { "type": "mrkdwn", "text": "*Meeting:* Gould | AI Proficiency Training - Session #1" },
+              { "type": "mrkdwn", "text": "*Date:* 2026-05-07" },
+              { "type": "mrkdwn", "text": "*Organizer:* c_688d557640b889be71561adb15c243e07a5d1ff2da1d1e0738791fd1421e923f@group.calendar.google.com" },
+              { "type": "mrkdwn", "text": "*Attendees:* 11" }
+            ]
+          },
+          {
+            "type": "section",
+            "text": { "type": "mrkdwn", "text": "<https://drive.google.com/file/d/1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3/view|Open Recording>" }
+          },
+          {
+            "type": "context",
+            "elements": [
+              { "type": "mrkdwn", "text": "⚠️ Backfill: silently dropped by WF-11 Node 14a-IF FALSE dead-end (fixed 2026-05-11). Recovery via WF-11-Recovery-Node14aDeadend-2026-05-11. *Buttons corrected via post-fire verification 2026-05-11.*" }
+            ]
+          },
+          {
+            "type": "actions",
+            "elements": [
+              { "type": "button", "text": { "type": "plain_text", "text": "Promote: Client" }, "style": "primary", "action_id": "promote_client_fulfillment", "value": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3" },
+              { "type": "button", "text": { "type": "plain_text", "text": "Promote: Internal" }, "style": "primary", "action_id": "promote_internal", "value": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3" },
+              { "type": "button", "text": { "type": "plain_text", "text": "Reject" }, "style": "danger", "action_id": "reject", "value": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3" }
+            ]
+          }
+        ]
+      },
+      "slack_response": {
+        "ok": true,
+        "channel": "C0ARQNZ2U5V",
+        "ts": "1778504951.460099",
+        "message": {
+          "bot_id": "B0AS1DPJG5C",
+          "bot_profile_name": "Single Brain bot",
+          "edited": { "user": "B0AS1DPJG5C", "ts": "1778510957.000000" },
+          "blocks_verified": {
+            "actions_block_id": "cE8qQ",
+            "action_ids_confirmed": ["promote_client_fulfillment", "promote_internal", "reject"],
+            "values_confirmed": [
+              "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+              "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+              "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "recording": "Krez: Discovery Meeting Prep",
+      "conferenceId": "ebs-osqa-qwi",
+      "fileId": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+      "ts": "1778504953.067569",
+      "ok": true,
+      "error": null,
+      "slack_ts": "1778504953.067569",
+      "slack_channel": "C0ARQNZ2U5V",
+      "corrected_action_ids": ["promote_client_fulfillment", "promote_internal", "reject"],
+      "value_type": "plain_string_fileId",
+      "context_extended": true,
+      "slack_message_edited_ts": "1778510958.000000",
+      "request_payload": {
+        "channel": "C0ARQNZ2U5V",
+        "ts": "1778504953.067569",
+        "blocks": [
+          {
+            "type": "header",
+            "text": { "type": "plain_text", "text": "PM Review (RECOVERY): Krez: Discovery Meeting Prep" }
+          },
+          {
+            "type": "section",
+            "fields": [
+              { "type": "mrkdwn", "text": "*Meeting:* Krez: Discovery Meeting Prep" },
+              { "type": "mrkdwn", "text": "*Date:* 2026-05-07" },
+              { "type": "mrkdwn", "text": "*Organizer:* tina@chiefaiofficer.com" },
+              { "type": "mrkdwn", "text": "*Attendees:* 1" }
+            ]
+          },
+          {
+            "type": "section",
+            "text": { "type": "mrkdwn", "text": "<https://drive.google.com/file/d/16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC/view|Open Recording>" }
+          },
+          {
+            "type": "context",
+            "elements": [
+              { "type": "mrkdwn", "text": "⚠️ Backfill: silently dropped by WF-11 Node 14a-IF FALSE dead-end (fixed 2026-05-11). Recovery via WF-11-Recovery-Node14aDeadend-2026-05-11. *Buttons corrected via post-fire verification 2026-05-11.*" }
+            ]
+          },
+          {
+            "type": "actions",
+            "elements": [
+              { "type": "button", "text": { "type": "plain_text", "text": "Promote: Client" }, "style": "primary", "action_id": "promote_client_fulfillment", "value": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC" },
+              { "type": "button", "text": { "type": "plain_text", "text": "Promote: Internal" }, "style": "primary", "action_id": "promote_internal", "value": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC" },
+              { "type": "button", "text": { "type": "plain_text", "text": "Reject" }, "style": "danger", "action_id": "reject", "value": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC" }
+            ]
+          }
+        ]
+      },
+      "slack_response": {
+        "ok": true,
+        "channel": "C0ARQNZ2U5V",
+        "ts": "1778504953.067569",
+        "message": {
+          "bot_id": "B0AS1DPJG5C",
+          "bot_profile_name": "Single Brain bot",
+          "edited": { "user": "B0AS1DPJG5C", "ts": "1778510958.000000" },
+          "blocks_verified": {
+            "actions_block_id": "B+RLi",
+            "action_ids_confirmed": ["promote_client_fulfillment", "promote_internal", "reject"],
+            "values_confirmed": [
+              "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+              "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+              "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "chat_update_v2_evidence": {
+    "purpose": "C-1 context wording correction — aligned to plan spec (post-Subagent+Codex verification wording)",
+    "exec_id": "33227",
+    "exec_started_at": "2026-05-11T14:56:16.539Z",
+    "exec_stopped_at": "2026-05-11T14:56:18.381Z",
+    "elapsed_ms": 380,
+    "fired_at": "2026-05-11T14:56:18.378Z",
+    "context_text_applied": ":warning: Backfill: silently dropped by WF-11 Node 14a-IF FALSE dead-end (fixed 2026-05-11). Recovery via WF-11-Recovery-Node14aDeadend-2026-05-11. *Buttons corrected 2026-05-11 post-Subagent+Codex verification.*",
+    "victims": [
+      {
+        "recording": "Gould | AI Proficiency Training - Session #1",
+        "ts": "1778504951.460099",
+        "ok": true,
+        "slack_message_edited_ts": "1778511378.000000",
+        "slack_response_ok": true,
+        "slack_response_channel": "C0ARQNZ2U5V",
+        "context_block_id_confirmed": "J4DFA",
+        "context_text_slack_echo": ":warning: Backfill: silently dropped by WF-11 Node 14a-IF FALSE dead-end (fixed 2026-05-11). Recovery via WF-11-Recovery-Node14aDeadend-2026-05-11. *Buttons corrected 2026-05-11 post-Subagent+Codex verification.*"
+      },
+      {
+        "recording": "Krez: Discovery Meeting Prep",
+        "ts": "1778504953.067569",
+        "ok": true,
+        "slack_message_edited_ts": "1778511378.000000",
+        "slack_response_ok": true,
+        "slack_response_channel": "C0ARQNZ2U5V",
+        "context_block_id_confirmed": "HcIRh",
+        "context_text_slack_echo": ":warning: Backfill: silently dropped by WF-11 Node 14a-IF FALSE dead-end (fixed 2026-05-11). Recovery via WF-11-Recovery-Node14aDeadend-2026-05-11. *Buttons corrected 2026-05-11 post-Subagent+Codex verification.*"
+      }
+    ]
+  },
+  "acceptance_criteria_check": {
+    "both_chat_updates_ok": true,
+    "action_ids_correct": true,
+    "values_are_plain_fileId_strings": true,
+    "context_extended_with_correction_note": true,
+    "context_wording_aligned_to_plan_spec": true,
+    "block_structure_preserved": "partial — section fields refactored from [Date, Organizer, Conference, Attendees] to [Meeting, Date, Organizer, Attendees]; conferenceId dropped (already in audit row metadata), title elevated to header AND section field. No functional impact on Promote/Reject buttons.",
+    "workflow_deactivated": true,
+    "audit_json_written": true
+  },
+  "runtime_notes": [
+    "helpers (no $ prefix) required at runtime — $helpers is not defined in this n8n version",
+    "n8n_validate_workflow warned about $helpers availability — confirmed as runtime gap, not static issue",
+    "First fire attempt failed with '$helpers is not defined'; corrected via n8n_update_full_workflow before successful fire",
+    "exec 33216 = failed first attempt (ok:false, $helpers runtime error); exec 33218 = successful fire"
+  ]
+}

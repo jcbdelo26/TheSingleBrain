@@ -1,0 +1,181 @@
+{
+  "audit_type": "WF11-Recovery-Node14aDeadend-OneShot post-fire heterogeneous verification remediation",
+  "audit_kind": "omnibus_step_7",
+  "is_step_7_omnibus_audit": true,
+  "remediation_completed_at": "2026-05-11T23:32:00+08:00",
+  "operator_authorization": "Josh — auto-mode + plan-approval after Subagent Verification surfaced 3 MAJOR; Codex adversarial review surfaced 3 CRITICAL + 5 MAJOR + 1 MINOR; Task 3 read-only probe surfaced 4th MAJOR (recording_file_id NULL)",
+  "plan_reference": "reports/head-of-operations-is-gleaming-globe.md §'Post-Fire Heterogeneous Verification Remediation (2026-05-11)'",
+
+  "audit_chain": {
+    "phase_b_investigation": "active/verification/wf11-node14a-deadend-investigation-2026-05-11.json",
+    "fix_applied_audit": "active/verification/wf11-node14a-fix-applied-2026-05-11.json",
+    "recovery_build_audit": "active/verification/wf11-node14a-recovery-build-audit-2026-05-11.json",
+    "recovery_fire_audit": "active/verification/wf11-node14a-recovery-fire-audit-2026-05-11.json",
+    "chatupdate_task1_audit": "active/verification/wf11-node14a-chatupdate-audit-2026-05-11.json",
+    "source_patch_task2_audit": "active/verification/wf11-node14a-recovery-source-patch-audit-2026-05-11.json",
+    "readonly_probe_task3_audit": "active/verification/wf11-node14a-recovery-readonly-probe-audit-2026-05-11.json",
+    "bq_backfill_task3_5_audit": "active/verification/wf11-node14a-recovery-bq-backfill-audit-2026-05-11.json",
+    "this_omnibus_step_7_audit": "active/verification/wf11-node14a-recovery-remediation-audit-2026-05-11.json"
+  },
+
+  "reviewer_finding_reconciliation": {
+    "claude_subagent_verification": {
+      "verdict": "ISSUES_FOUND — 3 MAJOR + 3 MINOR + 1 NIT",
+      "findings": [
+        {
+          "id": "R1",
+          "severity": "MAJOR",
+          "claim": "Slack action_id 'promote_client' falls through silently",
+          "codex_correction": "Codex sharpened — does NOT fall through; parser does actionId.startsWith('promote_') → category becomes 'client' (not 'client_fulfillment') → throws in WF-11b-Promote Resolve PM Classification node",
+          "preflight_p2_confirmation": "WF-11b-Promote Resolve PM Classification node has VALID_CATEGORIES allowlist ['client_fulfillment','sales_call','internal','exception']; throws on mismatch",
+          "remediation": "Task 1 chat.update v1 + v2 fired"
+        },
+        {
+          "id": "R2",
+          "severity": "MAJOR",
+          "claim": "Pinecone participant_emails array should be CSV string",
+          "codex_correction": "Codex inverted — claim was BACKWARDS. DSAR Art. 17 runbook uses Pinecone $in filter + BQ IN UNNEST(participant_emails), both require ARRAY. CSV conversion would have broken GDPR-compliant erasure.",
+          "remediation": "REJECTED. Task 3 probe confirmed participant_emails remains array; dsar_contract_preserved: true"
+        },
+        {
+          "id": "R3",
+          "severity": "MAJOR",
+          "claim": "BQ insertErrors not thrown",
+          "codex_refinement": "Codex agreed but added: per-victim throw inside try/catch creates partial-state risk; move to end-of-loop guard with all-or-nothing semantics",
+          "remediation": "Task 2 patched recovery workflow source — per-victim throw + end-of-loop guard (BOTH preserved)"
+        }
+      ]
+    },
+    "codex_adversarial_review": {
+      "verdict": "3 CRITICAL + 5 MAJOR + 1 MINOR",
+      "findings": [
+        {
+          "id": "Codex-1",
+          "severity": "CRITICAL",
+          "claim": "Slack button value JSON blob will be passed as Pinecone record_id by WF-11b-Commands parser (no JSON.parse)",
+          "preflight_p1_confirmation": "WF-11b-Commands Parse Slack Payload node: const recordId = action.value — plain string, no JSON.parse",
+          "remediation": "Task 1 chat.update + Task 2 source patch — value now plain String(fileId)"
+        },
+        {
+          "id": "Codex-2",
+          "severity": "CRITICAL",
+          "claim": "chat.delete + re-fire is destructive; chat.update preserves audit trail",
+          "remediation": "Task 1 used chat.update (v1 + v2); never deleted or re-fired"
+        },
+        {
+          "id": "Codex-3",
+          "severity": "CRITICAL",
+          "claim": "Preflight needed for already-clicked state (Patricia/Ramona had ~8 hours window)",
+          "preflight_p3_confirmation": "Last WF-11b-Commands exec: 30614 at 2026-05-08T12:46Z — 3 days PRE-fire; zero post-fire executions. Race window did not materialize.",
+          "remediation": "Verified safe to chat.update; no rollback needed"
+        },
+        {
+          "id": "Codex-4",
+          "severity": "MAJOR",
+          "claim": "promote_client → category='client' is mis-categorization, not silent fall-through",
+          "remediation": "Same as Claude R1"
+        },
+        {
+          "id": "Codex-5",
+          "severity": "MAJOR",
+          "claim": "Re-fire would duplicate BQ ledger rows (append-only schema)",
+          "remediation": "No re-fire executed; Task 3 confirmed exactly 2 rows in conference_ledger"
+        },
+        {
+          "id": "Codex-6",
+          "severity": "MAJOR",
+          "claim": "Pinecone upsert overwrites entire record",
+          "remediation": "No upsert executed; setMetadata not needed since R2 was REJECTED"
+        },
+        {
+          "id": "Codex-7",
+          "severity": "MAJOR",
+          "claim": "R2 may be backwards — array required for DSAR $in filter",
+          "remediation": "Same as Claude R2 — REJECTED"
+        },
+        {
+          "id": "Codex-8",
+          "severity": "MAJOR",
+          "claim": "insertErrors throw guard mid-loop creates partial-state risk; need end-of-loop semantics",
+          "remediation": "Same as Claude R3 refinement; Task 2 implemented end-of-loop guard"
+        },
+        {
+          "id": "Codex-9",
+          "severity": "MINOR",
+          "claim": "sb_promoted_at: 0 is correct unpromoted sentinel",
+          "remediation": "Accepted; kept as-is"
+        }
+      ]
+    },
+    "task3_readonly_probe_finding": {
+      "verdict": "NET-NEW MAJOR — recording_file_id NULL in 2 BQ recovery rows",
+      "findings": [
+        {
+          "id": "Probe-1",
+          "severity": "MAJOR",
+          "claim": "Recovery workflow wrote field 'recording_id' but BQ column is 'recording_file_id'; ignoreUnknownValues:true silently dropped it",
+          "discovery": "Read-only SELECT against conference_ledger showed both rows with recording_file_id=NULL despite recovery fire reporting success",
+          "impact": "WF-13 retrieval queries that JOIN/filter on recording_file_id miss these 2 rows (silent invisibility). WF-11b-Promote unaffected (routes via Pinecone fileId). DSAR unaffected (uses participant_emails).",
+          "remediation": "Task 3.5 parameterized UPDATE backfilled both rows; recovery workflow source patched recording_id → recording_file_id for future clones",
+          "lesson": "All pre-fire + post-fire review chains missed this. Only a live SELECT against the destination table surfaced it. Validates heterogeneous-reviewer thesis plus the live-surface-receipts feedback pattern."
+        }
+      ]
+    }
+  },
+
+  "actions_taken": {
+    "task_1_slack_chat_update": {
+      "workflow_id": "mVi6CthwDvVZWdAf",
+      "exec_id_v1": "33218",
+      "exec_id_v2": "33227",
+      "both_ok": true,
+      "evidence": "active/verification/wf11-node14a-chatupdate-audit-2026-05-11.json"
+    },
+    "task_2_workflow_source_patch": {
+      "workflow_id": "7FKIpNbe0EF2y1By",
+      "patches_applied": ["A: action_id + value", "B: end-of-loop guard", "C: invariant comment block"],
+      "workflow_state": "INACTIVE",
+      "evidence": "active/verification/wf11-node14a-recovery-source-patch-audit-2026-05-11.json"
+    },
+    "task_3_readonly_probe": {
+      "workflow_id": "xBGi8kovWq8U4tMG",
+      "exec_id": "33264",
+      "verdict": "PASS_WITH_ANOMALY (recording_file_id NULL surfaced)",
+      "evidence": "active/verification/wf11-node14a-recovery-readonly-probe-audit-2026-05-11.json"
+    },
+    "task_3_5_bq_backfill": {
+      "workflow_id": "DwsKTUnyzuPqKRH9",
+      "exec_id": "33270",
+      "rows_affected": 2,
+      "victim_1_bq_job": "job_4hueB7FOaqWeyH5GH2yfCSS2j2zs",
+      "victim_2_bq_job": "job_1QPJiquELbwzRi1LIOHo2xvxRzP9",
+      "workflow_state": "INACTIVE",
+      "evidence": "active/verification/wf11-node14a-recovery-bq-backfill-audit-2026-05-11.json"
+    }
+  },
+
+  "actions_not_taken_and_why": [
+    "Re-fire of recovery workflow — Codex Finding #2 + #5 + #6 (destructive; BQ duplicates; Pinecone overwrite)",
+    "Pinecone setMetadata on participant_emails — R2 REJECTED (would break DSAR)",
+    "chat.delete on original DMs — Codex Finding #2 (chat.update is non-destructive primitive)",
+    "Modify any other workflow — out of scope; remediation isolates to the recovery workflow"
+  ],
+
+  "downstream_verification_state": {
+    "pinecone_caio_pending_review": "Both records present; participant_emails array preserved; all sb_* metadata correct",
+    "pinecone_caio_engagements": "Both records ABSENT (not yet promoted — expected)",
+    "bq_conference_ledger": "Exactly 2 rows for source_workflow='WF-11-Recovery-Node14aDeadend-2026-05-11'; recording_file_id now populated; processing_status='embedded'; no WF-11b-Promote rows yet (expected)",
+    "slack_C0ARQNZ2U5V": "Both PM Review DMs (ts 1778504951.460099, 1778504953.067569) carry corrected action_id + plain-string value + extended context note",
+    "wf_11b_dispatch_dry_run": "Not yet exercised — Patricia/Ramona click will trigger first live test of the corrected callback path"
+  },
+
+  "lessons_learned_for_next_clone": [
+    "Pre-fire review chain must probe DOWNSTREAM CONSUMER workflows' parser contracts (action_id + value shape), not just self-workflow correctness",
+    "DSAR / GDPR contract surfaces must be probed alongside production-fire surfaces (participant_emails as array, not CSV)",
+    "Heterogeneous reviewers (Claude + Codex) catch a different bug class than same-family stacked review — Codex inverted Claude R2 and surfaced 3 net-new CRITICALs",
+    "Live SELECT against destination tables is the only reliable check for ignoreUnknownValues silent-drop bugs — Task 3 probe surfaced the 4th MAJOR that all pre-fire + post-fire reviews missed",
+    "chat.update is the non-destructive Slack repair primitive; default to it before chat.delete"
+  ],
+
+  "verdict": "REMEDIATION COMPLETE — 4 MAJOR/CRITICAL findings addressed across 4 datastores (Slack, Pinecone, BQ, n8n workflow source); 0 production mutations beyond the 2 chat.update calls + 2 parameterized BQ UPDATEs; Patricia/Ramona Promote clicks now unblocked"
+}

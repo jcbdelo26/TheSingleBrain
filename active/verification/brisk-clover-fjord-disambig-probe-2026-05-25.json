@@ -1,0 +1,62 @@
+{
+  "_meta": {
+    "artifact_slug": "brisk-clover-fjord-disambig-probe-2026-05-25",
+    "artifact_type": "empirical-probe-receipt",
+    "session_context": "Interactive apply-plan authoring; 8th-asker resolution of registry-vs-target drift class (ADR-0006). Surfaced during brisk-clover-fjord schema-spec correction prep when reports/conference-transcripts-bq-pinecone-schema.md:393 referenced `dsar-processor-sa@caio-engagements.iam.gserviceaccount.com` (SA email pattern implying caio-engagements as a GCP project).",
+    "purpose": "Disambiguate two competing interpretations: (A) caio-engagements is a Pinecone-namespace mistakenly reused as BQ identifier; verbatim-pivot tables ship into existing high-bee-492616-f4.single_brain_audit. (B) caio-engagements is a real GCP project for verbatim-substrate isolation.",
+    "authored": "2026-05-25T23:53 GMT+8",
+    "operator": "askai@chiefaiofficer.com",
+    "n8n_workflow_id": "A97K6DLoT0RN4LuW",
+    "n8n_workflow_name": "brisk-clover-fjord-disambig-probe-2026-05-25",
+    "n8n_workflow_state_post_capture": "INACTIVE (deactivated as finally per brisk-clover-fjord v2 Step 5 try/finally pattern)",
+    "git_head_at_fire": "a98b567",
+    "scaffold_lineage": "Drafted by cloning 9HBb8qpLat1hdVnL (P2-DDL-Apply, 2026-04-29). Diff: replaced 3 runDDL() calls + 3 SQL_* constants with 2 probeProject() calls. JWT mint, token exchange, helpers.httpRequest pattern, KI-4 invariants (SA email + scope + endpoints + PEM vars) preserved byte-for-byte."
+  },
+
+  "probe_result": {
+    "probe": "brisk-clover-fjord-interpretation-disambiguation",
+    "executed_at_utc": "2026-05-25T15:52:46.673Z",
+    "sa_email": "n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com",
+    "interpretation_A_check": {
+      "project": "high-bee-492616-f4",
+      "ok": true,
+      "durationMs": 312,
+      "datasets": ["single_brain_audit"],
+      "totalItems": 0
+    },
+    "interpretation_B_check": {
+      "project": "caio-engagements",
+      "ok": false,
+      "durationMs": 1398,
+      "error": "Request failed with status code 404",
+      "httpCode": null
+    },
+    "disposition": {
+      "A_confirmed": true,
+      "B_possible": false,
+      "canonical": "Interpretation A confirmed empirically. `caio-engagements` GCP project does NOT exist (HTTP 404 from datasets.list against that project ID). Substrate truth for verbatim-pivot BQ DDLs: `high-bee-492616-f4.single_brain_audit.<table>`."
+    }
+  },
+
+  "downstream_dispositions": {
+    "brisk-clover-fjord_v2_commit_a98b567": "KEEP AS-IS. v2's choice of `high-bee-492616-f4.single_brain_audit.<table>` is substrate-correct. No revert needed.",
+    "schema_spec_drift_correction": "REQUIRED. reports/conference-transcripts-bq-pinecone-schema.md has 6+ instances of unqualified `caio-engagements.<table>` (lines 15, 40, 133, 241, 300, 338) AND 1 SA email `dsar-processor-sa@caio-engagements.iam.gserviceaccount.com` (line 393) referencing the non-existent project. Separate-commit correction required to qualify BQ identifiers as `high-bee-492616-f4.single_brain_audit.<table>` AND surface the phantom SA email as TBD-on-actual-project-naming.",
+    "verbatim_substrate_isolation_decision": "NOT YET MADE. The schema spec's mental model (isolated `caio-engagements` project) is plausible future architecture but NOT current substrate. Future operator may decide to provision a separate project for verbatim isolation — at that point a project-bootstrap apply-plan-zero would precede brisk-clover-fjord and tables would migrate via tables.copy."
+  },
+
+  "drift_class_observation": {
+    "asker_count_this_session": 8,
+    "drift_class": "registry-vs-target (ADR-0006)",
+    "askers_enumerated": [
+      "1. Loop-candidate registry: C5 signal shape mismatch vs fixture 9000c4b",
+      "2. Predecessor handoff (5e58b64): directed registry rewrite already-landed",
+      "3. Night 3 handoff Phase 4: enumerated 5 working-tree files; only 3 existed",
+      "4. INDEX.md schema: Night 3 proposed rows outside reports/*.md contract",
+      "5. U9 spec (adf8363): phantom ADR-0003 reference to non-existent DPP-discipline ADR",
+      "6. brisk-clover-fjord v1 (8dbe208): inherited caio-engagements identifier drift from schema spec",
+      "7. brisk-clover-fjord v2 disposition prep: schema spec line 337 unqualified caio-engagements.<table>",
+      "8. This probe's surfacing: schema spec line 393 dsar-processor-sa@caio-engagements.iam SA email (project, not namespace)"
+    ],
+    "promotion_status": "ADR-0006 already landed (commit 8f4e305). 8 in-session askers strengthen the load-bearing-reasoning case for future operators reading the ADR; the asker enumeration above is reference evidence for ADR-0006's §Context table."
+  }
+}

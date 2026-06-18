@@ -1,0 +1,18 @@
+{
+  "purpose": "A2 Step 1a ADR-0006 self-apply: target-tables existence re-probe immediately before the real apply. Confirms no concurrent session created the 3 targets since the 2026-05-27 10:10Z fire-prep sandbox.",
+  "apply_plan": "radiant-meadow-bison (A2)",
+  "probed_via_workflow": "zo2UO4KTTOnkIg5Q",
+  "probe_execution_id": "70513",
+  "probed_at_utc": "2026-05-27T12:48:03.392Z",
+  "project_id": "high-bee-492616-f4",
+  "dataset_id": "single_brain_audit",
+  "verdict": "ALL_3_404_GO",
+  "capture_note": "helpers.httpRequest surfaces BQ 404 as a thrown error with e.httpCode stripped to null (n8n quirk); the error message string 'Request failed with status code 404' is the authoritative signal. Same pattern as the GREEN fire-prep receipt's IAM 400 'proven-by-use' note. All 3 probes RED-for-existence = GO-for-apply.",
+  "probes": [
+    {"table": "conference_transcripts", "exists": false, "signal": "Request failed with status code 404"},
+    {"table": "pinecone_query_audit", "exists": false, "signal": "Request failed with status code 404"},
+    {"table": "dsar_outbox", "exists": false, "signal": "Request failed with status code 404"}
+  ],
+  "disposition": "All 404 -> proceed to Step 5 apply (slot all 3 DDLs into execution list). Clean GO state.",
+  "followed_by": "active/verification/radiant-meadow-bison-apply-result-2026-05-27.json"
+}

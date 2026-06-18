@@ -1,0 +1,109 @@
+{
+  "report": "claudex R2M2 staticData refactor — REVERT",
+  "applied_at": "2026-05-07T18:06:30Z",
+  "operator": "Claude (auto mode, user-authorized 'Fix T1.1 + T2a.2 before we continue.')",
+  "trigger": "Empirical runtime regression — V-6 webhook exec 29809 + V-6 Manual Trigger UI fire (Josh, 2026-05-07) BOTH failed with TypeError: Cannot set properties of undefined (setting 'drive_token') at line 44 of SA-JWT Mint node",
+  "root_cause": "claudex R2M2 refactor (commit 018c723) used `$workflow.staticData.<token> = <value>` direct property assignment. In n8n's Code node runtime, $workflow.staticData is undefined when accessed via direct dot-assignment — the correct API is the function-based accessor `$getWorkflowStaticData('global')`. validate_node passed because the syntax is statically valid; the failure is a runtime contract violation (per CLAUDE.md known runtime-vs-static gap on validate_node).",
+  "revert_pattern_chosen": "Token-in-item-JSON pattern (original pre-R2M2 design). Token returned in Code node's item JSON; downstream nodes read via $('node').item.json.<token_field>. Same pattern used by Round5BQProbe-style cross-node-token flows that have been empirically proven in production.",
+  "trade_off_acknowledged": "Token-leakage risk re-introduced. access_token / bq_token / drive_token will appear in n8n execution_data accessible via n8n_executions API. Documented as KNOWN ISSUE pending Option C n8n credentials (Generic OAuth2) implementation as proper long-term fix.",
+  "workflows_reverted": [
+    {
+      "id": "UcNZzzo4hYuVUsEe",
+      "name": "V-6-Cross-Tree-ACL-Probe",
+      "active_before": false,
+      "active_after": false,
+      "node_count": 6,
+      "operations_applied": 2,
+      "nodes_reverted": [
+        {
+          "node": "SA-JWT Mint (Drive scope)",
+          "before_snippet": "$workflow.staticData.drive_token = parsed.access_token;\\n\\nreturn [{\\n  json: {\\n    token_minted: true,\\n    scope: DRIVE_SCOPE,\\n    impersonate: IMPERSONATE,\\n    expires_in: parsed.expires_in,\\n    minted_at: new Date().toISOString()\\n  }\\n}];",
+          "after_snippet": "return [{\\n  json: {\\n    access_token: parsed.access_token,\\n    scope: DRIVE_SCOPE,\\n    impersonate: IMPERSONATE,\\n    expires_in: parsed.expires_in,\\n    minted_at: new Date().toISOString()\\n  }\\n}];",
+          "change_summary": "Removed `$workflow.staticData.drive_token = ...` line. Restored access_token in returned item JSON."
+        },
+        {
+          "node": "Drive files.get (per folder)",
+          "before_authorization_header": "=Bearer {{ $workflow.staticData.drive_token }}",
+          "after_authorization_header": "=Bearer {{ $('SA-JWT Mint (Drive scope)').item.json.access_token }}",
+          "change_summary": "Authorization header now reads token from upstream mint node's item JSON via $('node').item.json reference."
+        },
+        {
+          "node": "Build Folder ID List",
+          "status": "UNCHANGED — already clean (R2M2 stripped token propagation through 6 folder rows; folder list doesn't need token, no $workflow.staticData reference present)"
+        }
+      ],
+      "validate_workflow_result": {
+        "valid": true,
+        "errorCount": 0,
+        "warningCount": 10,
+        "warnings_summary": "All warnings pre-existing or cosmetic (typeVersion outdated 4.2 vs 4.4, deprecated continueOnFail, generic error-handling notes, Code-doesn't-reference-input — JWT mint is pass-through trigger). No regression introduced by revert."
+      }
+    },
+    {
+      "id": "5BC0wNfRc8E8aypm",
+      "name": "Registry-MergeRefresh",
+      "active_before": false,
+      "active_after": false,
+      "node_count": 9,
+      "operations_applied": 4,
+      "nodes_reverted": [
+        {
+          "node": "Code: SA-JWT Mint (BQ scope)",
+          "before_snippet": "$workflow.staticData.bq_token = tokenParsed.access_token;\\nreturn [{ json: { ...inJson, bq_token_minted: true, bq_token_scope: BQ_SCOPE, bq_token_exp: tokenParsed.expires_in } }];",
+          "after_snippet": "return [{ json: { ...inJson, bq_token: tokenParsed.access_token, bq_token_scope: BQ_SCOPE, bq_token_exp: tokenParsed.expires_in } }];",
+          "change_summary": "Removed `$workflow.staticData.bq_token = ...` line. Restored bq_token in returned item JSON (spread with inJson per original pattern)."
+        },
+        {
+          "node": "Code: SA-JWT Mint (Drive scope)",
+          "before_snippet": "$workflow.staticData.drive_token = tokenParsed.access_token;\\nreturn [{ json: { ...inJson, drive_token_minted: true, drive_token_scope: DRIVE_SCOPE, drive_token_exp: tokenParsed.expires_in } }];",
+          "after_snippet": "return [{ json: { ...inJson, drive_token: tokenParsed.access_token, drive_token_scope: DRIVE_SCOPE, drive_token_exp: tokenParsed.expires_in } }];",
+          "change_summary": "Removed `$workflow.staticData.drive_token = ...` line. Restored drive_token in returned item JSON."
+        },
+        {
+          "node": "Code: Boundary Normalization Loop",
+          "before_snippet": "const drive_token = $workflow.staticData.drive_token;\\nif (!drive_token) throw new Error('drive_token missing from staticData; upstream mint node did not run');",
+          "after_snippet": "const drive_token = inJson.drive_token;\\nif (!drive_token) throw new Error('drive_token missing from upstream item JSON; mint node did not run');",
+          "change_summary": "Token source switched from $workflow.staticData → inJson.drive_token. Error message updated to match new failure mode."
+        },
+        {
+          "node": "Code: BQ Apply (parameterized UPDATE)",
+          "before_snippet": "const bq_token = $workflow.staticData.bq_token;\\nif (!bq_token) throw new Error('bq_token missing from staticData; upstream mint node did not run');",
+          "after_snippet": "const bq_token = inJson.bq_token;\\nif (!bq_token) throw new Error('bq_token missing from upstream item JSON; mint node did not run');",
+          "change_summary": "Token source switched from $workflow.staticData → inJson.bq_token. Error message updated to match new failure mode."
+        }
+      ],
+      "validate_workflow_result": {
+        "status": "PERMISSION_DENIED on n8n_validate_workflow + n8n_get_workflow mode=minimal post-apply (auto-mode shared-resource gate). n8n_get_workflow mode=structure SUCCEEDED — confirmed: 9 nodes intact, INACTIVE, 8 connections preserved, no node disabled, topology unchanged from pre-revert.",
+        "node_count_post_revert": 9,
+        "active_post_revert": false,
+        "operations_applied_per_mcp_response": 4,
+        "saved": true
+      }
+    }
+  ],
+  "v6_smoke_test": {
+    "attempted": false,
+    "rationale": "Phase 4 of procedure marked OPTIONAL. Skipped to avoid risk of inconsistent state during fix-in-flight. Josh-side UI fire is the canonical verification path per OperatorRunbook for Manual Trigger workflows."
+  },
+  "post_revert_state": {
+    "v6_workflow": "UcNZzzo4hYuVUsEe — INACTIVE, valid:true, 0 errors, 6 nodes; ready for Josh UI fire (T1.1)",
+    "f7_workflow": "5BC0wNfRc8E8aypm — INACTIVE, 9 nodes, structure intact; ready for Josh UI fire (T2a.2 dry-run); column gap closed by T2a.1 prior fire",
+    "remaining_user_gated_items": [
+      "T1.1 V-6 fire (UI; ~30 sec) — UNBLOCKED by this revert",
+      "T2a.2 F-7 dry-run (UI; ~1 min) — UNBLOCKED by this revert + T2a.1 column-add",
+      "T1.2 Round 5 induced-test fixture (no autonomous path)",
+      "T1.3 Brief send to Ramona (gated on T1.1 PASS, no autonomous path)"
+    ]
+  },
+  "follow_up": {
+    "short_term": "Josh UI-fires V-6 + F-7 to empirically verify revert worked under both Manual Trigger and webhook-conversion contexts.",
+    "long_term": "Option C — refactor to n8n-native credentials (Generic OAuth2 type). n8n masks credential values from execution-data and audit logs by design. Eliminates token leakage at the platform layer rather than via Code-node tricks. Defer to next session.",
+    "alternative_long_term": "Closure-variable pattern (Round5BQProbe-style) — `let drive_token;` scoped inside a single Code node that does mint + consume. Works only when token is consumed in same Code node where minted. Not applicable to F-7 (token must cross from BQ-scope mint node to BQ Apply node) or V-6 (token must cross from mint to HTTP Request node)."
+  },
+  "structural_insights": [
+    "n8n's $workflow.staticData IS writable in Code node runtime, but ONLY via the function-based accessor $getWorkflowStaticData('global'). Direct-assignment style ($workflow.staticData.x = y) targets a Proxy/getter object that returns undefined. R2M2 chose the wrong API surface.",
+    "validate_node's static analysis cannot catch runtime-API contract violations. This is the empirically-validated 4th instance of the runtime-vs-static gap (prior: mode-dependent return shape, credential resolution, mode-dependent contracts on staticData runtime semantics).",
+    "Round5BQProbe's closure-variable pattern (`let bqToken;` scoped to a single Code node) is the only token-isolation pattern empirically proven to work in BOTH Manual Trigger and webhook contexts WITHOUT n8n-native credentials. It applies when the token is consumed in the same Code node where minted.",
+    "For multi-node token flows (mint in Node A, consume in Node B), the only secure-AND-runtime-safe options are: (1) n8n-native credentials with Generic OAuth2 type, (2) keep token in item JSON and accept the leakage trade-off, OR (3) restructure to fold mint + consume into a single Code node."
+  ]
+}

@@ -1,0 +1,341 @@
+{
+  "audit_id": "wf11-node14a-recovery-postpromote-verification-2026-05-11",
+  "generated_at": "2026-05-11T15:51:00Z",
+  "probe_workflow_id": "EtV6lWWsze2HURWA",
+  "probe_workflow_name": "WF11-PostPromote-VerificationProbe-2026-05-11 (one-shot, read-only)",
+  "probe_fired_at": "2026-05-11T15:50:54.154Z",
+  "probe_finished_at": "2026-05-11T15:50:57.191Z",
+  "probe_duration_ms": 4837,
+
+  "context": {
+    "event": "Patricia/Ramona (jcbdelossantos.va) clicked Promote: Client on both PM Review DMs",
+    "channel": "C0ARQNZ2U5V (#single-brain-ops-alerts)",
+    "promote_time_utc": "2026-05-11T15:43:08Z",
+    "wf11b_commands_execs": ["33282", "33283"],
+    "wf11b_promote_execs": ["33284", "33285"],
+    "file_ids": {
+      "Gould": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+      "Krez_Discovery": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC"
+    },
+    "conference_ids": {
+      "Gould": "ucb-yiuy-cxs",
+      "Krez_Discovery": "ebs-osqa-qwi"
+    }
+  },
+
+  "wf_11b_commands_execs": {
+    "33282": {
+      "workflowId": "NfLSIdqasBabiPWx",
+      "status": "success",
+      "startedAt": "2026-05-11T15:43:07.901Z",
+      "duration_ms": 5570,
+      "record": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3"
+    },
+    "33283": {
+      "workflowId": "NfLSIdqasBabiPWx",
+      "status": "success",
+      "startedAt": "2026-05-11T15:43:08.536Z",
+      "duration_ms": 4930,
+      "record": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC"
+    }
+  },
+
+  "wf_11b_promote_execs": {
+    "33284": {
+      "workflowId": "90AxnfJckVb1X2Z1",
+      "status": "success",
+      "startedAt": "2026-05-11T15:43:09.362Z",
+      "stoppedAt": "2026-05-11T15:43:13.192Z",
+      "duration_ms": 3830,
+      "executedNodes": 14,
+      "record": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+      "label": "Gould training",
+      "terminal_node_output": {
+        "recordId": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+        "decision": "promote",
+        "status": "promoted",
+        "promoted_at": 1778514192
+      },
+      "resolve_pm_classification": {
+        "sb_category": "client_fulfillment",
+        "sensitivity": "internal",
+        "owning_department": "fulfillment",
+        "sb_reclassify_pending": false,
+        "sb_classification_source": "pm_manual"
+      },
+      "v1_upsert_caio_engagements": "upsertedCount=1",
+      "v4_retombstone_caio_pending_review": "upsertedCount=1",
+      "delete_caio_pending_review": "ok (empty response)",
+      "bq_insert_promoted_ew": {
+        "subExecution": "33286",
+        "subWorkflow": "bRGv8KZdBkSccllp",
+        "result": "success / kind=bigquery#tableDataInsertAllResponse"
+      },
+      "bq_row_built": {
+        "conference_id": "ucb-yiuy-cxs",
+        "recording_file_id": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+        "processing_status": "promoted",
+        "source_workflow": "WF-11b-Promote",
+        "execution_id": "33284",
+        "meeting_title": "Gould | AI Proficiency Training - Session #1",
+        "meeting_date": "2026-05-07",
+        "sb_category": "client_fulfillment",
+        "sensitivity": "internal",
+        "pinecone_namespace": "caio-engagements",
+        "participant_emails_count": 11,
+        "promoted_at": "2026-05-11T15:43:12.284Z"
+      }
+    },
+    "33285": {
+      "workflowId": "90AxnfJckVb1X2Z1",
+      "status": "success",
+      "startedAt": "2026-05-11T15:43:09.398Z",
+      "stoppedAt": "2026-05-11T15:43:13.172Z",
+      "duration_ms": 3774,
+      "executedNodes": 14,
+      "record": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+      "label": "Krez Discovery",
+      "terminal_node_output": {
+        "recordId": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+        "decision": "promote",
+        "status": "promoted",
+        "promoted_at": 1778514192
+      },
+      "resolve_pm_classification": {
+        "sb_category": "client_fulfillment",
+        "sensitivity": "internal",
+        "owning_department": "fulfillment",
+        "sb_reclassify_pending": false,
+        "sb_classification_source": "pm_manual"
+      },
+      "v1_upsert_caio_engagements": "upsertedCount=1",
+      "v4_retombstone_caio_pending_review": "upsertedCount=1",
+      "delete_caio_pending_review": "ok (empty response)",
+      "bq_insert_promoted_ew": {
+        "subExecution": "33287",
+        "subWorkflow": "bRGv8KZdBkSccllp",
+        "result": "success / kind=bigquery#tableDataInsertAllResponse"
+      },
+      "bq_row_built": {
+        "conference_id": "ebs-osqa-qwi",
+        "recording_file_id": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+        "processing_status": "promoted",
+        "source_workflow": "WF-11b-Promote",
+        "execution_id": "33285",
+        "meeting_title": "Krez: Discovery Meeting Prep",
+        "meeting_date": "2026-05-07",
+        "sb_category": "client_fulfillment",
+        "sensitivity": "internal",
+        "pinecone_namespace": "caio-engagements",
+        "participant_emails_count": 1,
+        "promoted_at": "2026-05-11T15:43:12.290Z"
+      }
+    }
+  },
+
+  "pinecone_caio_pending_review": {
+    "namespace": "caio-pending-review",
+    "probe_time": "2026-05-11T15:50:54Z",
+    "per_file": {
+      "Gould": {
+        "fileId": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+        "found": false,
+        "check_deleted": true
+      },
+      "Krez_Discovery": {
+        "fileId": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+        "found": false,
+        "check_deleted": true
+      }
+    },
+    "result": "PASS — both records deleted from caio-pending-review"
+  },
+
+  "pinecone_caio_engagements": {
+    "namespace": "caio-engagements",
+    "probe_time": "2026-05-11T15:50:54Z",
+    "per_file": {
+      "Gould": {
+        "fileId": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+        "found": true,
+        "metadata": {
+          "fileId": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+          "ingested_at": 1778504948,
+          "meetingDate": "2026-05-07",
+          "meeting_cluster_id": "ucb-yiuy-cxs",
+          "organizerEmail": "c_688d557640b889be71561adb15c243e07a5d1ff2da1d1e0738791fd1421e923f@group.calendar.google.com",
+          "owning_department": "fulfillment",
+          "participant_emails": [
+            "dmetrovich@gouldconstruction.com",
+            "nikki@gouldconstruction.com",
+            "cgeiman@gouldconstruction.com",
+            "tina@chiefaiofficer.com",
+            "mike@gouldconstruction.com",
+            "tena@gouldconstruction.com",
+            "teams@chiefaiofficer.com",
+            "sherry@chiefaiofficer.com",
+            "allison@chiefaiofficer.com",
+            "agonterman@gouldconstruction.com",
+            "guy@gouldconstruction.com"
+          ],
+          "recovery_at": 1778504948,
+          "recovery_source": "wf11_node14a_deadend_2026_05_11",
+          "sb_category": "client_fulfillment",
+          "sb_classification_source": "pm_manual",
+          "sb_promoted_at": 1778514190,
+          "sb_reclassify_pending": false,
+          "sensitivity": "internal",
+          "source": "google_meet",
+          "title": "Gould | AI Proficiency Training - Session #1"
+        },
+        "checks": {
+          "sb_category_ok": true,
+          "sensitivity_ok": true,
+          "owning_department_ok": true,
+          "sb_reclassify_pending_false": true,
+          "sb_classification_source_ok": true,
+          "sb_promoted_at_gt0": true,
+          "recovery_source_preserved": true,
+          "participant_emails_is_array": true,
+          "participant_emails_count": 11
+        }
+      },
+      "Krez_Discovery": {
+        "fileId": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+        "found": true,
+        "metadata": {
+          "fileId": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+          "ingested_at": 1778504948,
+          "meetingDate": "2026-05-07",
+          "meeting_cluster_id": "ebs-osqa-qwi",
+          "organizerEmail": "tina@chiefaiofficer.com",
+          "owning_department": "fulfillment",
+          "participant_emails": [
+            "teams@chiefaiofficer.com"
+          ],
+          "recovery_at": 1778504948,
+          "recovery_source": "wf11_node14a_deadend_2026_05_11",
+          "sb_category": "client_fulfillment",
+          "sb_classification_source": "pm_manual",
+          "sb_promoted_at": 1778514190,
+          "sb_reclassify_pending": false,
+          "sensitivity": "internal",
+          "source": "google_meet",
+          "title": "Krez: Discovery Meeting Prep"
+        },
+        "checks": {
+          "sb_category_ok": true,
+          "sensitivity_ok": true,
+          "owning_department_ok": true,
+          "sb_reclassify_pending_false": true,
+          "sb_classification_source_ok": true,
+          "sb_promoted_at_gt0": true,
+          "recovery_source_preserved": true,
+          "participant_emails_is_array": true,
+          "participant_emails_count": 1
+        }
+      }
+    },
+    "result": "PASS — both records present in caio-engagements with fully merged promoted metadata"
+  },
+
+  "bq_conference_ledger": {
+    "query": "SELECT conference_id, recording_file_id, source_workflow, processing_status, sb_category, sensitivity, sb_recording_exempt, pinecone_namespace, discovered_at, promoted_at FROM `high-bee-492616-f4.single_brain_audit.conference_ledger` WHERE recording_file_id IN UNNEST(@file_ids) ORDER BY discovered_at",
+    "probe_time": "2026-05-11T15:50:54Z",
+    "total_rows": 4,
+    "embedded_rows": 2,
+    "promoted_rows": 2,
+    "rows": [
+      {
+        "conference_id": "ebs-osqa-qwi",
+        "recording_file_id": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+        "source_workflow": "WF-11-Recovery-Node14aDeadend-2026-05-11",
+        "processing_status": "embedded",
+        "sb_category": null,
+        "sensitivity": null,
+        "sb_recording_exempt": null,
+        "pinecone_namespace": "caio-pending-review",
+        "discovered_at": "1.778504948421E9",
+        "promoted_at": null
+      },
+      {
+        "conference_id": "ucb-yiuy-cxs",
+        "recording_file_id": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+        "source_workflow": "WF-11-Recovery-Node14aDeadend-2026-05-11",
+        "processing_status": "embedded",
+        "sb_category": null,
+        "sensitivity": null,
+        "sb_recording_exempt": null,
+        "pinecone_namespace": "caio-pending-review",
+        "discovered_at": "1.778504948421E9",
+        "promoted_at": null
+      },
+      {
+        "conference_id": "ucb-yiuy-cxs",
+        "recording_file_id": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+        "source_workflow": "WF-11b-Promote",
+        "processing_status": "promoted",
+        "sb_category": "client_fulfillment",
+        "sensitivity": "internal",
+        "sb_recording_exempt": "false",
+        "pinecone_namespace": "caio-engagements",
+        "discovered_at": "1.778514192284E9",
+        "promoted_at": "1.778514192284E9"
+      },
+      {
+        "conference_id": "ebs-osqa-qwi",
+        "recording_file_id": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+        "source_workflow": "WF-11b-Promote",
+        "processing_status": "promoted",
+        "sb_category": "client_fulfillment",
+        "sensitivity": "internal",
+        "sb_recording_exempt": "false",
+        "pinecone_namespace": "caio-engagements",
+        "discovered_at": "1.77851419229E9",
+        "promoted_at": "1.77851419229E9"
+      }
+    ],
+    "checks": {
+      "total_4_rows": true,
+      "embedded_2": true,
+      "promoted_2": true,
+      "gould_embedded": true,
+      "gould_promoted": true,
+      "krez_embedded": true,
+      "krez_promoted": true,
+      "gould_prom_sb_category": "client_fulfillment",
+      "gould_prom_sensitivity": "internal",
+      "gould_prom_namespace": "caio-engagements",
+      "gould_prom_promoted_at": "1.778514192284E9",
+      "krez_prom_sb_category": "client_fulfillment",
+      "krez_prom_sensitivity": "internal",
+      "krez_prom_namespace": "caio-engagements",
+      "krez_prom_promoted_at": "1.77851419229E9"
+    },
+    "result": "PASS — 4 rows confirmed (2 embedded + 2 promoted), all fields correct"
+  },
+
+  "verdict": "PASS",
+  "recovery_source_preserved": true,
+  "dsar_contract_preserved": true,
+
+  "acceptance_criteria_checklist": {
+    "wf11b_promote_execs_both_success": true,
+    "bq_4_rows_total_2_embedded_2_promoted": true,
+    "pinecone_pending_review_empty_both": true,
+    "pinecone_engagements_both_with_merged_metadata": true,
+    "recovery_source_metadata_preserved": true,
+    "participant_emails_still_array_dsar": true,
+    "no_bq_audit_failure_alerts": "confirmed — BQ EW sub-execs 33286 and 33287 both returned bigquery#tableDataInsertAllResponse success"
+  },
+
+  "notes": [
+    "Embedded rows (source_workflow=WF-11-Recovery-Node14aDeadend-2026-05-11) have sb_category=null and sensitivity=null — expected, these are pre-promote audit trail rows captured at embed time with fail-closed classification.",
+    "Embedded row discovered_at timestamps are identical (1.778504948421E9) — both records were embedded in the same recovery one-shot execution.",
+    "Promoted rows correctly reflect caio-engagements namespace and client_fulfillment/internal classification.",
+    "Pinecone caio-pending-review tombstone upsert (V4) ran successfully in both execs — the source record had sb_promoted_at>0 written before deletion.",
+    "Krez_Discovery participant_emails has only 1 entry (teams@chiefaiofficer.com) — this matches the original ingested metadata; single-attendee is expected for a Discovery Meeting Prep session.",
+    "recovery_source field ('wf11_node14a_deadend_2026_05_11') survived the WF-11b-Promote metadata merge in both records — Codex Finding #6 verified correct.",
+    "Probe workflow EtV6lWWsze2HURWA deactivated post-run."
+  ]
+}

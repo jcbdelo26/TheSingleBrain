@@ -1,0 +1,94 @@
+{
+  "purpose": "A4 (velvet-harbor-falcon) Bucket-B read-only de-risking probes per docs/SingleBrain_A4_Backfill_Readiness_2026_05_27.md §2 Bucket B. Sizes the reclaimable workshop-history corpus + closes the two Lens-1 unknowns (summary-chunk Pinecone ID format + client_slug presence) without touching the apply chain. ZERO mutation.",
+  "run_at_utc": "2026-05-27T12:57Z",
+  "run_by": "Claude Opus 4.7 (post-A2-ship session); operator go for A4 Bucket-B read-only probes",
+  "git_head_at_run": "d46b1a3 (pre this receipt's commit)",
+  "probe_workflows": {
+    "bq": "zo2UO4KTTOnkIg5Q (A2 apply clone, repurposed read-only; DEACTIVATED post-run)",
+    "pinecone": "xYhTZAzkVLZXHZBR (fresh httpHeaderAuth cred dLsCvbOR6ZiiYtsR probe; DEACTIVATED post-run)"
+  },
+  "ground_truth_corrections": [
+    "BQ dataset is high-bee-492616-f4.single_brain_audit (NOT caio-engagements — that 404s as a BQ project; it is a Pinecone namespace name only). conference_ledger confirmed present, 25 columns.",
+    "conference_ledger has NO client_slug column. K2 client_slug lives in Pinecone metadata / client_scope_assignments, consistent with the Lens-1 framing."
+  ],
+
+  "P_Probe_A_population": {
+    "verdict": "GREEN",
+    "note": "processing_status x no_drive_doc breakdown of conference_ledger. A4 reclaim scope = processing_status='promoted' AND recording_file_id IS NOT NULL only.",
+    "rows": [
+      {"processing_status": "discovered", "no_drive_doc": true, "count": 1506, "min_date": "2026-04-16", "max_date": "2026-05-26", "a4_scope": false},
+      {"processing_status": "recording_fetched", "no_drive_doc": true, "count": 634, "min_date": "2026-04-16", "max_date": "2026-05-26", "a4_scope": false},
+      {"processing_status": "exempt", "no_drive_doc": true, "count": 246, "min_date": "2026-04-20", "max_date": "2026-05-18", "a4_scope": false},
+      {"processing_status": "embedded", "no_drive_doc": false, "count": 85, "min_date": "2026-04-16", "max_date": "2026-05-26", "a4_scope": false},
+      {"processing_status": "promoted", "no_drive_doc": false, "count": 35, "min_date": "2026-04-16", "max_date": "2026-05-18", "a4_scope": true},
+      {"processing_status": "drive_copied", "no_drive_doc": false, "count": 31, "min_date": "2026-04-16", "max_date": "2026-05-21", "a4_scope": false},
+      {"processing_status": "ghl_matched", "no_drive_doc": false, "count": 16, "min_date": "2026-04-23", "max_date": "2026-05-22", "a4_scope": false},
+      {"processing_status": "embedded", "no_drive_doc": true, "count": 1, "min_date": "2026-05-03", "max_date": "2026-05-03", "a4_scope": false}
+    ]
+  },
+
+  "S1_reclaimable_inventory_size": {
+    "verdict": "GREEN",
+    "reclaimable_now": 35,
+    "definition": "ledger rows: processing_status='promoted' AND recording_file_id IS NOT NULL AND conference_id NOT IN conference_transcripts(deleted_at IS NULL)",
+    "caveat": "35 = ledger ROW count, includes duplicate rows (e.g., conference_id 'vct-yvvp-wos' appears 3x). DISTINCT-conference reclaim set is smaller; A4 S1 inventory should GROUP BY conference_id. Sample showed 3 dup rows in first 5 → distinct count materially < 35."
+  },
+
+  "P_Probe_A2_ttl_exposure": {
+    "verdict": "GREEN — ZERO erosion today",
+    "note": "TTL bucket of the 35 promoted-with-recording rows (180-day Drive TTL from meeting_date).",
+    "buckets": {"past_ttl_unreclaimable": 0, "lt_7d": 0, "lt_30d": 0, "gt_30d": 35},
+    "implication": "No promoted workshop has aged past its 180-day Drive TTL yet. Oldest promoted meeting = 2026-04-16 (~41d). First TTL fire ≈ 2026-10-13. The readiness doc's 'clock is the uncontrolled variable' risk is NOT yet biting — A4 has runway, but the meter starts ~mid-October 2026."
+  },
+
+  "P_Probe_B_namespace_state": {
+    "verdict": "GREEN",
+    "ledger_promoted_by_namespace": [{"pinecone_namespace": "caio-engagements", "ledger_rows": 35, "summed_record_ids": 35}],
+    "pinecone_describe_index_stats": {
+      "index": "single-brain",
+      "host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io",
+      "dimension": 1536,
+      "total_vectors": 1248,
+      "namespaces": {"caio-engagements": 1235, "caio-pending-review": 12, "caio-unmatched": 1},
+      "caio-engagements-transcripts_present": false
+    },
+    "note": "Verbatim namespace caio-engagements-transcripts is ABSENT (not yet created) — expected pre-A4/pre-U8a-namespace-create. caio-engagements holds 1235 vectors (larger than the 35 ledger-promoted-Meet set; namespace includes non-Meet/historical ingest). A4 reclaim scope is the ledger-tracked 35, not the full 1235."
+  },
+
+  "LENS1_summary_chunk_id_format": {
+    "verdict": "CLOSED — was 'NOT documented anywhere in the repo'",
+    "format": "Drive fileId (33-char alphanumeric, e.g. 1f2l3iwNwYNuCFdEHw44yzaLzeLsaSjsH)",
+    "source": "WF-11 Node 17 sets Pinecone record id = original.fileId; confirmed by live fetch (id_len=33 on all samples)",
+    "u10_implication": "U10 hermes_citation_resolver_map must bridge <33-char Drive fileId> (summary) <-> <conf_id>_<chunk_seq:04d> (verbatim). The two ID schemes are structurally unrelated — resolver cannot derive one from the other; it needs an explicit conference_id join (summary fileId -> conference_ledger.recording_file_id -> conference_id -> verbatim chunk_ids)."
+  },
+
+  "LENS1_client_slug_presence": {
+    "verdict": "CLOSED — ABSENT (hard finding)",
+    "result": "has_client_slug=false on all sampled caio-engagements records. Forward-ingest metadata (WF-11 Node 17) carries: source, title, meetingDate, organizerEmail, fileId, meeting_cluster_id, participant_emails, sensitivity, owning_department, ingested_at, sb_promoted_at, sb_category (+conditional ghlContactId/ghlContactName/copiedFileId/sb_reclassify_pending/sb_classification_source). NO client_slug.",
+    "hermes_implication": "K2 authz keys on client_slug. Historical (and current forward-ingest) promoted records lack it -> a client_slug populate-pass is REQUIRED before Hermes K2 gates can authorize reads of reclaimed history. This blocks Hermes retrieval even after A4 reclaim completes. Matches readiness doc Bucket-B row '(plan §U9 line 362)'. Surfaces as a NEW A4-side gap (or a separate populate-unit): A4 reclaim writes verbatim chunks with client_slug, but the EXISTING summary chunks stay client_slug-less unless separately backfilled."
+  },
+
+  "LU1_openai_tier": {
+    "verdict": "MOOT-BY-SIZING",
+    "note": "Reclaim corpus = 35 ledger rows (distinct conferences fewer). Spec's ~500-record/15.5M-token/$0.31 ceiling massively overshoots reality (~$0.02 at this size). No bulk-rate-limit regime exists at 35 records; KI-7 (TPM breach concurrent with forward-ingest) does not apply. OpenAI tier probe deferred as low-value."
+  },
+  "LU2_pinecone_qps": {
+    "verdict": "MOOT-BY-SIZING",
+    "note": "35-record upsert is single-batch (<100-chunk batch limit). KI-8 (namespace QPS exceed under bulk) does not apply at this corpus size. Builder-tier headroom probe deferred as low-value."
+  },
+  "LU3_drive_quota": {
+    "verdict": "DEFERRED — low-risk fire-time check",
+    "note": "Requires DWD Drive-scope mint (separate from the BQ SA-IAM path used by these probes). At 35 conferences x ~1s files.get the reachability sweep is ~35s wall-clock — trivially under any Drive quota. Run at A4 fire-prep (Bucket C) alongside the dual-scope SA-JWT mint; not a discovery-risk to pre-close now."
+  },
+
+  "summary": {
+    "highest_leverage_findings": [
+      "Reclaimable corpus is TINY (35 ledger rows, fewer distinct conferences) — not the ~500 the spec sized for. Reclaim is a ~$0.02 single-batch op, removing LU1/LU2 bulk-rate-limit risk entirely.",
+      "ZERO past-TTL erosion today; first TTL fire ≈ 2026-10-13. A4 has runway but the clock starts mid-October 2026.",
+      "client_slug is ABSENT on promoted records — a populate-pass is a HARD prerequisite for Hermes K2 reads of reclaimed history (blocks Hermes even after A4).",
+      "summary-chunk ID = Drive fileId (33-char); verbatim = <conf_id>_NNNN. U10 resolver needs an explicit conference_id join, not a derivable mapping."
+    ],
+    "bucket_b_status": "6 of 7 unknowns CLOSED (P-Probe-A, S1 size, TTL exposure, P-Probe-B, summary-ID-format, client_slug-presence). LU1/LU2 moot-by-sizing. LU3 deferred to fire-prep (low-risk).",
+    "removed_from_a4_fire_prep": "Discovery/sizing risk eliminated. A4's eventual fire-prep is now mechanical (Bucket C). The only NEW work surfaced is the client_slug populate-pass for Hermes authz — a decision item, not a discovery item."
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "apply_run": "G-B-Layer-2-v1-Apply",
+  "spec_ref": "reports/here-s-a-thread-that-streamed-wreath.md §Schema Additions lines 93-123",
+  "executed_at_utc": "2026-05-23T19:03:12Z",
+  "overall_result": "PASS (8/8 ops successful — step7 required remediation run)",
+  "project_id": "high-bee-492616-f4",
+  "dataset_id": "single_brain_audit",
+  "ops": [
+    {"op": 1, "label": "conference_ledger.match_method", "status": "PASS", "jobId": "job_Yrb0RFFrU1TPaIb8OO5vVa9DqUS-", "durationMs": 791},
+    {"op": 2, "label": "conference_ledger.match_confidence", "status": "PASS", "jobId": "job_EoupN90zAPID1jPjz94WmqSrhWTs", "durationMs": 624},
+    {"op": 3, "label": "conference_ledger.alias_age_days", "status": "PASS", "jobId": "job_5P9w09PUwQQZygmCkuHlTNdplfQZ", "durationMs": 688},
+    {"op": 4, "label": "conference_ledger.routing_alternatives", "status": "PASS", "jobId": "job_tfB8y72N5ePCOOH4-ckH0JAK3hWy", "durationMs": 500},
+    {"op": 5, "label": "conference_ledger.matched_alias_key", "status": "PASS", "jobId": "job_zrd4ZR86cR77RblzlWMyYwNitZDE", "durationMs": 699},
+    {"op": 6, "label": "domain_alias.created_by", "status": "PASS", "jobId": "job_g2649pouVeOg4utj2VTE0lmifM-b", "durationMs": 624},
+    {
+      "op": 7,
+      "label": "client_folder_registry.archive_enforcement",
+      "status": "PASS (via remediation)",
+      "jobId": "job_02eWyFCXxfqXiKL-GJwpHEJAuZrQ",
+      "durationMs": 680,
+      "note": "Initial apply step7 returned HTTP 400 — root cause: BQ ALTER ADD COLUMN does not support DEFAULT NULL clause. Remediation workflow dbcEuCrAbDRU2LqN fired 2026-05-23T19:05:10Z with DEFAULT NULL removed. Column landed successfully.",
+      "initial_error": "HTTP 400 — DEFAULT NULL not supported in BQ ALTER ADD COLUMN"
+    },
+    {"op": 8, "label": "archive_action_audit.CREATE_TABLE", "status": "PASS", "jobId": "job_6vqIFa9TUccKWyo8rJSKf9Oht6IN", "durationMs": 506}
+  ],
+  "post_apply_schema_verification": {
+    "verified_at_utc": "2026-05-23T19:05:32Z",
+    "workflow_id": "32enZfT9NJUECzym",
+    "columns_confirmed_present": [
+      {"table": "conference_ledger", "column": "match_method", "type": "STRING"},
+      {"table": "conference_ledger", "column": "match_confidence", "type": "STRING"},
+      {"table": "conference_ledger", "column": "alias_age_days", "type": "INT64"},
+      {"table": "conference_ledger", "column": "routing_alternatives", "type": "JSON"},
+      {"table": "conference_ledger", "column": "matched_alias_key", "type": "STRING"},
+      {"table": "domain_alias", "column": "created_by", "type": "STRING"},
+      {"table": "client_folder_registry", "column": "archive_enforcement", "type": "TIMESTAMP"},
+      {"table": "archive_action_audit", "column": "action_id", "type": "STRING"},
+      {"table": "archive_action_audit", "column": "action_type", "type": "STRING"},
+      {"table": "archive_action_audit", "column": "applied_at", "type": "TIMESTAMP"},
+      {"table": "archive_action_audit", "column": "archive_enforcement_new", "type": "TIMESTAMP"},
+      {"table": "archive_action_audit", "column": "archive_enforcement_old", "type": "TIMESTAMP"},
+      {"table": "archive_action_audit", "column": "domain_key", "type": "STRING"},
+      {"table": "archive_action_audit", "column": "operator_email", "type": "STRING"},
+      {"table": "archive_action_audit", "column": "reason", "type": "STRING"},
+      {"table": "archive_action_audit", "column": "slack_thread_url", "type": "STRING"}
+    ],
+    "total_new_artifacts_confirmed": 16,
+    "verification_result": "ALL 8 DDL OPS CONFIRMED PRESENT"
+  },
+  "lesson_learned": {
+    "finding": "BQ ALTER TABLE ADD COLUMN does not support DEFAULT clause — even DEFAULT NULL returns HTTP 400",
+    "fix_applied": "Remove DEFAULT NULL from ALTER ADD COLUMN; BQ NULLABLE columns implicitly default to NULL",
+    "applies_to": "All future BQ ALTER ADD COLUMN statements in this codebase — strip DEFAULT NULL from column definitions",
+    "update_required": "CLAUDE.md n8n MCP Gotchas section should note this BQ DDL limitation"
+  },
+  "n8n_workflows_created_this_session": [
+    {"id": "JupzzNIUrgjCeFJT", "name": "Verbatim-Pivot-PProbe-A-Population-Query", "status": "INACTIVE (one-shot complete)"},
+    {"id": "cTDbhN5zhXbn2bhe", "name": "Verbatim-Pivot-PProbe-B-Namespace-Query", "status": "INACTIVE (one-shot complete)"},
+    {"id": "0dbUPhiIaS5aKrMz", "name": "G-B-Layer-2-v1-Apply", "status": "INACTIVE (one-shot complete)"},
+    {"id": "32enZfT9NJUECzym", "name": "G-B-Schema-Verify-archive-enforcement", "status": "INACTIVE (diagnostic complete)"},
+    {"id": "dbcEuCrAbDRU2LqN", "name": "G-B-Step7-Remediation-archive-enforcement", "status": "INACTIVE (one-shot complete)"}
+  ],
+  "unblock_status": "G-B Layer-2 v1 COMPLETE — U8a-apply is now UNBLOCKED"
+}

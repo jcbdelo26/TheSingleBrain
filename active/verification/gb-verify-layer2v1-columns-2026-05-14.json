@@ -1,0 +1,116 @@
+{
+  "audit_type": "G-B Layer-2 v1 Column Presence Probe — empirical verification of conference_ledger schema state",
+  "fired_at_utc": "2026-05-14T10:52:42Z",
+  "fired_at_pkt": "2026-05-14 ~18:53 PKT (GMT+8)",
+  "operator_authorization": "askai@chiefaiofficer.com — Path A authorized via session message 'proceed with Recommendation Proceed with Path A'",
+  "probe_provenance": {
+    "scaffold_workflow_id": "HCzIDsDc6gW9Q2AK",
+    "scaffold_workflow_name": "Round5-BQLookup-Probe (one-shot, 2026-04-30)",
+    "scaffold_rationale": "Proven SA-JWT + bigquery.readonly + parameterized BQ query against single_brain_audit dataset; post token-leak hygiene refactor commit 018c723",
+    "one_shot_workflow_id": "xqBFGZMxfBkvh4M9",
+    "one_shot_workflow_name": "G-B-Verify-Layer2v1-Columns-OneShot (2026-05-14)",
+    "lifecycle": "created (id assigned) → activated → fired via n8n_test_workflow MCP → deactivated. ~3.1s wall-clock total."
+  },
+  "purpose": "Resolve handoff §Next Wake-Up Action Step 1 — verify whether the Layer-2 v1 ALTER batch executed against single_brain_audit.conference_ledger. Decides G-B gate status (APPLIED / NOT_APPLIED / PARTIAL).",
+  "context_chain": {
+    "handoff_reference": "docs/SingleBrain_Handoff_2026_05_14.md §Next Wake-Up Action Step 1",
+    "alignment_plan_reference": "reports/head-of-operations-is-gleaming-globe.md §Stage 2 (Wave 2 W2.1 apply gated on G-B)",
+    "ga_status_2026_05_14_03_03_pkt": {
+      "criterion_1_stage1_ack": "SATISFIED via Deviation #9 (commits c5c56f4..a894ec7)",
+      "criterion_2_round5_matched_direct": "PENDING — first cumulative count probe fires Fri 2026-05-15 via /sb-eow Step 2.10",
+      "criterion_3_stage2_ratification": "SLIPPED — meeting did not happen on schedule Wed 2026-05-13; reschedule pending"
+    }
+  },
+  "method": {
+    "query_pattern": "INFORMATION_SCHEMA.COLUMNS lookup with parameterized table_name binding",
+    "query_canonical": "SELECT column_name, data_type, is_nullable FROM `high-bee-492616-f4.single_brain_audit.INFORMATION_SCHEMA.COLUMNS` WHERE table_name = @t ORDER BY ordinal_position",
+    "expected_layer2v1_columns": [
+      "match_method",
+      "match_confidence",
+      "alias_age_days",
+      "routing_alternatives",
+      "matched_alias_key"
+    ],
+    "verdict_logic": "missing.length === 0 → APPLIED; present.length === 0 → NOT_APPLIED; otherwise → PARTIAL"
+  },
+  "result": {
+    "step1_sa_jwt_mint": {
+      "ok": true,
+      "scope": "https://www.googleapis.com/auth/bigquery.readonly",
+      "durationMs": 52,
+      "tokenLength": 1024,
+      "expiresIn": 3599
+    },
+    "step2_schema_query": {
+      "ok": true,
+      "jobComplete": true,
+      "durationMs": 1167,
+      "totalColumnsInTable": 20,
+      "layer2v1_columns_present": [],
+      "layer2v1_columns_missing": [
+        "match_method",
+        "match_confidence",
+        "alias_age_days",
+        "routing_alternatives",
+        "matched_alias_key"
+      ],
+      "layer2v1_complete": false,
+      "all_columns_in_table": [
+        "conference_id",
+        "processing_status",
+        "source_workflow",
+        "execution_id",
+        "organizer_email",
+        "participant_emails",
+        "meeting_title",
+        "meeting_date",
+        "pinecone_namespace",
+        "pinecone_record_ids",
+        "sb_category",
+        "sensitivity",
+        "sb_recording_exempt",
+        "sb_exempt_reason",
+        "discovered_at",
+        "last_updated_at",
+        "promoted_at",
+        "reconciliation_last_checked_at",
+        "reconciliation_status",
+        "recording_file_id"
+      ]
+    },
+    "gb_verdict": "NOT_APPLIED",
+    "overall_pass": true,
+    "verdict_strength": "BINARY_UNAMBIGUOUS — all 5 expected columns absent (present.length=0); not PARTIAL"
+  },
+  "cascading_impact_assessment": {
+    "ga_to_gb_gate": "Independent — G-A criterion 1 already SATISFIED; G-A criterion 3 SLIPPED but not blocking G-B mechanically. G-B did not apply for reasons external to G-A.",
+    "gb_apply_window": "Handoff §Next Wake-Up Action Step 1 framed Thu 2026-05-14 as Wave 2 W2.1 apply window opening. Empirically falsified.",
+    "gc_120_hour_soak": "Cannot start clock until G-B APPLIED. Each business day of G-B slip pushes G-C end by one business day.",
+    "wave_2_w2_1_calendar": "AT RISK. Original target window for first soak-clear: end of next business week assuming Thu 2026-05-14 apply + 5 business days. With G-B slipped to ≥Fri 2026-05-15, soak-clear pushes to ≥Fri 2026-05-22 (or later)."
+  },
+  "next_actions": {
+    "immediate_surface_to_operator": {
+      "subject": "G-B apply slipped — Wave 2 calendar at risk",
+      "body_summary": "Empirical probe (xqBFGZMxfBkvh4M9, fired 2026-05-14 10:52:42Z) confirms zero of the 5 Layer-2 v1 columns exist in single_brain_audit.conference_ledger. The Thu 2026-05-14 apply window did not execute. Need operator decision on (a) apply timing reschedule, (b) blocker investigation, or (c) scope reduction."
+    },
+    "downstream_artifact_updates": [
+      "Update reports/i-ll-be-attaching-you-sequential-meerkat.md §12.4 G-A live tracker — add row G-B with verdict NOT_APPLIED + cite this audit JSON",
+      "Stale-handoff-claim flag: docs/SingleBrain_Handoff_2026_05_14.md §Next Wake-Up Action implicitly assumed G-B applied or imminent; reality is slipped. Future handoff (next /session-handoff) should reconcile."
+    ],
+    "parallel_safe_followups_unchanged_by_this_finding": [
+      "G-A criterion 2 — /sb-eow Fri 2026-05-15 Step 2.10 cumulative matched_direct probe (independent of G-B)",
+      "G-A criterion 3 — Stage 2 ratification meeting reschedule (independent of G-B)",
+      "Tracker entry gitlink-claude-code-security-review-resolve — operator decision needed (independent)"
+    ]
+  },
+  "ground_truth_provenance": {
+    "data_source": "Live BigQuery INFORMATION_SCHEMA.COLUMNS query via SA-JWT bigquery.readonly scope",
+    "service_account": "n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com",
+    "project_id": "high-bee-492616-f4",
+    "dataset_id": "single_brain_audit",
+    "no_state_mutation": true,
+    "no_operator_visible_side_effects": true,
+    "credential_smoke_verified": "SA-JWT mint succeeded with bigquery.readonly scope; downstream BQ Queries API returned jobComplete=true within 1.2s",
+    "anti_fabrication_basis": "Result obtained from live MCP-mediated execution; raw response captured in n8n_test_workflow return at 2026-05-14T10:52:43Z; replay possible via re-fire of webhook path gb-verify-layer2v1-2026-05-14"
+  }
+}

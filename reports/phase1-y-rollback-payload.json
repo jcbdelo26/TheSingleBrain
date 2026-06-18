@@ -1,0 +1,75 @@
+{
+  "id": "IVkTrwmXcpuGDu6J",
+  "intent": "Phase 1 Y' ROLLBACK — reverse-delta. Restores Node 13 jsCode (lazy-create + PATCH), drops Node 12c + Node 12c-IF, rewires Node 12b TRUE → Node 13. Pre-drafted 2026-04-28 R3 per Path Z R3 precedent.",
+  "operations": [
+    {
+      "type": "removeConnection",
+      "source": "Node 12c-IF - Has clientFolderId?",
+      "sourceOutput": "main",
+      "sourceIndex": 1,
+      "target": "Node 14a-IF - Has copiedFileId?",
+      "targetInput": "main",
+      "targetIndex": 0,
+      "ignoreErrors": true
+    },
+    {
+      "type": "removeConnection",
+      "source": "Node 12c-IF - Has clientFolderId?",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "target": "Node 13 - Route to Client Folder",
+      "targetInput": "main",
+      "targetIndex": 0,
+      "ignoreErrors": true
+    },
+    {
+      "type": "removeConnection",
+      "source": "Node 12c - ClientID Resolve + Registry Lookup",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "target": "Node 12c-IF - Has clientFolderId?",
+      "targetInput": "main",
+      "targetIndex": 0,
+      "ignoreErrors": true
+    },
+    {
+      "type": "removeConnection",
+      "source": "Node 12b - Matched?",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "target": "Node 12c - ClientID Resolve + Registry Lookup",
+      "targetInput": "main",
+      "targetIndex": 0,
+      "ignoreErrors": true
+    },
+    {
+      "type": "removeNode",
+      "nodeName": "Node 12c-IF - Has clientFolderId?"
+    },
+    {
+      "type": "removeNode",
+      "nodeName": "Node 12c - ClientID Resolve + Registry Lookup"
+    },
+    {
+      "type": "addConnection",
+      "source": "Node 12b - Matched?",
+      "sourceOutput": "main",
+      "sourceIndex": 0,
+      "target": "Node 13 - Route to Client Folder",
+      "targetInput": "main",
+      "targetIndex": 0
+    },
+    {
+      "type": "updateNode",
+      "nodeName": "Node 13 - Route to Client Folder",
+      "updates": {
+        "parameters.jsCode": "const item = $input.item.json;\n\n// Path Z: short-circuit metadata-only items (no Drive operations)\nif (item.skipDriveOps) {\n  return [{ json: {\n    ...item,\n    clientFolderId: null,\n    folderName: null,\n    routingMode: 'metadata-only'\n  }}];\n}\n\n// Existing flow (teams@ organizer only; Node 10 copy succeeded; Drive operations safe)\nconst teamsdriveToken = item.teamsdriveToken;\nconst copiedFileId = item.copiedFileId;\nconst teamsFolderId = item.teamsFolderId;\nconst rawFolderName = item.ghlContactName || 'Unknown Client';\n\n// P5: Sanitize folderName\nconst folderName = rawFolderName\n  .replace(/[^A-Za-z0-9 \\-_.&()]/g, '')\n  .replace(/\\s+/g, ' ')\n  .trim()\n  .substring(0, 100) || 'Unknown Client';\n\n// Search for existing client subfolder\nconst searchResult = await helpers.httpRequest({\n  method: 'GET',\n  url: 'https://www.googleapis.com/drive/v3/files',\n  headers: { Authorization: `Bearer ${teamsdriveToken}` },\n  qs: {\n    q: `name='${folderName.replace(/\\\\/g, '\\\\\\\\').replace(/'/g, \"\\\\'\")}'  and '${teamsFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,\n    supportsAllDrives: 'true',\n    includeItemsFromAllDrives: 'true',\n    fields: 'files(id,name)'\n  }\n});\n\nlet clientFolderId;\nif (searchResult.files && searchResult.files.length > 0) {\n  clientFolderId = searchResult.files[0].id;\n} else {\n  const createResult = await helpers.httpRequest({\n    method: 'POST',\n    url: 'https://www.googleapis.com/drive/v3/files',\n    headers: { Authorization: `Bearer ${teamsdriveToken}`, 'Content-Type': 'application/json' },\n    qs: { supportsAllDrives: 'true' },\n    body: JSON.stringify({ name: folderName, mimeType: 'application/vnd.google-apps.folder', parents: [teamsFolderId] })\n  });\n  clientFolderId = createResult.id;\n}\n\n// PATCH file into client folder (teams@ owns; no 403 possible because organizer=teams@ on this branch)\nawait helpers.httpRequest({\n  method: 'PATCH',\n  url: `https://www.googleapis.com/drive/v3/files/${copiedFileId}`,\n  headers: { Authorization: `Bearer ${teamsdriveToken}`, 'Content-Type': 'application/json' },\n  qs: { addParents: clientFolderId, removeParents: teamsFolderId, supportsAllDrives: 'true' },\n  body: JSON.stringify({})\n});\n\nreturn [{ json: { ...item, clientFolderId, folderName, routingMode: 'drive-copy' } }];"
+      }
+    }
+  ],
+  "_notes": [
+    "Stopgap alternative if full reverse fails: single op { type: 'removeConnection', source: 'Node 12b - Matched?', sourceOutput: 'main', sourceIndex: 0, target: 'Node 12c - ClientID Resolve + Registry Lookup' } — dead-ends matched path; same Track 1 v2a pattern (Deviation #3).",
+    "Order matters: remove all connections to/from Node 12c + 12c-IF BEFORE removeNode (n8n forbids disconnected node creation but tolerates orphan removal once edges are clear).",
+    "ignoreErrors: true on removeConnection to make rollback idempotent — re-running rollback after partial success is safe."
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "probe": "Round5-BQLookup-Probe",
+  "purpose": "Validate BQ-side half of WF-11 Node 13's Round 5 matched_direct enum without requiring teams@-organized real-traffic fixture",
+  "workflow_id": "HCzIDsDc6gW9Q2AK",
+  "fired_at_utc": "2026-04-30T14:52:59Z",
+  "completed_at_utc": "2026-04-30T14:53:01Z",
+  "wall_clock_duration_ms": 3768,
+  "test_domain": "gouldconstruction.com",
+  "expected_folder_id": "146eRyf7ixMwmwkKlwfmHJgpsQjUqkwP8",
+  "overall_pass": true,
+  "steps": {
+    "step1_sa_jwt_mint_bigquery_readonly": {
+      "ok": true,
+      "scope": "https://www.googleapis.com/auth/bigquery.readonly",
+      "duration_ms": 52,
+      "token_length_chars": 1024,
+      "expires_in_sec": 3599,
+      "validates": "SA-JWT mint with the narrower bigquery.readonly scope succeeds against Google OAuth2 token endpoint using $vars.SA_PEM_B64_1/2/3. This is the EXACT scope WF-11 Node 13's Round 5 jsCode requests."
+    },
+    "step2_parameterized_query_domain_alias": {
+      "ok": true,
+      "duration_ms": 929,
+      "job_complete": true,
+      "rows_returned": 0,
+      "validates": "Parameterized BQ query against the new domain_alias table works. Returns 0 rows as expected (table is empty by design); query API + WHERE @key parameterized binding both functional."
+    },
+    "step3_parameterized_query_client_folder_registry": {
+      "ok": true,
+      "duration_ms": 814,
+      "job_complete": true,
+      "rows_returned": 1,
+      "returned_folder_id": "146eRyf7ixMwmwkKlwfmHJgpsQjUqkwP8",
+      "returned_display_name": "Gouldconstruction",
+      "folder_id_matches_expected": true,
+      "validates": "End-to-end proof of the BQ-side half of WF-11 Node 13's matched_direct enum. Round 5 schema (domain_key STRING NOT NULL keyed) accepts SELECT against the bootstrap-apply-inserted row; returned drive_folder_id matches what was written 2026-04-29T17:57:59Z."
+    }
+  },
+  "verification_coverage": {
+    "validated_by_this_probe": [
+      "SA-JWT mint with bigquery.readonly scope (Round 5 Node 13's exact mint pattern)",
+      "Parameterized BQ query API against new schema (both new tables)",
+      "client_folder_registry round-trip integrity (insert via bootstrap apply 2026-04-29 → SELECT via this probe 2026-04-30 returns exact match)",
+      "domain_alias query path (graceful no-match return)"
+    ],
+    "still_pending_real_traffic_validation": [
+      "Bypass-Copy → Round 5 Node 13 → matched_direct integration on a teams@-organized recorded meeting (the path_z_metadata_only enum was validated on exec 23591 yesterday for Bypass-Copy; matched_direct requires teams@ as organizer)",
+      "Drive PATCH with addParents/removeParents using clientFolderId resolved from registry (structurally identical to legacy Node 13 PATCH pattern; low risk)",
+      "Edge cases: unmatched_registry_miss (requires meeting from new org), unmatched_only_generic_or_host_emails (requires teams@-organized meeting with all generic-domain attendees)"
+    ]
+  },
+  "interpretation": "After this probe, the largest unverified surface in Round 5 (BQ-side half of registry-lookup) is now empirically validated. The remaining unverified surface is the integration with Bypass-Copy decision + Drive PATCH execution, which is structurally proven elsewhere (Round 4 Node 13 used the same Drive PATCH pattern; Bypass-Copy was validated on exec 23591). Net: ~80% of Round 5's verification coverage closed; remaining 20% is real-traffic-only and bounded by structural similarity to known-good patterns.",
+  "rollback_workflow": "Workflow HCzIDsDc6gW9Q2AK is deactivated. Can be deleted via mcp__n8n-direct__n8n_delete_workflow if no longer needed; or kept INACTIVE as a re-runnable validation harness for future Round 5 schema changes."
+}

@@ -39,7 +39,7 @@
       "type": "string",
       "value": "ops-alerts",
       "secret": false,
-      "consumed_by": ["WF-02", "WF-03", "WF-04", "WF-08", "All agents"],
+      "consumed_by": ["WF-02", "WF-03", "WF-04", "WF-08", "WF-12", "All agents"],
       "description": "Slack channel for operational alerts, health warnings, and ingestion failures."
     },
     {

@@ -240,12 +240,178 @@
 | Total hard gate tasks | 16 |
 | Total time-boxed decisions | 9 |
 | Total data quality checks | 6 |
-| Total ingestion workflows | 8 + 1 health monitor (ClickUp deferred, Notion added) |
+| Total ingestion workflows | 9 + 1 health monitor + 1 event watcher (ClickUp deferred, Notion added, Meet Recording Sync added, Calendar Event Watcher added) |
 | Total validation queries | 4 |
 | Operational metric checks | 4 |
 | Phase 2 agent builds | 12 milestones |
 | Monthly infrastructure cost | ~$75-125 |
 | Build timeline (Phase 1) | 5 weeks |
+
+---
+
+## WF-11: Google Meet Recording Sync (Added 2026-04-10)
+
+**Design doc**: `reports/precious-tickling-thimble.md`
+**Architecture**: Calendar-first → Meet REST API → Drive routing via DWD
+
+### Phase 1: DWD Authorization (Day 1)
+
+- [ ] W11-01: joshdelos@ gets service account Client ID from GCP Console (`high-bee-492616-f4`)
+- [ ] W11-02: joshdelos@ enables DWD checkbox on service account in GCP
+- [ ] W11-03: joshdelos@ authorizes DWD in Admin Console with 6 scopes (drive, meetings.space.readonly, calendar.events.readonly, calendar.readonly, admin.directory.user.readonly, calendar.events — 6th scope added for WF-12)
+- [ ] W11-04: Update n8n credential impersonation from `teams@` to `joshdelos@chiefaiofficer.com`
+- [ ] W11-05: Test connection in n8n — verify 401 error resolved
+- [ ] W11-06: Share `teams@` Drive folders with service account as Editor
+- [ ] W11-07: Create `/Meet Recordings/` and `/Meet Recordings/Unmatched/` folders in `teams@` Drive
+
+### Phase 2: Build WF-11 Core (Day 1-2)
+
+- [ ] W11-08: Create WF-11 workflow in n8n with Schedule Trigger (30 min)
+- [ ] W11-09: Build Node 2 — JWT generation + timestamp management
+- [ ] W11-10: Build Node 3 — Calendar API event listing (joshdelos@ DWD)
+- [ ] W11-11: Build Node 4 — Pagination + Meet event filtering + deduplication
+- [ ] W11-12: Build Nodes 5-7 — Conference loop → Meet recordings → FILE_GENERATED filter
+- [ ] W11-13: Build Node 8 — Per-recording items + DWD Drive token (organizer impersonation)
+- [ ] W11-14: Test: verify real attendee emails extracted, recordings found
+
+### Phase 3: File Routing + Client Matching (Day 2-3)
+
+- [ ] W11-15: Build Nodes 9-10 — Recording loop → route to teams@ Drive (addParents or download+upload fallback)
+- [ ] W11-16: Build Node 11 — GHL contact lookup (all external attendee emails)
+- [ ] W11-17: Build Nodes 12-14 — Matched/unmatched branching → folder routing
+- [ ] W11-18: Build Node 15 — Slack `#ops-alerts` for unmatched recordings
+- [ ] W11-19: Test: verify files appear in teams@ Drive, client folders populated
+
+### Phase 4: Pinecone Integration + Finalization (Day 3-4)
+
+- [ ] W11-20: Build Node 16 — OpenAI embedding (text-embedding-3-small, 1536-dim)
+- [ ] W11-21: Build Node 17 — Pinecone record build (caio-engagements / caio-unmatched)
+- [ ] W11-22: Build Nodes 18-19 — Pinecone upsert + final lastRun persistence
+- [ ] W11-23: Add `google_meet` entry to `config/chunking_config.json`
+- [ ] W11-24: End-to-end test: GHL booking → meeting → recording → WF-11 → Pinecone
+
+### Phase 5: Slack Reminders (Day 4, optional)
+
+- [ ] W11-25: Build pre-meeting Slack reminder (extend WF-07 or new WF-11a)
+
+---
+
+## WF-12: Google Calendar Event Watcher (Added 2026-04-10, Approved 2026-04-11)
+
+**Design doc**: `reports/prancy-moseying-summit.md`
+**Architecture**: V0 (8 nodes) — syncToken → PATCH attendees. V1 adds SOP tagging + alerts.
+**Tier**: Upgrading to Business Plus — auto-recording via Admin Console. WF-12 is SOP compliance only.
+**Dependency**: DWD runtime token fix (PEM key valid but JWT signing fails in n8n Code node)
+**Status**: PAUSED — all 8 nodes built, real key injected, blocked by DWD runtime failure
+
+### Phase 0: Business Plus Upgrade + DWD Debug — BLOCKING
+
+- [ ] W12-00a: joshdelos@ upgrades to Google Workspace Business Plus (Admin Console → Billing)
+- [ ] W12-00b: joshdelos@ enables auto-recording + auto-transcription (Admin Console → Meet Settings)
+- [ ] W12-00c: Test: create meeting → verify auto-recording starts
+- [x] W12-01: ~~Fix DWD private key~~ — PEM key is valid, injected into Code nodes via MCP API. Runtime JWT signing still fails.
+- [x] W12-02: ~~Add calendar.events scope~~ — Already authorized (9 scopes in n8n credential)
+- [ ] W12-03: Debug DWD runtime token failure — inspect n8n execution error logs for Node 2
+
+### Phase 1: Build V0 Core Sync (45 min)
+
+- [x] W12-04: Create WF-12 workflow in n8n with Schedule Trigger (3 min) — ID: `DSp9WdWAKhxAL3gM`
+- [x] W12-05: Build Node 2 — Admin DWD token (joshdelos@ impersonation) + read staticData.syncTokens
+- [x] W12-06: Build Node 3 — HTTP Request: list domain users (maxResults=500)
+- [x] W12-07: Build Node 4 — Code: pair users with syncTokens
+- [x] W12-08: Build Nodes 5-6 — Split In Batches + per-user DWD sync (syncToken, timeMin guard, organizer JWT generation)
+- [ ] W12-09: Test: verify incremental sync returns recently created Meet events (blocked: DWD key)
+
+### Phase 2: PATCH + Activate (30-45 min)
+
+- [x] W12-10: Build Nodes 7-8 — Split events + idempotency check + PATCH as organizer
+- [ ] W12-11: Test: create Meet event → verify teams@ added, sendUpdates=none (blocked: DWD key)
+- [ ] W12-12: Test: WF-12 twice on same event → no re-PATCH (idempotency) (blocked: DWD key)
+- [ ] W12-13: Test: external organizer → PATCH skipped (blocked: DWD key)
+- [ ] W12-14: Test: event with no attendees → no crash (blocked: DWD key)
+- [ ] W12-15: Verify WF-07 upsert idempotency before activating
+- [ ] W12-16: **Activate workflow** (blocked: DWD key + 6th scope)
+
+### Phase 3: V0 Monitoring (30 min after activation)
+
+- [ ] W12-17: Watch execution logs for errors, verify runtime ~25s
+- [ ] W12-18: Create live Meet event → confirm teams@ appears within 3 min
+
+### V1 Upgrade (Deferred)
+
+- [ ] W12-V1-01: Add SOP categorization node (client_fulfillment / sales_call / internal / exception)
+- [ ] W12-V1-02: Add extendedProperties.shared tagging
+- [ ] W12-V1-03: Add Slack #ops-alerts (deduplicated per eventId per 24h)
+- [ ] W12-V1-04: Add metrics logging node
+- [ ] W12-V1-05: Move user listing to Code node for nextPageToken pagination
+
+---
+
+## Phase 2 Atomic Change Readiness (Added 2026-04-18)
+
+**Phase 2 ships as ONE atomic change or not at all — no 2a/2b split.** The previously-considered partial implementation (pending_classification writes without calendarEventId propagation) was ruled out during co-validate review: (1) NOT NULL constraint on `pending_classification.calendar_event_id` blocks partial writes, (2) the design requires the `Has sb_category?` IF to branch PRE-embedding (not at the Node 17 → Node 18 edge originally proposed). See `reports/indexed-spinning-steele.md` v1.5.3 appendix + 2026-04-18 co-validate revision for full reasoning.
+
+### Gate before Phase 2 begins
+
+- [ ] P2-GATE-01: Post-Monitoring Sign-Off completed per `docs/SingleBrain_FirstData_Validation_Runbook.md` — all 8 explicit questions answered, Q1-Q4 all YES
+- [ ] P2-GATE-02: Phase C decision criterion applied — outcome is "Full Phase 2" (not "P6 WF-Error-Handler")
+- [ ] P2-GATE-03: At least 1 real meeting observed where `sb_category` was null post-WF-12-run (proves the retry queue has actual use)
+
+### calendarEventId propagation (4 existing-node edits)
+
+Each edit must preserve the node's current behavior and add eventId carry-through. All 4 edits ship in one atomic `n8n_update_partial_workflow` call.
+
+- [ ] P2-PROP-01: WF-11 Node 4 (Filter Meet Events) — emit `calendarEventId` in each output item (currently dropped)
+- [ ] P2-PROP-02: WF-11 Node 6 (Get Recordings) — preserve `calendarEventId` through the Code transformation
+- [ ] P2-PROP-03: WF-11 Node 8 (Build Items + Drive Token) — pass `calendarEventId` into each per-recording item
+- [ ] P2-PROP-04: WF-11 Node 12 (Aggregate GHL Match) — preserve `calendarEventId` through aggregation
+
+### pending_classification branch (3 new nodes + 1 IF + rewire)
+
+Pre-embedding branch point per the original design (NOT post-embedding). Inserted between (Node 13a matched + Node 15 unmatched) and Node 16 (OpenAI Embedding).
+
+- [ ] P2-PEND-01: Add `BQ: Has sb_category?` IF node — expression `$('Node 12b - Matched?').item.json.sbCategory` truthy?
+- [ ] P2-PEND-02: Rewire: Node 13a → IF (currently goes to Node 16 directly); Node 15 → IF (currently goes to Node 16 directly)
+- [ ] P2-PEND-03: IF TRUE branch → Node 16 (unchanged embedding path)
+- [ ] P2-PEND-04: IF FALSE branch → add `BQ: Build Pending Row` Code node (row per `pending_classification` schema; includes calendarEventId from P2-PROP edits)
+- [ ] P2-PEND-05: Add `BQ: Insert Pending (EW)` Execute Workflow node → `WF-BQ-Audit-Insert` with `tableName: "pending_classification"`
+- [ ] P2-PEND-06: Terminate FALSE branch after Insert EW (no Node 16 call for quarantined meetings)
+- [ ] P2-PEND-07: Wire EW error output to shared `BQ: Audit Write Failure Alert` node (existing)
+
+### Also required in the same atomic change
+
+- [ ] P2-LEDGER-01: Update `BQ: Build discovered Row` to set `sb_category: null` explicitly for quarantined meetings (instead of undefined)
+- [ ] P2-LEDGER-02: No change to the other 5 ledger builders — they all fire post-classification so `sb_category` is available
+
+### Verification (R1/R2/R3 gauntlet)
+
+- [ ] P2-VER-R1: Subagent verification on the 4 existing-node edits (pre-apply) — catches expression corruption from partial refactoring
+- [ ] P2-VER-R2: Codex co-validate on the atomic plan — catches architectural conflicts with Phase 1's invariants
+- [ ] P2-VER-R3: Subagent verification on the concrete MCP modification operations list (pre-apply) — catches per-operation details (fieldPath, patches, sourceIndex)
+- [ ] P2-VER-SMOKE: Synthetic meeting with `sb_category: null` → expect 1 `pending_classification` row + 0 `embedded` row for that meeting
+- [ ] P2-VER-GOLDEN: Existing happy-path meeting (with `sb_category`) still produces 5 rows (discovered → embedded) unchanged
+
+### References
+
+- Full spec: `reports/indexed-spinning-steele.md` § v1.5.3 Phase 2 appendix (payload shapes, insertId pattern, D8 cache behavior)
+- Co-validate review: `reports/indexed-spinning-steele.md` § "Parallel Development Plan — Co-Validate Revision (2026-04-18)" (critical findings C1-C7)
+- Schema: `docs/SingleBrain_BigQuery_Schema_Step17.md` § pending_classification table (line ~135)
+- Node 17 sensitivity lookup (classification categories): WF-11 Node 17 code — 4 valid categories (client_fulfillment, sales_call, internal, exception)
+- Monitoring gate: `docs/SingleBrain_FirstData_Validation_Runbook.md` § Post-Monitoring Sign-Off
+
+---
+
+## Post-Monitoring Decision Point (Added 2026-04-18)
+
+After Phase B monitoring completes (April 20+ window), the PTO chooses ONE atomic change based on observed failure modes:
+
+| If Phase B shows... | Ship as Phase C | Task Board section |
+|---------------------|-----------------|-------------------|
+| Zero failures, `pending_classification` retry is the visible gap | **Full Phase 2** | § Phase 2 Atomic Change Readiness above |
+| Execution-level failures the ledger can't diagnose | **P6: WF-Error-Handler** | (separate plan, to be created when needed) |
+| Both observed, tied for urgency | P6 first (smaller blast radius), then Phase 2 | sequential |
+
+Do NOT ship both in parallel. Each is its own atomic change with its own R1/R2/R3 verification.
 
 ---
 

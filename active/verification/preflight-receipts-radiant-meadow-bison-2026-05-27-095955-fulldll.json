@@ -1,0 +1,47 @@
+{
+  "skill_version": "1.0",
+  "purpose": "NOTE-2 full-canonical-DDL Step 4a sandbox check (the earlier 092215 receipt used representative columns; this fires the EXACT full canonical DDL for all 3 tables). This is the final pre-fire parser gate per plan row 18.",
+  "workflow_id": "6JFEXS2jotOnGXRj",
+  "apply_target": "radiant-meadow-bison (A2)",
+  "fired_at_utc": "2026-05-27T09:59:11Z",
+  "fired_by": "josh@humanintheloop.ph (authorized full fire-prep / sandbox session)",
+  "exec_id": "70077",
+  "overall_verdict": "FAIL_FULL_DDL_SANDBOX",
+  "headline": "The full canonical dsar_outbox DDL is REJECTED by BigQuery (HTTP 400). conference_transcripts (24 fields) + pinecone_query_audit (15 fields) BOTH PASS with exact partition+cluster. dsar_outbox FAILS. This is a genuine schema-spec bug the representative-column sandbox could not catch — exactly why NOTE-2 required the full-DDL run before the real apply. APPLY IS BLOCKED until the spec is fixed.",
+  "results": {
+    "conference_transcripts": {
+      "create": "PASS (jobComplete, jobId job_iVt9uN8tHvSJcNLZt62TToAcxoRM)",
+      "get": "24 fields, partition=meeting_date, cluster=[client_slug, conference_id], numRows=0",
+      "drop": "DROPPED",
+      "verdict": "PASS — full canonical DDL parses + executes"
+    },
+    "pinecone_query_audit": {
+      "create": "PASS (jobComplete, jobId job_1ilM_ubegDHT7HTOg5CC0n1nZljq)",
+      "get": "15 fields, partition=query_at, cluster=[requester_email, namespace], numRows=0",
+      "drop": "DROPPED",
+      "verdict": "PASS — full canonical DDL parses + executes"
+    },
+    "dsar_outbox": {
+      "create": "FAIL — HTTP 400",
+      "get": "GET_FAIL (table never created)",
+      "drop": "DROPPED (DROP IF EXISTS no-op, 2xx)",
+      "post_drop": "CONFIRMED_GONE (404)",
+      "verdict": "FAIL — full canonical DDL rejected by BigQuery"
+    }
+  },
+  "root_cause_diagnosis": {
+    "finding": "dsar_outbox canonical DDL declares two ARRAY columns as NOT NULL: `target_chunk_ids ARRAY<STRING> NOT NULL` (spec line 305) + `target_conference_ids ARRAY<STRING> NOT NULL` (spec line 306). BigQuery DOES NOT ALLOW the NOT NULL constraint on ARRAY-typed columns — arrays are inherently non-nullable (an absent array is the empty array [], never NULL), so `ARRAY<...> NOT NULL` is a DDL parse error -> HTTP 400.",
+    "evidence": "The 092215 representative-column sandbox used `target_chunk_ids ARRAY<STRING>` (WITHOUT NOT NULL) and PASSED. The only delta between that pass and this 400 is the two `ARRAY<STRING> NOT NULL` columns now present in the full canonical DDL. conference_transcripts + pinecone_query_audit (which have ARRAY columns WITHOUT NOT NULL — e.g. returned_chunk_ids ARRAY<STRING>) both passed. This isolates the failure to the ARRAY NOT NULL construct on dsar_outbox.",
+    "error_body_caveat": "The probe's safe() wrapper truncated BigQuery's error to 'Request failed with status code 400' — the full BQ error text (which would name the offending column) was not captured. The diagnosis above is by isolation (representative-passed-without-NOT-NULL vs full-failed-with-NOT-NULL on the same two ARRAY columns) + the known BigQuery rule, not by reading BQ's verbatim message. A confirming re-probe could capture the full error body, but the isolation evidence is conclusive.",
+    "class": "schema-spec bug — same family as CLAUDE.md L101 (BQ ALTER ADD COLUMN DEFAULT rejection): a DDL construct that looks valid but BQ rejects. Caught only by live full-DDL sandbox, not by review rounds or representative sandbox.",
+    "spec_location": "reports/conference-transcripts-bq-pinecone-schema.md lines 305-306 (dsar_outbox DDL)"
+  },
+  "proposed_fix": {
+    "edit": "In reports/conference-transcripts-bq-pinecone-schema.md dsar_outbox DDL, remove NOT NULL from the two ARRAY columns: `target_chunk_ids ARRAY<STRING>` and `target_conference_ids ARRAY<STRING>` (drop the NOT NULL token from both). Non-emptiness, if required, is an app-side invariant (same pattern as participant_consent_map: BQ can't enforce JSON-object non-emptiness either, so the producer enforces it). Optionally add a comment noting BQ rejects ARRAY NOT NULL.",
+    "operator_decision_needed": "This is a canonical-spec edit. The spec is RATIFIED (client-ack). Removing an unenforceable NOT NULL is a correctness fix, not a semantic weakening (arrays were never going to be NULL anyway), but it touches the ratified artifact — recommend recording as a Codex-found correctness fix + re-running the full-DDL sandbox to confirm GREEN before the real apply.",
+    "after_fix": "re-run this full-DDL sandbox; expect all 3 PASS; THEN the real A2 apply is parser-clean."
+  },
+  "residue_check": "ZERO residue. conference_transcripts + pinecone_query_audit sandbox tables CREATEd then DROPPED (2xx). dsar_outbox never created (400). All 3 post-drop reads = 404 CONFIRMED_GONE. Clone 6JFEXS2jotOnGXRj DEACTIVATED post-fire.",
+  "decision": "DO NOT PROCEED TO REAL A2 APPLY. The full-DDL sandbox gate (plan row 18) is RED on dsar_outbox. Fix the spec (remove ARRAY NOT NULL), re-run this sandbox to GREEN, then re-authorize the real apply.",
+  "validates": "The NOTE-2 discipline from the 092215 receipt: 'real Step 4a should sandbox the FULL canonical DDL, not the representative variant.' Had we fired the real apply off the representative-column PASS, the dsar_outbox CREATE would have failed mid-apply (400) AFTER conference_transcripts + pinecone_query_audit were already created — a partial-apply state. The full-DDL sandbox caught it pre-production."
+}

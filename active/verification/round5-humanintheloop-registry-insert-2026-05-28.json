@@ -1,0 +1,59 @@
+{
+  "verification_id": "round5-humanintheloop-registry-insert-2026-05-28",
+  "checked_at": "2026-05-27T19:50:23Z",
+  "operator_authorization": "Approved: insert humanintheloop.ph registry row for 2026-05-28 repeat induced test",
+  "purpose": "Temporary client_folder_registry row for repeat Round 5 matched_direct induced test using josh@humanintheloop.ph.",
+  "context": {
+    "note": "Live n8n exec 47949 from 2026-05-21 already showed routingReason matched_direct for the prior humanintheloop.ph induced test. This 2026-05-28 row is repeat evidence using a fresh Drive folder and fresh bootstrap_source tag.",
+    "prior_pass_execution_id": "47949",
+    "prior_pass_started_at": "2026-05-21T12:30:05.052Z"
+  },
+  "registry_row": {
+    "domain_key": "humanintheloop.ph",
+    "display_name": "Human In The Loop",
+    "drive_folder_id": "16Uac_fGZjnEu6GvdEhYwWusDmBy5z-CG",
+    "bootstrap_source": "induced_test_2026_05_28",
+    "archive_enforcement": null
+  },
+  "insert_workflow": {
+    "id": "EQgCXQeiUyB36WzM",
+    "name": "HumanInTheLoop-Registry-Insert-OneShot (2026-05-28)",
+    "webhook_path": "humanintheloop-registry-insert-2026-05-28",
+    "source_clone": "17aY1koIJH3tdCxe",
+    "post_fire_active": false
+  },
+  "insert_result": {
+    "overall_pass": true,
+    "branch": "A (archive_enforcement present)",
+    "insert_job_id": "job_Lie8htJhXOUUpk3uDr1Uc-rfEi4e",
+    "dml_affected_row_count": "1",
+    "post_verify_job_id": "job_ieg_hWKs1Dud_w2he19TdvVKHb0w",
+    "post_verify_row": {
+      "domain_key": "humanintheloop.ph",
+      "drive_folder_id": "16Uac_fGZjnEu6GvdEhYwWusDmBy5z-CG"
+    }
+  },
+  "rollback_workflow_prepared": {
+    "id": "JPUUDPUjw2uYILb1",
+    "name": "HumanInTheLoop-Registry-Delete-OneShot (2026-05-28)",
+    "webhook_path": "humanintheloop-registry-delete-2026-05-28",
+    "source_clone": "lZ2BHK9KETOx5rPt",
+    "active": false,
+    "delete_predicate": "domain_key = 'humanintheloop.ph' AND bootstrap_source = 'induced_test_2026_05_28'"
+  },
+  "next_operator_steps": [
+    "Book a new recorded Meet organized by teams@chiefaiofficer.com.",
+    "Invite josh@humanintheloop.ph.",
+    "Use title [INDUCED-TEST] Round 5 matched_direct - DELETE-CANDIDATE 2026-05-28.",
+    "Record for at least 60 seconds and explicitly end the meeting.",
+    "Wait for recording to land, then wait for next WF-11 :00/:30 tick.",
+    "Verify Node 13 routingReason equals matched_direct before cleanup."
+  ],
+  "cleanup_required_after_test": [
+    "Reject or otherwise remove the induced-test Slack PM Review/Pinecone record.",
+    "Fire rollback workflow JPUUDPUjw2uYILb1 to delete the temp registry row.",
+    "Trash the induced-test Drive folder and copied recording artifacts after evidence capture.",
+    "Write post-test verification receipt."
+  ],
+  "overall_verdict": "TEMP_REGISTRY_ROW_INSERTED_ROLLBACK_READY"
+}

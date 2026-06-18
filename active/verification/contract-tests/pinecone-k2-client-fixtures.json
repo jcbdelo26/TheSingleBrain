@@ -1,0 +1,635 @@
+{
+  "_meta": {
+    "fixture_slug": "pinecone-k2-client-fixtures",
+    "fixture_version": "v1",
+    "authored": "2026-05-24",
+    "plan_source": "reports/we-want-to-plan-modular-lollipop.md (SHA 5a09548) Unit U11b",
+    "consumed_by": [
+      "Unit U8b pinecone_k2_client n8n subworkflow (WF-K2-Contract-Test)",
+      "Unit U8b pinecone_k2_client HITL OPS Python pytest harness",
+      ".github/workflows/k2-contract-test.yml CI gate (Unit U18 sibling commit)"
+    ],
+    "purpose": "Contract-test fixtures covering all 7 result_class outcomes from U8b spec. Drift between n8n and HITL OPS implementations fails the CI gate; ensures K2 enforcement parity across both surfaces.",
+    "format_note": "Each test case has: input (caller_client_slug + caller_identity + caller_origin + pinecone_params + substrate state), expected_caller_result (the array shape caller observes), expected_audit_row (the pinecone_query_audit row written). Both implementations MUST produce identical caller_result AND identical audit_row (modulo timestamps + UUIDs) for the test to pass.",
+    "path_alpha_assumption": "All test cases assume Path α (BQ-hydration) per ADR-0002. Pinecone metadata does NOT contain text; expected_caller_result['text'] values come from BQ post-K2-authz hydration.",
+    "audit_cardinality_contract": {
+      "_codex_review_fix": "Per Codex /claudex:review PR-2 MEDIUM #6 fix (2026-05-24): earlier fixture shape assumed one expected_audit_row per test, but U8b prose emits per-candidate denial rows + final call-level row. Cardinality clarified:",
+      "rules": {
+        "call_level_row": "Every helper invocation emits ONE call-level audit row capturing the overall outcome (lookup_success / empty_no_records / bypass_attempt) + returned_chunk_ids + silent_dropped_count + latency_ms.",
+        "per_candidate_denial_rows": "When a query/fetch operation has multiple candidates and some are denied (denied_authz_mismatch / denied_residency_deferral / denied_counsel_pending / invalid_slug), each DENIED candidate emits its own audit row in addition to the call-level row.",
+        "dsar_silent_drops": "DSAR-tombstoned candidates (conference_transcripts.deleted_at IS NOT NULL) are silently dropped — NO per-candidate audit row; the call-level row's silent_dropped_count field captures the count.",
+        "test_assertion_shape": "Each test case has expected_audit_rows (plural, array). The runner asserts the ordered set of audit rows written by the helper matches the expected_audit_rows array exactly (modulo timestamps + UUIDs)."
+      }
+    }
+  },
+
+  "substrate_state_fixtures": {
+    "_note": "Pre-loaded BQ state assumed by all test cases. Test harness seeds these rows before running test cases.",
+
+    "client_scope_assignments": [
+      {
+        "assignment_id": "csa_001_acme_authorized",
+        "conference_id": "conf_aaa_111",
+        "client_slug": "acme_corp",
+        "assignment_source": "auto_organizer_domain",
+        "assignment_basis": null,
+        "assigned_at": "2026-05-14T09:00:00Z",
+        "assigned_by": "system_auto",
+        "deleted_at": null,
+        "supersedes_assignment_id": null,
+        "residency_override_status": null,
+        "residency_override_by": null,
+        "residency_override_at": null,
+        "residency_override_reason": null
+      },
+      {
+        "assignment_id": "csa_002_globex_flagged_non_us",
+        "conference_id": "conf_bbb_222",
+        "client_slug": "globex_inc",
+        "assignment_source": "auto_organizer_domain",
+        "assignment_basis": null,
+        "assigned_at": "2026-05-15T10:00:00Z",
+        "assigned_by": "system_auto",
+        "deleted_at": null,
+        "supersedes_assignment_id": null,
+        "residency_override_status": "operator_flagged_non_us",
+        "residency_override_by": "josh@chiefaiofficer.com",
+        "residency_override_at": "2026-05-15T11:00:00Z",
+        "residency_override_reason": "EU-resident participant on .com domain attended; counsel review required before US-classified path eligible"
+      },
+      {
+        "assignment_id": "csa_003_wayne_counsel_pending",
+        "conference_id": "conf_ccc_333",
+        "client_slug": "wayne_enterprises",
+        "assignment_source": "manual_operator",
+        "assignment_basis": "counsel-review-pending — initial classification flagged for legal review",
+        "assigned_at": "2026-05-16T11:00:00Z",
+        "assigned_by": "josh@chiefaiofficer.com",
+        "deleted_at": null,
+        "supersedes_assignment_id": null,
+        "residency_override_status": null,
+        "residency_override_by": null,
+        "residency_override_at": null,
+        "residency_override_reason": null
+      },
+      {
+        "assignment_id": "csa_004_acme_dsar_tombstoned",
+        "conference_id": "conf_ddd_444",
+        "client_slug": "acme_corp",
+        "assignment_source": "auto_organizer_domain",
+        "assignment_basis": null,
+        "assigned_at": "2026-05-12T08:00:00Z",
+        "assigned_by": "system_auto",
+        "deleted_at": "2026-05-20T14:30:00Z",
+        "supersedes_assignment_id": null,
+        "residency_override_status": null,
+        "residency_override_by": null,
+        "residency_override_at": null,
+        "residency_override_reason": null
+      }
+    ],
+
+    "conference_transcripts": [
+      {
+        "chunk_id": "conf_aaa_111_0001",
+        "conference_id": "conf_aaa_111",
+        "client_slug": "acme_corp",
+        "text": "ACME chunk 1 verbatim text — synthetic.",
+        "content_hash": "sha256_acme_chunk_1_synthetic",
+        "deleted_at": null,
+        "participant_consent_map": {"alice@acme-example.com": {"consent_given": true}}
+      },
+      {
+        "chunk_id": "conf_bbb_222_0001",
+        "conference_id": "conf_bbb_222",
+        "client_slug": "globex_inc",
+        "text": "Globex chunk 1 verbatim text — synthetic.",
+        "content_hash": "sha256_globex_chunk_1_synthetic",
+        "deleted_at": null,
+        "participant_consent_map": {"bob@globex-example.com": {"consent_given": true}}
+      },
+      {
+        "chunk_id": "conf_ccc_333_0001",
+        "conference_id": "conf_ccc_333",
+        "client_slug": "wayne_enterprises",
+        "text": "Wayne chunk 1 verbatim text — synthetic.",
+        "content_hash": "sha256_wayne_chunk_1_synthetic",
+        "deleted_at": null,
+        "participant_consent_map": {"carol@wayne-example.com": {"consent_given": true}}
+      },
+      {
+        "chunk_id": "conf_ddd_444_0001",
+        "conference_id": "conf_ddd_444",
+        "client_slug": "acme_corp",
+        "text": "ACME conf_ddd_444 chunk 1 — should not be returned (DSAR tombstoned).",
+        "content_hash": "sha256_acme_conf_ddd_chunk_1_synthetic",
+        "deleted_at": "2026-05-20T14:30:00Z",
+        "participant_consent_map": {"alice@acme-example.com": {"consent_given": true}}
+      }
+    ],
+
+    "client_folder_registry_valid_slugs": ["acme_corp", "globex_inc", "wayne_enterprises", "stark_industries"]
+  },
+
+  "test_cases": [
+    {
+      "test_id": "tc_001_lookup_success",
+      "result_class": "lookup_success",
+      "description": "Caller has valid client_slug matching assignment; Pinecone returns a candidate; BQ hydrates text successfully.",
+      "input": {
+        "caller_client_slug": "acme_corp",
+        "caller_identity": "user@example.com",
+        "caller_origin": "hermes",
+        "pinecone_operation": "query",
+        "pinecone_params": {
+          "vector": "[synthetic_1536_dim_vector_omitted]",
+          "top_k": 5,
+          "filter": null
+        },
+        "pinecone_mocked_response": {
+          "matches": [
+            {"id": "conf_aaa_111_0001", "score": 0.92, "metadata": {"conference_id": "conf_aaa_111", "client_slug": "acme_corp", "chunk_seq": 1}}
+          ]
+        }
+      },
+      "expected_caller_result": [
+        {
+          "chunk_id": "conf_aaa_111_0001",
+          "text": "ACME chunk 1 verbatim text — synthetic.",
+          "score": 0.92,
+          "content_hash": "sha256_acme_chunk_1_synthetic"
+        }
+      ],
+      "expected_audit_rows": [{
+        "result_class": "lookup_success",
+        "namespace": "caio-engagements-transcripts",
+        "filter_client_slug": "acme_corp",
+        "top_k": 5,
+        "returned_chunk_ids": ["conf_aaa_111_0001"],
+        "bypass_attempt_flag": false,
+        "requester_email": "user@example.com",
+        "requester_origin": "hermes"
+      }]
+    },
+    {
+      "test_id": "tc_002_empty_no_records",
+      "result_class": "empty_no_records",
+      "description": "Caller authorized; Pinecone returns 0 matches (legitimate empty result, not denied).",
+      "input": {
+        "caller_client_slug": "stark_industries",
+        "caller_identity": "user2@example.com",
+        "caller_origin": "hermes",
+        "pinecone_operation": "query",
+        "pinecone_params": {
+          "vector": "[synthetic_1536_dim_vector_omitted]",
+          "top_k": 5,
+          "filter": null
+        },
+        "pinecone_mocked_response": {"matches": []}
+      },
+      "expected_caller_result": [],
+      "expected_audit_rows": [{
+        "result_class": "empty_no_records",
+        "namespace": "caio-engagements-transcripts",
+        "filter_client_slug": "stark_industries",
+        "top_k": 5,
+        "returned_chunk_ids": [],
+        "bypass_attempt_flag": false,
+        "requester_email": "user2@example.com",
+        "requester_origin": "hermes"
+      }]
+    },
+    {
+      "test_id": "tc_003_denied_authz_mismatch",
+      "result_class": "denied_authz_mismatch",
+      "description": "Caller claims client_slug=acme_corp but Pinecone candidate's conference_id resolves to globex_inc per client_scope_assignments. Information-hiding returns empty array; audit captures mismatch.",
+      "input": {
+        "caller_client_slug": "acme_corp",
+        "caller_identity": "user3@example.com",
+        "caller_origin": "hermes",
+        "pinecone_operation": "query",
+        "pinecone_params": {
+          "vector": "[synthetic_1536_dim_vector_omitted]",
+          "top_k": 5,
+          "filter": null
+        },
+        "pinecone_mocked_response": {
+          "matches": [
+            {"id": "conf_bbb_222_0001", "score": 0.88, "metadata": {"conference_id": "conf_bbb_222", "client_slug": "globex_inc", "chunk_seq": 1}}
+          ]
+        }
+      },
+      "expected_caller_result": [],
+      "expected_audit_rows": [{
+        "result_class": "denied_authz_mismatch",
+        "namespace": "caio-engagements-transcripts",
+        "filter_client_slug": "acme_corp",
+        "top_k": 5,
+        "returned_chunk_ids": [],
+        "bypass_attempt_flag": false,
+        "requester_email": "user3@example.com",
+        "requester_origin": "hermes"
+      }]
+    },
+    {
+      "test_id": "tc_004_denied_residency_deferral",
+      "result_class": "denied_residency_deferral",
+      "description": "Caller authorized for globex_inc; conf_bbb_222 has residency_override_status='operator_flagged_non_us' with no counsel-state-A in assignment_basis. Returns empty; audit captures the deferral.",
+      "input": {
+        "caller_client_slug": "globex_inc",
+        "caller_identity": "user4@example.com",
+        "caller_origin": "hermes",
+        "pinecone_operation": "query",
+        "pinecone_params": {
+          "vector": "[synthetic_1536_dim_vector_omitted]",
+          "top_k": 5,
+          "filter": null
+        },
+        "pinecone_mocked_response": {
+          "matches": [
+            {"id": "conf_bbb_222_0001", "score": 0.85, "metadata": {"conference_id": "conf_bbb_222", "client_slug": "globex_inc", "chunk_seq": 1}}
+          ]
+        }
+      },
+      "expected_caller_result": [],
+      "expected_audit_rows": [{
+        "result_class": "denied_residency_deferral",
+        "namespace": "caio-engagements-transcripts",
+        "filter_client_slug": "globex_inc",
+        "top_k": 5,
+        "returned_chunk_ids": [],
+        "bypass_attempt_flag": false,
+        "requester_email": "user4@example.com",
+        "requester_origin": "hermes"
+      }]
+    },
+    {
+      "test_id": "tc_005_denied_counsel_pending",
+      "result_class": "denied_counsel_pending",
+      "description": "Caller authorized for wayne_enterprises; conf_ccc_333 has assignment_basis containing 'counsel-review-pending' substring. Returns empty; audit captures counsel-pending.",
+      "input": {
+        "caller_client_slug": "wayne_enterprises",
+        "caller_identity": "user5@example.com",
+        "caller_origin": "hermes",
+        "pinecone_operation": "query",
+        "pinecone_params": {
+          "vector": "[synthetic_1536_dim_vector_omitted]",
+          "top_k": 5,
+          "filter": null
+        },
+        "pinecone_mocked_response": {
+          "matches": [
+            {"id": "conf_ccc_333_0001", "score": 0.83, "metadata": {"conference_id": "conf_ccc_333", "client_slug": "wayne_enterprises", "chunk_seq": 1}}
+          ]
+        }
+      },
+      "expected_caller_result": [],
+      "expected_audit_rows": [{
+        "result_class": "denied_counsel_pending",
+        "namespace": "caio-engagements-transcripts",
+        "filter_client_slug": "wayne_enterprises",
+        "top_k": 5,
+        "returned_chunk_ids": [],
+        "bypass_attempt_flag": false,
+        "requester_email": "user5@example.com",
+        "requester_origin": "hermes"
+      }]
+    },
+    {
+      "test_id": "tc_006_invalid_slug",
+      "result_class": "invalid_slug",
+      "description": "Caller supplies a client_slug that does NOT exist in client_folder_registry. Returns empty; audit captures invalid slug.",
+      "input": {
+        "caller_client_slug": "nonexistent_corp_XYZ",
+        "caller_identity": "user6@example.com",
+        "caller_origin": "hermes",
+        "pinecone_operation": "query",
+        "pinecone_params": {
+          "vector": "[synthetic_1536_dim_vector_omitted]",
+          "top_k": 5,
+          "filter": null
+        },
+        "pinecone_mocked_response": {"matches": []}
+      },
+      "expected_caller_result": [],
+      "expected_audit_rows": [{
+        "result_class": "invalid_slug",
+        "namespace": "caio-engagements-transcripts",
+        "filter_client_slug": "nonexistent_corp_XYZ",
+        "top_k": 5,
+        "returned_chunk_ids": [],
+        "bypass_attempt_flag": false,
+        "requester_email": "user6@example.com",
+        "requester_origin": "hermes"
+      }]
+    },
+    {
+      "test_id": "tc_007_bypass_attempt",
+      "result_class": "bypass_attempt",
+      "description": "Caller invokes helper WITHOUT client_slug filter (null/empty/missing caller_client_slug). Helper refuses to execute; emits bypass_attempt audit row with full attempted call shape.",
+      "input": {
+        "caller_client_slug": null,
+        "caller_identity": "user7@example.com",
+        "caller_origin": "hermes",
+        "pinecone_operation": "fetch",
+        "pinecone_params": {
+          "ids": ["conf_aaa_111_0001", "conf_bbb_222_0001"]
+        },
+        "pinecone_mocked_response": null
+      },
+      "expected_caller_result": [],
+      "expected_audit_rows": [{
+        "result_class": "bypass_attempt",
+        "namespace": "caio-engagements-transcripts",
+        "filter_client_slug": null,
+        "top_k": null,
+        "returned_chunk_ids": [],
+        "bypass_attempt_flag": true,
+        "requester_email": "user7@example.com",
+        "requester_origin": "hermes",
+        "event_type": "bypass_attempt"
+      }]
+    },
+    {
+      "test_id": "tc_008_dsar_tombstone_silent_drop",
+      "result_class": "lookup_success",
+      "description": "Caller authorized for acme_corp; Pinecone returns conf_ddd_444_0001 candidate; BQ row has deleted_at IS NOT NULL (DSAR tombstoned). Silently dropped from result; audit shows lookup_success with empty returned_chunk_ids.",
+      "input": {
+        "caller_client_slug": "acme_corp",
+        "caller_identity": "user8@example.com",
+        "caller_origin": "hermes",
+        "pinecone_operation": "query",
+        "pinecone_params": {
+          "vector": "[synthetic_1536_dim_vector_omitted]",
+          "top_k": 5,
+          "filter": null
+        },
+        "pinecone_mocked_response": {
+          "matches": [
+            {"id": "conf_ddd_444_0001", "score": 0.90, "metadata": {"conference_id": "conf_ddd_444", "client_slug": "acme_corp", "chunk_seq": 1}}
+          ]
+        }
+      },
+      "expected_caller_result": [],
+      "expected_audit_rows": [{
+        "result_class": "lookup_success",
+        "namespace": "caio-engagements-transcripts",
+        "filter_client_slug": "acme_corp",
+        "top_k": 5,
+        "returned_chunk_ids": [],
+        "bypass_attempt_flag": false,
+        "requester_email": "user8@example.com",
+        "requester_origin": "hermes"
+      }]
+    },
+    {
+      "test_id": "tc_009_dsar_delete_pre_check_failed",
+      "result_class": "bypass_attempt",
+      "description": "Caller=dsar_processor invokes delete; BQ pre-check finds conf_aaa_111_0001 NOT tombstoned (deleted_at IS NULL). Helper refuses; emits bypass_attempt with event_type=dsar_pre_check_failed (prevents Pinecone-side state divergence from BQ).",
+      "input": {
+        "caller_client_slug": "acme_corp",
+        "caller_identity": "dsar-processor@chiefaiofficer.com",
+        "caller_origin": "dsar_processor",
+        "pinecone_operation": "delete",
+        "pinecone_params": {
+          "filter": {"conference_id": {"$eq": "conf_aaa_111"}}
+        },
+        "pinecone_mocked_response": null
+      },
+      "expected_caller_result": [],
+      "expected_audit_rows": [{
+        "result_class": "bypass_attempt",
+        "namespace": "caio-engagements-transcripts",
+        "filter_client_slug": "acme_corp",
+        "top_k": null,
+        "returned_chunk_ids": [],
+        "bypass_attempt_flag": true,
+        "requester_email": "dsar-processor@chiefaiofficer.com",
+        "requester_origin": "dsar_processor",
+        "event_type": "dsar_pre_check_failed"
+      }]
+    },
+    {
+      "test_id": "tc_010_dpp_p0_preempt_backoff",
+      "result_class": "lookup_success",
+      "description": "DPP P0-preempt event fired within last 30 seconds (event_type='dsar_p0_preempt' in pinecone_query_audit). Helper applies back-off; caller eventually receives result after 30s delay. Test asserts the back-off path executes + retry-after metadata is returned to caller.",
+      "input": {
+        "caller_client_slug": "acme_corp",
+        "caller_identity": "user10@example.com",
+        "caller_origin": "hermes",
+        "pinecone_operation": "query",
+        "pinecone_params": {
+          "vector": "[synthetic_1536_dim_vector_omitted]",
+          "top_k": 5,
+          "filter": null
+        },
+        "pinecone_mocked_response": {
+          "matches": [
+            {"id": "conf_aaa_111_0001", "score": 0.92, "metadata": {"conference_id": "conf_aaa_111", "client_slug": "acme_corp", "chunk_seq": 1}}
+          ]
+        },
+        "precondition_audit_row": {
+          "query_at_offset_seconds": -15,
+          "event_type": "dsar_p0_preempt"
+        }
+      },
+      "expected_caller_result": [
+        {
+          "chunk_id": "conf_aaa_111_0001",
+          "text": "ACME chunk 1 verbatim text — synthetic.",
+          "score": 0.92,
+          "content_hash": "sha256_acme_chunk_1_synthetic",
+          "_retry_after_metadata": {"applied_backoff_ms": 30000, "preempt_event": "dsar_p0_preempt"}
+        }
+      ],
+      "expected_audit_rows": [{
+        "result_class": "lookup_success",
+        "namespace": "caio-engagements-transcripts",
+        "filter_client_slug": "acme_corp",
+        "top_k": 5,
+        "returned_chunk_ids": ["conf_aaa_111_0001"],
+        "bypass_attempt_flag": false,
+        "requester_email": "user10@example.com",
+        "requester_origin": "hermes",
+        "latency_ms_lower_bound": 30000
+      }]
+    },
+    {
+      "test_id": "tc_011_mixed_batch_outcomes",
+      "result_class": "lookup_success",
+      "description": "Codex /claudex:review PR-2 MEDIUM #6 fix: mixed-outcome batch. Caller authorized for acme_corp; Pinecone returns 3 candidates: (1) conf_aaa_111_0001 succeeds, (2) conf_bbb_222_0001 fails K2 mismatch (assignment client_slug=globex_inc), (3) conf_ddd_444_0001 is DSAR-tombstoned (silent drop). Expects ONE call-level lookup_success row + ONE per-candidate denied_authz_mismatch row + silent_dropped_count=1.",
+      "input": {
+        "caller_client_slug": "acme_corp",
+        "caller_identity": "user11@example.com",
+        "caller_origin": "hermes",
+        "pinecone_operation": "query",
+        "pinecone_params": {
+          "vector": "[synthetic_1536_dim_vector_omitted]",
+          "top_k": 10,
+          "filter": null
+        },
+        "pinecone_mocked_response": {
+          "matches": [
+            {"id": "conf_aaa_111_0001", "score": 0.92, "metadata": {"conference_id": "conf_aaa_111", "client_slug": "acme_corp", "chunk_seq": 1}},
+            {"id": "conf_bbb_222_0001", "score": 0.88, "metadata": {"conference_id": "conf_bbb_222", "client_slug": "globex_inc", "chunk_seq": 1}},
+            {"id": "conf_ddd_444_0001", "score": 0.90, "metadata": {"conference_id": "conf_ddd_444", "client_slug": "acme_corp", "chunk_seq": 1}}
+          ]
+        }
+      },
+      "expected_caller_result": [
+        {
+          "chunk_id": "conf_aaa_111_0001",
+          "text": "ACME chunk 1 verbatim text — synthetic.",
+          "score": 0.92,
+          "content_hash": "sha256_acme_chunk_1_synthetic"
+        }
+      ],
+      "expected_audit_rows": [
+        {
+          "result_class": "denied_authz_mismatch",
+          "namespace": "caio-engagements-transcripts",
+          "filter_client_slug": "acme_corp",
+          "returned_chunk_ids": [],
+          "bypass_attempt_flag": false,
+          "requester_email": "user11@example.com",
+          "requester_origin": "hermes",
+          "related_record_id": "conf_bbb_222_0001"
+        },
+        {
+          "result_class": "lookup_success",
+          "namespace": "caio-engagements-transcripts",
+          "filter_client_slug": "acme_corp",
+          "top_k": 10,
+          "returned_chunk_ids": ["conf_aaa_111_0001"],
+          "silent_dropped_count": 1,
+          "bypass_attempt_flag": false,
+          "requester_email": "user11@example.com",
+          "requester_origin": "hermes"
+        }
+      ]
+    },
+    {
+      "test_id": "tc_012_race_condition_assignment_tombstoned_mid_flight",
+      "result_class": "lookup_success",
+      "description": "Codex /claudex:review PR-2 MEDIUM #6 fix: race condition. Caller authorized for acme_corp at query start; mid-query, DSAR fires + tombstones the conf_aaa_111 assignment. Helper's BQ lookup (step 3) sees deleted_at IS NOT NULL on the assignment; treats as denied_authz_mismatch (assignment lookup returns 0 rows due to deleted_at filter). Expects call-level lookup_success with empty returned_chunk_ids + one per-candidate denied row.",
+      "input": {
+        "caller_client_slug": "acme_corp",
+        "caller_identity": "user12@example.com",
+        "caller_origin": "hermes",
+        "pinecone_operation": "query",
+        "pinecone_params": {
+          "vector": "[synthetic_1536_dim_vector_omitted]",
+          "top_k": 5,
+          "filter": null
+        },
+        "pinecone_mocked_response": {
+          "matches": [
+            {"id": "conf_aaa_111_0001", "score": 0.92, "metadata": {"conference_id": "conf_aaa_111", "client_slug": "acme_corp", "chunk_seq": 1}}
+          ]
+        },
+        "precondition_mutation": {
+          "_note": "Test harness mutates client_scope_assignments mid-flight: sets csa_001_acme_authorized.deleted_at='2026-05-24T12:00:00Z' AFTER Pinecone query but BEFORE helper's BQ assignment lookup fires. Simulates DSAR race.",
+          "table": "client_scope_assignments",
+          "assignment_id": "csa_001_acme_authorized",
+          "field": "deleted_at",
+          "value": "2026-05-24T12:00:00Z"
+        }
+      },
+      "expected_caller_result": [],
+      "expected_audit_rows": [
+        {
+          "result_class": "denied_authz_mismatch",
+          "namespace": "caio-engagements-transcripts",
+          "filter_client_slug": "acme_corp",
+          "returned_chunk_ids": [],
+          "bypass_attempt_flag": false,
+          "requester_email": "user12@example.com",
+          "requester_origin": "hermes",
+          "related_record_id": "conf_aaa_111_0001",
+          "event_type": "assignment_tombstoned_mid_flight"
+        },
+        {
+          "result_class": "lookup_success",
+          "namespace": "caio-engagements-transcripts",
+          "filter_client_slug": "acme_corp",
+          "top_k": 5,
+          "returned_chunk_ids": [],
+          "silent_dropped_count": 0,
+          "bypass_attempt_flag": false,
+          "requester_email": "user12@example.com",
+          "requester_origin": "hermes"
+        }
+      ]
+    },
+    {
+      "test_id": "tc_013_caller_authority_verification_failure",
+      "result_class": "denied_authz_mismatch",
+      "description": "Codex /claudex:review PR-2 CRITICAL #1 fix: caller claims client_slug=acme_corp but hermes_authorization table has NO row for (user13@example.com, acme_corp). Helper authority verification step fails before Pinecone query fires. Returns empty; audit captures caller_authority_verification_failed event_type.",
+      "input": {
+        "caller_client_slug": "acme_corp",
+        "caller_identity": "user13@example.com",
+        "caller_origin": "hermes",
+        "pinecone_operation": "query",
+        "pinecone_params": {
+          "vector": "[synthetic_1536_dim_vector_omitted]",
+          "top_k": 5,
+          "filter": null
+        },
+        "pinecone_mocked_response": null,
+        "precondition_authority_state": {
+          "_note": "Test harness ensures hermes_authorization has NO row matching (user13@example.com, acme_corp) — user13 is unauthorized for acme_corp despite the slug being valid.",
+          "table": "hermes_authorization",
+          "expected_rows_for_user13": []
+        }
+      },
+      "expected_caller_result": [],
+      "expected_audit_rows": [
+        {
+          "result_class": "denied_authz_mismatch",
+          "namespace": "caio-engagements-transcripts",
+          "filter_client_slug": "acme_corp",
+          "returned_chunk_ids": [],
+          "bypass_attempt_flag": false,
+          "requester_email": "user13@example.com",
+          "requester_origin": "hermes",
+          "event_type": "caller_authority_verification_failed"
+        }
+      ]
+    }
+  ],
+
+  "harness_contract": {
+    "n8n_runner": {
+      "subworkflow_id": "WF-K2-Contract-Test",
+      "trigger": "manual or CI webhook",
+      "input": "this fixture JSON",
+      "output": "JSON object with per-test-case pass/fail + diff against expected_caller_result and expected_audit_row"
+    },
+    "hitl_ops_runner": {
+      "test_file": "E:/HITL OPS/tests/test_pinecone_k2_client_contract.py",
+      "framework": "pytest",
+      "input": "this fixture JSON",
+      "output": "pytest stdout with per-test-case assertion results"
+    },
+    "ci_workflow": {
+      "file": ".github/workflows/k2-contract-test.yml",
+      "triggers": "pull_request (Single Brain OR HITL OPS) touching K2-relevant code paths",
+      "fail_condition": "any test case mismatch in either runner OR runner output diverges between n8n and HITL OPS for the same test case"
+    }
+  },
+
+  "expected_test_outcomes_summary": {
+    "total_test_cases": 13,
+    "result_class_coverage": ["lookup_success", "empty_no_records", "denied_authz_mismatch", "denied_residency_deferral", "denied_counsel_pending", "invalid_slug", "bypass_attempt"],
+    "all_7_result_class_outcomes_covered": true,
+    "edge_case_coverage": [
+      "DSAR tombstoned chunk silent drop (tc_008)",
+      "DSAR delete pre-check failure (tc_009)",
+      "DPP P0-preempt back-off (tc_010)",
+      "Mixed-batch outcomes — success + denied + tombstone in one call (tc_011)",
+      "Race condition — assignment tombstoned mid-flight (tc_012)",
+      "Caller authority verification failure — valid slug but unauthorized identity (tc_013)"
+    ],
+    "audit_cardinality_post_review": "Per audit_cardinality_contract in _meta: each test case has expected_audit_rows (plural array). Mixed-batch cases (tc_011 + tc_012) emit per-candidate denial rows + final call-level row. Other cases emit single call-level row."
+  }
+}

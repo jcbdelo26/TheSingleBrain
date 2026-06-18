@@ -1,8 +1,75 @@
 # Single Brain — Session Handoff Document
 
-**Date**: 2026-04-09
+**Date**: 2026-04-10 (original); **2026-04-14 end-of-session update** (comprehensive status rewrite)
 **Purpose**: Full context handoff for continuing Single Brain development in a new Claude Code session
 **Repository**: `e:\The Single Brain`
+**Active branch**: `implement/business-plus-steps-6-12` (worktree at `.worktrees/implement-business-plus-6-12/`)
+
+---
+
+## 🚦 Live Status (2026-04-14 end-of-session)
+
+**Phase**: Business Plus Ingestion Simplification — Track B technical work complete through Step 18. WF-12 live and verified. WF-11 fully built (27 nodes) but DEACTIVATED pending human prereqs.
+
+### What's LIVE
+
+| Workflow | ID | Nodes | Cycle | What it does |
+|----------|----|-------|-------|-------------|
+| **WF-12** Calendar Event Watcher | `DSp9WdWAKhxAL3gM` | 19 | 3 min | Adds teams@ to every Meet event; tags sb_category + sb_recording_exempt; injects consent on future events with external attendees; sendUpdates=none |
+| **WF-07** Calendar Ingestion | `gCsC7kluZeTg9bcL` | 13 | 30 min | Queries teams@'s calendar (pivoted from joshdelos@); embeds event metadata into Pinecone |
+| **WF-01** GHL Ingestion | `EZ9e4ZuLncqTLTu5` | 9 | 30 min | GHL CRM ingestion (retuned from 15→30 min, lookback 35 min) |
+| **WF-04** Slack Ingestion | `RaWkhRwhtTZMbXVq` | 11 | 30 min | Slack channel ingestion (retuned from 15→30 min, lookback 35 min) |
+
+### What's DEACTIVATED
+
+| Workflow | ID | Nodes | Why |
+|----------|----|-------|-----|
+| **WF-11** Meet Recording Sync | `IVkTrwmXcpuGDu6J` | 27 | Fully built but needs Step 19 hardening (auth refactor, compliance features, BigQuery integration). Gated on human prereqs. **Note**: earlier task docs (T13.1-T13.3b) report 5 or 8 nodes — those were stale snapshots from their respective timestamps. A prior session built WF-11 to 27 nodes before this session discovered it. |
+
+### Key Discovery
+
+`helpers.httpRequest(...)` (bare name, no `$` prefix) WORKS in n8n Cloud Code nodes. WF-11's existing JWT+HTTP pattern is viable. Step 19 only needs to move PEM out of jsCode, not rewrite HTTP mechanism.
+
+### Credential State
+
+| Credential | ID | Status |
+|-----------|-----|--------|
+| googleApi (joshdelos@ DWD) | `dl5FSMoE2LKSAdMG` | ✅ Fixed via MCP (PEM with real newlines) |
+| OAuth2 (joshdelos@ personal) | `YIeb2RovfB9cQGQh` | ✅ Used by WF-07 |
+
+### Human Actions Outstanding
+
+| Action | Guide | Time |
+|--------|-------|------|
+| Run test meeting (Step 2) | [Non-Technical Guide](./SingleBrain_NonTechnical_Setup_Guide.md) §2 | 30 min (after 24h propagation) |
+| Send counsel email (Step 3) | [Counsel Email Package](./SingleBrain_Counsel_Email_Package.md) | 15 min |
+| Populate carve-out list (Step 4) | [Carve-Out Template](./SingleBrain_Privilege_Carve_Out_Template.md) | 30-60 min |
+| Create BigQuery tables (Step 17) | [BigQuery Setup Guide](./SingleBrain_BigQuery_Setup_Guide.md) | 15 min |
+| Provision Workspace Events sub (Step 18) | [Workspace Events Design](./SingleBrain_WorkspaceEvents_Step18.md) | 20 min |
+| Add `bigquery.insertdata` DWD scope | In BigQuery Setup Guide §7 | 5 min |
+
+### Resume Trigger
+
+When all human actions done → reply: **"Prereqs done, proceed with Step 19."**
+
+### Step 19 Scope (WF-11 Hardening — 10 items)
+
+1. Move PEM from Node 2 + Node 8 jsCode → `staticData.global.pem`
+2. Add `sb_recording_exempt` check before ingesting
+3. Add `meeting_cluster_id` + `participant_emails[]` to Pinecone metadata (M1/M2)
+4. Add sensitivity derivation from `sb_category` with fail-closed (M5/G3)
+5. Route to `caio-pending-review` namespace (M6)
+6. Add BigQuery `conference_ledger` write per processing step
+7. Add BigQuery `pending_classification` queue for missing sb_category (G3)
+8. Add D1 cutoff: skip meetings before 2026-04-20
+9. Replace Schedule Trigger with Webhook Trigger for Pub/Sub (keep schedule as M4 fallback)
+10. Pivot DWD impersonation Node 2 from joshdelos@ → teams@ (Step 16)
+
+---
+
+## ⚠️ Historical Snapshot Below (2026-04-10) — See Live Status Above for Current State
+
+Everything below this line was written on 2026-04-10 and has NOT been updated to reflect the 2026-04-14 session's work. Workflow statuses, node counts, cadences, and credential states in the tables below are STALE. The Live Status section at the top of this document is the authoritative current state.
 
 ---
 
@@ -50,6 +117,8 @@ ChiefAIOfficer.com's intelligence layer — a Pinecone vector database (1536-dim
 | **WF-07: Calendar** | `gCsC7kluZeTg9bcL` | 12 | Schedule 30 min | ✅ **ACTIVE** | GC joshdelos@chiefaiofficer.com (`YIeb2RovfB9cQGQh`) |
 | **WF-08: Health Monitor** | `WduPGVEaqJrPr9ee` | 8 | Schedule daily | ⏸ Held — needs `#ops-alerts` channel | Pinecone + Slack |
 | **WF-10: Notion** | Not yet built | — | Schedule 15 min | Spec ready in plan | Not yet created |
+| **WF-11: Meet Recording Sync** | Not yet built | 19 | Schedule 30 min | PLANNED — blocked by DWD runtime failure | DWD SA + joshdelos@ impersonation. Business Plus auto-recording ensures recordings exist. |
+| **WF-12: Calendar Event Watcher** | `DSp9WdWAKhxAL3gM` | 8 (V0) | Schedule 3 min | PAUSED — built but DWD runtime token fails | SOP compliance only. Recording handled by Business Plus admin toggle. |
 
 ### Test Workflows (can be deleted)
 
@@ -90,6 +159,10 @@ ChiefAIOfficer.com's intelligence layer — a Pinecone vector database (1536-dim
 - **CLI-first infrastructure** — All workflow CRUD via n8n-mcp API.
 - **Super Admin OAuth2 for Calendar** — Bypassed service account delegation.
 - **Clearance table hardcoded** — JSON in Code node (not env var) because `$env` blocked.
+- **WF-12 SOP compliance** — Adding teams@ as Calendar API attendee does NOT grant Meet co-host. WF-12 is compliance enforcement, not recording routing (WF-11 handles that independently).
+- **syncToken over push** — WF-12 uses incremental sync, not push notifications. Push self-triggers on PATCHes and requires channel renewal infrastructure.
+- **Business Plus upgrade (April 11)** — Admin auto-recording resolves the Zoom transition recording gap. WF-12 is paused (DWD blocker); recording is no longer dependent on WF-12.
+- **DWD persistent blocker** — PEM key is valid (verified by Node.js crypto), injected into Code nodes via n8n MCP, but runtime JWT signing fails. DWD scopes are authorized (9 scopes). Root cause unknown — blocks both WF-11 and WF-12.
 
 ---
 
@@ -127,6 +200,7 @@ ChiefAIOfficer.com's intelligence layer — a Pinecone vector database (1536-dim
 3. Check Pinecone: `mcp__n8n-direct__n8n_executions` on WF-01 — verify runs every 15 min.
 4. Read Task Board: `docs/SingleBrain_Task_Board.md` for checkbox-level status.
 5. Pick next action from Deferred Actions above.
+6. **WF-12 context**: Read `docs/SingleBrain_WF12_Handoff.md` for full brainstorm context, review findings, and integration map. Design plan at `reports/prancy-moseying-summit.md`.
 
 ---
 

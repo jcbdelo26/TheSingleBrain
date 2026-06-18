@@ -95,8 +95,8 @@ Run across 3 test clients. Can overlap with infrastructure setup.
 
 ### Day 1: WF-01 — GHL Ingestion ✅ BUILT (n8n ID: EZ9e4ZuLncqTLTu5)
 
-**Trigger**: n8n Schedule (every 15 min)
-**Flow**: GHL API (contacts + deals updated in last 15 min) → extract fields → build text block → embed via OpenAI → upsert to Pinecone
+**Trigger**: n8n Schedule (every 30 min; updated 2026-04-13 per Business Plus cron simplification)
+**Flow**: GHL API (contacts + deals updated in last 35 min — cadence + 5 min overlap buffer) → extract fields → build text block → embed via OpenAI → upsert to Pinecone
 **Record ID**: `ghl_[contact_id]_[timestamp]`
 **Metadata**: `source=ghl`, `record_type=deal_note`, `domain=relationship`, `sensitivity=internal`, `match_confidence=high`, `match_method=custom_field`
 **n8n concurrency**: max 1 execution
@@ -181,7 +181,7 @@ Run across 3 test clients. Can overlap with infrastructure setup.
 
 ### Day 2: WF-04 — Slack Ingestion
 
-**Trigger**: Schedule (every 15 min)
+**Trigger**: Schedule (every 30 min; updated 2026-04-13 per Business Plus cron simplification. Lookback window = 35 min for overlap buffer.)
 **Channels**: `#new-client-handover`, `#caio-updates`, `#escalations`, all `#client-*` and `#caio-*` channels. Reference via env vars.
 **Client matching**: `#client-[id]` → `match_confidence=high`, `match_method=channel_name`. Shared channels → name parsing → `match_confidence=low` → quarantine.
 **Secondary validation**: For matched client channels, confirm client has active deal in GHL. If matched but no active deal, alert `#ops-alerts` (do not quarantine — channel match is deterministic).
@@ -231,13 +231,26 @@ Run across 3 test clients. Can overlap with infrastructure setup.
 
 ## Week 4: Health Monitor + Validation
 
-### Days 1-2: WF-08 — Health Monitor
+### Days 1-2: WF-08 — Health Monitor (DEPRECATED — replaced by Path D Stage 1a, 2026-04-30)
 
-**Trigger**: Schedule (daily, 7:00 AM UTC)
-**Checks per source**: last_run timestamp, record count, error count, match failure rate
-**Status thresholds**: ok (< 20 min / < 25h daily, 0 errors), warning (< 2x threshold, 1-2 errors), critical (> 2x, 3+ errors)
-**Match failure rate**: warning if > 5% match failures per source per day
-**Output**: Post to `#ops-alerts`. DM Chris on critical.
+WF-08's daily polling-based health summary is replaced by n8n-native push semantics applied 2026-04-30 18:24Z. Component breakdown:
+
+- **Error coverage**: per-workflow `errorWorkflow` setting points to the **Error Receiver** workflow (`2cAM8nV2jR2krrMN`). Triggers on uncaught workflow-level errors, posts immediately to `#single-brain-ops-alerts` (channel `C0ARQNZ2U5V`) with format `:rotating_light: *WF error — <name>*` followed by failing node, error message, click-through execution URL, and ISO timestamp.
+- **Staleness coverage**: deferred to **Freshness Dashboard** (separate spec, May 4–5 target).
+- **Silent-drop coverage** (continueOnFail suppression of Pinecone failures in WF-04/WF-05/WF-11): also Freshness Dashboard.
+- **Missed Schedule Trigger fires**: also Freshness Dashboard (n8n-native cron heartbeat).
+
+WF-08 deactivated 2026-04-30 (workflow ID `WduPGVEaqJrPr9ee`); archive + manual UI delete ~May 5–6 gated on Stage 1b + Stage 2 + Dashboard ship.
+
+Stage 1a applied to **WF-01 only** (`EZ9e4ZuLncqTLTu5`). Stage 1b adds WF-11 once Round 5 lands ≥1 `matched_direct` empirical enum. Stage 2 fans errorWorkflow to WF-04, WF-05, WF-07, WF-12 (May 3–4 target).
+
+Apply plan: [reports/provide-clarity-and-explain-gleaming-bachman.md](../reports/provide-clarity-and-explain-gleaming-bachman.md). Pre-apply snapshot: [reports/path-d-stage-1a-pre-apply-snapshot.json](../reports/path-d-stage-1a-pre-apply-snapshot.json).
+
+**Legacy WF-08 spec retained for archaeology** (do NOT use as source of truth):
+- Trigger: Schedule (daily, 7:00 AM UTC)
+- Checks per source: last_run timestamp, record count, error count, match failure rate
+- Status thresholds: ok (< 20 min / < 25h daily, 0 errors), warning (< 2x threshold, 1-2 errors), critical (> 2x, 3+ errors)
+- Output: Post to `#ops-alerts`. DM Chris on critical. *(This is the path Chris was experiencing. Now stopped.)*
 
 ### Days 3-5: End-to-End Validation + Buffer
 
@@ -301,6 +314,126 @@ Run all 4 validation queries against a real active client:
 
 ---
 
+## WF-11: Google Meet Recording Sync (Added 2026-04-10)
+
+**n8n Workflow ID**: `IVkTrwmXcpuGDu6J`
+**Trigger**: Schedule — every 30 minutes
+**Architecture**: Calendar-first discovery → Meet REST API recordings → Drive routing via DWD; Path Z metadata-only branch for non-teams@ organizers (applied 2026-04-23); P1 IF-short-circuit on Node 14 (applied 2026-04-28)
+**Node count**: 46 nodes (unchanged post-Round-5; cutover was Option B — single Node 13 jsCode replacement, no structural changes)
+**Status**: ✅ ACTIVE post-Round-5-cutover (applied 2026-04-29 ~18:08Z); WF-11 Node 13 routes via `client_folder_registry` BQ table (**6 active CAIO+client domains seeded** as of 2026-05-07: baseplane.ai, frazerbilt.com, gouldconstruction.com, debconstruction.com, outback-inc.com + **krezgroup.com** added 2026-05-06T18:55Z under Deviation #7 Branch B). Round 4 `customFields.client_id` design empirically falsified by 3 probes (2026-04-29 → 2026-04-30); superseded by Round 5 email-domain canonicalization (see [`reports/phase1-cutover-spec-round5-amendment.md`](../reports/phase1-cutover-spec-round5-amendment.md) + [`docs/SingleBrain_SOP_Deviations.md`](SingleBrain_SOP_Deviations.md) Deviation #5). Pre-Round-5 baseline first-poll empirically verified 2026-04-29 (5 execs: 22471 / 22487 / 22502 / 22518 / 22535); 38+ post-cutover schedule fires healthy through exec 24190 (2026-04-30T16:30:34Z, last visible per handoff 2026-05-01); empirical Node 13 routing validation: `path_z_metadata_only` ✅ (exec 23591 Gould fixture) + BQ-side ✅ (probe `HCzIDsDc6gW9Q2AK` 2026-04-30) + `matched_direct` ✅ (repeat induced-test PASS, WF-11 exec `71889`, `2026-05-27T20:30:05Z`, `josh@humanintheloop.ph`, receipt `active/verification/round5-humanintheloop-induced-test-pass-2026-05-28.json`; temp registry row rollback complete via `active/verification/round5-humanintheloop-cleanup-2026-05-28.json`). G-A criterion 2 is closed as of 2026-05-28; any remaining Round 5 references are historical, not blockers. Pre-apply rollback snapshot at [`reports/phase1-round5-pre-apply-snapshot.json`](../reports/phase1-round5-pre-apply-snapshot.json). **Manual transcript ingest path LIVE 2026-05-07** (orthogonal to WF-11 schedule trigger; per Deviation #7): Krez Phase 1 one-shot summary-embed pattern shipped 4 LLM-summarized records into `caio-engagements` for `conference_id 53dd312108056fb1` via workflow `s5EK6KbuTbh0zk5k`; 5 BQ ledger rows (1 embedded + 4 promoted-recovery) written; WF-13 substrate query test 4/4 PASS at 2026-05-06T21:50Z. Pinecone id format codified for Phase 2 WF-14: `manual_<file_id>_<content_hash[0:8]>`. Methodology lesson — "live-surface receipts > review rounds" — captured in Deviation #7 + auto-memory `feedback_live_surface_receipts.md`. **Node 14a-IF FALSE dead-end bug CLOSED 2026-05-11** (commit `83a40cc` — single `addConnection Node 14a-IF FALSE → Node 16` op; validConnections 57→58): 45-hour silent-drop window 2026-05-07T20:00Z → 2026-05-09T17:00Z surfaced 2 victims (Gould training + Krez Discovery); recovered via one-shot workflow `WF11-Recovery-Node14aDeadend-OneShot-2026-05-11` (n8n id `7FKIpNbe0EF2y1By`, INACTIVE post-fire; future-clone template); Patricia/Ramona end-to-end Promote validated 2026-05-11T15:43:08Z with `participant_emails` ARRAY contract intact through promote. Heterogeneous-reviewer chain (Subagent Verification + Codex adversarial) codified in Deviation #8 §C4. Forensic chain: 10 audit JSONs at `active/verification/wf11-node14a-*.json`.
+
+### Design Document
+
+Full plan with verified implementation code: `reports/precious-tickling-thimble.md`
+
+### Key Architecture Decision: Calendar-First
+
+The Meet Participants API returns display names and numeric user IDs, NOT email addresses. `meetings.space.readonly` scope only returns conferences the impersonated user attended. Therefore WF-11 uses **Calendar API** (via joshdelos@ Super Admin DWD) for discovery — it provides `attendees[].email` directly and `conferenceData.conferenceId` for cross-referencing with Meet API.
+
+**Additional empirical findings (2026-04-23 Meet API probe — `reports/provide-clarity-what-s-the-splendid-journal.md` §25.9.9)**:
+- `conferenceRecords.list` is organizer/host-filtered at the per-record level — non-organizer attendees get 0 records even when they verifiably attended. Implication: attendee-impersonate probes cannot enumerate external-organized conferences, confirming external-hosted meeting content is unreachable via Meet API.
+- `spaces.get(meetingCode)` IS cross-tenant resolvable (anyone with the meeting code can fetch space metadata), but this only returns the space resource, not artifacts.
+- `transcripts.entries.list` IS Meet-scoped (not Drive-backed) and returns structured text content — but requires upstream conferenceRecord access, which is organizer-gated, so the Meet-scoped bypass is moot for cross-tenant.
+- `smartNotes` + `recordings` resolve to Drive-owned `documentId` / `fileId` and route through Drive ACL.
+
+Net: Meet API offers no attendee-initiated bypass for external-hosted meeting content. External-hosted meetings are a designed coverage boundary per §25.9.3 product-constraint framing.
+
+### DWD Service Account
+
+- **Email**: `n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com`
+- **GCP Project**: `high-bee-492616-f4`
+- **n8n Credential**: "Google Service Account account - teams calendar and google meet"
+- **Impersonation**: `joshdelos@chiefaiofficer.com` (Super Admin)
+- **DWD Scopes (canonical list as of 2026-04-23, 11 scopes)**: `admin.directory.user.readonly`, `calendar`, `calendar.events`, `calendar.events.readonly`, `meetings.space.created`, `meetings.space.readonly`, `meetings.space.settings`, `cloud-platform`, `openid`, `userinfo.email`, `drive` (full). **NOT granted**: `drive.readonly`, `drive.file`, `documents.readonly`, `docs`. The SA JWT's `scope` claim MUST match a granted scope exactly — requesting a narrower variant like `drive.readonly` returns 401 at token exchange.
+- **Previous blocker RESOLVED** (2026-04-23): earlier "DWD runtime token generation fails" note is superseded — WF-11 Node 2 + WF-12 + today's Meet API / BQ sizing probes all successfully mint DWD tokens. PEM via `$vars.SA_PEM_B64_1/2/3` reassembly works reliably. See `reports/provide-clarity-what-s-the-splendid-journal.md` §25.9.9 for Meet API probe + §25.9.8 for BQ probe.
+
+### Prerequisites (before build)
+
+1. joshdelos@ must authorize DWD in Admin Console → Security → API Controls → Domain-Wide Delegation
+2. Share `teams@` Drive folders with service account as Editor
+3. Create `/Meet Recordings/` and `/Meet Recordings/Unmatched/` folders in `teams@` Drive
+
+### Workflow Flow
+
+```
+Calendar API (joshdelos@ DWD) → list events with conferenceData
+  → Meet REST API → get recordings (FILE_GENERATED)
+    → Drive API (organizer DWD) → route to teams@ Drive
+      → GHL contact match → client folder or /Unmatched/
+        → OpenAI embedding → Pinecone upsert
+```
+
+### Dual Recording Stack
+
+- **Fathom (WF-02)**: AI transcripts/summaries (blocked by DNS — fix needed)
+- **Google Meet (WF-11)**: Raw video recordings
+- Cross-referenced in Pinecone via conference ID / participant email overlap
+
+### Recording Strategy Update (April 11)
+
+**Decision: Upgrade to Business Plus.** Admin-enforced auto-recording resolves the recording gap without any n8n workflow. joshdelos@ enables auto-recording + auto-transcription in Admin Console after upgrade. WF-11 then discovers and routes these recordings to teams@ Drive and Pinecone.
+
+Previously on Business Standard, auto-recording was not available. The upgrade eliminates the need for manual "click Record" and makes WF-11's recording ingestion pipeline reliable (recordings always exist for every meeting).
+
+---
+
+## WF-12: Google Calendar Event Watcher (Added 2026-04-10, Approved 2026-04-11)
+
+**n8n Workflow ID**: `DSp9WdWAKhxAL3gM`
+**Trigger**: Schedule — every 3 minutes
+**Architecture**: V0 (8 nodes) — syncToken incremental sync → PATCH attendees. V1 adds SOP tagging + Slack alerts (14 nodes).
+**Node count**: 8 (V0), 14 (V1 deferred)
+**Status**: PAUSED — 8 nodes built, real PEM key injected, but DWD runtime token fails. Activation blocked until DWD debugged.
+**Design Document**: `reports/prancy-moseying-summit.md`
+**Tier**: Upgrading to Business Plus — auto-recording handled by Admin Console. WF-12 provides SOP compliance (teams@ attendee, tagging, alerts) independently.
+
+### Purpose
+
+WF-12 adds `teams@chiefaiofficer.com` as attendee on every Google Calendar event with Google Meet across the `@chiefaiofficer.com` domain (25+ users). This provides SOP compliance, PM tracking via `teams@` calendar, and lays groundwork for V1 categorization.
+
+**WF-12 does NOT handle recording.** Recording is handled by Business Plus admin auto-recording. WF-12 provides SOP compliance independently.
+
+### V0 → V1 Build Strategy
+
+| Version | Scope | Nodes | Status |
+|---------|-------|-------|--------|
+| **V0** | Add teams@ as attendee only. No tagging, no alerts. | 8 | BUILT, PAUSED (DWD blocker) |
+| **V1** | SOP categorization, extendedProperties tags, Slack alerts, metrics | 14 | Deferred |
+
+### Shared DWD Infrastructure
+
+- **Service Account**: `n8n-google-meet-and-gemini@high-bee-492616-f4.iam.gserviceaccount.com`
+- **DWD Scopes**: 5 existing + `calendar.events` (6th, read+write for PATCH)
+- **Impersonation**: Per-user for calendar sync; organizer for event PATCH
+- **Admin Directory API**: Enumerates 25+ domain users
+
+### V0 Workflow Flow
+
+```
+Schedule (3 min) → Admin Directory → list domain users
+  → Per-user: DWD impersonate → calendar.events.list (syncToken incremental)
+    → Client-side filter: events with Google Meet conferenceData
+      → Idempotency check: skip if teams@ already present
+        → PATCH event AS ORGANIZER: add teams@ (sendUpdates: none)
+```
+
+### Key Design Decisions
+
+1. **syncToken over push notifications** — Push self-triggers, unreliable, requires channel renewal
+2. **Idempotency guard** — Skip PATCH if teams@ already in attendees (prevents churn from own PATCHes)
+3. **PATCH as organizer** — DWD impersonates event organizer (not polled user) for canonical event modification
+4. **Organizer domain validation** — Skip PATCH for external/resource/GHL organizers
+5. **First-run timeMin guard** — Full sync uses timeMin=today to avoid patching historical events
+6. **Concurrency guard** — "Don't run concurrently" workflow setting prevents staticData corruption
+
+### Integration
+
+- **WF-07**: May re-process WF-12-PATCHed events (verify upsert idempotency)
+- **WF-11**: Independent recording routing via DWD. Benefits from V1 tags.
+- **WF-02**: Fathom bot provides AI transcripts/summaries (complementary to Business Plus auto-recording)
+
+---
+
 ## Tooling Notes
 
 **All workflows engineered using**:
@@ -314,3 +447,23 @@ This AI-assisted development approach mitigates the developer experience risk. T
 ---
 
 *ChiefAIOfficer.com -- Single Brain Implementation Plan -- April 2026 -- Confidential*
+
+---
+
+## Appendix: Matrix cell-tag taxonomy (per Sentra harmonization Wave 1)
+
+Per `docs/SingleBrain_Substrate_Charter_v0.md` §1 + §2, every task / workflow / table in this Implementation Plan can be tagged with its (layer × type) cell. Future Implementation Plan amendments should include cell tags inline.
+
+**Cell tags**:
+- `[F-Sub]` — Factual + Substrate (e.g., conference_ledger row creation, client_folder_registry entries)
+- `[F-Lens]` — Factual + Lens (e.g., sb_category classification, sensitivity tagging)
+- `[I-Sub]` — Interaction + Substrate (e.g., transcript chunk upsert to Pinecone, Slack ts capture)
+- `[I-Lens]` — Interaction + Lens (e.g., PM Review thread correlation, manager-specific signal interpretation)
+- `[A-Sub]` — Action + Substrate (e.g., processing_status writes, exec_ids, action_type enum population)
+- `[A-Lens]` — Action + Lens (e.g., PM Review button clicks, archive_enforcement intent)
+- `[CG-Sub]` — Context-graph + Substrate (e.g., state_transitions writes, exception_registry inserts, lens_decisions inserts)
+- `[CG-Lens]` — Context-graph + Lens (e.g., surface-specific graph traversal — CEO portfolio view, IC channel-scoped view)
+
+**Usage convention**: when amending this Implementation Plan, tag new tasks at the section-header level (e.g., `## WF-XX Calendar Watcher [A-Sub + I-Sub]` indicates the workflow's primary cells). Multi-cell tasks list all applicable tags.
+
+**Authoritative source**: `docs/SingleBrain_Substrate_Charter_v0.md` §1 (The Matrix) + §2 (4-Pillar Mapping). See `reports/i-ll-be-attaching-you-sequential-meerkat.md` §11.3.3 (Charter section count) + §11.3.5 (Implementation Plan amendment direction).

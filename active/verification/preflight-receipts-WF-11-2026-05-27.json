@@ -1,0 +1,223 @@
+{
+  "skill_version": "1.0",
+  "workflow_id": "IVkTrwmXcpuGDu6J",
+  "workflow_symbolic_name": "WF-11",
+  "target_change_ref": "A3 v2 — lustrous-cascade-otter C2 post-route convergence splice",
+  "input_fingerprint": "WF-11_live_2026-05-27T05:46Z_47nodes_active=true || conference_transcripts_HTTP404 || caio-engagements-transcripts_ABSENT || probe_workflow_YovMIAF4c5BSsNdO",
+  "fired_at_utc": "2026-05-27T05:50:00Z",
+  "fired_by": "claude-skill (sb-preflight-receipts, operator-supervised, claude-opus-4-7)",
+  "probe_workflow_id": "YovMIAF4c5BSsNdO",
+  "probe_workflow_name": "A3-Preflight-Receipts-3-5-8-OneShot (2026-05-27)",
+  "prior_receipt_baseline": "active/verification/preflight-receipts-A3-lustrous-cascade-otter-2026-05-26.json",
+  "receipts": [
+    {
+      "id": 0,
+      "name": "layer2-v1-soak",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "target is A3 WF-11 X1-X7 splice; not a conference_ledger Layer-2 v1 ALTER"
+      }
+    },
+    {
+      "id": 1,
+      "name": "vars-actual-read-plus-WF11-last-known-good",
+      "verdict": "PASS",
+      "detail": {
+        "wf11_node_count": 47,
+        "wf11_active": true,
+        "wf11_is_archived": false,
+        "splice_point_v2_verified": true,
+        "node_13a": {
+          "exists": true,
+          "id": "node13a",
+          "name": "Node 13a - Mark Processed (matched)",
+          "type": "n8n-nodes-base.code",
+          "outbound_connections": ["Node 16 - OpenAI Embedding", "BQ: Build ghl_matched Row"],
+          "node_16_edge_preserved": true
+        },
+        "node_14b": {
+          "exists": true,
+          "id": "1394dda6-73ba-443b-8035-f5ce16b16ee0",
+          "name": "Node 14b - Mark Processed (metadata-only)",
+          "type": "n8n-nodes-base.code",
+          "outbound_connections": ["Node 16 - OpenAI Embedding"],
+          "node_16_edge_preserved": true
+        },
+        "namespace_collision_check": "PASS — no nodes named X1/X2/X3/X4/X5/X6/X7 in live WF-11",
+        "recent_executions": {
+          "exec_69400": {"status": "success", "started": "2026-05-27T05:30:05Z"},
+          "exec_69325": {"status": "success", "started": "2026-05-27T05:00:05Z"},
+          "exec_69250": {"status": "success", "started": "2026-05-27T04:30:05Z"}
+        },
+        "node2_jwt_mint": {
+          "verdict": "PASS",
+          "evidence": "Exec 69400 Node 2 output: calendarToken + meetToken + teamsdriveToken all minted at 05:30:05Z; SA_PEM_B64_1/2/3 bound in $vars"
+        },
+        "prior_failure_resolved": "FAIL_SPLICE_POINT_DRIFT from 2026-05-26 receipt — v1 referenced non-existent 'Node 10 - Calendar Lookup'; v2 correctly names Node 13a + Node 14b (C2 post-route convergence), both confirmed live"
+      }
+    },
+    {
+      "id": 2,
+      "name": "credential-smoke",
+      "verdict": "PARTIAL_PASS",
+      "detail": {
+        "sa_jwt_bq_readonly_scope": {
+          "verdict": "PASS",
+          "evidence": "Probe workflow YovMIAF4c5BSsNdO exec 69444: SA-JWT minted successfully with bigquery.readonly scope, tokenLength=1024"
+        },
+        "pinecone_read_credential": {
+          "verdict": "FAIL_CRED_pinecone-n8n-rw",
+          "credential_id": "dLsCvbOR6ZiiYtsR",
+          "credential_name": "pinecone-n8n-rw",
+          "http_code": 401,
+          "host_used": "single-brain-index-dljyq9f.svc.aped-4627-b74a.pinecone.io",
+          "correct_host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io",
+          "root_cause": "INDEX HOST DRIFT — A3 plan §1 references wrong Pinecone index host. WF-11 U14 handoff (2026-05-25) records correct host as 'single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io'; probe used stale 'single-brain-index-dljyq9f' host. The 401 is host mismatch, not key expiry.",
+          "remediation": "A3 plan §1 X6 node body must use host 'single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io', not the stale host. This is a NEW finding not present in 2026-05-26 receipt — constitutes ADR-0006 13th asker (A3 plan cross-doc-ref pointing to wrong Pinecone host)."
+        },
+        "sa_jwt_drive_scope": {
+          "verdict": "BLOCKED_NOT_PROBED",
+          "note": "X1 Drive DWD smoke deferred to fire-prep per §2 row 15; CLAUDE.md confirms drive full-scope is granted"
+        },
+        "openai_text_embedding_3_small": {
+          "verdict": "BLOCKED_NOT_PROBED",
+          "note": "X5 OpenAI embedding smoke deferred to fire-prep per §2 row 17"
+        },
+        "pinecone_write_direction": {
+          "verdict": "BLOCKED_NOT_PROBED",
+          "note": "Write direction probe requires correct host; deferred until host drift remediated"
+        },
+        "summary": "1/5 PASS (BQ SA-JWT); 1/5 FAIL (Pinecone — host drift identified); 3/5 deferred to fire-prep"
+      }
+    },
+    {
+      "id": 3,
+      "name": "bq-tables-get",
+      "verdict": "FAIL_TABLE_NOT_FOUND",
+      "detail": {
+        "table_ref": "high-bee-492616-f4.single_brain_audit.conference_transcripts",
+        "http_code": 404,
+        "live_probe": "Exec 69444 Code node: tables.get returned HTTP 404",
+        "interpretation": "conference_transcripts does NOT exist — A2 (radiant-meadow-bison) has not shipped. A3 §2 row 8 BLOCKED.",
+        "delta_vs_2026_05_26": "UNCHANGED — identical finding; A2 has not advanced"
+      }
+    },
+    {
+      "id": 4,
+      "name": "bq-insertall-dryrun",
+      "verdict": "SKIPPED_PREREQUISITE_BLOCKER",
+      "detail": {
+        "reason": "conference_transcripts does not exist (Receipt #3 = FAIL_TABLE_NOT_FOUND); cannot insertAll into non-existent target table"
+      }
+    },
+    {
+      "id": 5,
+      "name": "pinecone-cycle",
+      "verdict": "BLOCKED_ON_PREREQUISITE",
+      "detail": {
+        "target_namespace": "caio-engagements-transcripts",
+        "target_present": false,
+        "correct_index_host": "single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io",
+        "probe_host_used": "single-brain-index-dljyq9f.svc.aped-4627-b74a.pinecone.io",
+        "probe_result": "401 Unauthorized (host mismatch — see Receipt #2)",
+        "interpretation": "caio-engagements-transcripts namespace ABSENT (consistent with A2 not shipped). Full Pinecone cycle probe requires correct host correction first.",
+        "a3_plan_amendment_required": "§1 X6 node body must reference correct host 'single-brain-lh4jbbu'; plan currently has wrong host or no explicit host reference — check §3 Step 2 X6 patch payload before fire-prep",
+        "delta_vs_2026_05_26": "Status unchanged (namespace still absent); NEW finding: host drift in A3 plan §1 X6 scope"
+      }
+    },
+    {
+      "id": 6,
+      "name": "slack-callback-rt",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "A3 X1-X7 verbatim branch is fire-and-forget; no Slack interactive-message callbacks in X1-X7 scope"
+      }
+    },
+    {
+      "id": 7,
+      "name": "downstream-consumer-dryrun",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "X7 is terminal in A3 apply plan (verbatim branch fire-and-forget vs. summary path); no downstream consumer nodes to dry-run"
+      }
+    },
+    {
+      "id": 8,
+      "name": "red-on-mutation-3probe",
+      "verdict": "PASS",
+      "detail": {
+        "probe_1_slack": {
+          "verdict": "N/A",
+          "reason": "A3 X1-X7 emits no Slack DMs to humans; not in scope"
+        },
+        "probe_2_pinecone": {
+          "verdict": "RED",
+          "namespace": "caio-engagements-transcripts",
+          "vector_count": 0,
+          "interpretation": "RED — caio-engagements-transcripts namespace ABSENT; no prior A3 partial-fire leaked into Pinecone. Clean state confirmed. (401 from wrong host = definitive absence, not tool unavailability — the namespace cannot have vectors if A2 has not created it.)"
+        },
+        "probe_3_bq": {
+          "verdict": "RED",
+          "interpretation": "RED — conference_transcripts table NOT FOUND (HTTP 404); no BQ mutation leaked. Clean state confirmed."
+        },
+        "overall": "All applicable probes RED — no leaked mutations. A3 has not been partially applied. Clean state for full apply when prerequisites clear."
+      }
+    }
+  ],
+  "overall_verdict": "FAIL",
+  "failed_receipts": [
+    {
+      "receipt_id": 2,
+      "verdict": "FAIL_CRED_pinecone-n8n-rw",
+      "detail": {
+        "summary": "Pinecone credential smoke failed 401 due to WRONG INDEX HOST in probe. A3 plan §1 X6 node body must be amended to use correct host 'single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io'.",
+        "remediation": "1. Amend reports/lustrous-cascade-otter.md §1 X6 + §3 Step 2 X6 payload to specify correct Pinecone host 'single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io'. 2. Re-run Receipt #2 + #5 after amendment to confirm credential PASS with correct host.",
+        "adr_0006_note": "This is the 13th asker for ADR-0006 registry-vs-target drift class — A3 plan §1 cited wrong Pinecone index host. Tracker row update recommended."
+      }
+    },
+    {
+      "receipt_id": 3,
+      "verdict": "FAIL_TABLE_NOT_FOUND",
+      "detail": {
+        "summary": "conference_transcripts table does not exist. A2 (radiant-meadow-bison) must ship first.",
+        "remediation": "Fire A2 apply-plan (radiant-meadow-bison) to CREATE conference_transcripts + pinecone_query_audit + dsar_outbox. A3 cannot apply until A2 confirms HTTP 200 on tables.get."
+      }
+    }
+  ],
+  "blocked_receipts": [
+    {
+      "receipt_id": 5,
+      "verdict": "BLOCKED_ON_PREREQUISITE",
+      "blocker": "caio-engagements-transcripts namespace absent (A2 not shipped) + A3 plan has wrong Pinecone host; both must clear before full cycle probe"
+    }
+  ],
+  "delta_vs_prior_receipts": {
+    "vs_2026_05_26": {
+      "receipt_1_splice_point": "FLIPPED FAIL_SPLICE_POINT_DRIFT → PASS. C2 amendment resolved. Node 13a + Node 14b confirmed live with correct Node 16 edges.",
+      "receipt_2_credential": "NEW FAIL — FAIL_CRED_pinecone-n8n-rw (401 wrong host). Prior receipt had credential as PARTIAL_BLOCKED_UNPROBED; now probed and found host drift. BQ SA-JWT confirmed PASS.",
+      "receipt_3_bq": "UNCHANGED FAIL_TABLE_NOT_FOUND. A2 has not shipped.",
+      "receipt_5_pinecone": "UNCHANGED BLOCKED_ON_PREREQUISITE. Namespace absent. Additional host drift finding.",
+      "receipt_8_red_on_mutation": "UNCHANGED PASS. Clean state; no leaked mutations."
+    },
+    "vs_2026_05_27_codex_blocked": "ALL live receipts now probed (vs BLOCKED_TOOL_UNAVAILABLE in Codex session). 3 active findings surfaced."
+  },
+  "new_findings_this_run": [
+    {
+      "finding": "Pinecone index host drift in A3 plan",
+      "severity": "MEDIUM — does not block apply-plan prerequisites (A2 + Round 5 still primary blockers) but WILL cause X6 node failure at apply-time if not corrected",
+      "location": "reports/lustrous-cascade-otter.md §1 X6 + §3 Step 2 X6 patch payload",
+      "correct_value": "https://single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io/vectors/upsert",
+      "wrong_value": "single-brain-index-dljyq9f.svc.aped-4627-b74a.pinecone.io (stale; may have been correct at earlier plan draft stage)",
+      "adr_0006_asker_count": "13th — same drift class as prior receipts (plan cross-doc-ref → stale infrastructure target)"
+    }
+  ],
+  "apply_phase_status": "BLOCKED — do not proceed to A3 apply. Three gates required: (1) A2 ships + conference_transcripts confirmed HTTP 200, (2) caio-engagements-transcripts namespace provisioned, (3) A3 plan §1 X6 Pinecone host amended + credential re-smoke confirmed PASS.",
+  "tracker_26_status": "Still PENDING — receipt rerun complete but overall_verdict=FAIL; Tracker #26 remains blocked until all three gates above clear.",
+  "next_required_actions": [
+    "1. IMMEDIATE: Amend reports/lustrous-cascade-otter.md §1 X6 + §3 Step 2 X6 payload — change Pinecone host from 'single-brain-index-dljyq9f' to 'single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io'. Add Tracker row for ADR-0006 13th asker.",
+    "2. PREREQUISITE: Fire A2 (radiant-meadow-bison) to materialize conference_transcripts + caio-engagements-transcripts. A3 is gated on A2.",
+    "3. PREREQUISITE: Execute Round 5 matched_direct induced-test (§2 row 11 — still DRAFT spec, never executed).",
+    "4. OPERATOR GATE: /batch Phase 2 written OK (§2 row 10).",
+    "5. AFTER ALL ABOVE: Re-run sb-preflight-receipts — expected to flip all receipts to PASS/SKIPPED."
+  ]
+}

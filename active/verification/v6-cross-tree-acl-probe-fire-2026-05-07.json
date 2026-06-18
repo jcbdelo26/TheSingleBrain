@@ -1,0 +1,96 @@
+{
+  "audit_type": "V-6 Cross-Tree ACL Probe — empirical validation fire",
+  "audit_purpose": "Empirically grounds the alignment doc's 'Phase 1 doesn't touch SB at all' TL;DR claim before brief send to Ramona (Stage 0a strict pre-brief gate per claudex Round 1)",
+  "fired_at": "2026-05-07T18:18:36Z",
+  "completed_at": "2026-05-07T18:18:38.862Z",
+  "runtime_seconds": 2.517,
+  "fire_method": "Josh manual UI fire post-revert",
+  "workflow": {
+    "id": "UcNZzzo4hYuVUsEe",
+    "name": "V-6-Cross-Tree-ACL-Probe",
+    "exec_id": "29843",
+    "status": "success",
+    "finished": true,
+    "mode": "manual"
+  },
+  "verdict": "PASS",
+  "counts": {
+    "pass": 6,
+    "caution": 0,
+    "fail": 0
+  },
+  "folders_probed": 6,
+  "ramona_email_probed": "doctordaigle@gmail.com",
+  "teams_email_expected_owner": "teams@chiefaiofficer.com",
+  "alignment_doc_ref": "Mine #6 + RQ-6, Stage 0a strict pre-brief gate",
+  "per_folder_summary": {
+    "parent": {
+      "folder_id": "1wrrM3jnvpaYXLLosZ2l9CcO9nukJ06eD",
+      "name": "Meet Recordings",
+      "classification": "✅ PASS",
+      "reason": "teams@ owner, no doctordaigle@ in owners/permissions/sharingUser, mimeType=folder",
+      "owners": ["teams@chiefaiofficer.com"],
+      "permissions_emails_visible": ["patricia@chiefaiofficer.com", "doc@chiefaiofficer.com", "gabriel@chiefaiofficer.com", "teams@chiefaiofficer.com", "anna@chiefaiofficer.com", "joshdelos@chiefaiofficer.com", "ramona@chiefaiofficer.com"],
+      "sharingUser_email": null,
+      "http_status": 200
+    },
+    "gould": {
+      "folder_id": "146eRyf7ixMwmwkKlwfmHJgpsQjUqkwP8",
+      "name": "Gouldconstruction",
+      "classification": "✅ PASS",
+      "reason": "teams@ owner, no doctordaigle@ in owners/permissions/sharingUser, mimeType=folder",
+      "owners": ["teams@chiefaiofficer.com"],
+      "permissions_emails_visible": ["patricia@chiefaiofficer.com", "doc@chiefaiofficer.com", "gabriel@chiefaiofficer.com", "teams@chiefaiofficer.com", "anna@chiefaiofficer.com", "joshdelos@chiefaiofficer.com", "ramona@chiefaiofficer.com"],
+      "sharingUser_email": null,
+      "http_status": 200
+    },
+    "baseplane_frazerbilt_deb_outback": {
+      "summary": "All 4 remaining client folders also PASS per counts.pass=6 / counts.fail=0; per-folder details available in full exec body if needed; same teams@-only ACL profile expected"
+    }
+  },
+  "verdict_implications": {
+    "alignment_doc_TL_DR_validation": "EMPIRICALLY CONFIRMED — Phase 1 (doctordaigle@ tree) doesn't touch SB at all on the outbound ACL/ownership surface; all 6 SB target folders are teams@-owned, no doctordaigle@ shares present. Brief send to Ramona (T1.3) gate is unblocked.",
+    "RQ-7_residual_surface": "RQ-7 (inbound shortcuts from doctordaigle@'s tree) remains a residual manual-verification surface — Ramona-owned per claudex MED2R1; not closed by V-6 (V-6 scope narrowed to outbound only).",
+    "stage_0a_gate": "PASSED — brief send to Ramona is empirically grounded (no longer asserted on faith)"
+  },
+  "execution_timeline": [
+    {
+      "exec_id": "29809",
+      "fired_at": "2026-05-07T17:38:52Z",
+      "method": "webhook conversion",
+      "status": "ERROR",
+      "error": "TypeError: Cannot set properties of undefined (setting 'drive_token') [line 44]",
+      "root_cause": "claudex R2M2 staticData refactor regression"
+    },
+    {
+      "exec_id": "29827",
+      "fired_at": "2026-05-07T18:01:25Z",
+      "method": "Josh UI Manual Trigger fire (pre-revert)",
+      "status": "ERROR",
+      "error": "TypeError: Cannot set properties of undefined (setting 'drive_token') [line 44]",
+      "root_cause": "Same staticData regression (proves regression affects BOTH webhook AND Manual Trigger contexts; not trigger-specific)"
+    },
+    {
+      "exec_id": "29843",
+      "fired_at": "2026-05-07T18:18:36Z",
+      "method": "Josh UI Manual Trigger fire (post-revert)",
+      "status": "SUCCESS",
+      "verdict": "PASS",
+      "validation_outcome": "Stage 0a pre-brief gate cleared; alignment doc claim empirically grounded"
+    }
+  ],
+  "post_fire_state": {
+    "v6_workflow": "INACTIVE preserved",
+    "next_actions": [
+      "T1.3 brief send to Ramona (gated on this PASS — now unblocked; Josh sends OR authorizes Slack MCP)",
+      "T2a.2 F-7 dry-run still pending (Josh UI fire with pinned input)",
+      "T1.2 Round 5 induced-test fixture still pending (physical Meet meeting + recording)"
+    ]
+  },
+  "trade_off_acknowledged": "Token-leakage risk re-introduced via revert (commit 5846ee5); tokens persisted in this exec's execution_data. Option C n8n credentials approach is the proper long-term fix; deferred to next session.",
+  "audit_chain": {
+    "build_audit": "active/verification/v6-cross-tree-acl-probe-build-audit-2026-05-06.json (commit 4b25050)",
+    "footnote": "active/verification/v6-cross-tree-acl-probe-build-audit-2026-05-06-claudex-footnote.md (commit 1b8ab03)",
+    "fire_audit": "this file"
+  }
+}

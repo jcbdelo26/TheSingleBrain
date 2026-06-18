@@ -1,0 +1,194 @@
+{
+  "_meta": {
+    "fixture_slug": "verbatim-pivot-seed",
+    "fixture_version": "v1",
+    "authored": "2026-05-24",
+    "plan_source": "reports/we-want-to-plan-modular-lollipop.md (SHA 5a09548) Unit U11a",
+    "purpose": "Synthetic seed data for sb-preflight-receipts skill (Path α confidentiality posture per ADR-0002). Consumed by U5 R7 P9-P13 static-lint, U7-apply preflight gate, U9-apply preflight gate (reclaim sub-mode), any apply unit invoking sb-preflight-receipts.",
+    "path_alpha_note": "Pinecone metadata schema reflects Path α — verbatim text NOT in Pinecone metadata; lives only in BQ. Hydration via U8b pinecone_k2_client helper post-K2-authz.",
+    "synthetic_safety": "All emails are RFC 2606 reserved (example.com, example.org); no real PII; conference_id is non-overlapping with production conference_ledger entries; client_slug values are synthetic and DO NOT match any client_folder_registry entry."
+  },
+
+  "conference_ledger_row": {
+    "conference_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24",
+    "meeting_date": "2026-05-14",
+    "recording_file_id": "fixture_drive_doc_1A2B3C4D5E6F7G8H9I",
+    "processing_status": "promoted",
+    "client_slug": "fixture_acme_corp_synthetic",
+    "call_type": "fixture_client_fulfillment",
+    "participant_emails": [
+      "alice@example.com",
+      "bob@example.org",
+      "carol@example.net"
+    ],
+    "source_workflow": "WF-11-X1-X7-fixture-seed-2026-05-24"
+  },
+
+  "client_scope_assignments_row": {
+    "assignment_id": "fixture_assignment_uuid_v4_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+    "conference_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24",
+    "client_slug": "fixture_acme_corp_synthetic",
+    "assignment_source": "auto_organizer_domain",
+    "assignment_basis": null,
+    "assigned_at": "2026-05-14T09:00:00Z",
+    "assigned_by": "system_auto",
+    "deleted_at": null,
+    "supersedes_assignment_id": null,
+    "residency_override_status": null,
+    "residency_override_by": null,
+    "residency_override_at": null,
+    "residency_override_reason": null
+  },
+
+  "conference_transcripts_chunks": [
+    {
+      "chunk_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24_0001",
+      "conference_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24",
+      "client_slug": "fixture_acme_corp_synthetic",
+      "call_type": "fixture_client_fulfillment",
+      "chunk_seq": 1,
+      "zone": "verbatim_transcript",
+      "speaker": "Alice (example.com)",
+      "start_ts_ms": 0,
+      "end_ts_ms": 18500,
+      "parent_utterance_id": null,
+      "utterance_chunk_seq": null,
+      "text": "Welcome everyone. Today we're walking through the Q2 deliverables and the substrate-pivot integration plan. Bob, can you kick us off with the engineering side?",
+      "token_count": 32,
+      "content_hash": "fixture_sha256_placeholder_chunk_0001_a1b2c3d4e5f6708192a3b4c5d6e7f80918273645",
+      "participant_consent_status": "all_consented",
+      "participant_consent_map": {
+        "alice@example.com": {"consent_given": true, "consent_source": "in_meeting_apr_2026", "consent_ts": "2026-05-14T09:00:15Z"},
+        "bob@example.org": {"consent_given": true, "consent_source": "in_meeting_apr_2026", "consent_ts": "2026-05-14T09:00:18Z"},
+        "carol@example.net": {"consent_given": true, "consent_source": "in_meeting_apr_2026", "consent_ts": "2026-05-14T09:00:22Z"}
+      },
+      "source_drive_id": "fixture_drive_doc_1A2B3C4D5E6F7G8H9I",
+      "source_workflow": "WF-11-X1-X7-fixture-seed-2026-05-24",
+      "meeting_date": "2026-05-14",
+      "ingested_at": "2026-05-24T12:00:00Z",
+      "deleted_at": null,
+      "retention_expires_at": null,
+      "reconciliation_state": "confirmed",
+      "reconciliation_at": "2026-05-24T12:01:00Z"
+    },
+    {
+      "chunk_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24_0002",
+      "conference_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24",
+      "client_slug": "fixture_acme_corp_synthetic",
+      "call_type": "fixture_client_fulfillment",
+      "chunk_seq": 2,
+      "zone": "verbatim_transcript",
+      "speaker": "Bob (example.org)",
+      "start_ts_ms": 18500,
+      "end_ts_ms": 42000,
+      "parent_utterance_id": null,
+      "utterance_chunk_seq": null,
+      "text": "Sure. We landed the BQ schema for conference_transcripts last week with idempotency keyed on chunk_id. The Pinecone namespace setup follows Path alpha per ADR-0002 — no verbatim text in metadata, text hydrates from BQ post-K2.",
+      "token_count": 48,
+      "content_hash": "fixture_sha256_placeholder_chunk_0002_b2c3d4e5f60718a293b4c5d6e7f8091827364556",
+      "participant_consent_status": "all_consented",
+      "participant_consent_map": {
+        "alice@example.com": {"consent_given": true, "consent_source": "in_meeting_apr_2026", "consent_ts": "2026-05-14T09:00:15Z"},
+        "bob@example.org": {"consent_given": true, "consent_source": "in_meeting_apr_2026", "consent_ts": "2026-05-14T09:00:18Z"},
+        "carol@example.net": {"consent_given": true, "consent_source": "in_meeting_apr_2026", "consent_ts": "2026-05-14T09:00:22Z"}
+      },
+      "source_drive_id": "fixture_drive_doc_1A2B3C4D5E6F7G8H9I",
+      "source_workflow": "WF-11-X1-X7-fixture-seed-2026-05-24",
+      "meeting_date": "2026-05-14",
+      "ingested_at": "2026-05-24T12:00:00Z",
+      "deleted_at": null,
+      "retention_expires_at": null,
+      "reconciliation_state": "confirmed",
+      "reconciliation_at": "2026-05-24T12:01:00Z"
+    },
+    {
+      "chunk_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24_0003",
+      "conference_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24",
+      "client_slug": "fixture_acme_corp_synthetic",
+      "call_type": "fixture_client_fulfillment",
+      "chunk_seq": 3,
+      "zone": "gemini_summary",
+      "speaker": null,
+      "start_ts_ms": null,
+      "end_ts_ms": null,
+      "parent_utterance_id": null,
+      "utterance_chunk_seq": null,
+      "text": "The meeting covered Q2 deliverables review, substrate-pivot integration plan, and Path alpha BQ-hydration confidentiality posture. Action items: Bob to land K2 helper spec; Alice to confirm counsel-state-A scope.",
+      "token_count": 42,
+      "content_hash": "fixture_sha256_placeholder_chunk_0003_c3d4e5f607182a93b4c5d6e7f80918273645566778",
+      "participant_consent_status": "all_consented",
+      "participant_consent_map": {
+        "alice@example.com": {"consent_given": true, "consent_source": "in_meeting_apr_2026", "consent_ts": "2026-05-14T09:00:15Z"},
+        "bob@example.org": {"consent_given": true, "consent_source": "in_meeting_apr_2026", "consent_ts": "2026-05-14T09:00:18Z"},
+        "carol@example.net": {"consent_given": true, "consent_source": "in_meeting_apr_2026", "consent_ts": "2026-05-14T09:00:22Z"}
+      },
+      "source_drive_id": "fixture_drive_doc_1A2B3C4D5E6F7G8H9I",
+      "source_workflow": "WF-11-X1-X7-fixture-seed-2026-05-24",
+      "meeting_date": "2026-05-14",
+      "ingested_at": "2026-05-24T12:00:00Z",
+      "deleted_at": null,
+      "retention_expires_at": null,
+      "reconciliation_state": "confirmed",
+      "reconciliation_at": "2026-05-24T12:01:00Z"
+    }
+  ],
+
+  "pinecone_record_metadata_shape_path_alpha": {
+    "_note": "Path α: NO text field in metadata. Verbatim text lives only in BQ conference_transcripts.text. This fixture documents the metadata-only shape Pinecone holds per Unit U8a Pinecone namespace schema.",
+    "sample_record_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24_0001",
+    "sample_metadata": {
+      "conference_id": "fixture_conf_a1b2c3d4e5f6_2026_05_24",
+      "client_slug": "fixture_acme_corp_synthetic",
+      "call_type": "fixture_client_fulfillment",
+      "chunk_seq": 1,
+      "zone": "verbatim_transcript",
+      "speaker": "Alice (example.com)",
+      "start_ts_ms": 0,
+      "end_ts_ms": 18500,
+      "parent_utterance_id": null,
+      "utterance_chunk_seq": null,
+      "content_hash": "fixture_sha256_placeholder_chunk_0001_a1b2c3d4e5f6708192a3b4c5d6e7f80918273645",
+      "meeting_date": "2026-05-14",
+      "participant_consent_status": "all_consented"
+    },
+    "size_estimate_bytes": 348,
+    "size_check": "well under 40KB Pinecone Builder tier metadata cap"
+  },
+
+  "gemini_doc_two_zone_parse_output": {
+    "_note": "Synthetic Gemini Meet Doc two-zone parse output. Real Gemini Docs use 📝 Notes and 📖 Transcript anchors; this fixture mocks the parser's structured output for sb-preflight-receipts testing.",
+    "notes_zone": {
+      "summary_text": "Meeting on 2026-05-14 covered Q2 deliverables review, substrate-pivot integration plan, and Path alpha BQ-hydration confidentiality posture.",
+      "action_items": [
+        {"assignee": "bob@example.org", "task": "land K2 helper spec"},
+        {"assignee": "alice@example.com", "task": "confirm counsel-state-A scope"}
+      ]
+    },
+    "transcript_zone": {
+      "utterances": [
+        {
+          "speaker": "Alice (example.com)",
+          "start_ts_ms": 0,
+          "end_ts_ms": 18500,
+          "text": "Welcome everyone. Today we're walking through the Q2 deliverables and the substrate-pivot integration plan. Bob, can you kick us off with the engineering side?"
+        },
+        {
+          "speaker": "Bob (example.org)",
+          "start_ts_ms": 18500,
+          "end_ts_ms": 42000,
+          "text": "Sure. We landed the BQ schema for conference_transcripts last week with idempotency keyed on chunk_id. The Pinecone namespace setup follows Path alpha per ADR-0002 — no verbatim text in metadata, text hydrates from BQ post-K2."
+        }
+      ]
+    }
+  },
+
+  "expected_r7_p9_p13_outcomes": {
+    "p9_participant_consent_map_present_and_non_empty": "PASS — all 3 chunks have non-empty participant_consent_map with 3 attendees each",
+    "p10_dsar_documented": "PASS — fixture documents the DSAR tombstone shape via deleted_at field semantics in U16 + U8a + U10 specs",
+    "p11_retention_parity": "PASS — all chunks share parent conference_id; tombstoning the assignment would cascade to all 3 chunks per R7 P11",
+    "p12_vw_conference_ledger_hermes_filter_integrity": "PASS — fixture conference_ledger_row has client_slug populated; view definition would JOIN through client_scope_assignments authoritative source",
+    "p13_pinecone_query_audit_table_referenced": "PASS — U8a schema spec includes pinecone_query_audit DDL; U10 spec documents Hermes-side audit row emission"
+  },
+
+  "expected_preflight_receipt_outcome": "PASS — all 9 receipts (per sb-preflight-receipts skill) emit PASS verdict when this fixture is the input. Apply units can proceed."
+}

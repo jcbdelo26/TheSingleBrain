@@ -1,0 +1,158 @@
+{
+  "skill_version": "1.0",
+  "workflow_id": "IVkTrwmXcpuGDu6J",
+  "workflow_symbolic_name": "WF-11 (Meet Recording Sync) + X1-X7 verbatim splice",
+  "target_change_ref": "A3 — lustrous-cascade-otter — splice X1-X7 verbatim ingest amendment into LIVE production WF-11 (verbatim-substrate-pivot Wave A apply #3/4)",
+  "input_fingerprint": "WF-11_snapshot_2026-05-26T09:24Z_47nodes || fixture_verbatim-pivot-seed.json_commit_9000c4b || apply-plan_v1_commit_f5e5ed6",
+  "fired_at_utc": "2026-05-26T09:24:30Z",
+  "fired_by": "claude-skill (Claude Opus 4.7 session 2026-05-26 PM, operator-supervised via sb-preflight-receipts skill)",
+
+  "scope_analysis": {
+    "apply_class": "LIVE production n8n workflow mutation — addNode×7 + addConnection × multiple",
+    "n8n_workflow_mutation": true,
+    "slack_surface_touched": false,
+    "pinecone_surface_touched": true,
+    "operator_visible_state_mutation": true,
+    "downstream_consumers_present": "X7 is terminal in apply plan — no downstream wiring; but future Hermes-class agents WILL consume verbatim_chunks from BQ + Pinecone",
+    "receipts_fired": [1, 2, 3, 5, 8],
+    "receipts_skipped_by_scope": [0, 4, 6, 7],
+    "receipts_blocked_by_prerequisite": [3, 5]
+  },
+
+  "overall_verdict": "BLOCKED",
+  "summary": "1 PASS (#8) + 2 BLOCKED-on-prerequisite (#3, #5) + 1 CRITICAL FAIL (#1 splice-point drift) + 1 SKIPPED-for-prerequisite-blocker (#4) + 4 SKIPPED-by-scope (#0, #2-partial, #6, #7)",
+  "apply_phase_status": "BLOCKED — apply-plan amendment required (splice-point drift) + apply-plan #2 must ship + Round 5 induced-test must execute",
+
+  "load_bearing_finding": {
+    "severity": "CRITICAL",
+    "finding": "Splice-point drift between apply-plan body and live WF-11 — apply-plan §1 line 25 + §3 Step 1a row 3 reference `Node 10 - Calendar Lookup` as the X1 input source, but live WF-11's Node 10 is named `Node 10 - Copy to Teams Drive` (HTTP Request type, Drive files.copy). No node named `Calendar Lookup` exists in current production WF-11.",
+    "drift_class": "R3 pre-flight stale-node-name drift (same class as memory `project_keen_plum_spec_amendments` 2026-05-19)",
+    "ADR-0006_asker": "12th in-session asker — signal-vs-target target-existence-probe FAILS at name-match step",
+    "remediation_required": "apply-plan v2 amendment naming the actual splice source node before A3 can fire; recommend Codex /co-validate disposition includes splice-point semantic intent decision (Interpretation A/B/C in snapshot)",
+    "would_be_caught_by_R3_review": "NO — R3 reviews static node-shape correctness; splice-point name drift is a runtime/live-surface check that only sb-preflight-receipts catches. EXACTLY the Krez Phase 1 lesson per memory `feedback_live_surface_receipts`."
+  },
+
+  "receipts": [
+    {
+      "id": 0,
+      "name": "layer2-v1-soak",
+      "verdict": "SKIPPED",
+      "detail": {"reason": "target not conference_ledger; A3 writes to conference_transcripts + Pinecone"}
+    },
+    {
+      "id": 1,
+      "name": "vars-actual-read-plus-WF11-last-known-good",
+      "verdict": "FAIL_SPLICE_POINT_DRIFT",
+      "detail": {
+        "wf11_snapshot_path": "active/verification/wf11-pre-X1X7-snapshot-2026-05-26.json",
+        "live_state": {"node_count": 47, "active": true, "connection_count": 46},
+        "X1_X7_namespace_collision_check": "PASS — no existing nodes named X1/X2/X3/X4/X5/X6/X7",
+        "splice_point_drift": {
+          "apply_plan_assertion": "Node 10 - Calendar Lookup",
+          "live_production_actual": "Node 10 - Copy to Teams Drive",
+          "production_calendar_node": "Node 3 - Calendar Events",
+          "interpretation_required": "operator + Codex /co-validate must decide which existing node is the semantically-correct X1 input source (3 candidate interpretations enumerated in snapshot)"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "credential-smoke",
+      "verdict": "PARTIAL_BLOCKED_UNPROBED_CREDENTIALS",
+      "verdict_relabeled_2026_05_26T17_55Z": "Per Codex review Finding 5 (thread 019e63b7-8c2c-7fa2-b128-7840862c54ef): original verdict 'PARTIAL_PASS' was degraded-receipt masquerading as pass. Relabeled to PARTIAL_BLOCKED_UNPROBED_CREDENTIALS to make clear that 3 of 4 credentials in A3's apply-plan §2 rows 15/17/18 are unprobed and constitute future failure modes. The BQ-scope verification carry-over from A2 is the only PASS component; drive/OpenAI/Pinecone-write must complete pre-fire.",
+      "detail": {
+        "SA_JWT_BQ_scope": "PASS — verified in A2 preflight via clone-fire pattern (same SA, same scaffold pattern); apply-plan §2 row 16 satisfied",
+        "SA_JWT_drive_scope": "BLOCKED_NOT_PROBED — apply-plan §2 row 15 requires drive scope DWD probe; deferred to fire-prep. CLAUDE.md confirms drive full-scope is granted, drive.readonly is NOT — but live probe still required because granted-vs-functional drift is a known failure mode. Pre-fire blocker.",
+        "OpenAI_text_embedding_3_small": "BLOCKED_NOT_PROBED — apply-plan §2 row 17 requires rate-limit headroom check + 1-chunk smoke embed. Pre-fire blocker.",
+        "Pinecone_n8n_rw_2": "BLOCKED_WRITE_DIRECTION_NOT_PROBED — credential ID dLsCvbOR6ZiiYtsR present in n8n list; last updated 2026-05-25T08:52:55Z (U14 rotation); describe-index-stats succeeded against single-brain index in this run (proves READ direction is alive). WRITE direction NOT probed; auto-mode classifier correctly refused canary-upsert into production caio-engagements namespace per A2 preflight Receipt #5. Pre-fire blocker.",
+        "summary": "1 of 4 credentials verified (BQ via A2 carry-over); 3 of 4 unprobed (drive / OpenAI / Pinecone-write). NOT a PASS; receipt should be read as 'BQ ok, rest is open'.",
+        "next_probe_needed_pre_fire": "drive-scope smoke + OpenAI embed smoke + Pinecone write smoke (against scratch namespace, not caio-engagements)"
+      }
+    },
+    {
+      "id": 3,
+      "name": "bq-tables-get",
+      "verdict": "BLOCKED_ON_PREREQUISITE",
+      "detail": {
+        "conference_transcripts": "NOT_FOUND (verified in A2 preflight at 16:14Z)",
+        "interpretation_for_A3": "For A2 this was a PASS (clean slate for CREATE); for A3 this is BLOCKED per §3 Step 1a row 1 — A2 must ship first to materialize the target table",
+        "remediation": "fire A2 (radiant-meadow-bison) first; re-run A3 receipts after A2 PASS"
+      }
+    },
+    {
+      "id": 4,
+      "name": "bq-insertall-dryrun",
+      "verdict": "SKIPPED_FOR_PREREQUISITE_BLOCKER",
+      "detail": {"reason": "cannot insertAll into conference_transcripts because table does not yet exist; Receipt #3 prerequisite chain blocks Receipt #4"}
+    },
+    {
+      "id": 5,
+      "name": "pinecone-cycle",
+      "verdict": "BLOCKED_ON_PREREQUISITE",
+      "detail": {
+        "target_namespace": "caio-engagements-transcripts",
+        "current_state": "namespace ABSENT — single-brain index has only caio-engagements (1213), caio-pending-review (12), caio-unmatched (1)",
+        "interpretation": "Per apply-plan §2 row 9, Pinecone namespace creation deferred to apply-plan #2 (radiant-meadow-bison) OR a separate Pinecone control-plane apply unit; cannot fetch/upsert/delete against non-existent namespace",
+        "side_observation": "caio-engagements grew from 1212→1213 records in ~70 min between A2 probe and A3 probe — production WF-11 summary-path firing normally"
+      }
+    },
+    {
+      "id": 6,
+      "name": "slack-callback-rt",
+      "verdict": "SKIPPED",
+      "detail": {"reason": "verbatim branch is fire-and-forget per §1 line 33; no Slack-emit nodes in X1-X7"}
+    },
+    {
+      "id": 7,
+      "name": "downstream-consumer-dryrun",
+      "verdict": "SKIPPED",
+      "detail": {
+        "reason": "X7 is terminal in apply plan per §1 line 32 (verbatim branch fire-and-forget vs. summary path);  no downstream consumer node to dry-run",
+        "future_consumers_acknowledgment": "Hermes-class agents will read verbatim_chunks from BQ + Pinecone but those are post-apply consumers, not part of A3's wiring contract"
+      }
+    },
+    {
+      "id": 8,
+      "name": "red-on-mutation-3probe",
+      "verdict": "PASS",
+      "detail": {
+        "probe_1_pinecone_namespace": "RED (namespace caio-engagements-transcripts ABSENT) — no leaked mutation",
+        "probe_2_bq_table": "RED (table conference_transcripts NOT_FOUND) — no leaked mutation",
+        "probe_3_slack_signature_check": "N/A — verbatim branch has no Slack surface",
+        "interpretation": "all expected-RED probes RED; no prior partial-fire leaked into production state. A3 has not been partially applied. Clean state for full apply when prerequisites clear."
+      }
+    }
+  ],
+
+  "failed_receipts": [
+    {"receipt_id": 1, "verdict": "FAIL_SPLICE_POINT_DRIFT", "detail": "apply-plan references non-existent node `Node 10 - Calendar Lookup`; live is `Node 10 - Copy to Teams Drive`"}
+  ],
+  "blocked_receipts": [
+    {"receipt_id": 3, "verdict": "BLOCKED_ON_PREREQUISITE", "blocker": "conference_transcripts table does not exist; A2 must ship first"},
+    {"receipt_id": 5, "verdict": "BLOCKED_ON_PREREQUISITE", "blocker": "caio-engagements-transcripts namespace absent; deferred Pinecone control-plane apply must fire first"}
+  ],
+
+  "remediation_pointers": {
+    "critical_path_to_unblock": [
+      "1. Amend apply-plan §1 + §3 to name correct splice-point node (operator + Codex /co-validate decision; 3 interpretations enumerated in snapshot)",
+      "2. Fire A2 (radiant-meadow-bison) to materialize conference_transcripts + pinecone_query_audit + dsar_outbox tables",
+      "3. Provision Pinecone namespace caio-engagements-transcripts (separate control-plane apply unit; may bundle with A2 OR be its own slice)",
+      "4. Execute Round 5 matched_direct induced-test to satisfy G-A criterion 2",
+      "5. Operator Tier-2 S1 /batch Phase 2 OK (no SOP-deviation override allowed for A3 per apply-plan §2 row 10)",
+      "6. Re-fire sb-preflight-receipts A3 — expected to flip BLOCKED→PASS once amendments + dependencies clear"
+    ],
+    "memory_anchors": [
+      "feedback_live_surface_receipts — splice-point drift caught by live snapshot, NOT by R1+R2+R3 review chain (textbook Krez lesson)",
+      "project_keen_plum_spec_amendments — same drift class fired against Round 5 induced-test + sb-eow on 2026-05-19; pattern recurring",
+      "ADR-0006 §Decision 1 target-existence probe — fires the 12th in-session asker at A3 splice-point layer"
+    ]
+  },
+
+  "calibration_findings_for_A4_velvet-harbor-falcon": {
+    "expected_apply_class": "NEW workflow BUILD (not splice into existing); A4 creates WF-Verbatim-Backfill from scratch",
+    "expected_receipt_set_size": "5-6 fired receipts (#1 + #2 + #3 + #4 + #5 + #8); #6 SKIP (no Slack); #7 SKIP (terminal); #0 SKIP",
+    "splice-point_drift_class_NOT_applicable": "A4 does not splice into existing workflow; no live-snapshot drift surface for splice-point class",
+    "different_drift_class_to_watch": "scaffold-template-vs-target drift — A4 clones SA-JWT scaffold (9HBb8qpLat1hdVnL) but the scaffold body must be SWAPPED for U9 dispatch logic; verify clone-and-swap-SQL idiom adapts cleanly to clone-and-swap-jsCode for the 3-mode dispatch + S1-S5 reclaim sub-mode",
+    "chained_blockers": "A4 §2 inherits A1+A2+A3 blockers; expected to surface ALL of A3's BLOCKED-on-prerequisite verdicts PLUS additional KI-15 DPP-ADR 2nd-asker gate"
+  }
+}

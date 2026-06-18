@@ -18,31 +18,13 @@ A demonstration of two distinct skill patterns via the **Command → Agent → S
 Two skill patterns: agent skills (preloaded via `skills:` field) vs skills (invoked via `Skill` tool). See `orchestration-workflow/orchestration-workflow.md` for the complete flow diagram.
 
 ### Skill Definition Structure
-Skills in `.claude/skills/<name>/SKILL.md` use YAML frontmatter:
-- `name`: Display name and `/slash-command` (defaults to directory name)
-- `description`: When to invoke (recommended for auto-discovery)
-- `argument-hint`: Autocomplete hint (e.g., `[issue-number]`)
-- `disable-model-invocation`: Set `true` to prevent automatic invocation
-- `user-invocable`: Set `false` to hide from `/` menu (background knowledge only)
-- `allowed-tools`: Tools allowed without permission prompts when skill is active
-- `model`: Model to use when skill is active
-- `context`: Set to `fork` to run in isolated subagent context
-- `agent`: Subagent type for `context: fork` (default: `general-purpose`)
-- `hooks`: Lifecycle hooks scoped to this skill
+Skills live in `.claude/skills/<name>/SKILL.md` with YAML frontmatter. For the full field reference (`name`, `description`, `argument-hint`, `disable-model-invocation`, `user-invocable`, `allowed-tools`, `model`, `effort`, `context`, `agent`, `hooks`, `paths`, `shell`), see `best-practice/claude-skills.md`. Live examples live in `.claude/skills/`.
 
 ### Presentation System
 See `.claude/rules/presentation.md` — all presentation work is delegated to the `presentation-curator` agent.
 
 ### Hooks System
-Cross-platform sound notification system in `.claude/hooks/`:
-- `scripts/hooks.py`: Main handler for Claude Code hook events
-- `config/hooks-config.json`: Shared team configuration
-- `config/hooks-config.local.json`: Personal overrides (git-ignored)
-- `sounds/`: Audio files organized by hook event (generated via ElevenLabs TTS)
-
-Hook events configured in `.claude/settings.json`: PreToolUse, PostToolUse, UserPromptSubmit, Notification, Stop, SubagentStart, SubagentStop, PreCompact, SessionStart, SessionEnd, Setup, PermissionRequest, TeammateIdle, TaskCompleted, ConfigChange.
-
-Special handling: git commits trigger `pretooluse-git-committing` sound.
+**Hooks deliberately not installed** pending Pre-build Gate pass — see [ADR-0008](docs/adr/0008-hook-reenablement-deferred-pre-build-gate-fail.md). The 27-event Python-soundboard template (`.claude/settings.json` + `.claude/hooks/`) was deleted 2026-05-26 after Windows-incompatibility incident. Workspace runs on `~/.claude/settings.json` user-level fallback. When a downstream consumer for `.claude/audit.jsonl` ships (e.g., `/sb-closeout` enrichment, an analyst skill, or a SOP-deviation incident demanding forensic record), the 1-hook MVP implementation spec is ready-to-execute at [`reports/plan-how-we-can-flickering-scone.md`](reports/plan-how-we-can-flickering-scone.md) §7. Tracked as Tracker row #27 — `hook-reenablement-deferred-pre-build-gate-fail` (next review 2026-08-27 or sooner on unblock-gate trigger).
 
 ## Critical Patterns
 
@@ -55,22 +37,7 @@ Agent(subagent_type="agent-name", description="...", prompt="...", model="haiku"
 Be explicit about tool usage in subagent definitions. Avoid vague terms like "launch" that could be misinterpreted as bash commands.
 
 ### Subagent Definition Structure
-Subagents in `.claude/agents/*.md` use YAML frontmatter:
-- `name`: Subagent identifier
-- `description`: When to invoke (use "PROACTIVELY" for auto-invocation)
-- `tools`: Comma-separated allowlist of tools (inherits all if omitted). Supports `Agent(agent_type)` syntax
-- `disallowedTools`: Tools to deny, removed from inherited or specified list
-- `model`: Model alias: `haiku`, `sonnet`, `opus`, or `inherit` (default: `inherit`)
-- `permissionMode`: Permission mode (e.g., `"acceptEdits"`, `"plan"`, `"bypassPermissions"`)
-- `maxTurns`: Maximum agentic turns before the subagent stops
-- `skills`: List of skill names to preload into agent context
-- `mcpServers`: MCP servers for this subagent (server names or inline configs)
-- `hooks`: Lifecycle hooks scoped to this subagent (all hook events are supported; `PreToolUse`, `PostToolUse`, and `Stop` are the most common)
-- `memory`: Persistent memory scope — `user`, `project`, or `local` (see `reports/claude-agent-memory.md`)
-- `background`: Set to `true` to always run as a background task
-- `effort`: Effort level override: `low`, `medium`, `high`, `max` (default: inherits from session)
-- `isolation`: Set to `"worktree"` to run in a temporary git worktree
-- `color`: CLI output color for visual distinction
+Subagents live in `.claude/agents/*.md` with YAML frontmatter. For the full field reference (`name`, `description`, `tools`, `disallowedTools`, `model`, `permissionMode`, `maxTurns`, `skills`, `mcpServers`, `hooks`, `memory`, `background`, `effort`, `isolation`, `initialPrompt`, `color`), see `best-practice/claude-subagents.md`. Live examples live in `.claude/agents/`.
 
 ### Configuration Hierarchy
 1. **Managed** (`managed-settings.json` / MDM plist / Registry): Organization-enforced, cannot be overridden
@@ -81,7 +48,7 @@ Subagents in `.claude/agents/*.md` use YAML frontmatter:
 6. `hooks-config.local.json` overrides `hooks-config.json`
 
 ### Disable Hooks
-Set `"disableAllHooks": true` in `.claude/settings.local.json`, or disable individual hooks in `hooks-config.json`.
+No project-level hooks are installed on The Single Brain — see § Hooks System above + [ADR-0008](docs/adr/0008-hook-reenablement-deferred-pre-build-gate-fail.md). User-level hooks from `~/.claude/settings.json` (if any) can be disabled by setting `"disableAllHooks": true` in `.claude/settings.local.json`. The `hooks-config.json` mechanism referenced in prior versions of this section belonged to the deleted soundboard template and no longer applies.
 
 ## Answering Best Practice Questions
 
@@ -99,12 +66,23 @@ From experience with this repository:
 - Use human-gated task list workflow for multi-step tasks
 - Break subtasks small enough to complete in under 50% context
 
+## Coding Behavior (Karpathy Principles)
+
+- **Think before coding** — surface assumptions, ask when unclear, present options when multiple valid approaches exist
+- **Simplicity first** — minimum code that solves the stated problem; no speculative features, no single-use abstractions, no impossible-scenario error handling
+- **Surgical changes** — touch only what the task requires; match surrounding style; don't clean up or refactor outside your change scope
+- **Goal-driven execution** — define what "done" looks like before starting; verify against those criteria before claiming completion
+
 ### Debugging Tips
 
 - Use `/doctor` for diagnostics
 - Run long-running terminal commands as background tasks for better log visibility
 - Use browser automation MCPs (Claude in Chrome, Playwright, Chrome DevTools) for Claude to inspect console logs
 - Provide screenshots when reporting visual issues
+
+## n8n MCP Gotchas
+
+Hard-won, empirically-verified gotchas from modifying live n8n workflows via the n8n-direct MCP — including the `executeWorkflow` v1.2 creation bug, HTTP Request v4.4 JSON serialization trap, BigQuery streaming/DDL quirks, and DWD/Meet API scope behavior — live in [`best-practice/n8n-gotchas.md`](best-practice/n8n-gotchas.md). Read that before any live n8n or GCP workflow change; add new findings there, not here.
 
 ## Git Commit Rules
 
@@ -123,3 +101,46 @@ See `.claude/rules/markdown-docs.md` for documentation standards. Key docs:
 - `best-practice/claude-subagents.md`: Subagent frontmatter, hooks, and repository agents
 - `best-practice/claude-commands.md`: Slash command patterns and built-in command reference
 - `orchestration-workflow/orchestration-workflow.md`: Weather system flow diagram
+
+## Single Brain Operations
+
+> **Charter pointer (Wave 1, W1.6 patch)**: `docs/SingleBrain_Substrate_Charter_v0.md` is the canonical substrate architecture document. Every Single Brain change should reference its matrix cell (`[F-Sub]` / `[F-Lens]` / `[I-Sub]` / `[I-Lens]` / `[A-Sub]` / `[A-Lens]` / `[CG-Sub]` / `[CG-Lens]`) per `docs/SingleBrain_Implementation_Plan.md` Appendix. The 13-section Charter is the organizing axis; this section is the operational handbook. For deferred decisions and unblock-triggers, see `docs/SingleBrain_DecisionActionTracker.md`. For drift alignment, see `reports/i-ll-be-attaching-you-sequential-meerkat.md` §11 (handoff drift) + §12 (action-item configuration) + §13 (Wave 1 execution).
+
+Active project-specific context for WF-11 / BigQuery audit trail development:
+
+- **Source-of-truth precedence**: when sources disagree, resolve in this order: (1) latest `docs/SingleBrain_Handoff_YYYY_MM_DD*.md` for current live-state narrative and next wake-up action, (2) `docs/SingleBrain_DecisionActionTracker.md` for deferred decisions / unblock gates / review enforcement, (3) `docs/adr/` for durable architectural decisions, (4) `reports/INDEX.md` for plan/report discovery and supersession, (5) `CLAUDE.md` + `CONTEXT.md` + Charter/Implementation Plan for operating rules, vocabulary, and long-lived framing. `/sb-context` condenses these sources; it is not itself a source of truth. Read-only/fail-closed helpers resolve these facts mechanically: `scripts/sb_sot_reader.py` (latest non-superseded handoff + local gate snapshot) and `scripts/sb_a4_gate_evaluator.py` (fail-closed A4/Hermes verdict); `scripts/sb_receipt_validator.py` normalizes receipt verdicts. See [ADR-0009](docs/adr/0009-control-plane-validator-suite-read-only-fail-closed.md) — these never return GREEN for missing/ambiguous evidence.
+- **Handoff chain**: always read the LATEST `docs/SingleBrain_Handoff_YYYY_MM_DD*.md` first (supersedes prior handoffs). Plans live in `reports/` with random-word filenames (e.g., `indexed-spinning-steele.md`) — see [reports/INDEX.md](reports/INDEX.md) for the slug → purpose / type / status / supersession rosetta. `/sb-closeout` surfaces orphan + stale-row drift between disk and INDEX.
+- **Fresh-session context**: invoke `/sb-context` (the hookless read-only startup-brief skill) at session start or after context loss to condense the latest handoff, EOW, Tracker, ADRs, SOP Deviations, reports/INDEX, MEMORY index, and git state. This replaces reliance on `claude-mem` startup injection for Single Brain continuity; do not enable plugin lifecycle hooks or a `Stop` hook to create context. The skill is dual-maintained: `.claude/skills/sb-context/SKILL.md` (Claude Code) mirrors `.agents/skills/sb-context/SKILL.md` (Codex) — keep both in sync, like the other `sb-*` skills.
+- **Plan closeout**: when a `reports/` plan or development branch finishes, invoke `/sb-closeout` to sync sources of truth in one coordinated wave (handoff via `session-handoff`, EOW patch — full regen Friday-only, Implementation Plan drift surface, SOP Deviations scan, MEMORY index) and emit a next-best-action recommendation (1 primary + 2 alternatives via priority algorithm). Surfaces a per-file commit sequence; never auto-commits, never silently overwrites a stale Implementation Plan section.
+- **SOP Deviations register**: `docs/SingleBrain_SOP_Deviations.md` — any deliberate SOP override must be logged here with who/when/why/compensating-controls.
+- **Verification discipline**: for production n8n modifications, run 3 rounds minimum: R1 (subagent on code mechanics), R2 (Codex co-validate on plan / staff-engineer review), R3 (subagent on concrete MCP payload pre-apply — uses `validate_node` + `tools_documentation` to verify op-type strings, credential names, and node parameter shapes against live MCP schema). For PII/compliance workflows specifically, add R7 (`privacy-compliance-checker` agent) as a 4th round — catches CalECPA/BIPA/GDPR surface the other 3 miss (DSAR Drive paths, informed-notice wording, controller-scope). **R3's `validate_node` has a runtime-vs-static gap** (empirically validated 2026-04-30 Path D Stage 1a apply): it accepts mode-dependent runtime contract violations as static-valid. Specifically, n8n Code-node return shape is mode-dependent (`runOnceForAllItems` → `[{json:{...}}, ...]`; `runOnceForEachItem` → `{json:{...}}`), and validate_node won't catch a mismatch. **Always run a synthetic-test workflow fire (Step 6/7 of canonical apply procedure) as the runtime gate before declaring apply-ready** — it's the only reliable check for mode-dependent surfaces and credential/channel resolution.
+- **Health-monitoring ground truth (post-Path-D Stage 1a, applied 2026-04-30 18:24Z)**: WF-08 (the legacy Health Monitor with the known enumeration bug) deactivated. `errorWorkflow` + Error Receiver workflow (`2cAM8nV2jR2krrMN`) is the canonical surface for uncaught workflow-level errors on WF-01. Coverage explicitly NARROW: errorWorkflow does NOT catch missed Schedule Trigger fires, self-handled `continueOnFail`/`onError=continueErrorOutput` suppressions, or staleness — those belong to the **Freshness Dashboard** workstream (deferred, separate plan). For diagnosing "is WF-X healthy?" post-Stage-1a: inspect last `n8n_executions` for that workflow ID + check Error Receiver inbox for entries naming that workflow. Do NOT infer health from WF-08 (deactivated). Stage 1b (WF-11 errorWorkflow) prerequisite is MET — Round 5 `matched_direct` CLOSED 2026-05-28 (WF-11 exec `71889`; commits `f2815c0`/`637ab9c`); Stage 1b build itself remains operator-gated (no longer Round-5-blocked). Stage 2 (WF-04, WF-05, WF-07, WF-12) remains a deferred follow-on. (Stage scheduling/calendar targets are stale; the latest handoff is authoritative for current sequencing.)
+- **Diagnostic order for WF failures**: when a Slack alert or health-report suggests a node failure, inspect THAT node's last execution via `n8n_executions` FIRST before inferring causation from aggregate health metrics. Live per-node response body is authoritative; workflow-level health correlations are speculative. Saves 30+ minutes of wrong-direction investigation.
+- **Phase splitting**: when verification reveals one feature needs existing-node edits but others don't, split scope. Ship the additive-only phase first; defer the invasive phase to a separate plan after the first proves stable.
+- **Phase 1 live artifacts**: see latest `docs/SingleBrain_Handoff_YYYY_MM_DD.md` for current node counts, workflow IDs, and schema state (these mutate on every modification — handoff is the authoritative source, not CLAUDE.md).
+- **Phase 2 deferred**: `pending_classification` writes need `calendarEventId` propagation through Nodes 4/6/8/12 (4 existing-node edits). Separate plan.
+
+### Vocabulary
+
+Project-specific terms with single canonical definitions. Future term-adds land here, not scattered through CLAUDE.md.
+
+**Pre-build Gate** — A 3-question discipline that ANY proposed new artifact (skill / command / workflow / substrate table / Pinecone namespace / `reports/` plan slug / new mode-Interface on an existing skill) must pass before being scoped or built. The gate is the canonical source read at runtime by `/sb-closeout` Phase 3 Priority-0. Synthesized from `reports/concept-pack-dataeng-silver-platter.md` (concept #3, source `[00:38:46]-[00:39:52]`).
+
+**The 3 questions** (verbatim — `sb-closeout` reads this block at runtime; do not paraphrase):
+
+1. **Is this question worth answering more than once?** (Will the artifact be re-invoked / re-read / re-queried, or is it a one-shot deliverable?)
+2. **Does the answer change as the business changes?** (Substrate-level concern that benefits from durable shape, or lens-level / season-of-the-year concern that should remain ad-hoc?)
+3. **Will more than one person or agent want to ask it on a recurring basis?** (Is there ≥1 future caller other than the operator-of-the-moment?)
+
+**Trigger** (per Fork 2 of grilling `reports/concept-map-dataeng-silver-platter.md`): Priority-0 fires when a Phase-3 candidate's summary line contains any verb in {`create`, `add new`, `build`, `implement`, `introduce`, `scaffold`, `ship`, `register`} OR when the candidate would create a new named primitive (skill / workflow / table / namespace / `reports/` slug / new mode-Interface on an existing skill) regardless of verb. Verbs {`fix`, `patch`, `update`, `rename`, `extend` *without new Interface*, `promote`, `verify`} pass through to Priorities 1–6.
+
+**Outcome rules**:
+- **All three YES** → pass through to existing Priorities 1–6 ranking. Build is architecturally justified.
+- **Any NO** → defer. Write a row to `docs/SingleBrain_DecisionActionTracker.md` with `unblock_trigger` ∈ {`2nd_asker`, `business_change`, `manual_revisit_date`} and a `notes` field capturing the NO reason. `sb-closeout` Phase 3 grep's the Tracker on every future run for slug / conceptual-cluster matches; if a future candidate resembles a deferred one, surface as "is this the 2nd asker? Re-apply the 3 questions."
+- **Any NO with load-bearing reasoning** (future explorers need to know *why*, not just *that* it was deferred) → ALSO write an ADR at `docs/adr/NNNN-pre-build-gate-rejection-<topic>.md`. Tracker row's `unblock_trigger` becomes `"see ADR-NNNN"`. Self-evident or ephemeral reasons stay Tracker-only.
+
+**Pre-build Gate vs other disciplines** (do not conflate):
+- *Karpathy principles* (above, "Coding Behavior") gate code-implementation level: "Do I write this function?"
+- *Substrate-vs-Lens* (Charter §1) gates placement: "Where does this primitive live, substrate or lens?"
+- *Pre-build Gate* gates existence: "Should this artifact be built at all?"
+The three are orthogonal — applying all three at the right moments is the discipline.

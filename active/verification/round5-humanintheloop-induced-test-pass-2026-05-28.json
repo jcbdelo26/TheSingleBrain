@@ -1,0 +1,60 @@
+{
+  "verification_id": "round5-humanintheloop-induced-test-pass-2026-05-28",
+  "checked_at": "2026-05-27T20:30:16Z",
+  "workflow": {
+    "id": "IVkTrwmXcpuGDu6J",
+    "name": "WF-11: Meet Recording Sync"
+  },
+  "purpose": "Verify repeat Round 5 induced matched_direct test using temporary humanintheloop.ph client_folder_registry row.",
+  "operator_reported_recording_end": "2026-05-27T20:01:00Z",
+  "precondition_receipt": "active/verification/round5-humanintheloop-registry-insert-2026-05-28.json",
+  "observed_executions": [
+    {
+      "execution_id": "71811",
+      "started_at": "2026-05-27T20:00:05.059Z",
+      "duration_seconds": 1.756,
+      "verdict": "fast_exit_before_recording_available"
+    },
+    {
+      "execution_id": "71889",
+      "started_at": "2026-05-27T20:30:05.049Z",
+      "duration_seconds": 11.234,
+      "verdict": "real_processing_pass"
+    }
+  ],
+  "node13": {
+    "node": "Node 13 - Route to Client Folder",
+    "execution_id": "71889",
+    "title": "[INDUCED-TEST] Round 5 matched_direct - DELETE-CANDIDATE 2026-05-2",
+    "conference_id": "prm-gcqe-yni",
+    "organizer_email": "teams@chiefaiofficer.com",
+    "matched_email": "josh@humanintheloop.ph",
+    "domain_key": "humanintheloop.ph",
+    "canonical_domain_key": "humanintheloop.ph",
+    "client_folder_id": "16Uac_fGZjnEu6GvdEhYwWusDmBy5z-CG",
+    "routing_reason": "matched_direct",
+    "routing_mode": "drive-copy",
+    "matched": true,
+    "bypass_reason": null,
+    "copied_file_id": "1OSMgeb6FNZDU6GEyGoBXFoJnqQbZNQL3"
+  },
+  "bq_row_builder": {
+    "node": "BQ: Build ghl_matched Row",
+    "table_name": "conference_ledger",
+    "processing_status": "ghl_matched",
+    "insert_id": "prm-gcqe-yni:1JUyKbAibCuaweIGSB1BYDO-jZMofLKlA:ghl_matched:71889"
+  },
+  "pass_condition": {
+    "required_node": "Node 13 - Route to Client Folder",
+    "required_field": "routingReason",
+    "required_value": "matched_direct"
+  },
+  "overall_verdict": "PASS",
+  "cleanup_required": [
+    "Remove the induced-test Slack/Pinecone PM Review record via canonical Reject path or equivalent operator-approved cleanup.",
+    "Fire rollback workflow JPUUDPUjw2uYILb1 to delete the temp client_folder_registry row.",
+    "Trash the induced-test Drive folder 16Uac_fGZjnEu6GvdEhYwWusDmBy5z-CG and copiedFileId 1OSMgeb6FNZDU6GEyGoBXFoJnqQbZNQL3 after evidence capture.",
+    "Update source-of-truth docs after cleanup completes."
+  ],
+  "conclusion": "Round 5 matched_direct condition is empirically satisfied in WF-11 exec 71889. The temporary registry row must now be cleaned up using the prepared guarded rollback."
+}

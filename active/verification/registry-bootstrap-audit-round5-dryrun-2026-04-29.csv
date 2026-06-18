@@ -1,0 +1,9 @@
+action,domain_key,display_name,drive_folder_id,bootstrap_source,timestamp_utc,notes
+NOTE_registry_query_failed,,,,,2026-04-29T17:47:55Z,"Round 5 schema not migrated; orchestrator's try/catch absorbed 400 and proceeded with empty skip-set"
+would_create_folder,debconstruction.com,Debconstruction,<dry-run-debconstruction.com>,bulk_historical_from_ledger,2026-04-29T17:47:55Z,
+would_create_folder,outback-inc.com,Outback Inc,<dry-run-outback-inc.com>,bulk_historical_from_ledger,2026-04-29T17:47:55Z,
+would_create_folder,gouldconstruction.com,Gouldconstruction,<dry-run-gouldconstruction.com>,bulk_historical_from_ledger,2026-04-29T17:47:56Z,
+would_create_folder,baseplane.ai,Baseplane,<dry-run-baseplane.ai>,bulk_historical_from_ledger,2026-04-29T17:47:56Z,
+would_create_folder,frazerbilt.com,Frazerbilt,<dry-run-frazerbilt.com>,bulk_historical_from_ledger,2026-04-29T17:47:56Z,
+blocklist_filtered,group.calendar.google.com,,,,2026-04-29T17:47:55Z,"Filtered by suffix blocklist (*.calendar.google.com) — Google Calendar resource pseudo-domain, not a business domain"
+blocklist_filtered,chiefaiofficer.com,,,,2026-04-29T17:47:55Z,"Filtered by exact-match blocklist — internal CAIO domain"

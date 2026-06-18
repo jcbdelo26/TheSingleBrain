@@ -1,0 +1,94 @@
+{
+  "build_audit": "V-6-Cross-Tree-ACL-Probe",
+  "build_date": "2026-05-06",
+  "purpose": "Pre-brief Phase-1 ACL verification harness — empirically grounds alignment-doc Stage 0a 'Phase 1 doesn't touch SB' claim before Fri 2026-05-08 brief send to Ramona",
+  "alignment_doc_ref": "Mine #6 + RQ-6 (V-6 cross-tree ACL probe), strict pre-brief gate",
+  "execution_plan_ref": "docs/superpowers/plans/2026-05-06-drive-blueprint-alignment-execution.md Task 8",
+
+  "workflow_id": "UcNZzzo4hYuVUsEe",
+  "workflow_name": "V-6-Cross-Tree-ACL-Probe",
+  "active": false,
+  "node_count": 6,
+  "n8n_url": "https://chiefaiofficer.app.n8n.cloud/workflow/UcNZzzo4hYuVUsEe",
+
+  "structure": {
+    "trigger": "Manual Trigger (held INACTIVE; user must authorize fire)",
+    "nodes_sequential": [
+      {"name": "Manual Trigger", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1, "purpose": "no-input entry point; folder IDs hardcoded"},
+      {"name": "SA-JWT Mint (Drive scope)", "type": "n8n-nodes-base.code", "typeVersion": 2, "purpose": "mints SA-JWT with scope https://www.googleapis.com/auth/drive impersonating teams@chiefaiofficer.com; PEM via $vars.SA_PEM_B64_1/2/3 reassembly per Round5-BQLookup-Probe pattern"},
+      {"name": "Build Folder ID List", "type": "n8n-nodes-base.code", "typeVersion": 2, "purpose": "emits 6 items (parent + baseplane + frazerbilt + gould + deb + outback) each carrying folder_id, folder_label, and access_token"},
+      {"name": "Drive files.get (per folder)", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "purpose": "GET drive/v3/files/{folder_id}?fields=id,name,parents,owners,permissions,driveId,sharingUser,mimeType — runs once per item (6 calls); supportsAllDrives=true; onError continues; fullResponse=true"},
+      {"name": "Cross-Tree Classifier", "type": "n8n-nodes-base.code", "typeVersion": 2, "purpose": "per result: ✅ if teams@ owner + no doctordaigle@ + mimeType=folder; ❌ if doctordaigle@ in owners OR not a folder OR HTTP error/404; 🟡 if doctordaigle@ in permissions or sharingUser"},
+      {"name": "Audit Builder", "type": "n8n-nodes-base.code", "typeVersion": 2, "purpose": "aggregates 6 results → overall_verdict: PASS (all ✅) | CAUTION (any 🟡, no ❌) | FAIL (any ❌); returns full per-folder breakdown for brief evidence"}
+    ],
+    "connections": "Manual Trigger → Mint → Build List → Drive Call → Classify → Audit"
+  },
+
+  "folders_probed": [
+    {"folder_label": "parent",     "folder_id": "1wrrM3jnvpaYXLLosZ2l9CcO9nukJ06eD"},
+    {"folder_label": "baseplane",  "folder_id": "1aj2PGudeZsARhSlddJeq5sXK3zWTXLyq"},
+    {"folder_label": "frazerbilt", "folder_id": "1PyD5zNDoxQIUIRb44sht-hY09uU9cQbl"},
+    {"folder_label": "gould",      "folder_id": "146eRyf7ixMwmwkKlwfmHJgpsQjUqkwP8"},
+    {"folder_label": "deb",        "folder_id": "1Sq3n671ECaI6SFYxcgnv4NDb5JFpHoYP"},
+    {"folder_label": "outback",    "folder_id": "10FvoPtZFYWwwOEQ9y_rxfsZBuRkoDnYk"}
+  ],
+  "ramona_email_probed": "doctordaigle@gmail.com",
+  "teams_email_expected_owner": "teams@chiefaiofficer.com",
+
+  "r3_validate_node_results": [
+    {"nodeType": "nodes-base.manualTrigger", "valid": true, "errors": 0, "warnings": 0, "suggestions": 0},
+    {"nodeType": "nodes-base.code (runOnceForAllItems, JS)", "valid": true, "errors": 0, "warnings": 0, "suggestions": 0},
+    {"nodeType": "nodes-base.httpRequest (GET, query+header params, neverError)", "valid": true, "errors": 0, "warnings": 0, "suggestions": 2, "suggestion_summary": "advisory only: alwaysOutputData node-level + responseFormat:json — already applied"}
+  ],
+
+  "n8n_validate_workflow_result": {
+    "valid": true,
+    "errorCount": 0,
+    "warningCount": 10,
+    "summary": {
+      "totalNodes": 6,
+      "enabledNodes": 6,
+      "triggerNodes": 1,
+      "validConnections": 5,
+      "invalidConnections": 0,
+      "expressionsValidated": 2
+    },
+    "warnings_classification": "all advisory; none block apply",
+    "warning_themes": [
+      "Code-node best-practice nudges (input data refs, error handling) — non-blocking",
+      "$helpers vs helpers/this.helpers convention — Round5 used helpers.httpRequest empirically; we use this.helpers.httpRequest which is the documented safer form",
+      "HTTP Request typeVersion 4.2 vs latest 4.4 — pinned to match production WF-11 patterns",
+      "continueOnFail deprecated in favor of onError:'continueRegularOutput' — kept continueOnFail for parity with current production patterns"
+    ]
+  },
+
+  "active_false_confirmation": {
+    "via_n8n_get_workflow_minimal": true,
+    "active": false,
+    "isArchived": false,
+    "createdAt": "2026-05-06T09:07:56.772Z"
+  },
+
+  "expected_output": {
+    "runtime_estimate_seconds": 30,
+    "expected_verdict": "PASS",
+    "expected_per_folder_classification": "✅ for all 6 folders",
+    "expected_evidence_for_brief": [
+      "owners[].emailAddress === 'teams@chiefaiofficer.com' for all 6 folders",
+      "doctordaigle@gmail.com NOT in owners[], permissions[], parents, or sharingUser for any folder",
+      "mimeType === 'application/vnd.google-apps.folder' for all 6 folders"
+    ],
+    "what_a_failure_would_mean": "If verdict != PASS, the alignment-doc Phase-1-doesnt-touch-SB claim is empirically false; brief MUST NOT be sent until topology is reconciled"
+  },
+
+  "fire_authorization_status": {
+    "authorized_to_fire": false,
+    "note": "Awaiting user authorization to fire; expected runtime ~30 sec; expected output: PASS verdict on all 6 folders. Per CLAUDE.md auto-mode rule, read-only Drive probes against production folder IDs constitute production traffic and require explicit user confirmation before activation/fire."
+  },
+
+  "post_fire_next_steps": [
+    "On PASS: cite this audit + execution_id in the Ramona brief as Stage 0a evidence; proceed to brief send Fri 2026-05-08",
+    "On CAUTION (🟡): investigate any flagged folders; reconcile with Ramona BEFORE brief send; do NOT cite as PASS",
+    "On FAIL (❌): brief is BLOCKED; alignment-doc D-1 cross-doc drift expands to topology drift; halt Stage 0a until resolved"
+  ]
+}

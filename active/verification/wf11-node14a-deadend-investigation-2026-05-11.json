@@ -1,0 +1,110 @@
+{
+  "audit_type": "Phase B — WF-11 Node 14a-IF FALSE dead-end bug investigation",
+  "fired_at": "2026-05-11T11:25:00Z",
+  "investigator": "general-purpose subagent + Claude orchestrator",
+  "trigger": "31037 anomaly — fixture in Node 4 but no matched_direct downstream",
+  "verdict": "H2 (real bug) — HIGH severity production impact",
+
+  "root_cause": {
+    "summary": "Node 14a-IF's FALSE branch (main[1]) has no outbound connection. When a Path Z (Bypass-Copy) item is unmatched at Node 12b, the iteration terminates at Node 14a-IF FALSE. Termination prevents Node 19 from firing → Node 9's 'done' output (wired back to Node 5) is never reached → SplitInBatches never advances → all remaining conferences in the batch are silently dropped.",
+    "design_intent_vs_implementation": "Per §20.4 (Deviation #4 Path Z), Path Z items were supposed to bypass Drive copy + client-folder routing BUT still get metadata-only Pinecone indexing via Node 13 short-circuit. The wiring of Node 14a-IF FALSE → Node 16 (Pinecone embedding) was never completed.",
+    "node_14a_if_condition": "AND combinator: copiedFileId notEmpty AND skipDriveOps notEquals true",
+    "path_z_field_values": "copiedFileId=null AND skipDriveOps=true → fails BOTH conditions → always FALSE → terminates"
+  },
+
+  "evidence": {
+    "A_exec_31037_anomaly": {
+      "exec_id": "31037",
+      "fired_at": "2026-05-08T21:00:47.077Z",
+      "node_4_conferences": 4,
+      "node_5_emitted_batches": 1,
+      "items_processed": "Gould only (item 0 of 4)",
+      "items_dropped": ["Krez Discovery (item 1)", "DEB AI Council (item 2)", "Single-Brain fixture (item 3)"],
+      "gould_path": "Node 5 → 6 → 7 → 8 (organizer rewritten c_688d→tina@ via §20.4 fallback) → 8b → 9 → IF Teams FALSE (effective organizer is tina@, not teams@) → Bypass-Copy (copiedFileId=null, skipDriveOps=true) → 11a/b/c → 12 → 12b FALSE (no GHL match) → Node 14a-IF FALSE → DEAD-END",
+      "node_19_fired": false,
+      "loopback_to_node_5": "Never triggered → fixture + Krez + DEB silently dropped"
+    },
+    "B_static_data_state_proof": {
+      "lastRun_initial": "2026-05-07T20:00:35.805Z",
+      "lastRun_after_exec_31753": "2026-05-09T17:00:48.731Z",
+      "stall_duration_hours": 45,
+      "stall_explanation": "WF-11 fires completed 'success' but Node 19 never fired during 45h window because Gould (first item, calendar-group organizer, unmatched) hit Node 14a-IF FALSE dead-end every fire, dropping all subsequent items. Only when Gould aged out of 48h lookback (~May 9 17:30Z) did remaining items get a chance.",
+      "_loopCount_initial": 21,
+      "_loopCount_after_exec_31753": 22,
+      "loopCount_delta": "exactly +1 — one Node 19 fire since investigation start; confirms only one batch completed full chain across many fires"
+    },
+    "C_exec_31753_fixture_processed_via_unmatched_path": {
+      "exec_id": "31753",
+      "fired_at": "2026-05-09T17:00:47Z",
+      "runtime_seconds": 11.2,
+      "conferences_in_window": ["DEB AI Council", "Single-Brain fixture"],
+      "DEB_path": "Node 6 → no_video_attachments → Node 7 FALSE → Node 5 loop (Node 7 FALSE goes directly back to Node 5, bypassing the 14a-IF dead-end)",
+      "fixture_path": "Node 5 → 6 → 7 TRUE → 8 (organizer=teams@ retained, NOT rewritten) → 8b → 9 → IF Teams TRUE → Node 10 (Drive copy, copiedFileId=1PJ13iTk6VdnRpCV8pA14CwLj43P35T6q) → 10a → 11a/b/c (test@gouldconstruction.com lookup, contact=null) → 12 → 12b FALSE (matched=false) → 14a-IF TRUE (copiedFileId present, !skipDriveOps) → Node 14 (PATCH to unmatched folder) → 14a → 15 (Slack unmatched alert) → 16 (OpenAI embedding) → 17 → 18 (Pinecone upsertedCount=1) → 18a → 18b → 19 (lastRun=2026-05-09T17:00:48.731Z, loopCount=22)",
+      "fixture_outcome": "UNMATCHED-WITH-COPY path — fixture recording IS in production (Drive folder=Unmatched, Pinecone indexed, Slack PM Review notification fired)",
+      "matched_direct_enum_validated": false,
+      "matched_direct_validation_blocker": "Fixture attendee test@gouldconstruction.com is a fake placeholder email; GHL contact lookup returned no match for it; flow went unmatched-with-copy path, not matched_direct"
+    },
+    "D_processedFiles_state": {
+      "current_entry_count": 19,
+      "fixture_fileId_present": true,
+      "fixture_fileId": "1YCpQ5yCaImabigiD20z9zKoJfh1Y2YAy",
+      "added_by": "Node 14a (Mark Processed unmatched) via exec 31753 unmatched-with-copy path",
+      "gould_fileId_present": false,
+      "gould_fileId": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+      "gould_implication": "Gould was never successfully processed; the dead-end bug terminated its iteration before any Mark-Processed node ran. Gould's recording is NOT in Pinecone, NOT embedded, NOT in any client folder. ~45h of misses."
+    }
+  },
+
+  "production_impact": {
+    "severity": "HIGH",
+    "scope": "Any 30-min window containing a calendar-group-organized meeting (organizer is `c_...@group.calendar.google.com`) with no GHL contact match silently drops ALL subsequent conferences in that window",
+    "concrete_evidence": "Gould training meeting from 2026-05-07 stalled the entire WF-11 pipeline for ~45 hours (May 7 20:00Z → May 9 17:00Z). During that window, Krez Discovery + DEB AI Council + Single-Brain fixture all attempted to flow through but were silently dropped after Gould hit the dead-end.",
+    "alert_surface": "NONE — exec exits 'success' status, no error, no Slack alert. errorWorkflow doesn't fire because no node errored. Path D Stage 1a doesn't catch this because it's not an uncaught error.",
+    "drift_accumulation": "Up to 48h per occurrence (until offending event ages out of lookback window). Each affected client meeting silently misses Drive copy + Pinecone embed + Slack PM Review.",
+    "static_validation_gap": "validate_node would not catch the missing FALSE-branch outbound — this is exactly the 'runtime-vs-static gap' CLAUDE.md verification discipline calls out. Static review passed; production execution fails silently."
+  },
+
+  "recommended_fix": {
+    "primary_recommendation": {
+      "description": "Wire Node 14a-IF FALSE branch (main[1]) → Node 16 (OpenAI Embedding) for Path Z metadata-only embedding",
+      "rationale": "Matches §20.4 design intent — Path Z items should get vector-indexed for retrieval but skip Drive routing. After Node 16/17/18/18a/18b → Node 19 fires → Node 9 done → Node 5 loops correctly. This is the canonical fix per existing Deviation #4 scope.",
+      "side_effects": "Path Z items now appear in Pinecone caio-pending-review namespace (metadata-only). Patricia + Ramona Slack PM Review queue receives Path Z DM cards. Need to confirm PM Review template handles skipDriveOps:true case gracefully (likely needs a label like 'External Org — Path Z metadata-only')."
+    },
+    "alternative_surgical_fix": {
+      "description": "Wire Node 14a-IF FALSE → a passthrough Code node that no-ops the item and forwards to Node 19",
+      "rationale": "Preserves SplitInBatches loop integrity but skips metadata-only indexing for Path Z (loses §20.4 intent — Path Z items become permanently invisible to Pinecone retrieval)",
+      "side_effects": "Path Z meetings remain unindexed in Pinecone (their content effectively unreachable via WF-13 query). May or may not be acceptable depending on Path Z workload."
+    },
+    "patch_complexity": "LOW — single connection addition via `n8n_update_partial_workflow` operation: `addConnection source='Node 14a-IF - Has copiedFileId?' target='Node 16 - OpenAI Embedding' sourceOutput=1`",
+    "verification_after_fix": [
+      "Synthetic test: trigger WF-11 with a Path Z fixture (group-organized meeting + unmatched domain). Confirm Node 19 fires + loopback advances.",
+      "Pre-apply snapshot of workflow state via n8n_get_workflow mode=full → save as JSON for rollback",
+      "Monitor lastRun + _loopCount delta across 2-3 subsequent fires to confirm loop closes",
+      "Watch for new Slack PM Review DMs with skipDriveOps:true label (if Option 1) — confirm Patricia + Ramona OK with this surface"
+    ],
+    "rollback_path": "Single `removeConnection` operation. Pre-apply snapshot enables full restore. <5 min rollback."
+  },
+
+  "implications_for_deviation_8": {
+    "summary": "Deviation #8 (Round 5 matched_direct partial validation accepted) was based on Path Z transitive evidence. Phase B investigation reveals Path Z itself has been BROKEN (dropping iterations) for 45+ hours of production runtime. The 'transitive evidence' argument is therefore weakened — Path Z works STRUCTURALLY (the routing logic Nodes 1-9 + 11a-12b are correct) but Path Z items have been silently dropped before reaching Node 19 / processedFiles update.",
+    "matched_direct_status": "STILL NOT empirically validated. The fixture went through UNMATCHED-WITH-COPY path (Node 14 + 14a) because GHL didn't match the placeholder email. To validate matched_direct, would need a real client meeting where (a) organizer=teams@ AND (b) attendee email matches a GHL contact AND (c) recording is made.",
+    "stage_2_ratification_revised_recommendation": "Apply the Node 14a-IF FALSE fix BEFORE Stage 2 ratification (Wed 2026-05-13). The dead-end bug has been silently degrading production for days; ratifying Layer-2 v1 on a known-broken Path Z foundation is risky. Patricia + Ramona should see this finding at the ratification meeting."
+  },
+
+  "next_actions_recommended": [
+    "Surface Phase B finding to Josh immediately (HIGH severity, time-sensitive — Stage 2 is Wed)",
+    "Update Deviation #8 with Phase B addendum (H2 confirmed; Path Z transitive evidence weakened; bug fix recommended pre-Stage-2)",
+    "Update alignment doc T1.2 / T3.0 rows to reflect H2 verdict + recommended fix",
+    "Surface fix recommendation: addConnection Node 14a-IF FALSE → Node 16 (Path Z metadata-only embedding); requires user OK before applying to production WF-11",
+    "Audit recent execs (since 2026-05-07) for silent-drop pattern: any conference NOT in processedFiles that should have been processed indicates a missed Drive copy + Pinecone embed",
+    "Consider: Patricia + Ramona expectation reset — Gould training + other group-organized meetings from May 7-9 may need manual recovery (Drive copy + Pinecone embed) similar to Krez Phase 1 recovery"
+  ],
+
+  "audit_chain": {
+    "phase_a_deviation_8": "docs/SingleBrain_SOP_Deviations.md Deviation #8 (committed 4f8b80c)",
+    "alignment_doc_phase_a_update": "reports/head-of-operations-is-gleaming-globe.md (committed e5accc3)",
+    "phase_b_investigation_report": "this file",
+    "raw_exec_data": "C:/Users/ADMIN/.claude/projects/e--The-Single-Brain/184339c9-4b2e-4272-8fa7-84fe7a4881d2/tool-results/mcp-n8n-direct-n8n_executions-1778499385961.txt (exec 31037 mode=full)",
+    "raw_workflow_data": "C:/Users/ADMIN/.claude/projects/e--The-Single-Brain/184339c9-4b2e-4272-8fa7-84fe7a4881d2/tool-results/mcp-n8n-direct-n8n_get_workflow-1778499562797.txt"
+  }
+}

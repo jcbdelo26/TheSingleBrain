@@ -1,0 +1,160 @@
+{
+  "audit_type": "WF11-Recovery-Node14aDeadend-OneShot build audit",
+  "fired_at": "2026-05-11T11:55:00Z",
+  "build_purpose": "Backfill 2 silent-drop victims (Gould training + Krez Discovery) into Pinecone caio-pending-review + BQ conference_ledger + Slack PM Review queue per §20.4 Path Z metadata-only design intent",
+  "trigger_context": "Phase B investigation 2026-05-11 confirmed H2 (Node 14a-IF FALSE dead-end bug, HIGH severity). Fix applied (commit 83a40cc). 2 confirmed silent-drop victims need backfill via one-shot recovery workflow.",
+  "operator_authorization": "Josh 'Apply fix + audit' (2026-05-11 PKT 7:20pm = 11:20Z) + 'Brief me for huddle, Build victim-recovery workflow now' (2026-05-11 ~11:30Z PKT post-fix) + AskUserQuestion locked decisions 2026-05-11 (Pinecone record_id = fileId; Slack fire timing = post-huddle)",
+
+  "workflow_metadata": {
+    "name": "WF11-Recovery-Node14aDeadend-OneShot-2026-05-11",
+    "id": "7FKIpNbe0EF2y1By",
+    "active": false,
+    "isArchived": false,
+    "node_count": 3,
+    "connection_count": 2,
+    "created_via": "n8n_create_workflow MCP call",
+    "structure": {
+      "triggers": [
+        {"name": "Webhook (TEMP)", "type": "n8n-nodes-base.webhook", "purpose": "Autonomous fire via webhook-conversion approach"},
+        {"name": "Manual Trigger", "type": "n8n-nodes-base.manualTrigger", "purpose": "Canonical Josh UI fire path"}
+      ],
+      "main_node": {
+        "name": "Code: Process All Victims",
+        "type": "n8n-nodes-base.code",
+        "mode": "runOnceForAllItems",
+        "purpose": "All recovery logic in single Code node — mints BQ JWT, loops through 2 hardcoded victims, performs 4 steps per victim (OpenAI embed → Pinecone upsert → BQ insertAll → Slack PM Review), returns structured audit"
+      }
+    }
+  },
+
+  "hardcoded_victims": [
+    {
+      "victim_index": 0,
+      "title": "Gould | AI Proficiency Training - Session #1",
+      "meetingDate": "2026-05-07",
+      "conferenceId": "ucb-yiuy-cxs",
+      "organizerEmail": "c_688d557640b889be71561adb15c243e07a5d1ff2da1d1e0738791fd1421e923f@group.calendar.google.com",
+      "attendee_count": 11,
+      "external_domain": "gouldconstruction.com",
+      "recordingFileId": "1fT9XhcFF69rhHZWChXKR82WvWS2ikTU3",
+      "recordingTitle": "Gould | AI Proficiency Training - Session #1 - 2026/05/07 09:55 CDT - Recording"
+    },
+    {
+      "victim_index": 1,
+      "title": "Krez: Discovery Meeting Prep",
+      "meetingDate": "2026-05-07",
+      "conferenceId": "ebs-osqa-qwi",
+      "organizerEmail": "tina@chiefaiofficer.com",
+      "attendee_count": 1,
+      "external_domain": "(none — only teams@ self as attendee)",
+      "recordingFileId": "16T1dmk5kSiA3z4Ppc0NtzgcifC9qN1rC",
+      "recordingTitle": "Krez: Discovery Meeting Prep  - 2026/05/07 17:58 SAST - Recording"
+    }
+  ],
+
+  "per_victim_steps": [
+    {
+      "step": "1. OpenAI Embedding",
+      "endpoint": "POST https://api.openai.com/v1/embeddings",
+      "model": "text-embedding-3-small",
+      "embed_text_format": "${title} ${meetingDate} ${attendeeEmails.join(' ')}",
+      "auth": "Bearer $vars.OPENAI_API_KEY"
+    },
+    {
+      "step": "2. Pinecone Upsert",
+      "endpoint": "POST https://single-brain-lh4jbbu.svc.aped-4627-b74a.pinecone.io/vectors/upsert",
+      "namespace": "caio-pending-review",
+      "record_id_format": "<recording_fileId> (locked decision Option A — matches WF-11 normal pattern)",
+      "metadata_fields": ["source: google_meet", "title", "meetingDate", "organizerEmail", "fileId", "meeting_cluster_id (=conferenceId)", "participant_emails", "sensitivity: restricted (fail-closed)", "owning_department: unknown", "ingested_at", "sb_promoted_at: 0", "sb_reclassify_pending: true", "sb_classification_source: immediate_failclosed", "recovery_source: wf11_node14a_deadend_2026_05_11", "recovery_at"],
+      "auth": "Api-Key $vars.PINECONE_API_KEY"
+    },
+    {
+      "step": "3. BQ insertAll conference_ledger",
+      "endpoint": "POST https://bigquery.googleapis.com/bigquery/v2/projects/high-bee-492616-f4/datasets/single_brain_audit/tables/conference_ledger/insertAll",
+      "row_fields": ["conference_id", "recording_id", "recording_url", "source_workflow: WF-11-Recovery-Node14aDeadend-2026-05-11", "execution_id: recovery-<timestamp>", "processing_status: embedded", "routing_mode: metadata-only", "routing_reason: path_z_metadata_only_recovery", "organizer_email", "title", "meeting_date", "attendee_emails_csv", "pinecone_namespace", "pinecone_record_id", "match_method: NULL", "discovered_at: NOW_ISO", "last_updated_at: NOW_ISO"],
+      "ignoreUnknownValues": true,
+      "auth": "Bearer (SA-JWT minted in workflow; BQ scope; no DWD impersonation needed for insertAll)"
+    },
+    {
+      "step": "4. Slack PM Review DM",
+      "endpoint": "POST https://slack.com/api/chat.postMessage",
+      "channel": "$vars.SLACK_PM_REVIEW_CHANNEL (default C0ARQNZ2U5V = #single-brain-ops-alerts)",
+      "title_prefix": "PM Review (RECOVERY):",
+      "footer_note": "⚠️ Backfill: silently dropped by WF-11 Node 14a-IF FALSE dead-end (fixed 2026-05-11). Recovery via WF-11-Recovery-Node14aDeadend-2026-05-11.",
+      "buttons": ["Promote: Client", "Promote: Internal", "Reject (danger style)"],
+      "button_action_ids": ["promote_client", "promote_internal", "reject"],
+      "button_values": "JSON with {action, fileId, conferenceId, namespace}",
+      "auth": "Bearer $vars.SLACK_BOT_TOKEN"
+    }
+  ],
+
+  "validation_result": {
+    "valid": true,
+    "errorCount": 0,
+    "warningCount": 6,
+    "warnings_classification": [
+      "Webhook outdated typeVersion 2 (latest 2.1) — cosmetic; same as F-7, V-6, CalendarList-Probe",
+      "Webhook 'should send response on error' — non-blocking; lastNode response mode handles success path",
+      "Code 'doesn't reference input data' — TRUE BY DESIGN; victim data is hardcoded",
+      "Code 'Use $helpers not helpers' — false-positive; production WF-11 uses `helpers.httpRequest` and works",
+      "Code 'can throw errors — consider error handling' — generic warning; try/catch inside loop handles per-victim errors",
+      "Webhook 'no error handling' — non-blocking for INACTIVE one-shot workflow"
+    ],
+    "verdict": "Build is structurally sound; ready for fire post-huddle"
+  },
+
+  "fire_path_options": [
+    {
+      "option": "Webhook-conversion (autonomous Claude path)",
+      "steps": "Claude calls n8n_update_partial_workflow activateWorkflow → n8n_test_workflow webhookPath=wf11-recovery-node14a-temp → response captures full audit JSON → Claude calls deactivateWorkflow + removeNode Webhook",
+      "estimated_time": "~30 sec",
+      "trigger": "Josh signal 'fire recovery'"
+    },
+    {
+      "option": "Josh UI Manual Trigger (canonical operator path)",
+      "steps": "Josh opens n8n UI → activates workflow → clicks Execute Workflow on Manual Trigger → reviews exec output → deactivates",
+      "estimated_time": "~2 min",
+      "trigger": "Josh signal 'fire recovery via UI'"
+    }
+  ],
+
+  "expected_outcome_post_fire": {
+    "pinecone_caio_pending_review": "2 new records (one per victim) with recovery_source='wf11_node14a_deadend_2026_05_11' metadata",
+    "bq_conference_ledger": "2 new rows with source_workflow='WF-11-Recovery-Node14aDeadend-2026-05-11', processing_status='embedded'",
+    "slack_C0ARQNZ2U5V": "2 new PM Review DMs with [RECOVERY] prefix + backfill footer + Promote/Reject buttons",
+    "patricia_ramona_action": "Click Promote: Client (or appropriate) on each card → WF-11b-Promote moves records to caio-engagements + writes promoted BQ row",
+    "wf11b_promote_button_callback_validation": "Per Krez Phase 1 exec 29088-29093, button callback contract IS production-validated. If callback fails for these recovery records, Krez Phase 1 Fix B (WF-11b metadata-field snake_case fallback) gap may apply — recovery records have camelCase field names from Pinecone metadata schema, should match WF-11b reads natively."
+  },
+
+  "rollback_path": {
+    "pinecone": "delete 2 records by id (recordingFileIds) from caio-pending-review namespace via Pinecone DELETE /vectors/delete",
+    "bq_conference_ledger": "DELETE FROM conference_ledger WHERE source_workflow='WF-11-Recovery-Node14aDeadend-2026-05-11' — streaming buffer caveat ≤90 min",
+    "slack": "chat.delete on each PM Review DM ts (per Krez Slack-Alert-Cleanup-OneShot QmH1u7FEIvsqJWxs pattern)",
+    "workflow_itself": "n8n_delete_workflow 7FKIpNbe0EF2y1By (one-shot, no production dependencies)",
+    "estimated_rollback_time_seconds": 60
+  },
+
+  "post_fire_recommended_actions": [
+    "Verify Pinecone records present via pinecone search-records call",
+    "Verify BQ rows present via BQ SELECT query",
+    "Verify Slack DMs landed via chat.history or visual check",
+    "Wait for Patricia + Ramona to click Promote on each card (any time within ~7 days)",
+    "After both records promoted: deactivate + delete workflow 7FKIpNbe0EF2y1By (one-shot complete)",
+    "Update Deviation #8 with recovery-fire-completed addendum"
+  ],
+
+  "deviation_8_implications": {
+    "before_recovery": "2 silent-drop victims (Gould + Krez Discovery) are unreachable via WF-13 query — content effectively missing from Single Brain",
+    "after_recovery_fire": "Both records will appear in caio-engagements namespace post-Promote, restoring WF-13 retrieval for May 7 group-organized meetings",
+    "doesn't_validate_matched_direct": "Recovery is Path Z metadata-only — doesn't validate matched_direct branch. Deviation #8 C2 closure criterion still pending first organic teams@-organized client meeting with registered-domain attendee."
+  },
+
+  "audit_chain": {
+    "phase_b_investigation": "active/verification/wf11-node14a-deadend-investigation-2026-05-11.json (commit 4cf06b3)",
+    "fix_applied_audit": "active/verification/wf11-node14a-fix-applied-2026-05-11.json (commit 83a40cc)",
+    "deviation_8": "docs/SingleBrain_SOP_Deviations.md (commits 4f8b80c + 212474e)",
+    "alignment_doc_recovery_plan": "reports/head-of-operations-is-gleaming-globe.md (Plan section 'WF-11 Node 14a-IF FALSE Recovery — Victim Recovery Workflow Plan')",
+    "build_audit": "this file",
+    "fire_audit_pending": "active/verification/wf11-node14a-recovery-fire-audit-2026-05-11.json (will be written post-fire)"
+  }
+}

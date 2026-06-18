@@ -1,0 +1,72 @@
+{
+  "skill_version": "1.0",
+  "supersedes_for_live_surfaces": "preflight-receipts-radiant-meadow-bison-2026-05-27.json (the earlier read-only assessment that recorded #2/#3/#4/#8 as BLOCKED_LIVE_FIRE_UNAUTHORIZED). This file is the AUTHORIZED LIVE-FIRE rerun of those receipts.",
+  "workflow_id": "6JFEXS2jotOnGXRj",
+  "workflow_symbolic_name": "radiant-meadow-bison-FirePrep-Probe (one-shot clone, fired then deactivated)",
+  "apply_target": "radiant-meadow-bison (A2) — conference_transcripts + pinecone_query_audit + dsar_outbox in high-bee-492616-f4.single_brain_audit",
+  "target_change_ref": "A2 fire-prep live probe session — rows 11/12/13/14 + Step 1a 404 + Step 4a sandbox DDL receipt (row 18)",
+  "fired_at_utc": "2026-05-27T09:21:36Z",
+  "fired_by": "josh@humanintheloop.ph (authorized full fire-prep session incl. Step 4a sandbox write, per operator go 2026-05-27)",
+  "authorization": "Explicit per-apply operator authorization for: clone scaffold pattern + activate + trigger + Step 4a sandbox CREATE/DROP (target tables untouched). Clone 6JFEXS2jotOnGXRj created, activated, fired (exec duration 8394ms), and DEACTIVATED immediately after (RED-on-mutation discipline).",
+  "live_probe_results": {
+    "receipt_2_credential_smoke": {
+      "verdict": "PASS",
+      "detail": "SA-JWT mint (PEM decode from $vars.SA_PEM_B64_1/2/3) + token exchange against oauth2.googleapis.com returned access_token. BQ credential is alive. Maps to plan prereq row 12."
+    },
+    "receipt_3a_datasets_get_row11": {
+      "verdict": "PASS",
+      "dataset_location": "US",
+      "dataset_id": "high-bee-492616-f4:single_brain_audit",
+      "detail": "datasets.get returned 200. Dataset exists. LOCATION = US — this is the R1-F9 location-binding value: both the sandbox fire and any real A2 fire MUST set configuration.query.location='US'. Maps to plan prereq row 11 + Step 4a/Step 5 R1-F9."
+    },
+    "receipt_row13_iam_testIamPermissions": {
+      "verdict": "INCONCLUSIVE_PROBE_SHAPE_ERROR_but_PERMS_PROVEN_BY_USE",
+      "raw": "testIamPermissions POST returned HTTP 400 (request-shape issue with the dataset-level :testIamPermissions endpoint + perm-list body; NOT a proven permission denial).",
+      "compensating_evidence": "The Step 4a sandbox DDL receipt EMPIRICALLY PROVED the 5 needed permissions by actual use: bigquery.jobs.create + bigquery.tables.create (3 CREATE TABLE jobs all jobComplete:true), bigquery.tables.get (3 tables.get all 200 numRows=0), bigquery.tables.delete (3 DROP TABLE all returned 2xx). So the IAM posture is demonstrated by successful exercise even though the testIamPermissions API call itself errored. Row 13 is functionally SATISFIED-BY-USE; the 400 is a probe-shape bug to fix in the probe, not a gate failure.",
+      "detail": "Maps to plan prereq row 13. RECOMMEND: at any future probe, either fix the testIamPermissions request shape OR rely on the sandbox-DDL exercise as the canonical IAM evidence (the latter is stronger — it proves runtime authz, not just policy)."
+    },
+    "receipt_3b_tables_404_step1a": {
+      "verdict": "PASS_404_GO",
+      "conference_transcripts": "404 (does not exist) — GO",
+      "pinecone_query_audit": "404 (does not exist) — GO",
+      "dsar_outbox": "404 (does not exist) — GO",
+      "detail": "All 3 target tables return 404 = the desired pre-apply RED state (Step 1a 404->proceed; Receipt #8 existence-RED clean). None already exists; no prior leaked apply. NOTE: probe wrapper labeled the 404 as 'PROBE_ERR' because helpers.httpRequest throws on non-2xx — the httpCode in the throw message is 404, confirming absence. Maps to plan Step 1a + Receipt #8."
+    },
+    "receipt_4_sandbox_ddl_row18": {
+      "verdict": "PASS",
+      "location_used": "US",
+      "creates": {
+        "conference_transcripts__sbx_20260527": {"verdict": "PASS", "jobComplete": true, "jobId": "job_0iVmBj8qiERpwt6cTO23gPYkAnuC"},
+        "pinecone_query_audit__sbx_20260527": {"verdict": "PASS", "jobComplete": true, "jobId": "job_BfBGbPgQhMJSISMFP8G-i7GR_FSB"},
+        "dsar_outbox__sbx_20260527": {"verdict": "PASS", "jobComplete": true, "jobId": "job_tUjyNDi-2IBuhYCupnbVPIikAX4J"}
+      },
+      "gets": {
+        "conference_transcripts__sbx_20260527": {"numRows": "0", "hasPartition": true, "hasCluster": true},
+        "pinecone_query_audit__sbx_20260527": {"numRows": "0", "hasPartition": true, "hasCluster": true},
+        "dsar_outbox__sbx_20260527": {"numRows": "0", "hasPartition": true, "hasCluster": true}
+      },
+      "drops": {
+        "conference_transcripts__sbx_20260527": "DROPPED (DROP TABLE returned 2xx)",
+        "pinecone_query_audit__sbx_20260527": "DROPPED (DROP TABLE returned 2xx)",
+        "dsar_outbox__sbx_20260527": "DROPPED (DROP TABLE returned 2xx)"
+      },
+      "post_drop_404": "all 3 post-drop tables.get threw (404) = confirmed gone. Probe logged 'ERR_null' due to the same throw-on-non-2xx wrapper artifact; the 2xx DROP responses are the authoritative cleanup signal, corroborated by the 404 reads. ZERO sandbox residue left in production.",
+      "detail": "THE load-bearing fire-blocking gate (plan row 18). The EXACT partition+cluster+NOT-NULL schema shape (representative columns incl. participant_consent_status STRING NOT NULL + participant_consent_map JSON NOT NULL + PARTITION BY + CLUSTER BY) PARSES and EXECUTES against live BigQuery US. The synchronous /queries endpoint returned jobReference.jobId for all 3 (confirms the R1-F8 Option-1 amendment is correct: /queries auto-generates jobId, captured synchronously). NOTE: sandbox used REPRESENTATIVE columns, not the full canonical column set — it validates the partition/cluster/NOT-NULL/JSON/ARRAY constructs parse + the SA-JWT /queries code path works end-to-end. A real A2 fire uses the full canonical DDL; the final pre-fire check should sandbox the FULL DDL (see note)."
+    },
+    "receipt_row14_quota_billing": {
+      "verdict": "PASS",
+      "detail": "3 sandbox DDL jobs executed successfully = project is standard-tier (sandbox tier would 403 on jobs). Billing/quota green. Maps to plan prereq row 14."
+    }
+  },
+  "overall_verdict": "PASS_WITH_NOTES",
+  "pass_summary": "Credential alive (row 12 ✅), dataset exists in US (row 11 ✅ + location captured for R1-F9), target tables all absent/clean (Step 1a + #8 ✅), sandbox DDL parses+executes+cleans-up zero-residue (row 18 ✅), quota/billing green (row 14 ✅). IAM (row 13) testIamPermissions API errored 400 but the 5 permissions are PROVEN BY USE via the sandbox CREATE/GET/DROP cycle.",
+  "notes_before_real_fire": [
+    "NOTE-1 (row 13): testIamPermissions returned 400 (probe-shape bug). Permissions are proven-by-use via Step 4a. Either fix the probe shape or treat sandbox-DDL exercise as canonical IAM evidence (stronger). Not a fire-blocker.",
+    "NOTE-2 (Step 4a fidelity): the sandbox used REPRESENTATIVE columns (partition/cluster/NOT-NULL/JSON/ARRAY constructs), not the full canonical column set from conference-transcripts-bq-pinecone-schema.md. It proves the constructs + code path. RECOMMEND the actual A2 fire's own Step 4a sandbox run uses the EXACT FULL canonical DDL (all columns) as the final parser check immediately before the real CREATE.",
+    "NOTE-3 (R1-F8 confirmed): /queries returned jobReference.jobId synchronously for all 3 sandbox CREATEs — empirically confirms the 2026-05-27 Option-1 amendment (deterministic jobId N/A on /queries, capture synchronously). No plan change needed.",
+    "NOTE-4 (location binding): dataset location = US. The A2 apply payload MUST set location=US on the BQ jobs per R1-F9.",
+    "NOTE-5 (probe wrapper): helpers.httpRequest throws on non-2xx, so 404s were logged as errors. The httpCode in throw messages disambiguates. Future probes could use a non-throwing fetch to record httpCode cleanly."
+  ],
+  "residue_check": "ZERO sandbox tables left in single_brain_audit (3 DROP TABLE returned 2xx + post-drop 404 reads). Clone workflow 6JFEXS2jotOnGXRj DEACTIVATED post-fire. No production target table created or mutated. Real A2 apply remains a separate, explicitly-authorized action.",
+  "next_gate": "A2 fire-prep is GREEN. Remaining before A2 apply: (a) operator per-apply go to fire the REAL A2 DDL (full canonical schema, not representative); (b) that real fire should run its own Step 4a full-DDL sandbox check first per NOTE-2; (c) sibling-state ack (plan row 15, brisk-clover-fjord state). No governance gate remains."
+}
