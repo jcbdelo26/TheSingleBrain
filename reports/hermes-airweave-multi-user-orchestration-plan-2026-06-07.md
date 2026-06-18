@@ -38,6 +38,14 @@ Airweave is a context sidecar candidate, not the Single Brain source of truth.
 - Supermemory remains Hermes operational memory/profile recall, not authorization or transcript authority.
 - Airweave may retrieve connector context only after Gateway Scope authorization, enterprise/DPA review, provider budget review, deletion semantics review, and exact upstream commit pinning.
 
+## Airweave Access Surface Decision
+
+Decision date: 2026-06-17
+
+Hermes should use a backend API wrapper before any Airweave MCP facade. The wrapper is the enforcement point for Gateway Scope, K2/client authorization, metadata filters, audit, deletion semantics, provider budgets, and receipt shape. MCP can later sit on top of that wrapper for agent ergonomics, but direct agent-to-Airweave MCP access is not approved for production-shaped or sensitive Single Brain data.
+
+Near-term Hermes synthetic Airweave adapters are contract-test scaffolding only. They do not authorize live Airweave connectors, hosted MCP/API access, production-shaped ingestion, or replacement of Single Brain source-of-truth retrieval.
+
 ## Hermes PR Sync
 
 The Hermes sandbox PR should carry the implementation detail first:
