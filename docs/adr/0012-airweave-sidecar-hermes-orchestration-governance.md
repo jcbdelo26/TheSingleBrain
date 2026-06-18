@@ -28,6 +28,13 @@ Allowed role:
 - Provide a hosted MCP/API retrieval layer if enterprise, DPA, connector, rate-limit, audit, and deletion semantics pass review.
 - Complement Hermes retrieval alongside Supermemory, BigQuery, Pinecone, and Google Drive backup paths.
 
+Access surface addendum, 2026-06-17:
+
+- Hermes should use a backend API wrapper before exposing any Airweave MCP facade.
+- The wrapper must enforce Gateway Scope, K2/client authorization, metadata filters, audit, deletion semantics, provider budgets, and receipt shape before Airweave sees production-shaped or sensitive queries.
+- MCP may be added later as a facade over the wrapper for approved agent ergonomics.
+- Direct agent-to-Airweave MCP access is not an approved path for production-shaped or sensitive Single Brain data.
+
 Forbidden role:
 
 - No replacement for BigQuery transcript authority.
@@ -49,6 +56,7 @@ Hermes defaults to a shared control surface with stateless workers, isolated Gat
 - Redacted memory-write queue only; no raw transcripts, full reports, secrets, Client Assignments, or authorization truth.
 - Enterprise/DPA review before using hosted Airweave with ChiefAIOfficer data.
 - Exact Airweave upstream commit pin before implementation decisions.
+- Backend API wrapper enforcement before any MCP facade is exposed to Hermes agents.
 
 ## Consequences
 
